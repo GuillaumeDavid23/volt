@@ -81,7 +81,7 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [ ] **1.2** Réduire significativement le temps de calcul des itinéraires.
   - État : **Compilé**. Constat : L'app montre la première route tout de suite et ajoute les variantes ensuite. Au banc, première route en 1,3 à 5,2 s, comme avant ; toutes les variantes en 4 à 21 s. Plus long autour de Paris : première route en 7 s et toutes en 26 s sur Beauvais-Évry. Reste : La première route n'est pas plus rapide ; à mesurer sur le S26. Suite : essai téléphone. Modules : routing.
 - [ ] **1.3** Accélérer le recalcul en cas de changement de route.
-  - État : **Validé sur émulateur**. Preuve : Recalcul après sortie de route vu sur émulateur ; `libs/routing/routing_session.cpp`. Reste : Vitesse du recalcul jamais mesurée. Suite : essai téléphone. Modules : routing.
+  - État : **Validé sur émulateur**. Preuve : Recalcul après sortie de route vu sur émulateur ; `libs/routing/routing_session.cpp`. À savoir : Après une sortie manquée, nouvel itinéraire 57 s (électrique) et 77 s (thermique) plus tard, sur un émulateur sans carte graphique (version livrée 30519988, émulateur, run 52222779569). Reste : Vitesse à mesurer sur téléphone. Suite : essai téléphone. Modules : routing.
 - [ ] **1.4** Proposer des itinéraires plus naturels et cohérents.
   - État : **Testé automatiquement** (mesuré au banc). Constat : Banc : pas de demi-tour inutile sur les 4 trajets de référence. Reste : Juger sur route. Suite : essai voiture. Modules : routing.
 - [ ] **1.5** Privilégier les axes routiers principaux.
@@ -114,7 +114,7 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 ## 2. Itinéraires alternatifs
 
 - [x] **2.1** Proposer jusqu'à trois itinéraires réellement différents.
-  - État : **Validé sur émulateur**. Preuve : Trois routes au plus, la première montrée tout de suite ; comparaison des trois vue sur émulateur, hybride rechargeable compris, et retrouvée après un calcul annulé (candidate c155733c). À savoir : Un trajet repris avec des bornes déjà en route n'a pas d'alternatives. Sur émulateur, les autres routes arrivent après environ une minute. Suite : essai téléphone. Modules : routing, trip.
+  - État : **Validé sur émulateur**. Preuve : Trois routes au plus, la première montrée tout de suite ; comparaison des trois vue sur émulateur, hybride rechargeable compris, et retrouvée après un calcul annulé (candidate c155733c) ; autre itinéraire choisi puis suivi sur 10 km, en thermique (version livrée 30519988, émulateur, run 52222779569). À savoir : Un trajet repris avec des bornes déjà en route n'a pas d'alternatives. Sur émulateur, les autres routes arrivent après environ une minute. Suite : essai téléphone. Modules : routing, trip.
 - [x] **2.2** Proposer deux itinéraires sans péage lorsque cela est pertinent.
   - État : **Validé sur émulateur**. Preuve : Route sans péage proposée avec son écart de durée, vue sur émulateur (candidate 052d7cbb). Au banc sur ordinateur, 13 trajets avant et après, dont 10 calculables : alternatives sans péage sur 8 trajets au lieu de 3, première route inchangée. Suite : essai téléphone. Modules : routing, trip.
 - [ ] **2.3** Proposer un itinéraire avec péage s'il présente un avantage.
@@ -542,7 +542,7 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **14.6** Mettre en place un catalogue signé.
   - État : **Testé automatiquement** (partie serveur en service). Preuve : Ed25519 : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/packs/Ed25519.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/packs/DataPackManifest.kt`. Suite : essai téléphone. Modules : maps, delivery.
 - [ ] **14.7** Publier les cartes françaises actualisées.
-  - État : **En service**. Preuve : Cartes 261226 en service sur le serveur depuis le 27/12, avec les radars ; téléchargées sans compte sur une installation neuve, empreintes identiques (émulateur). Reste : Téléphone. Suite : essai téléphone. Modules : maps.
+  - État : **En service**. Preuve : Cartes 261226 en service sur le serveur depuis le 27/12, avec les radars ; téléchargées sans compte sur une installation neuve, empreintes identiques (émulateur) ; cartes 261226 téléchargées sur une installation neuve (version livrée 30519988, émulateur, run 52222779569). Reste : Téléphone. Suite : essai téléphone. Modules : maps.
 - [x] **14.8** Gérer les packs de cartes.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/data/VoltDataManager.kt`, `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltNearbyMapsActivity.kt`. Suite : essai téléphone. Modules : maps.
 - [ ] **14.9** Permettre le choix des packs lors de l'inscription ou de l'invitation des testeurs.
@@ -763,9 +763,9 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 C'est un chantier critique identifié dans les contre-expertises de la 6 et de la 6.1.
 
 - [x] **20.1** Restaurer correctement un trajet interrompu.
-  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltTripResume.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripKeeper.kt`. Suite : essai téléphone. Modules : trip.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltTripResume.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripKeeper.kt` ; trajet repris puis mené à l'arrivée, en thermique et en électrique sans OBD2 (version livrée 30519988, émulateur, run 52222779569). Suite : essai téléphone. Modules : trip.
 - [x] **20.2** Restaurer correctement un trajet après fermeture de l'application.
-  - État : **Validé sur émulateur**. Preuve : Deux arrêts forcés, GPS absent. Suite : essai téléphone. Modules : trip.
+  - État : **Validé sur émulateur**. Preuve : Deux arrêts forcés, GPS absent ; application tuée en plein guidage, trajet repris (version livrée 30519988, émulateur, run 52222779569). Suite : essai téléphone. Modules : trip.
 - [x] **20.3** Restaurer correctement un trajet après redémarrage du téléphone.
   - État : **Validé sur émulateur**. Preuve : Émulateur redémarré en plein guidage, trajet proposé et repris (candidate 95114c52). Suite : essai téléphone. Modules : trip.
 - [x] **20.4** Associer chaque reprise au bon itinéraire.
@@ -932,7 +932,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [ ] **25.13** Gérer l'ouverture depuis un lien d'invitation.
   - État : **Validé sur émulateur** (partie serveur en service). Constat : Lien et code prérempli vus sur émulateur. Reste : Depuis Google Play : attend l'empreinte de signature. Suite : dépendance externe. Modules : testers, ui.
 - [x] **25.14** Gérer les utilisateurs ayant déjà installé une ancienne version.
-  - État : **Validé sur émulateur**. Preuve : Mise à niveau Alpha 5 → 6.1 sans perte. Suite : essai téléphone. Modules : testers, ui.
+  - État : **Validé sur émulateur**. Preuve : Mise à niveau Alpha 5 → 6.1 sans perte ; mise à jour depuis 30519892, cartes gardées (version livrée 30519988, émulateur, run 52222779569). Suite : essai téléphone. Modules : testers, ui.
 - [ ] **25.15** Corriger le problème de l'écran d'inscription qui ne s'était pas affiché sur ton téléphone.
   - État : **Validé sur émulateur**. Preuve : L'écran ne s'ouvrait que dans la version Google Play ; corrigé (`71add8a4`). Reste : Preuve sur le S26 de Guillaume. Suite : essai téléphone. Modules : testers, ui.
 - [x] **25.16** Éviter de recommencer l'inscription à chaque mise à jour.

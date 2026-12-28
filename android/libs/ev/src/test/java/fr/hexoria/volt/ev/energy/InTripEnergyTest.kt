@@ -166,7 +166,7 @@ class InTripEnergyTest {
         val seen = drive(slow, motorway, 2.7 * 0.86) + drive(motorway, DoubleArray(4), 33.0 * 1.05)
         val reached = level
         val highest = seen.drop(50).maxOf { it.prudentArrivalSocPercent } - reached
-        assertTrue("$highest", highest < 2.5)
+        assertTrue("$highest", highest < 1.0)
         assertTrue("sure at the end", seen[180].let { it.centralArrivalSocPercent - it.prudentArrivalSocPercent } < 1.0)
     }
 

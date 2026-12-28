@@ -193,11 +193,12 @@ class InTripEnergy(
         val catchUp = evidence.gaugeKwh * (1 - exp(-left / (GaugeBehaviour.DECAY_POINTS * kwhPerPoint)))
         val ahead = left * ratio
         val central = anchorSoc - (ahead - catchUp) / kwhPerPoint
-        // What is left unknown of the bias once this much of it was seen, on roads this close to the ones ahead. It
-        // narrows the margin of the preparation once it is smaller: a few slow kilometres say little of a motorway.
+        // What is left unknown of the bias once this much of it was seen, on roads this close to the ones ahead. Until
+        // it is smaller, the prudent figure stays the one of the preparation: a few frugal slow kilometres say little
+        // of a motorway, and what they seem to save is not counted on.
         val unknown = BIAS_SIGMA * sqrt(1 - evidence.weight * likeness.known)
-        val share = unknown.coerceIn(minOf(MIN_SHARE, baseShare), baseShare)
-        val prudent = central - (ahead * share) / kwhPerPoint - socErrorPoints
+        val share = unknown.coerceIn(minOf(MIN_SHARE, baseShare), baseShare + (1 - ratio).coerceAtLeast(0.0))
+        val prudent = central - left * maxOf(ratio, 1.0) * share / kwhPerPoint - socErrorPoints
         val low = prudent < reservePercent
         return InTripEstimate(central, prudent, ratio, observed, predicted, fromMeter, low, remainingKwh, kwhPerPoint)
     }

@@ -1,0 +1,11 @@
+# The trip taken up during a charge: the charger where the car stands is not a stop ahead any more.
+appId: fr.hexoria.volt.debug
+name: Charger behind the car
+tags: [reroute]
+---
+- extendedWaitUntil:
+    visible: ^(Batterie à l.arrivée|Battery on arrival|Batterie à la prochaine recharge|Battery at the next charge).*
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: charge-not-ahead
+- assertNotVisible: ^(Batterie à la prochaine recharge|Battery at the next charge).*

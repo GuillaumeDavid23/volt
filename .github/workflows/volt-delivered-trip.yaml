@@ -251,7 +251,7 @@ jobs:
           - { name: a charge parked at the charger, report: charge-0, story: charge, park: 0 }
           - { name: a charge parked 50 m away, report: charge-50, story: charge, park: 50 }
           - { name: tolls of the A29, report: toll-a29, story: toll, from: 50.1055 1.8358, dest: Le Havre, toll: '(?s).*péage 9,50.*' }
-          - { name: a tunnel without a price, report: toll-tunnel, story: toll, from: 43.2965 5.3698, dest: Toulon, toll: '(?s).*péage.*' }
+          - { name: a tunnel without a price, report: toll-tunnel, story: toll, from: 43.2965 5.3698, dest: Toulon, toll: '(?s).*péage, prix inconnu.*' }
     env:
       CAR: electric
       VOLT_STORY: ${{ matrix.story }}

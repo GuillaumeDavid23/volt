@@ -1,12 +1,17 @@
 # The routes towards DEST with their tolls: SAID is what one of them must say, a price or that it is not known. Never 0 €.
+# BACK=yes: the app was killed with the routes on the screen and brings them back by itself.
 appId: fr.hexoria.volt.debug
 name: Tolls of the routes proposed
 tags: [reroute]
 ---
-- runFlow: ../trip/routes.yaml
+- runFlow:
+    when:
+      true: ${BACK != 'yes'}
+    file: ../trip/routes.yaml
 - extendedWaitUntil:
-    visible: ${SAID}
+    visible: ^(Comparer les|Compare the) [0-9]+ .*
     timeout: 60000
+    optional: true
 - takeScreenshot: ${NAME + '-found'}
 - runFlow:
     when:
@@ -14,4 +19,7 @@ tags: [reroute]
     commands:
       - tapOn: ^(Comparer les|Compare the) [0-9]+ .*
       - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: ${SAID}
+    timeout: 60000
 - runFlow: toll-look.yaml

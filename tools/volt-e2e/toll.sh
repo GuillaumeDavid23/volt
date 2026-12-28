@@ -7,5 +7,5 @@ adb shell cmd uimode night no
 online off
 adb shell am force-stop "$VOLT_PKG"
 open_app
-flow "tolls without a network" scenarios/toll.yaml DEST="$DEST" SAID="$VOLT_TOLL" NAME=toll-offline
+flow "tolls without a network" scenarios/toll.yaml DEST="$DEST" SAID="$VOLT_TOLL" NAME=toll-offline BACK=yes
 online on

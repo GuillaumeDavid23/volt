@@ -85,6 +85,10 @@ class InTripEnergy(
     private var closedObserved = 0.0
     private var closedPredicted = 0.0
     private var lastSoc = Double.NaN
+
+    // The lowest level of the window, and the energy still to drive then: what rises from there was charged.
+    private var lowSoc = Double.NaN
+    private var lowRemainingKwh = Double.NaN
     private var routeChangePending = false
     private var denseSoc = false
     private var fineSteps = false
@@ -124,6 +128,8 @@ class InTripEnergy(
     @Synchronized
     fun reset() {
         lastSoc = Double.NaN
+        lowSoc = Double.NaN
+        lowRemainingKwh = Double.NaN
         routeChangePending = false
         startSoc = Double.NaN
         startRemainingKwh = Double.NaN
@@ -264,7 +270,7 @@ class InTripEnergy(
     private fun updateWindow(socPercent: Double, remainingKwh: Double, kwhPerPoint: Double): Boolean {
         val newRoute = routeChangePending || otherRoute(socPercent, remainingKwh, kwhPerPoint)
         routeChangePending = false
-        val charged = startSoc.isFinite() && socPercent > startSoc + CHARGE_POINTS
+        val charged = charged(socPercent, remainingKwh, kwhPerPoint)
         if (!startSoc.isFinite() || newRoute || charged) {
             val closeAt = if (lastSoc.isFinite()) lastSoc else socPercent
             if (startSoc.isFinite() && !charged) closeWindow(closeAt, kwhPerPoint)
@@ -281,6 +287,21 @@ class InTripEnergy(
         return false
     }
 
+    /**
+     * The level rose since its lowest of the window by more than the way down explains (downhill, the energy left
+     * grows). Compared with the start of the window only, leaving at 100 % and charging to 90 % was no charge: the gain
+     * passed for energy saved, and the arrival was announced 15 points too high.
+     */
+    private fun charged(socPercent: Double, remainingKwh: Double, kwhPerPoint: Double): Boolean {
+        if (!lowSoc.isFinite() || socPercent <= lowSoc) {
+            lowSoc = socPercent
+            lowRemainingKwh = remainingKwh
+            return false
+        }
+        val downhill = (remainingKwh - lowRemainingKwh).coerceAtLeast(0.0) / kwhPerPoint
+        return socPercent > lowSoc + downhill + CHARGE_POINTS
+    }
+
     /** The energy left grew, or fell by far more than the battery lost since the last reading. */
     private fun otherRoute(socPercent: Double, remainingKwh: Double, kwhPerPoint: Double): Boolean {
         if (!lastRemainingKwh.isFinite()) return false
@@ -294,6 +315,8 @@ class InTripEnergy(
         clearEdges()
         startSoc = socPercent
         startRemainingKwh = remainingKwh
+        lowSoc = socPercent
+        lowRemainingKwh = remainingKwh
         startMeterKwh = usableMeter()?.netKwh
     }
 

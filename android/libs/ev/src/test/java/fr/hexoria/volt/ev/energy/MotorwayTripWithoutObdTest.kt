@@ -95,6 +95,68 @@ class MotorwayTripWithoutObdTest {
         assertTrue("${errors.first()} then ${errors.last()}", errors.last() > errors.first() + 3)
     }
 
+    /** Seen on the emulator: 18 % announced on leaving the charger, then 34 % on the panel for the same road. */
+    @Test
+    fun aChargeBelowTheLevelOfTheStartIsNotEnergySaved() {
+        VoltVehicle.use(hub, kona)
+        VoltVehicle.useEnergyModel(EnergyParamsCatalog.forProfile(kona), LearnedConsumption())
+        val route = listOf(RouteSegment(60.0, 90.0), RouteSegment(110.0, 110.0))
+        val rest = 110.0
+        val onlyModel = 90 - VoltVehicle.estimator.routeKwh(route.drop(1)) / kona.usableCapacityKwh * 100
+        type(100.0)
+        VoltVehicle.routeAhead = RouteAheadSource { left -> ChargeReplanner.remaining(route, 170 - left) }
+        VoltVehicle.setNavigating(true, now)
+        for (s in 1..2400) {
+            now += 1000
+            estimate.onFix(25.0, now)
+            if (s % 5 == 0) VoltVehicle.arrivalRange(170 - s * 0.025, 5400.0, now)
+        }
+        now += 25 * 60_000L
+        type(90.0)
+        val leaving = VoltVehicle.arrivalRange(rest, 3600.0, now)!!
+        assertEquals(onlyModel, leaving.centralSocPercent, 2.0)
+        assertTrue("$leaving", leaving.prudentSocPercent < onlyModel - 2)
+        // And it stays so on the way.
+        for (s in 1..1200) {
+            now += 1000
+            estimate.onFix(110 / 3.6, now)
+            val left = rest - s * 110 / 3600.0
+            val seen = VoltVehicle.arrivalRange(left, left / 110 * 3600, now)!!
+            assertEquals("$left km", onlyModel, seen.centralSocPercent, 2.5)
+        }
+    }
+
+    /** The shortage after such a charge is told in the first kilometres, not once the battery is nearly empty. */
+    @Test
+    fun aShortageAfterAChargeIsToldAtOnce() {
+        VoltVehicle.use(hub, kona)
+        VoltVehicle.useEnergyModel(EnergyParamsCatalog.forProfile(kona), LearnedConsumption())
+        val route = listOf(RouteSegment(60.0, 90.0), RouteSegment(110.0, 110.0))
+        val need = VoltVehicle.estimator.routeKwh(route.drop(1)) / kona.usableCapacityKwh * 100
+        type(need + 8)
+        VoltVehicle.routeAhead = RouteAheadSource { left -> ChargeReplanner.remaining(route, 170 - left) }
+        VoltVehicle.setNavigating(true, now)
+        for (s in 1..2400) {
+            now += 1000
+            estimate.onFix(25.0, now)
+            if (s % 5 == 0) VoltVehicle.arrivalRange(170 - s * 0.025, 5400.0, now)
+        }
+        now += 10 * 60_000L
+        assertTrue("charged", VoltVehicle.freshBattery(now)!!.socPercent < need - 5)
+        // Left with 4 points more than the road takes, still under the level of the start.
+        type(need + 4)
+        val watch = ChargeWatch(10.0, 10.0)
+        val told = (1..1800).firstOrNull { s ->
+            now += 1000
+            estimate.onFix(110 / 3.6, now)
+            val left = 110 - s * 110 / 3600.0
+            val range = VoltVehicle.arrivalRange(left, left / 110 * 3600, now)!!
+            val arrival = ArrivalNow(now, left, range.centralSocPercent, range.prudentSocPercent)
+            watch.update(arrival, null) == ChargeWatch.Verdict.PROPOSE
+        }
+        assertTrue("told after $told s", told != null && told < 10 * 60)
+    }
+
     @Test
     fun theLevelAndItsWarningsLastFromTheStartToTheArrival() {
         VoltVehicle.use(hub, kona)
@@ -119,5 +181,24 @@ class MotorwayTripWithoutObdTest {
         val short = drive(150.0, 125.0)
         val verdicts = short.map { (_, arrival) -> watch.update(arrival, null) }
         assertTrue("$verdicts", ChargeWatch.Verdict.PROPOSE in verdicts)
+    }
+
+    /**
+     * Emulator: left at 100 %, the level was dropped at 17 %, 14 km before the charger, and the guidance went back to
+     * the figures of the plan, higher than its own. It must last, and warn, down to an empty battery.
+     */
+    @Test
+    fun aFullBatteryIsFollowedDownToTheEnd() {
+        VoltVehicle.use(hub, kona)
+        VoltVehicle.useEnergyModel(EnergyParamsCatalog.forProfile(kona), LearnedConsumption())
+        type(100.0)
+        val points = VoltVehicle.estimator.segmentKwh(RouteSegment(1.0, 125.0)) / kona.usableCapacityKwh * 100
+        val seen = drive(97 / points, 125.0)
+        seen.zipWithNext { a, b -> assertTrue("$a then $b", b.first.socPercent < a.first.socPercent + 0.1) }
+        seen.forEach { assertEquals(seen.first().second.percent, it.second.percent, 2.0) }
+        val level = seen.last().first
+        assertTrue("$level", level.socPercent < 6)
+        val watch = ChargeWatch(10.0, 10.0)
+        assertTrue(ChargeWatch.Verdict.PROPOSE in seen.map { watch.update(it.second, null) })
     }
 }

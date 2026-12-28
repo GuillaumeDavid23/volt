@@ -124,9 +124,10 @@ class SocEstimatorTest {
         assertEquals(SocEstimator.TYPED_POINTS + driven + hours, stop.uncertaintyPoints!!, 0.1)
         e.drive(120.0)
         assertTrue(e.lastBattery!!.usableAt(now))
-        // Past MAX_FOLLOWED_POINTS nobody can vouch for it any more.
+        // It was dropped at 17 %, when it matters most.
         e.drive(60.0)
-        assertFalse(e.lastBattery!!.usableAt(now))
+        assertTrue("${e.lastBattery}", e.lastBattery!!.socPercent < 10)
+        assertTrue(e.lastBattery!!.usableAt(now))
     }
 
     /** Followed for a while, then unseen: the time without GPS alone still stops it as before. */

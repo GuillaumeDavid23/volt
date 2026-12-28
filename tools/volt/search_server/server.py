@@ -37,6 +37,8 @@ UPSTREAM_RATE = 8.0
 PER_CLIENT_RATE = 1.0
 PER_CLIENT_BURST = 6
 MAX_CLIENTS = 10000
+# A client's fingerprint goes at most this long after its last request (privacy policy).
+CLIENT_TTL_S = 60
 MAX_UPSTREAM_BYTES = 256 * 1024
 
 
@@ -74,17 +76,24 @@ class Limits:
         self.client_rate, self.client_burst = client_rate, client_burst
         self.upstream = TokenBucket(upstream_rate, upstream_rate, clock)
         self.clients = {}
+        self.pruned_at = clock()
         self.lock = threading.Lock()
+
+    def prune(self, older_than):
+        self.clients = {k: b for k, b in self.clients.items() if b.at > older_than}
 
     def client(self, address):
         tag = hmac.new(self.key, address.encode(), hashlib.sha256).digest()[:16]
         with self.lock:
+            now = self.clock()
+            if now - self.pruned_at >= CLIENT_TTL_S / 2:
+                self.prune(now - CLIENT_TTL_S / 2)
+                self.pruned_at = now
             bucket = self.clients.get(tag)
             if bucket is None:
                 if len(self.clients) >= MAX_CLIENTS:
                     # A full bucket refills in burst/rate seconds: older idle clients carry no state worth keeping.
-                    idle = self.clock() - self.client_burst / self.client_rate
-                    self.clients = {k: b for k, b in self.clients.items() if b.at > idle}
+                    self.prune(now - self.client_burst / self.client_rate)
                     if len(self.clients) >= MAX_CLIENTS:
                         return False
                 bucket = self.clients[tag] = TokenBucket(self.client_rate, self.client_burst, self.clock)

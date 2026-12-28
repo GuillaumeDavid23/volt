@@ -155,6 +155,17 @@ class LimitsTest(unittest.TestCase):
             limits.allow("192.0.2.7")
         self.assertEqual(8 - server.PER_CLIENT_BURST, sum(limits.allow(f"198.51.100.{i}") for i in range(50)))
 
+    def test_a_fingerprint_goes_within_a_minute_of_the_last_request(self):
+        clock = FakeClock()
+        limits = server.Limits(clock=clock)
+        limits.allow("192.0.2.5")
+        clock.now += 29
+        limits.allow("192.0.2.6")
+        self.assertEqual(2, len(limits.clients))
+        clock.now += server.CLIENT_TTL_S
+        limits.allow("192.0.2.6")
+        self.assertEqual(1, len(limits.clients))
+
     def test_no_address_is_kept(self):
         limits = server.Limits()
         limits.allow("192.0.2.99")

@@ -57,7 +57,8 @@ production n'est pas modifié).
   seconde au plus vers l'IGN (qui en accepte 10 par serveur). Au-delà : 429 tout de suite, `Retry-After: 1`, rien
   n'est envoyé à l'IGN ; un appareil au-delà de sa limite n'entame pas la part des autres. L'appareil n'est connu
   que par une empreinte HMAC de l'adresse vue par Caddy (`X-Forwarded-For`, que Caddy remplace : vérifié avec
-  Caddy 2.10), clé tirée au démarrage et jamais écrite ; tout disparaît au redémarrage.
+  Caddy 2.10), clé tirée au démarrage et jamais écrite ; une empreinte disparaît au plus 60 s après la dernière
+  demande de l'appareil (`CLIENT_TTL_S`, testé), et toutes au redémarrage.
 - Délai : l'IGN a 1,5 s pour tout l'échange (`IGN_BUDGET_S`), sinon 504 ; réponse de l'IGN de 256 Ko au plus.
 - `run.sh <port> ign` ou `run.sh <port> ban-pack <packs…>` : essais sur un ordinateur, sur 127.0.0.1, 512 Mo
   d'espace d'adressage, `nice 10`. Plus de limite de temps CPU (`--cpu` compte toute la vie du processus et

@@ -371,7 +371,11 @@ object VoltNavTrip {
             val planned = VoltEnRouteCharge.arrivalAfterCharges ?: VoltEnRouteCharge.plannedArrivalPercent
                 ?: VoltTripPrep.options.active?.takeIf { it.checked }?.arrivalSocPercent
                 ?: VoltTripPrep.lastCheck?.arrivalSocPercent ?: VoltTripPrep.lastPlan?.arrivalSocPercent
-            return planned?.let { Destination(it, planned = true, level = levelOf(it)) }
+            return planned?.let {
+                // A stop out of reach on the way: the level after it is no promise, a charge is needed before.
+                if (it <= 0) return Destination(null, planned = true, level = VoltNavBattery.Level.ALERT)
+                Destination(it, planned = true, level = levelOf(it))
+            }
         }
         return when (val e = VoltNavBattery.estimate(info)) {
             is ArrivalEstimate.Ok -> Destination(e.socPercent, false, VoltNavBattery.Level.NORMAL)

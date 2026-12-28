@@ -123,6 +123,23 @@ class EnRouteChargePlannerTest {
         assertNull(p.after(7.8, ChargeNeed.COMFORT, ArrivalNow(0, 52.0, 11.0, 7.0)))
     }
 
+    /** Emulator, 28/12: a charger found long before was still proposed « then -42 % at the next stop ». */
+    @Test
+    fun aProposalTheBatteryNoLongerAllowsGoesAway() {
+        val p = propose(2.0, listOf(station("a", 30.0)))
+        fun after(percent: Double) = p.after(5.0, ChargeNeed.BREAKDOWN, ArrivalNow(0, 55.0, percent, percent - 4))
+        assertTrue(after(1.0)!!.arrivalPercent!! > 0)
+        assertNull("not reached any more, or not far enough with it", after(-50.0))
+    }
+
+    /** The same day: 0 % at the next charger, and still 12 % at the destination. */
+    @Test
+    fun aChargeOutOfReachPromisesNothing() {
+        val end = ArrivalNow(0, 60.0, -90.0, -99.0)
+        assertTrue(planner.at(rest, 20.0, end).percent < 0)
+        assertTrue(planner.afterCharges(rest, listOf(ChargeAhead(20.0, 80.0)), end) < 0)
+    }
+
     @Test
     fun theLevelAtThePlannedStopComesFromTheOneAtTheDestination() {
         val atStop = planner.at(rest, 20.0, ArrivalNow(0, 60.0, -10.0, -16.0))

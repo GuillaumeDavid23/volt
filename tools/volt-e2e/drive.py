@@ -16,6 +16,7 @@
   drive.py walk M     the phone carried M metres away on foot and back, the car staying at its charger
   drive.py arrive     to the destination, the last kilometre at real speed: the guidance must end by itself
 
+VOLT_REAL=yes: go, charge and arrive at 130 km/h at most, with a speed that agrees with the distance.
 The route is the one of the app (VoltScenarioReceiver, debug build), so any map, vehicle or variant can be driven. Needs
 gps.sh started. Results in $VOLT_OUT/summary.txt, what the guidance said in $VOLT_OUT/drive.tsv. Exit 1 on a failure.
 """
@@ -38,6 +39,10 @@ GPS = Path(os.environ.get("VOLT_GPS_STATE")
 FAST_M, FAST_KT = 600, 70
 ROAD_MPS = 28  # about 100 km/h, on an exit or missing it
 TOWN_MPS = 12
+# The distance driven agrees with the speed said: the energy counted is then the one of the way driven.
+REAL = os.environ.get("VOLT_REAL") == "yes"
+REAL_MPS, REAL_LATE_S = 36, 3  # 130 km/h; a slow answer of the app is not made up for in one leap
+KT_PER_MPS = 1.944
 DRIFT_POINTS = 3  # what the level planned may move by on a way driven as planned
 WALK_MPS = 1.2
 MISSED_MPS = 12  # in heavy traffic: the straight line it is given must stay on a motorway that bends
@@ -172,7 +177,7 @@ class Drive:
         lat, lon = (GPS / "pos").read_text().split()[:2]
         self.m, off = self.route.nearest((float(lat), float(lon)))
         self.wrong, self.said = 0, {}
-        self.t0 = time.time()
+        self.t0 = self.last = time.time()
         if off > 1000:
             shot("route-away")
             begins = metres(self.route.points[0], (float(lat), float(lon)))
@@ -197,6 +202,11 @@ class Drive:
         turn = self.said.get("turn_m", -1)
         if turn >= 0:  # in town, a fast step would jump over a turn, or over a charging stop
             by_m = min(by_m, max(turn / 2, ROAD_MPS))
+        now = time.time()
+        late, self.last = min(max(now - self.last, 1.0), REAL_LATE_S), now
+        if REAL and by_m > 0:
+            by_m = min(by_m, REAL_MPS * late)
+            speed_kt = by_m / late * KT_PER_MPS
         self.m = min(self.m + by_m, self.route.length)
         self.fix(self.route.place(self.m), speed_kt)
         wrong = problem(self.said, self.route.length - self.m)

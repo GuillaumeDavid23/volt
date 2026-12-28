@@ -9,6 +9,7 @@
 #   the APK installed over it.
 #   VOLT_STORY=charge: the charging stop, played whole (charge-stop.sh). meal: leaves at 11:20, eats on the way.
 #   restart: stopped after a charge with the destination kept, then started again (restart.sh).
+#   energy: to the charger and ten minutes after it, at real speed (charge-energy.sh). VOLT_START=full: 100 % at the start.
 #   toll: the routes and their tolls (toll.sh).
 #   VOLT_FROM="lat lon", VOLT_DEST: another trip. VOLT_LANG: language of the app (fr-FR).
 # Reports in $VOLT_OUT: summary.txt, drive.tsv, memory.tsv, screenshots, logcat.txt. Exit 0 when everything passed.
@@ -113,7 +114,7 @@ fi
 
 if [ "${VOLT_STORY:-}" = toll ]; then . "$DIR/toll.sh"; exit; fi
 EAT="" FULL=""
-[ "${VOLT_STORY:-}" = restart ] && FULL=yes # leaves the charger with less than at the start
+[ "${VOLT_START:-}" = full ] && FULL=yes
 if [ "${VOLT_STORY:-}" = meal ]; then
   adb root > /dev/null 2>&1; adb wait-for-device
   adb shell settings put global auto_time 0
@@ -126,6 +127,7 @@ if [ -n "$(find "$VOLT_OUT/maestro" -name 14-other-route-chosen.png)" ]; then
 else say "INFO no other route to choose from"; fi
 memory guidance
 "$DIR/guidance_look.sh" || fail=1
+if [ "${VOLT_STORY:-}" = energy ]; then . "$DIR/charge-energy.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = restart ]; then . "$DIR/restart.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = charge ]; then . "$DIR/charge-stop.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = meal ]; then drive via 1 && drive go 25; exit; fi

@@ -77,10 +77,10 @@ void RoutingSession::OnAlternatives(std::shared_ptr<RoutesResult> const & altern
     return;
   m_tripVariants = alternatives;
   m_tripVariants->m_activeIdx = 0;
-  // The trip's direct route still on screen without its variants: draw them with it, same indices.
+  // The trip's direct route still on screen without its variants: draw them with it, same indices. A position matched
+  // on the route during the preview leaves RouteNotStarted, and is no reason to drop them.
   bool shown = false;
-  if (m_checkpoints.GetPoints().size() == 2 && m_state == SessionState::RouteNotStarted &&
-      m_lastResult->m_routes.size() == 1)
+  if (m_checkpoints.GetPoints().size() == 2 && IsBuilt() && m_lastResult->m_routes.size() == 1)
   {
     if (alternatives->m_voltActiveDiffMidpoint && alternatives->m_routes.size() > 1)
       m_lastResult->m_routes.front().SetDiffMidpoint(*alternatives->m_voltActiveDiffMidpoint);

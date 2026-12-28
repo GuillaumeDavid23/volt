@@ -326,11 +326,11 @@ public class VoltCarVehicleScreenTest
     openCorrections();
     assertTrue(DriverQuestions.board.isOpen("check-level"));
     assertEquals(0, DriverQuestions.alert.timeLeftMs());
-    assertEquals(List.of("LESS_5", "LESS_2", "MORE_2", "MORE_5"), tileTitles());
+    assertEquals(List.of("LESS_10", "LESS_5", "LESS_2", "MORE_2", "MORE_5", "MORE_10"), tileTitles());
     for (GridItem tile : tiles())
       assertFalse(Objects.requireNonNull(tile.getOnClickDelegate()).isParkedOnly());
 
-    tapTile(1);
+    tapTile(2);
     assertEquals(List.of(new DriverAnswer.Correct(-2)), answers);
     assertEquals(1, mManager.getStackSize());
   }
@@ -369,7 +369,7 @@ public class VoltCarVehicleScreenTest
     VoltCarQuestion.setWords(new VoltCarQuestionTest.English());
     askToCheck(61);
     touchBattery();
-    assertEquals(List.of("LESS_5", "LESS_2", "MORE_2", "MORE_5"), tileTitles());
+    assertEquals(List.of("LESS_10", "LESS_5", "LESS_2", "MORE_2", "MORE_5", "MORE_10"), tileTitles());
     for (GridItem tile : tiles())
     {
       assertFalse(Objects.requireNonNull(tile.getOnClickDelegate()).isParkedOnly());
@@ -378,7 +378,7 @@ public class VoltCarVehicleScreenTest
     }
     // Typing a level is for a stopped car.
     assertTrue(Objects.requireNonNull(headerActions().get(0).getOnClickDelegate()).isParkedOnly());
-    tapTile(2);
+    tapTile(3);
     assertEquals(Integer.valueOf(64), mPhone.battery().percent());
     assertEquals(1, mManager.getStackSize());
     // The driver just said it: not asked again.

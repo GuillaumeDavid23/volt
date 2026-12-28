@@ -48,8 +48,10 @@
   <string name="volt_a6_ask_check_level">Batterie : environ %1$d %% ?</string>
   <string name="volt_a6_level_right">C’est bon</string>
   <string name="volt_a6_level_correct">Corriger</string>
+  <string name="volt_a6_less_10">−10\u00a0%</string>
   <string name="volt_a6_less_5">−5\u00a0%</string>
   <string name="volt_a6_less_2">−2\u00a0%</string>
   <string name="volt_a6_more_2">+2\u00a0%</string>
   <string name="volt_a6_more_5">+5\u00a0%</string>
+  <string name="volt_a6_more_10">+10\u00a0%</string>
 </resources>

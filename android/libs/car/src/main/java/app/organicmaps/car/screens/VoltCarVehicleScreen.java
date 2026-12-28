@@ -349,7 +349,7 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
     final boolean asked = mPage == Page.CORRECTIONS;
     final DriverQuestion.CheckLevel level =
         asked && mAsked instanceof DriverQuestion.CheckLevel check ? check : new DriverQuestion.CheckLevel(mLevel);
-    for (DriverChoice correction : level.getCorrections())
+    for (DriverChoice correction : level.getTiles())
     {
       final int corrected = (int) Math.round(level.levelOf(Objects.requireNonNull(correction.getAnswer())));
       tiles.addItem(new GridItem.Builder()

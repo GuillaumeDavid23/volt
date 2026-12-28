@@ -192,6 +192,37 @@ class DriveTest(unittest.TestCase):
             self.assertEqual([result], self.drive(phone, "drain 8"), self.said())
         self.assertIn("lost; next climbs back; dest climbs back", self.said())
 
+    def timed(self, phone, order, change):
+        """The order with a clock that sleeps move, on what the phone says once changed."""
+        clock, real = [0.0], phone.ask
+        ask = lambda what: real(what) if what == "route" else json.dumps(change(json.loads(real(what))))
+        with mock.patch.multiple(drive, OUT=self.out, GPS=self.out, ask=ask, app_route=lambda: phone.route,
+                                 say=self.say, shot=lambda name: None), \
+                mock.patch("time.sleep", lambda s: clock.__setitem__(0, clock[0] + s)), \
+                mock.patch("time.time", lambda: clock[0]):
+            return drive.main(order.split())
+
+    def test_no_level_ahead_is_told_at_a_charger_without_a_charge(self):
+        for there, result in (("Niveau inconnu", True), ("13 %", False)):
+            phone, still = ElectricPhone(self.out), {}
+
+            def change(said, there=there, still=still):
+                parked = still.get("left") == said["left_m"]
+                still["left"] = said["left_m"]
+                return said | ({"next": there, "dest": None} if parked else {"next": "0 %", "dest": None})
+
+            (self.out / "pos").write_text("49.0 2.0\n")
+            self.assertEqual(result, self.timed(phone, "drain 40 36 30", change), self.said())
+        self.assertIn("PASS parked 30 s at the charger, no charge", self.said())
+        self.assertIn("a level told at the charger", self.said())
+
+    def test_a_stop_added_on_the_way_is_placed_and_its_levels_told(self):
+        self.assertTrue(self.timed(ElectricPhone(self.out), "axis", lambda said: said))
+        self.assertTrue(self.timed(ElectricPhone(self.out), "added", lambda said: said))
+        self.assertIn("PASS added: 1 charging stop(s), the first 0 m off the route before, 45 % there", self.said())
+        self.assertFalse(self.timed(ElectricPhone(self.out), "added", lambda said: said | {"next": "D 1314"}))
+        self.assertFalse(self.timed(ElectricPhone(self.out), "added", lambda said: said | {"stops": []}))
+
     def test_a_level_lost_before_the_charger_is_told(self):
         phone = ElectricPhone(self.out)
         real = phone.ask

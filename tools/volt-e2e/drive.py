@@ -7,9 +7,12 @@
   drive.py plan [kept]     notes the charging stops ahead, there must be one; kept: they are those noted
   drive.py via N      at least N stops of any kind are ahead on the route
   drive.py cruise MIN MIN minutes at the speed the phone reads: the levels ahead must follow the level now
-  drive.py drain PCT [M/S]  so fast (430 km/h by default) that the battery falls to PCT in minutes: its
+  drive.py drain PCT [M/S [S]]  so fast (430 km/h by default) that the battery falls to PCT in minutes: its
                       level must be said all along,
-                      and the levels ahead never climb back to those of the plan
+                      and the levels ahead never climb back to those of the plan. S: parked that many seconds at the
+                      first charging stop, no charge started: no level may be told ahead until the car drives on
+  drive.py axis       notes the route, before a stop is added to it
+  drive.py added      a charging stop was added since: the levels at it and at the end are said, its way off the route
   drive.py alert MIN  within MIN minutes at that speed, the driver is told that the battery may not be enough
   drive.py levels [lower]  notes the battery levels said; lower: now and at the next stop went down since
   drive.py arrival PCT BY  the level said at the end is PCT, BY points apart at most, without a charge ahead
@@ -58,6 +61,7 @@ REROUTE_S = 120
 LEFT_LEAP_M = 20_000  # a detour adds some, the whole route much more
 LEFT_ROUNDING_M = 2_000  # a long distance is said to the kilometre
 LEFT_FILE, STOPS_FILE, LEVELS_FILE = "left-before.txt", "stops-before.json", "levels-before.json"
+AXIS_FILE, ADDED_S, UNKNOWN_AFTER_S = "route-before.json", 90, 5
 LATE_M = SLOW_BEFORE_EXIT_M + 4 * FAST_M  # what a late answer can hide
 SETTLE_FIXES = 10
 SHOTS_M = (1000, 500, 250, 100)
@@ -456,11 +460,57 @@ class Drive:
         steady = all(d <= DRIFT_POINTS for d in drift)  # false without a level: nan compares false
         return say("PASS" if steady and seen[-1][0] < seen[0][0] else "FAIL", text)
 
-    def drain(self, floor, mps=DRAIN_MPS):
+    def axis(self):
+        (OUT / AXIS_FILE).write_text(json.dumps(self.route.points))
+        return True
+
+    def added(self):
+        """The route goes through the stop the driver accepted, and nothing told ahead is unknown."""
+        before = Route([tuple(p) for p in json.loads((OUT / AXIS_FILE).read_text())])
+        ahead, begun = [], time.time()
+        while time.time() - begun < ADDED_S:
+            self.fix(self.route.place(self.m), 0)
+            ahead = [s for s in self.said.get("stops", []) if not s["passed"]]
+            levels = [percent(str(self.said.get(k))) for k in ("next", "dest")]
+            if ahead and not any(map(math.isnan, levels)):
+                break
+        shot("stop-added")
+        if not ahead:
+            return say("FAIL", f"added: no charging stop on the route after {ADDED_S} s")
+        off = before.nearest((ahead[0]["lat"], ahead[0]["lon"]))[1]
+        text = (f"added: {len(ahead)} charging stop(s), the first {off:.0f} m off the route before, "
+                f"{levels[0]} % there, {levels[1]} % at the end, after {time.time() - begun:.0f} s")
+        return say("FAIL" if any(map(math.isnan, levels)) else "PASS", text)
+
+    def parked(self, seconds):
+        """At a charger without a charge: how much was taken is not known, so no level may be told ahead."""
+        told, begun = [], time.time()
+        while time.time() - begun < seconds:
+            self.fix(self.route.place(self.m), 0)
+            line = [str(self.said.get(k)).replace("\xa0", " ") for k in ("now", "next", "dest")]
+            if time.time() - begun > UNKNOWN_AFTER_S and line not in told:
+                told.append(line)
+        shot("drain-parked")
+        known = [line for line in told if not all(math.isnan(percent(v)) for v in line[1:])]
+        return say("FAIL" if known else "PASS", f"parked {seconds:.0f} s at the charger, no charge: now, at the stop, "
+                   "at the end: " + ", ".join("/".join(line) for line in told))
+
+    def drain(self, floor, mps=DRAIN_MPS, park_s=0):
         seen, best, begun, wrong = [], {}, time.time(), []
         end = min(self.m + DRAIN_M, self.route.length - 5000)
+        park_at = math.inf
+        if park_s:
+            stops = [s for s in guidance().get("stops", []) if not s["passed"]]
+            if not stops:
+                return say("FAIL", "drain: no charging stop ahead to park at")
+            park_at = self.route.nearest((stops[0]["lat"], stops[0]["lon"]))[0]
         while self.m < end:
             self.m += mps
+            if self.m >= park_at:
+                self.m, park_at = park_at, math.inf
+                if not self.parked(park_s):
+                    wrong.append("parked")
+                continue
             self.fix(self.route.place(self.m), mps * KT_PER_MPS)
             if self.said.get("state") != "navigating":
                 return say("FAIL", f"drain: the guidance stopped ({self.said.get('state')})")
@@ -483,7 +533,8 @@ class Drive:
         low = seen[-1]["now"] <= float(floor)
         text = "the level is said all along" if not wrong else (
             ("the level now is lost; " if "lost" in wrong else "")
-            + "; ".join(f"{k} climbs back" for k in wrong if k != "lost"))
+            + "; ".join("a level told at the charger" if k == "parked" else f"{k} climbs back"
+                        for k in wrong if k != "lost"))
         return say("PASS" if low and not wrong else "FAIL", f"drain: {text}, {seen[-1]['now']} % at last, "
                    f"{time.time() - begun:.0f} s")
 
@@ -565,7 +616,8 @@ def main(args):
         return drive.alert(float(args[1]))
     if what == "walk":
         return drive.walk(float(args[1]))
-    if what in ("exit", "miss", "plan", "via", "levels", "charging", "leave", "resumed", "arrival", "arrive"):
+    if what in ("exit", "miss", "plan", "via", "levels", "axis", "added", "charging", "leave", "resumed", "arrival",
+                "arrive"):
         return getattr(drive, what)(*args[1:])
     raise SystemExit(__doc__)
 

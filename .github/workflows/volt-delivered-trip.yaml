@@ -7,7 +7,8 @@ name: VoltNav delivered app
 # "delivered-restart", the guidance stopped then started again after a charge (restart.sh);
 # "delivered-energy", the level at the end after a charge, driven at real speed (charge-energy.sh);
 # "delivered-toll", the tolls of the routes (toll.sh); "delivered-new", a new phone, then a charge ended with less than at
-# the start; "delivered-low", the battery alone, from 20 % at the speed of the road and from 100 % much faster;
+# the start; "delivered-low", the battery alone: from 20 % at the speed of the road, from 100 % much faster,
+# a charger without a charge, a charge added on the way, the update;
 # "delivered-freeze", a candidate frozen before its delivery: the battery, the charges, a new phone, the update.
 # Not covered: arm64, the bundle split by Google Play, its signature.
 on:
@@ -35,7 +36,7 @@ env:
   VOLT_PKG: fr.hexoria.volt
   # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
-  FIX: 881414228e323d4a04aa09042b18c3d1fb6541eb
+  FIX: 1d9be7a47f6f8f53c849409259a1822aa9be07e2 b2b53a2a0643fa53004abb1be807d68778c17b8c
   # Maps of the destinations, with their search packs: on the phone from the start, kept from one run to the next
   # (tools/volt-e2e/phone_data.py), but for the jobs with VOLT_FRESH, where the app downloads them all from our server.
   PHONE_MAPS: France_Upper Normandy,France_Lower Normandy_Calvados
@@ -175,6 +176,7 @@ jobs:
       || contains(github.event.pull_request.labels.*.name, 'delivered-battery')
       || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
       || contains(github.event.pull_request.labels.*.name, 'delivered-meal')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-low')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -340,7 +342,7 @@ jobs:
     steps: *drive
 
   battery:
-    name: Delivered app, the battery from ${{ matrix.start }} to 8 %
+    name: Delivered app, ${{ matrix.name }}
     needs: new
     if: >-
       contains(github.event.pull_request.labels.*.name, 'delivered-battery')
@@ -351,13 +353,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        start: [100, 20]
+        include:
+          - { name: the battery from 100 to 8 %, report: battery-100, story: drain, dest: Caen, start: 100 }
+          - { name: the battery from 20 to 8 %, report: battery-20, story: drain, dest: Caen, start: 20 }
+          - { name: a charger without a charge, report: battery-parked, story: drain, dest: Caen, start: 20, park: 30 }
+          - { name: a charge added on the way, report: added, story: added, dest: Le Havre, start: 100 }
     env:
       CAR: electric
-      VOLT_STORY: drain
-      VOLT_DEST: Caen
+      VOLT_STORY: ${{ matrix.story }}
+      VOLT_DEST: ${{ matrix.dest }}
       VOLT_START: ${{ matrix.start }}
-      REPORT: battery-${{ matrix.start }}
+      VOLT_PARK_S: ${{ matrix.park }}
+      REPORT: ${{ matrix.report }}
     steps: *drive
 
   hurry:
@@ -383,6 +390,7 @@ jobs:
     if: >-
       contains(github.event.pull_request.labels.*.name, 'delivered-battery')
       || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-low')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:

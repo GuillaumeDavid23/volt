@@ -10,7 +10,8 @@
 #   VOLT_STORY=charge: the charging stop, played whole (charge-stop.sh). meal: leaves at 11:20, eats on the way.
 #   restart: stopped after a charge with the destination kept, then started again (restart.sh).
 #   energy: to the charger and ten minutes after it, at real speed (charge-energy.sh). VOLT_START=100: 100 % at the start.
-#   toll: the routes and their tolls (toll.sh).
+#   toll: the routes and their tolls (toll.sh). added: a charge accepted on the way, where none was planned.
+#   drain: the battery down to 8 %; from 30 % or less, VOLT_PARK_S=30: 30 s at the first charger, no charge started.
 #   VOLT_PHONE_DATA=<dir of phone_data.py>: the maps and packs of the destination are on the phone already; the first maps
 #   still come from our server. VOLT_FRESH=<map>: that map of the destination must have been downloaded by the app.
 #   VOLT_HURRY=yes: the route is asked for while the maps around the start still arrive.
@@ -167,8 +168,17 @@ if [ "${VOLT_STORY:-}" = energy ]; then . "$DIR/charge-energy.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = drain ]; then
   drive levels
   # From a low level the fast drain would take it all at once: at the speed of the road then.
-  if [ "${VOLT_START:-100}" -le 30 ]; then drive drain 8 36; else drive drain 8; fi
+  if [ "${VOLT_START:-100}" -le 30 ]; then drive drain 8 36 "${VOLT_PARK_S:-0}"; else drive drain 8; fi
   say INFO "warnings searched: $(grep -aoE 'Search [A-Z]+: .*' "$VOLT_OUT/logcat.txt" | head -3 | tr '\n' ';')"
+  exit
+fi
+if [ "${VOLT_STORY:-}" = added ]; then
+  # Enough at the start for the whole trip, then the driver reads much less on the car: a charge is proposed.
+  drive axis || exit
+  flow "level corrected to 40 %" scenarios/level.yaml LEVEL=40 || exit
+  flow "charge proposed on the way, added" scenarios/stop-added.yaml || exit
+  drive added || exit
+  drive charge 0
   exit
 fi
 if [ "${VOLT_STORY:-}" = restart ]; then . "$DIR/restart.sh"; exit; fi

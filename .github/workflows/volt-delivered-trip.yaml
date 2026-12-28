@@ -1,8 +1,8 @@
 name: VoltNav delivered app
 # The app as Google Play receives it (googlePlaytest: R8, unused resources removed), built for the emulator, signed with
 # the public debug key and driven by tools/volt-e2e/trip.sh. Before a delivery: by hand, or with the label "delivered" on
-# the pull request that changes this file. The scenario receiver of the debug build is added: it gives the route to drive
-# along. Not covered: arm64, the bundle split by Google Play, its signature.
+# a pull request (its base is built then, against the last version delivered). The scenario receiver of the debug build is
+# added: it gives the route to drive along. Not covered: arm64, the bundle split by Google Play, its signature.
 on:
   workflow_dispatch:
     inputs:
@@ -34,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      COMMIT: ${{ inputs.commit || '89521fcbdb01a5f9354185b10f2eb6f92ed7b36c' }}
+      COMMIT: ${{ inputs.commit || github.event.pull_request.base.sha }}
       APK: new
     steps: &build
       - name: Free disk space
@@ -106,7 +106,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      COMMIT: ${{ inputs.previous || '54382b5ee1b3f31f33bfb4d0f98129e28a045072' }}
+      COMMIT: ${{ inputs.previous || '89521fcbdb01a5f9354185b10f2eb6f92ed7b36c' }} # 30519988, 28/12
       APK: old
     steps: *build
 

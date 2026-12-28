@@ -4,7 +4,7 @@ name: VoltNav iOS
 on:
   workflow_dispatch:
   push:
-    branches: ['integration/**']
+    branches: ['integration/**', 'claude/voltnav-61-candidate']
     paths: &ios-paths
       - .github/workflows/volt-ios.yaml
       - .gitmodules
@@ -34,7 +34,8 @@ on:
   # pull_request, never pull_request_target: a proposed change runs without any secret.
   # A build holds an Intel machine for up to an hour and a few run at once. A draft checks the source lists and the
   # shared Kotlin on Linux; the label "ios-build" adds the simulator app, "ios-device" the iPhone app and the Kotlin
-  # tests on a Mac. A PR that is ready for review runs everything. A push of documentation only builds nothing.
+  # tests on a Mac. A PR that is ready for review runs everything, except towards the 6.1 candidate: there the Mac builds
+  # run once per batch of merges (push above), or with the labels. A push of documentation only builds nothing.
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, labeled]
     paths: *ios-paths
@@ -63,7 +64,9 @@ jobs:
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.event.after }}
           LABEL: ${{ github.event.label.name }}
-          FULL: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+          FULL: >-
+            ${{ github.event_name != 'pull_request'
+            || (!github.event.pull_request.draft && github.base_ref != 'claude/voltnav-61-candidate') }}
           SIMULATOR: ${{ contains(github.event.pull_request.labels.*.name, 'ios-build') }}
           DEVICE: ${{ contains(github.event.pull_request.labels.*.name, 'ios-device') }}
         run: |

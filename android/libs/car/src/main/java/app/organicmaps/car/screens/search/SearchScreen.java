@@ -249,7 +249,7 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
         return;
       cancelSearch();
       getScreenManager().push(new PlaceScreen.Builder(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer())
-                                  .setMapObject(VoltCarPlaces.toMapObject(place))
+                                  .setMapObject(VoltCarPlaces.toMapObject(getCarContext(), place))
                                   .build());
     });
   }

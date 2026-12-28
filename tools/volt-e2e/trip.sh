@@ -90,6 +90,8 @@ if [ -n "$(maps)" ]; then say "PASS first maps downloaded: $(maps | xargs -n1 ba
 else say "FAIL no map downloaded after 5 min"; fail=1; fi
 
 flow "search, map downloaded on the way, route, start" trip/start.yaml DEST="$DEST" || exit
+if [ -n "$(find "$VOLT_OUT/maestro" -name 14-other-route-chosen.png)" ]; then say "PASS another route chosen, then the first one"
+else say "INFO no other route to choose from"; fi
 memory guidance
 "$DIR/guidance_look.sh" || fail=1
 

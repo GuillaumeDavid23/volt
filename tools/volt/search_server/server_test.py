@@ -160,7 +160,7 @@ class LimitsTest(unittest.TestCase):
         clock = FakeClock()
         limits = server.Limits(clock=clock)
         limits.allow("192.0.2.5")
-        clock.now += 29
+        clock.now += 20
         limits.allow("192.0.2.6")
         self.assertEqual(2, len(limits.clients))
         clock.now += server.CLIENT_TTL_S

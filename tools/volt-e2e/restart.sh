@@ -5,7 +5,16 @@
 # the plan asks, too little at that rate: a stop is added. What the car used must count in the new plan, and still do
 # once the guidance was stopped and started again, then once the app was killed and the trip resumed. The next trip,
 # elsewhere and later, must not count it.
-MORE=0 LEAVE=95
+# VOLT_MORE=8 with restart: as thirsty, but no stop is added: the level said by the guidance must be the one of the
+# charging screen at once, after minutes of road, once started again, and once resumed.
+MORE="${VOLT_MORE:-0}" LEAVE=95
+killed_and_resumed() {
+  sleep 40 # what the trip showed is saved twice a minute
+  local killed; killed=$(pid); adb shell kill -9 "$killed"
+  for _ in $(seq 1 50); do [ "$(pid)" != "$killed" ] && break; sleep 0.2; done
+  flow "the trip is resumed after the process was killed" interruptions/resume.yaml DEST="$DEST" || exit
+  drive levels same
+}
 [ "$VOLT_STORY" = thirsty ] && MORE=8
 legs() { grep -aoE 'VoltTrip *: leg [0-9]+: .*, [0-9]+ -> [0-9]+ %' "$VOLT_OUT/logcat.txt"; }
 # kWh per km of a line of the log: « leg 2: 106-257 km, 33,3 kWh, 84 -> 15 % ».
@@ -42,11 +51,7 @@ if [ "$VOLT_STORY" = thirsty ]; then
   drive levels
   flow "stopped, destination kept, started again" scenarios/stop-keep.yaml || exit
   drive levels same
-  sleep 40 # what the trip showed is saved twice a minute
-  killed=$(pid); adb shell kill -9 "$killed"
-  for _ in $(seq 1 50); do [ "$(pid)" != "$killed" ] && break; sleep 0.2; done
-  flow "the trip is resumed after the process was killed" interruptions/resume.yaml DEST="$DEST" || exit
-  drive levels same
+  killed_and_resumed
   say INFO "the car used $(used) times what was predicted, $ratio before"
   # Another trip 11 minutes later: the same one is prepared again with the memory erased, and must say the same.
   flow "the trip is ended" scenarios/trip-ended.yaml || exit
@@ -65,6 +70,16 @@ if [ "$VOLT_STORY" = thirsty ]; then
   exit
 fi
 drive levels
+if [ "$MORE" != 0 ]; then
+  drive arrival "$planned" 2
+  drive cruise 5
+  drive levels
+  drive arrival "$planned" 3
+  flow "stopped, destination kept, started again" scenarios/stop-keep.yaml || exit
+  drive levels same
+  killed_and_resumed
+  exit
+fi
 drive arrival "$planned" 5
 flow "stopped, destination kept, started again" scenarios/stop-keep.yaml || exit
 drive levels same

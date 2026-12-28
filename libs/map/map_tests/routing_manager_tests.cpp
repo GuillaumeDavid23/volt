@@ -1106,6 +1106,36 @@ UNIT_TEST(RoutingManager_BuildKeepsResolvedMyPosition)
   }
 }
 
+// VoltNav: the drawn position can be minutes late (slow or paused map); the route starts from the car all the same.
+UNIT_TEST(RoutingManager_RouteStartsFromTheCarWhenTheMapIsLate)
+{
+  AsyncBuildFixture fixture;
+  auto & manager = fixture.m_framework.GetRoutingManager();
+  auto const drawn = mercator::FromLatLon(47.09, 5.49);
+  fixture.m_framework.GetBookmarkManager().MyPositionMark().SetUserPosition(drawn, true /* hasPosition */);
+
+  manager.SetRouter(routing::RouterType::Ruler);
+  auto start = MakeRoutePoint(RouteMarkType::Start, 0, 0.0);
+  start.m_isMyPosition = true;
+  start.m_position = drawn;
+  manager.AddRoutePoint(std::move(start), false /* optimize */);
+  auto finish = MakeRoutePoint(RouteMarkType::Finish, 0, 0.0);
+  finish.m_position = mercator::FromLatLon(47.5, 5.9);
+  manager.AddRoutePoint(std::move(finish), false /* optimize */);
+
+  auto const startWithCarAt = [&](double metersEast)
+  {
+    auto const car = mercator::GetSmPoint(drawn, metersEast, 0.0);
+    fixture.SetGpsPosition(car);
+    manager.BuildRoute();
+    fixture.WaitForBuildResult();
+    return mercator::DistanceOnEarth(drawn, manager.GetRoutePoints().front().m_position);
+  };
+  // With a fix a few seconds ahead of the drawing, the drawn position is kept.
+  TEST_ALMOST_EQUAL_ABS(startWithCarAt(80.0), 0.0, 0.1, ());
+  TEST_ALMOST_EQUAL_ABS(startWithCarAt(6700.0), 6700.0, 50.0, ());
+}
+
 UNIT_TEST(RoutingManager_ContinueRouteToPointAtLimitKeepsFinish)
 {
   TestFramework framework;

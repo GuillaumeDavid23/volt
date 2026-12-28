@@ -97,6 +97,9 @@ namespace
 std::string_view constexpr kVoltStopPlacementSetting = "VoltStopPlacement";
 // The built route ends where the finish mark is (the router projects it on the nearest road).
 double constexpr kVoltSameCheckpointM = 500.0;
+// VoltNav: the map draws the car up to a few seconds late at motorway speed. Further away, the drawing is behind.
+double constexpr kMaxDrawnPositionLagM = 150.0;
+
 std::string_view constexpr kRouterTypeKey = "router";
 
 double constexpr kRouteScaleMultiplier = 1.5;
@@ -1909,7 +1912,7 @@ void RoutingManager::BuildRoute(uint32_t timeoutSec)
       CallRouteBuilded(RouterResultCode::NoCurrentPosition, storage::CountriesSet());
       return;
     }
-    p.m_position = myPosition.GetPivot();
+    p.m_position = GetMyPositionForRoute();
     // Saved stops must use the fix that produced this route, even if GPS moves before Save.
     RoutePointsLayout layout(*m_bmManager);
     auto * mark = layout.GetRoutePointForEdit(p.m_pointType, p.m_intermediateIndex);
@@ -2059,6 +2062,14 @@ std::optional<m2::PointD> RoutingManager::GetCarPosition() const
   if (!myPosition.HasPosition())
     return std::nullopt;
   return myPosition.GetPivot();
+}
+
+m2::PointD RoutingManager::GetMyPositionForRoute() const
+{
+  // The mark is on the right road, but it is only as recent as the last drawn frame.
+  auto const drawn = m_bmManager->MyPositionMark().GetPivot();
+  auto const fix = GetLatestGpsPosition();
+  return fix && mercator::DistanceOnEarth(*fix, drawn) > kMaxDrawnPositionLagM ? *fix : drawn;
 }
 
 bool RoutingManager::PassVoltStop()

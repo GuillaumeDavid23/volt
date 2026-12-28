@@ -8,6 +8,9 @@
     <item>Équilibré (recommandé)</item>
     <item>Économique</item>
   </string-array>
+  <string name="volt_choice_hide_slow">Masquer les bornes de moins de 22 kW</string>
+  <string name="volt_choice_hide_slow_note">Elles reviennent seules si la batterie ne permet d’atteindre aucune borne plus rapide. Une borne de puissance inconnue reste affichée.</string>
+  <string name="volt_slow_back">borne lente : aucune plus rapide à portée</string>
   <string name="volt_choice_preferred">Réseaux préférés</string>
   <string name="volt_choice_avoided">Réseaux à éviter</string>
   <string name="volt_choice_none">Aucun</string>

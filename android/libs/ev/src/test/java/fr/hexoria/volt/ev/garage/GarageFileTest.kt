@@ -90,6 +90,7 @@ class GarageFileTest {
             maxDetourMin = 8.0,
             arrivalReservePercent = 20.0,
             strictReserve = true,
+            hideSlow = true,
         )
         val back = GarageFile.parse(GarageFile.toJson(Garage().put(kona.copy(chargeChoice = choice))))
         assertEquals(choice, back.vehicle(kona.id)!!.chargeChoice)

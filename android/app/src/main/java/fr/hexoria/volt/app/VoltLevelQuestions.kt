@@ -214,6 +214,7 @@ object VoltLevelQuestions {
             copy(
                 socPercent = (socPercent - used).coerceAtLeast(0.0),
                 uncertaintyPoints = uncertaintyPoints?.plus(used * SocEstimator.MODEL_ERROR),
+                unseenPoints = uncertaintyPoints,
             )
         }
         VoltSetup.resumeEstimate(context, level)

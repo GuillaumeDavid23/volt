@@ -19,6 +19,12 @@ public final class VoltCarTripSource
     @Nullable
     NavTripSummary summary(@NonNull RoutingInfo info);
 
+    /// @return whether the battery level was lost on the road: the phone then says it instead of any level.
+    default boolean levelLost(@NonNull RoutingInfo info)
+    {
+      return false;
+    }
+
     /// @return the level at the destination after the charges ahead, worked out from the level now, or null.
     @Nullable
     default Double arrivalAfterCharges()
@@ -45,6 +51,12 @@ public final class VoltCarTripSource
     if (summary == null)
       return info.totalTimeInSeconds;
     return (int) Math.min(Integer.MAX_VALUE, summary.getTimes().getTotalSeconds());
+  }
+
+  static boolean levelLost(@NonNull RoutingInfo info)
+  {
+    final Source source = sSource;
+    return source != null && source.levelLost(info);
   }
 
   @Nullable

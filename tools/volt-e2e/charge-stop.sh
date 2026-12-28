@@ -13,6 +13,8 @@ drive cruise 4
 drive go 25 || exit
 drive leave || exit
 drive levels
+# The arrival time follows a longer charge: to compare with level-corrected.png.
+adb exec-out screencap -p > "$VOLT_OUT/level-before.png"
 flow "level now corrected, 4 points less" scenarios/level.yaml DROP=4 || exit
 drive levels lower
 kill_app

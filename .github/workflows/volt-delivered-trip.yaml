@@ -5,7 +5,8 @@ name: VoltNav delivered app
 # added: it gives the route to drive along. The label "delivered-fix" plays the check of a small fix only: the update, then
 # an electric trip taken up after the app was killed, with its charge (charge-stop.sh); "delivered-meal", the stop to eat;
 # "delivered-restart", the guidance stopped then started again after a charge (restart.sh);
-# "delivered-energy", the level at the end after a charge, driven at real speed (charge-energy.sh).
+# "delivered-energy", the level at the end after a charge, driven at real speed (charge-energy.sh);
+# "delivered-toll", the tolls of the routes (toll.sh).
 # Not covered: arm64, the bundle split by Google Play, its signature.
 on:
   workflow_dispatch:
@@ -32,7 +33,7 @@ env:
   VOLT_PKG: fr.hexoria.volt
   # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
-  FIX: 97547c17af0625aa2b8621dbf59993aeef6fa5af
+  FIX: 50067f10bdb3f18f5cab4c7c8a24b9c7df40d45c
 
 jobs:
   new:
@@ -43,6 +44,7 @@ jobs:
       || contains(github.event.pull_request.labels.*.name, 'delivered-meal')
       || contains(github.event.pull_request.labels.*.name, 'delivered-restart')
       || contains(github.event.pull_request.labels.*.name, 'delivered-energy')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-toll')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -283,6 +285,39 @@ jobs:
       VOLT_START: ${{ matrix.start }}
       VOLT_DEST: ${{ matrix.dest }}
       VOLT_LEAVE_AT: ${{ matrix.leave }}
+      REPORT: ${{ matrix.report }}
+    steps: *drive
+
+  toll:
+    name: Delivered app, ${{ matrix.name }}
+    needs: new
+    if: contains(github.event.pull_request.labels.*.name, 'delivered-toll')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: tolls of the A29
+            report: toll-a29
+            from: 50.1055 1.8358
+            dest: Le Havre
+            toll: '(?s).*péage 9,50.*'
+            source: '(?s).*9,50.*SAPN.*2026.*classe 1 supposée.*'
+            van: '(?s).*péage 13,30.*'
+          - name: a tunnel without a price
+            report: toll-tunnel
+            from: 43.2965 5.3698
+            dest: Toulon
+            toll: '(?s).*péage.*'
+    env:
+      CAR: electric
+      VOLT_STORY: toll
+      VOLT_FROM: ${{ matrix.from }}
+      VOLT_DEST: ${{ matrix.dest }}
+      VOLT_TOLL: ${{ matrix.toll }}
+      VOLT_TOLL_FROM: ${{ matrix.source }}
+      VOLT_TOLL_2: ${{ matrix.van }}
       REPORT: ${{ matrix.report }}
     steps: *drive
 

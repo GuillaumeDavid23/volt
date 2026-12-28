@@ -590,7 +590,8 @@ object VoltSetup {
             if (location.hasSpeed()) {
                 // Monotonic time: a clock change cannot create or erase distance.
                 val t = location.elapsedRealtimeNanos / NANOS_PER_MS
-                estimate.onFix(location.speed.toDouble(), t)
+                val at = SocEstimator.Position(location.latitude, location.longitude)
+                estimate.onFix(location.speed.toDouble(), t, at)
                 VoltFuel.onFix(app, location.speed.toDouble(), t)
                 if (motion.onFix(location.speed.toDouble(), t)) updateDriving(app)
             }

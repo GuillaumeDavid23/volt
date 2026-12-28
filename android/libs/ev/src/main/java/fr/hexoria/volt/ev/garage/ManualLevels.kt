@@ -16,8 +16,9 @@ import java.util.Locale
  * carried from it is what the vehicle leaves with, kept as an estimate with its uncertainty (candidate 2: after an
  * interrupted trip, e-208 → Megane → e-208 came back with « No data »).
  *
- * Stored as one line per vehicle « id;soc;timeMs;validUntilMs[;uncertaintyPoints[;sourceAtMs]] » (validUntil empty
- * when not set; the last two fields only for an estimate). Pure: the app keeps the text where it likes.
+ * Stored as one line per vehicle « id;soc;timeMs;validUntilMs[;uncertaintyPoints[;sourceAtMs[;unseenPoints]]] »
+ * (validUntil empty when not set; the last three fields only for an estimate). Pure: the app keeps the text where it
+ * likes.
  */
 class ManualLevels private constructor(private val levels: Map<String, Saved>) {
     /** [uncertaintyPoints] non-null marks an estimate carried from a typed level, never a typed level. */
@@ -28,8 +29,13 @@ class ManualLevels private constructor(private val levels: Map<String, Saved>) {
         val uncertaintyPoints: Double? = null,
         /** Estimates only: time of the reliable reading the estimate came from (null in older saves). */
         val sourceAtMs: Long? = null,
+        /** Estimates only: [BatteryState.unseenPoints] (null in older saves). */
+        val unseenPoints: Double? = null,
     ) {
         val estimated: Boolean get() = uncertaintyPoints != null
+
+        /** The fields are told by their place: [unseenPoints] is written after [sourceAtMs] only. */
+        internal val savesAll: Boolean get() = estimated && sourceAtMs != null
 
         /** This entry as the estimate it was saved from ([estimated] only). */
         fun asEstimate(): BatteryState = BatteryState(
@@ -40,6 +46,7 @@ class ManualLevels private constructor(private val levels: Map<String, Saved>) {
             trust = DataTrust.ESTIMATED,
             uncertaintyPoints = uncertaintyPoints,
             sourceAtMs = sourceAtMs,
+            unseenPoints = unseenPoints,
         )
 
         /** Still usable at [nowMs]: before its own validity end, else within [BatteryState.MANUAL_MAX_AGE_MS]. */
@@ -60,6 +67,7 @@ class ManualLevels private constructor(private val levels: Map<String, Saved>) {
                 battery.validUntilMs.takeUnless { estimate },
                 battery.uncertaintyPoints?.takeIf { estimate } ?: if (estimate) 0.0 else null,
                 battery.sourceTimeMs.takeIf { estimate },
+                battery.unseenPoints?.takeIf { estimate },
             )
         }
         return ManualLevels(next)
@@ -101,6 +109,7 @@ class ManualLevels private constructor(private val levels: Map<String, Saved>) {
             s.validUntilMs?.toString().orEmpty(),
         ).plus(listOfNotNull(s.uncertaintyPoints?.let { String.format(Locale.ROOT, "%.1f", it) }))
             .plus(listOfNotNull(s.sourceAtMs?.takeIf { s.estimated }?.toString()))
+            .plus(listOfNotNull(s.unseenPoints?.takeIf { s.savesAll }?.let { String.format(Locale.ROOT, "%.1f", it) }))
             .joinToString(SEP.toString())
     }
 
@@ -124,11 +133,18 @@ class ManualLevels private constructor(private val levels: Map<String, Saved>) {
             if (text.isNullOrBlank()) return EMPTY
             val map = text.lines().mapNotNull { line ->
                 val f = line.split(SEP)
-                if (f.size !in FIELDS..FIELDS + 2) return@mapNotNull null
+                if (f.size !in FIELDS..FIELDS + 3) return@mapNotNull null
                 val soc = f[1].toDoubleOrNull() ?: return@mapNotNull null
                 val time = f[2].toLongOrNull() ?: return@mapNotNull null
                 val uncertainty = f.getOrNull(FIELDS)?.toDoubleOrNull()
-                f[0] to Saved(soc, time, f[3].toLongOrNull(), uncertainty, f.getOrNull(FIELDS + 1)?.toLongOrNull())
+                f[0] to Saved(
+                    soc,
+                    time,
+                    f[3].toLongOrNull(),
+                    uncertainty,
+                    f.getOrNull(FIELDS + 1)?.toLongOrNull(),
+                    f.getOrNull(FIELDS + 2)?.toDoubleOrNull(),
+                )
             }.toMap()
             return ManualLevels(map)
         }

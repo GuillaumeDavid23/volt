@@ -128,7 +128,12 @@ object VoltEnRouteCharge {
         if (listening) return
         listening = true
         val controller = RoutingController.get()
-        controller.addNavigationStateListener { active -> if (!active) reset() }
+        controller.addNavigationStateListener { active ->
+            if (!active) {
+                reset()
+                DriverQuestions.alert.forget(QUESTION_ID)
+            }
+        }
         controller.addRouteBuiltListener { onRouteBuilt() }
     }
 

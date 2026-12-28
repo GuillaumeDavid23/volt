@@ -32,7 +32,7 @@ VoltNav garde l'intégration Android Auto d'Organic Maps telle quelle (service `
     | Arrivée | picto de Guillaume et sa jauge, « 48 % », « À l'arrivée » ; en vert, jaune sous 15 %, rouge sous 5 % | « 48 % à l'arrivée », sinon « Arr. 48 % » | Arr. 48 % |
     | Recharge prévue, niveaux connus | éclair « 15 % · Borne dans 85 km », et dessous picto « 42 % · À l'arrivée » | « 15 % à la borne · 42 % à l'arrivée », sinon « Borne 15 % · Arr. 42 % » | Borne 15 % · Arr. 42 % |
     | Recharge prévue, un niveau inconnu | la ligne du niveau connu, ou la distance de la borne | éclair, « Recharge : Lidl · 85 km · 15 % prévus », sinon « Recharge dans 85 km » | Borne 85 km |
-    | Batterie insuffisante | aucune | en rouge : Recharge nécessaire pour arriver, ou Recharge nécessaire | la même |
+    | Batterie insuffisante | en rouge : Recharge · Nécessaire pour arriver | en rouge : Recharge nécessaire | la même |
     | Véhicule sans batterie à recharger | aucune | aucun rang | rien |
 
     Les niveaux à la borne et à destination viennent du calcul en route (`VoltEnRouteCharge`), jamais de la préparation. À moins de 500 m, le niveau d'arrivée disparaît : c'est le niveau actuel. Une position perdue ou une zone de danger s'écrit sur la carte de Google ; la position perdue retire la pastille.

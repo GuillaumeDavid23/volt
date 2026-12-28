@@ -144,10 +144,12 @@ class VoltLostLevelTest {
         VoltEnRouteCharge.arrivalAfterCharges = 12.0
         try {
             assertEquals("12\u00A0%", panel().socDest)
+            assertFalse(VoltCarTripPlan(app).chargeOutOfReach())
             VoltEnRouteCharge.arrivalAfterCharges = -30.0
             assertNull(panel().socDest)
             assertEquals("Recharge nécessaire avant l'arrivée", panel().trioDestLabel)
             assertNull("nor in the car", VoltCarTripPlan(app).arrivalAfterCharges())
+            assertTrue("which says it too", VoltCarTripPlan(app).chargeOutOfReach())
         } finally {
             VoltEnRouteCharge.arrivalAfterCharges = null
         }

@@ -4,7 +4,6 @@ import android.content.Context
 import android.location.Location
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
-import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.ui.home.VoltPlaceStore
 import fr.hexoria.volt.ev.BatteryState
@@ -65,6 +64,7 @@ object VoltLevelQuestions {
             prefs(context).edit { putString(KEY, watch.encode()) }
         }
         val session = VoltChargeStore.active(context)
+        passStop(location, session != null, watch.stoppedSinceMs?.let { now - it })
         if (session == null) {
             if (ask != null && !measured) ask(context, ask, now)
             return
@@ -72,6 +72,12 @@ object VoltLevelQuestions {
         VoltChargeStore.sync(context, now)
         follow(context, session) { it.onFix(fix, VoltSetup.estimate.lastBattery?.socPercent) }
         if (RoutingController.get().isNavigating) closeIfLeft(context, now)
+    }
+
+    private fun passStop(location: Location, charging: Boolean, standingMs: Long?) {
+        if (RoutingController.get().isNavigating) {
+            VoltChargeOffer.passStopWhereParked(location, charging, standingMs ?: 0L)
+        }
     }
 
     /** Neither a speed nor an accuracy to make one from: it may only raise a doubt ([mayHaveLeft]). */
@@ -268,7 +274,7 @@ object VoltLevelQuestions {
             place != null && VoltUsualCharge.kw(context, kind) != null && near(place.lat, place.lon)
         }
         val said = usual || VoltDestinationCharge.saidToCharge(context, ::near)
-        val planned = RoutingController.get().isNavigating && Framework.nativeGetRoutePoints()
+        val planned = RoutingController.get().isNavigating && VoltTripResume.routePoints()
             .any { VoltAutoStops.isChargingStop(it) && near(it.mLat, it.mLon) }
         return when {
             planned -> LevelWatch.Place.PLANNED_CHARGE

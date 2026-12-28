@@ -1,10 +1,16 @@
 toll_tariffs.json
 
-Source : « Tarifs autoroutes APRR » (APRR et AREA), data.gouv.fr
-https://www.data.gouv.fr/datasets/tarifs-autoroutes-aprr
-Fichiers APRR 2026-02.csv et AREA 2026-02.csv, extraits des grilles tarifaires officielles par un particulier.
-Licence Ouverte / Open Licence 2.0 (Etalab).
+Prix, par source (chaque table du fichier porte le nom, l'adresse et la date d'effet de la sienne) :
+- Sanef et SAPN, grilles des tarifs 2026, autoroutes.sanef.com. Document public, repris avec source et date.
+- ASF, Escota et Cofiroute, guides des tarifs 2026, vinci-autoroutes.com. Document public, repris avec source et date.
+- APRR et AREA, « Tarifs autoroutes APRR », https://www.data.gouv.fr/datasets/tarifs-autoroutes-aprr
+  Licence Ouverte / Open Licence 2.0 (Etalab). Extraction des grilles officielles par un particulier.
+- Journal officiel, JORFTEXT000053417592 et JORFTEXT000053916305. Licence Ouverte 2.0.
 
-Transformé par tools/volt/toll_tariffs.py : noms de gares recollés quand l'extraction les avait coupés (réparation
-acceptée seulement si elle est unique), contrôles d'ordre des classes et de symétrie des prix. Données non officielles :
-à recouper avec les grilles publiées par APRR et AREA.
+Position des gares :
+- Gares de péage du réseau routier national, data.gouv.fr, Open Data Commons Attribution (ODC-By) ; portiques à flux
+  libre, data.gouv.fr.
+- Cabines de péage : © les contributeurs d'OpenStreetMap, Open Database License (ODbL) 1.0.
+
+Fabriqué par tools/volt/tolls/ (méthode et contrôles : docs/volt/TOLLS.md). Ces prix sont indicatifs : seuls ceux
+affichés au péage ou publiés par les sociétés d'autoroutes font foi.

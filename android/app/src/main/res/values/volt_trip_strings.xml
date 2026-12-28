@@ -152,7 +152,6 @@
     <item quantity="one">%1$d charge (%2$s)</item>
     <item quantity="other">%1$d charges (%2$s)</item>
   </plurals>
-  <string name="volt_trip_toll_priced">toll about %1$s</string>
   <string name="volt_trip_toll_price_unknown">toll, price unknown</string>
   <string name="volt_trip_toll_unchecked">toll unknown</string>
   <string name="volt_drive_routes_title">Routes</string>

@@ -35,8 +35,15 @@ appId: fr.hexoria.volt.debug
         id: volt_maps_dl_main
     commands:
       - takeScreenshot: 12-map-missing
-      - tapOn:
-          id: volt_maps_dl_main
+      # The map may be on its way already, asked for with the one of the start: the same button would then stop it.
+      - runFlow:
+          when:
+            visible:
+              id: volt_maps_dl_main
+              text: ^(Télécharger|Download|Reprendre|Resume) .*
+          commands:
+            - tapOn:
+                id: volt_maps_dl_main
       # The sheet closes by itself once the maps are there and the trip is prepared.
       - extendedWaitUntil:
           notVisible:

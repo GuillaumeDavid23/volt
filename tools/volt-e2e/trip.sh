@@ -61,12 +61,16 @@ online() { # online <on|off>: waits until the phone really has a network, or non
   say "WARN the network is not $1 after 30 s"
 }
 finish() {
-  kill "$LOGCAT" 2> /dev/null; "$DIR/gps.sh" stop
+  "$DIR/gps.sh" stop
   adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1
   adb logcat -d -b crash > "$VOLT_OUT/crash.txt"
   if grep -q "$VOLT_PKG" "$VOLT_OUT/crash.txt"; then say "FAIL crash during the trip (crash.txt)"; fail=1; else say "PASS no crash"; fi
+  # An empty or cut log proves nothing: it must hold the start of the app and reach the end of the trip.
+  adb shell log -t VoltTrip end-of-trip; sleep 2; kill "$LOGCAT" 2> /dev/null
   local anr late; anr=$(grep -c "ANR in $VOLT_PKG" "$VOLT_OUT/logcat.txt")
-  if [ "$anr" != 0 ]; then say "FAIL the app stopped answering $anr times"; fail=1; else say "PASS always answering"; fi
+  if ! grep -q "$VOLT_PKG" "$VOLT_OUT/logcat.txt" || ! grep -q "VoltTrip: end-of-trip" "$VOLT_OUT/logcat.txt"; then
+    say "FAIL no whole log: whether the app always answered is not known"; fail=1
+  elif [ "$anr" != 0 ]; then say "FAIL the app stopped answering $anr times"; fail=1; else say "PASS always answering"; fi
   # More than a second without a frame. The CI emulator has no graphics card: a figure to compare, not a verdict.
   late=$(grep -oE 'Choreographer: Skipped [0-9]+ frames' "$VOLT_OUT/logcat.txt" | awk '$3 >= 60 { n++; if ($3 > top) top = $3 } END { printf "%d, the longest %.1f s", n, top / 60 }')
   say "INFO freezes over 1 s: $late"
@@ -76,12 +80,13 @@ finish() {
 }
 
 adb uninstall "$VOLT_PKG" > /dev/null 2>&1
+# Before the log: becoming root cuts every connection, and drive.py reads the route as root.
+adb root > /dev/null 2>&1; sleep 2; adb wait-for-device
 adb logcat -b all -c
 adb logcat -b main,system,crash -v threadtime > "$VOLT_OUT/logcat.txt" 2> /dev/null &
 LOGCAT=$!
 trap finish EXIT
 # Without -g: Android asks for the permissions as it does on a phone.
-[ "$VOLT_PKG" = fr.hexoria.volt.debug ] || { adb root > /dev/null 2>&1; adb wait-for-device; } # drive.py reads the route
 timeout 300 adb install "${VOLT_OLD_APK:-$APK}" > /dev/null || { say "FAIL install"; fail=1; exit; }
 adb shell cmd locale set-app-locales "$VOLT_PKG" --locales "${VOLT_LANG:-fr-FR}" > /dev/null
 "$DIR/gps.sh" start $FROM

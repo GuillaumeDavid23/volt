@@ -7,6 +7,7 @@ import struct
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import unittest.mock
 import urllib.request
@@ -165,6 +166,30 @@ class LimitsTest(unittest.TestCase):
         clock.now += server.CLIENT_TTL_S
         limits.allow("192.0.2.6")
         self.assertEqual(1, len(limits.clients))
+
+    def test_fingerprints_expire_with_no_new_request(self):
+        clock = FakeClock()
+        limits = server.Limits(clock=clock)
+        limits.allow("192.0.2.5")
+        clock.now += server.CLIENT_TTL_S
+        limits.expire()
+        self.assertEqual({}, limits.clients)
+
+    def test_the_server_loop_expires_fingerprints_by_itself(self):
+        clock = FakeClock()
+        limits = server.Limits(clock=clock)
+        limits.allow("192.0.2.8")
+        provider = unittest.mock.Mock()
+        provider.name = "fake"
+        httpd = server.RelayServer(("127.0.0.1", 0), provider, limits)
+        threading.Thread(target=httpd.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+        clock.now += server.CLIENT_TTL_S
+        deadline = time.monotonic() + 2
+        while limits.clients and time.monotonic() < deadline:
+            time.sleep(0.05)
+        httpd.shutdown()
+        httpd.server_close()
+        self.assertEqual({}, limits.clients)
 
     def test_no_address_is_kept(self):
         limits = server.Limits()

@@ -82,13 +82,23 @@ class Limits:
     def prune(self, older_than):
         self.clients = {k: b for k, b in self.clients.items() if b.at > older_than}
 
+    def expire(self):
+        """Forgets the clients idle for half the TTL, every half TTL: none is kept past CLIENT_TTL_S. Called by
+        the server's loop even without requests (RelayServer.service_actions), and by each request."""
+        with self.lock:
+            self._expire(self.clock())
+
+    def _expire(self, now):
+        # One second of margin for the loop's 0.5 s polling.
+        if now - self.pruned_at >= CLIENT_TTL_S / 2 - 1:
+            self.prune(now - (CLIENT_TTL_S / 2 - 1))
+            self.pruned_at = now
+
     def client(self, address):
         tag = hmac.new(self.key, address.encode(), hashlib.sha256).digest()[:16]
         with self.lock:
             now = self.clock()
-            if now - self.pruned_at >= CLIENT_TTL_S / 2:
-                self.prune(now - CLIENT_TTL_S / 2)
-                self.pruned_at = now
+            self._expire(now)
             bucket = self.clients.get(tag)
             if bucket is None:
                 if len(self.clients) >= MAX_CLIENTS:
@@ -270,6 +280,19 @@ def make_handler(provider, limits=None):
     return Handler
 
 
+class RelayServer(ThreadingHTTPServer):
+    """serve_forever() calls service_actions() about every 0.5 s, requests or not: fingerprints expire on time
+    even when nobody searches."""
+
+    def __init__(self, address, provider, limits):
+        self.limits = limits
+        super().__init__(address, make_handler(provider, limits))
+
+    def service_actions(self):
+        super().service_actions()
+        self.limits.expire()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--provider", choices=["ban-pack", "ign"], default="ban-pack")
@@ -280,7 +303,7 @@ def main():
     if a.provider == "ban-pack" and not a.packs:
         ap.error("--provider ban-pack needs --packs")
     provider = BanPackProvider(a.packs) if a.provider == "ban-pack" else IgnProvider()
-    ThreadingHTTPServer((a.host, a.port), make_handler(provider)).serve_forever()
+    RelayServer((a.host, a.port), provider, Limits()).serve_forever()
 
 
 if __name__ == "__main__":

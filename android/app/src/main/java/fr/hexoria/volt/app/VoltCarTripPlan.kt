@@ -14,7 +14,7 @@ class VoltCarTripPlan(private val context: Context) : VoltCarTripSource.Source {
 
     override fun levelLost(info: RoutingInfo): Boolean = VoltNavTrip.levelLost(context, info)
 
-    override fun arrivalAfterCharges(): Double? = VoltEnRouteCharge.arrivalAfterCharges
+    override fun arrivalAfterCharges(): Double? = VoltEnRouteCharge.arrivalAfterCharges?.takeIf { it > 0 }
 
     internal fun live(summary: NavTripSummary): NavTripSummary =
         summary.copy(next = summary.next?.copy(plannedArrivalSocPercent = null))

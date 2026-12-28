@@ -33,7 +33,7 @@ env:
   VOLT_PKG: fr.hexoria.volt
   # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
-  FIX: 50067f10bdb3f18f5cab4c7c8a24b9c7df40d45c
+  FIX: 128a417f59c119a8705ddc213ef38a6afbc02021
 
 jobs:
   new:
@@ -251,18 +251,26 @@ jobs:
     steps: *drive
 
   restart:
-    name: Delivered app, stopped and started again after a charge
+    name: Delivered app, ${{ matrix.name }}
     needs: new
     if: >-
       github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'delivered')
       || contains(github.event.pull_request.labels.*.name, 'delivered-restart')
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: stopped and started again after a charge, report: restart }
+          - { name: stopped and started again after a charge at real speed, report: restart-real, real: 'yes' }
     env:
       CAR: electric
       VOLT_STORY: restart
       VOLT_DEST: Caen
-      REPORT: restart
+      VOLT_START: full
+      VOLT_REAL: ${{ matrix.real }}
+      REPORT: ${{ matrix.report }}
     steps: *drive
 
   energy:

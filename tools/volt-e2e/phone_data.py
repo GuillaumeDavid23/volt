@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Maps and search packs already on the phone before the app is opened, for the trials that do not judge the download.
 
-phone_data.py key <apk> <map>...         name of the cache: other maps, packs or versions in service, another name
-phone_data.py fetch <dir> <apk> <map>... keeps what is whole in dir, downloads the rest, checks all
+phone_data.py key <apk> <map>...         name of the cache: it changes with the maps and packs in service
+phone_data.py fetch <dir> <apk> <map>... keeps what is whole in dir, downloads and checks the rest
 phone_data.py push <dir>                 on the emulator, as root, the app installed and not opened yet
 
 The maps are those of the list inside the APK, checked against its hashes. The packs are those of the catalog in service,

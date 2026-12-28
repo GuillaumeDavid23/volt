@@ -177,7 +177,7 @@ step 01-electric-car electric 62
 step 02-search-results search
 step 03-route route
 # The emulator draws the whole route seconds after it is asked for.
-sleep 20; shot 03-route-at-rest
+sleep 40; shot 03-route-at-rest
 step 03-route-map-touched prepared_touched
 step 04-guidance start_guidance
 sleep 10; shot 04-guidance-at-rest
@@ -199,7 +199,7 @@ step 08-driving drive
 for i in 1 2 3 4 5 6 7 8; do sleep 12; shot "09-driving-$i"; done
 step 10-host-back host_back
 step 10-route-with-charge route_with_charge
-sleep 20; shot 10-route-with-charge-at-rest
+sleep 40; shot 10-route-with-charge-at-rest
 step 10-trip-given-up given_up
 step 10-still-running alive
 log "CAR RESULT $([ $FAILED = 0 ] && echo PASS || echo FAIL)"

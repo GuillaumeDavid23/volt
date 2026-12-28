@@ -322,6 +322,9 @@ public abstract class CarAppSessionBase
     // We only need to handle the first case.
     if (!canShowCarScreen() || !(mScreenManager.getTop() instanceof PlaceScreen))
       return;
+    // Volt: a finger on the map closes what it selected, not the prepared trip, which stayed without its screen.
+    if (RoutingController.get().isPlanning())
+      return;
 
     // Do NOT cancel routing here. This callback fires synchronously from the C++ tap handler
     // (Framework::OnTapEvent → DeactivateMapSelection → m_onPlacePageClose), including the Ruler

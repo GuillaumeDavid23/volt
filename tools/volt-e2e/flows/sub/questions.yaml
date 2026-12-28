@@ -32,7 +32,7 @@ env:
       - runFlow:
           when:
             visible:
-              id: volt_battery_picker_slider
+              id: volt_battery_picker_value
           commands:
             - runFlow: full.yaml
             - tapOn:
@@ -41,7 +41,7 @@ env:
       - runFlow:
           when:
             notVisible:
-              id: volt_battery_picker_slider
+              id: volt_battery_picker_value
           commands:
             - tapOn:
                 id: volt_quick_skip

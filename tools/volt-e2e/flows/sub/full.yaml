@@ -1,4 +1,4 @@
-# Subflow: a level is asked; FULL=yes sets it at 100 %, the thumb dragged first, then the last points one by one.
+# Subflow: a level is asked; FULL=yes sets it at 100 %, point by point (Maestro does not find the slider).
 appId: fr.hexoria.volt.debug
 env:
   FULL: ${FULL || ""}
@@ -7,18 +7,17 @@ env:
     when:
       true: ${FULL == "yes"}
     commands:
-      - swipe:
-          from:
-            id: volt_battery_picker_slider
-          direction: RIGHT
-          duration: 600
+      - extendedWaitUntil:
+          visible:
+            id: volt_battery_picker_value
+          timeout: 10000
       - copyTextFrom:
           id: volt_battery_picker_value
       - evalScript: ${output.full = parseInt(maestro.copiedText)}
       - repeat:
           while:
             true: ${output.full < 100}
-          times: 60
+          times: 95
           commands:
             - tapOn:
                 id: volt_battery_picker_plus

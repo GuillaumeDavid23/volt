@@ -2,6 +2,12 @@
 appId: fr.hexoria.volt.debug
 ---
 - assertTrue: ${output.wantsMeal == true}
+# The routes compared are lower on the sheet than the question.
+- scrollUntilVisible:
+    element:
+      id: volt_nav_question_title
+    direction: UP
+    timeout: 60000
 - extendedWaitUntil:
     visible:
       id: volt_nav_question_title
@@ -9,7 +15,7 @@ appId: fr.hexoria.volt.debug
     timeout: 90000
 - takeScreenshot: meal-proposed
 - tapOn:
-    text: ^(Oui|Yes)$
+    text: ^(Ajouter l.arrêt|Add (the )?stop|Oui|Yes)$
 - extendedWaitUntil:
     notVisible:
       id: volt_nav_question_title

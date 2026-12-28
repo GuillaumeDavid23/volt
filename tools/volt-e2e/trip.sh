@@ -118,6 +118,9 @@ EAT="" FULL=""
 if [ "${VOLT_STORY:-}" = meal ]; then
   adb root > /dev/null 2>&1; adb wait-for-device
   adb shell settings put global auto_time 0
+  adb shell settings put global auto_time_zone 0
+  adb shell cmd alarm set-timezone Europe/Paris > /dev/null # opening hours are read on the French clock
+  [ "$(adb shell date +%Z | tr -d '\r')" = UTC ] && say "FAIL the phone is not on the French clock"
   adb shell date "$(adb shell date +%m%d | tr -d '\r')1120" > /dev/null
   EAT=yes
 fi

@@ -97,8 +97,13 @@ object VoltEnRouteCharge {
      * The route has a charging stop ahead whose distance cannot be told (the road passes near it more than once): the
      * levels after it are not known, and the plan's are of before leaving.
      */
-    internal var stopUnplaced = false
-        private set
+    private var stopUnplaced = false
+
+    /** At a charger, or just gone, without a charge followed: the plan counts on one, the level now knows of none. */
+    private var waitingCharge = false
+
+    /** The levels ahead cannot be told now: the plan's figures would pass for them, and are often better. */
+    internal val aheadUnknown: Boolean get() = stopUnplaced || waitingCharge
 
     /** The energy counted on for the way back, watched apart: never a breakdown. */
     private var returnWatch: ReturnWatch? = null
@@ -167,6 +172,7 @@ object VoltEnRouteCharge {
         nextStopArrival = null
         arrivalAfterCharges = null
         stopUnplaced = false
+        waitingCharge = false
         watch = null
         returnWatch = null
         search = null
@@ -198,7 +204,12 @@ object VoltEnRouteCharge {
      */
     private fun job(context: Context, info: RoutingInfo, prefs: PlannerPreferences, now: Long): Job? {
         stopUnplaced = false
-        if (!isElectricTrip(context) || charging(context)) return null
+        waitingCharge = false
+        if (!isElectricTrip(context)) return null
+        if (charging(context)) {
+            waitingCharge = VoltChargeStore.active(context) == null
+            return null
+        }
         val remainingKm = VoltNavBattery.remainingKm(info) ?: return null
         val route = corridor ?: Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) }
             ?.also { corridor = it } ?: return null

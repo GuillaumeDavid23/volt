@@ -160,7 +160,9 @@ extension VoltTexts {
     case .theNewStops: VoltString("volt_replan_new", percent, names, arrival)
     default: VoltString("volt_replan_infeasible", percent)
     }
-    return [text, replan.isForWayBack ? VoltString("volt_replan_way_back_kept") : nil,
+    let reserve = Int(replan.underReservePercent)
+    return [text, reserve > 0 ? VoltString("volt_topup_title_below", arrival, reserve) : nil,
+            replan.isForWayBack ? VoltString("volt_replan_way_back_kept") : nil,
             replan.isShortForWayBack ? VoltString("volt_replan_way_back_short") : nil]
       .compactMap { $0 }.joined(separator: "\n\n")
   }

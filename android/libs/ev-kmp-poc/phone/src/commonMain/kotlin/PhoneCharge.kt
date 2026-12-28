@@ -108,6 +108,9 @@ class PhoneReplan internal constructor(val percent: Int, result: Replan, wayBack
     }.map { PhoneStation(it.station) }
     val arrivalPercent: Int = result.arrivalSocPercent?.roundToInt() ?: 0
 
+    /** The usual reserve when [arrivalPercent] is under it, else 0. */
+    val underReservePercent: Int = result.underReservePercent?.roundToInt() ?: 0
+
     private val next = (result as? Replan.OnTrack)?.stops?.firstOrNull()
     val nextArrivalPercent: Int = next?.arrivalSocPercent?.roundToInt() ?: 0
     val nextDeparturePercent: Int = next?.departureSocPercent?.roundToInt() ?: 0

@@ -191,6 +191,37 @@ class TripMemoryTest {
         assertEquals("a long one nobody told of", ratio, VoltVehicle.inTripRatio(now), 0.02)
     }
 
+    /**
+     * Emulator: a frugal start, a new route, then 18 % read at the charger where more was expected. The charge dropped
+     * the last stretch alone, and the frugal one before the new route made the arrival better still: 68 % for 47 %.
+     */
+    @Test
+    fun aFrugalStartDoesNotComeBackAfterACharge() {
+        soc = 95.0
+        leftKm = 250.0
+        VoltVehicle.setNavigating(true, now)
+        typed(95.0)
+        leftKm -= 60
+        now += 2_000_000
+        typed(82.0)
+        VoltVehicle.routeChanged(now)
+        typed(82.0)
+        assertTrue("${VoltVehicle.inTripRatio(now)}", VoltVehicle.inTripRatio(now) < 0.95)
+        leftKm -= 70
+        now += 3_000_000
+        typed(18.0)
+        val ratio = VoltVehicle.inTripRatio(now)
+        assertTrue("$ratio", ratio > 1.05)
+        VoltVehicle.tripEnergy.afterCharge()
+        now += 1_800_000
+        typed(95.0)
+        assertEquals("leaving", ratio, VoltVehicle.inTripRatio(now), 0.02)
+        VoltVehicle.setNavigating(false, now)
+        VoltVehicle.setNavigating(true, now)
+        typed(95.0)
+        assertEquals("started again", ratio, VoltVehicle.inTripRatio(now), 0.02)
+    }
+
     /** Typed 13 points too low, then put right: the mistake is not taken for a hungry car. */
     @Test
     fun aTypedLevelPutRightLeavesNothingBehind() {

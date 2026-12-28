@@ -265,7 +265,7 @@ object VoltChargeReplan {
         )
     }
 
-    /** [text], then why a stop is kept for the way back, or that the way back will need a charge. */
+    /** [text], then a reserve not kept, why a stop is kept for the way back, or a charge to expect on the way back. */
     private fun withWayBack(
         activity: Activity,
         text: String,
@@ -274,8 +274,13 @@ object VoltChargeReplan {
         context: Context,
     ): String {
         val short = context.wayBackPercent?.let { (result.arrivalSocPercent ?: 0.0) < it - ROUNDING_POINTS } == true
+        val under = result.underReservePercent?.let {
+            val arrival = (result.arrivalSocPercent ?: 0.0).roundToInt()
+            activity.getString(R.string.volt_topup_title_below, arrival, it.roundToInt())
+        }
         return listOfNotNull(
             text,
+            under,
             activity.getString(R.string.volt_replan_way_back_kept).takeIf { kept },
             activity.getString(R.string.volt_replan_way_back_short).takeIf { short },
         ).joinToString("\n\n")

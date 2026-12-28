@@ -3,6 +3,7 @@
 assets/volt/charge_points.tsv	text
 assets/volt/charge_tariffs.tsv	text
 assets/volt/charger_food.tsv	text
+assets/volt/chargers_lu.tsv	text
 assets/volt/irve_stations.pack	any
 assets/volt/places-index-FR.sqlite	sqlite
 assets/volt/places-index-FR.version	text

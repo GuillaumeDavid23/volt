@@ -14,45 +14,47 @@ import kotlin.math.roundToInt
  * once, in place of « no station », which would be false. Read again only when the route changes.
  */
 internal object VoltUnknownArea {
-    /** Countries of the charger pack (IRVE) and of the fuel price file. */
-    private val KNOWN = setOf("France")
+    /** Countries of the charger packs (IRVE, and Chargy for Luxembourg) and of the fuel price file. */
+    internal val CHARGERS = setOf("France", "Luxembourg")
+    internal val FUEL = setOf("France")
 
     private var route: List<Double>? = null
-    private var area: UnknownArea? = null
+    private val areas = mutableMapOf<Set<String>, UnknownArea?>()
 
     @MainThread
-    fun chargers(context: Context): String? = text(context, R.string.volt_a6_unknown_chargers)
+    fun chargers(context: Context): String? = text(context, R.string.volt_a6_unknown_chargers, CHARGERS)
 
     /** The same for a trip that can be driven with [charges] stops; null when it changes nothing to it. */
     @MainThread
     fun chargers(context: Context, charges: Int): String? =
-        if (current()?.matters(charges) == true) chargers(context) else null
+        if (current(CHARGERS)?.matters(charges) == true) chargers(context) else null
 
     /** In a few words, for the car; [charges] is null when no plan was found. */
     @MainThread
     fun inCar(context: Context, charges: Int?): String? {
-        val area = current()?.takeIf { charges == null || it.matters(charges) } ?: return null
+        val area = current(CHARGERS)?.takeIf { charges == null || it.matters(charges) } ?: return null
         return context.getString(R.string.volt_car_prep_unknown_chargers, area.km.roundToInt())
     }
 
     @MainThread
-    fun fuel(context: Context): String? = text(context, R.string.volt_a6_unknown_fuel)
+    fun fuel(context: Context): String? = text(context, R.string.volt_a6_unknown_fuel, FUEL)
 
-    private fun text(context: Context, res: Int) = current()?.let { context.getString(res, it.km.roundToInt()) }
+    private fun text(context: Context, res: Int, known: Set<String>) =
+        current(known)?.let { context.getString(res, it.km.roundToInt()) }
 
-    private fun current(): UnknownArea? {
+    private fun current(known: Set<String>): UnknownArea? {
         val summary = Framework.nativeGetRouteSummary()?.toList() ?: return null
-        if (summary == route) return area
-        val segments = Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) }?.segments
+        if (summary != route) areas.clear()
         route = summary
-        area = segments?.let {
+        if (known in areas) return areas[known]
+        val segments = Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) }?.segments
+        return segments?.let {
             val samples = UnknownArea.samples(it)
             val regions = MapManager.nativeFindCountries(
                 DoubleArray(samples.size) { i -> it[samples[i]].lat },
                 DoubleArray(samples.size) { i -> it[samples[i]].lon },
             )
-            UnknownArea.of(it, samples, regions.toList(), KNOWN)
-        }
-        return area
+            UnknownArea.of(it, samples, regions.toList(), known)
+        }.also { areas[known] = it }
     }
 }

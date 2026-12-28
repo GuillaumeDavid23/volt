@@ -12,8 +12,10 @@ import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.Powertrain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,5 +75,19 @@ class VoltNearestChargersTest {
         val petrol = GarageEntries.manualFuel("p", "p", Powertrain.PETROL, FuelType.SP95_E10)
         VoltGarage.update(app) { it.put(petrol) }
         assertNull(VoltNearestChargers.car(app))
+    }
+
+    @Test
+    fun `the chargers of Luxembourg are there with the French ones, and say where they come from`() {
+        val abroad = VoltRouteCharging.abroad(app)
+        assertTrue("${abroad.size}", abroad.size > 500)
+        VoltRouteCharging.Stations.of(IrvePack.Result(emptyList(), listOf(station("near", 50.03))), abroad).install()
+        assertEquals(abroad.size + 1, VoltRouteCharging.stationCount)
+        val motorway = checkNotNull(VoltRouteCharging.chargerSummaryAt(49.54182, 6.12095))
+        assertEquals("Chargy", motorway.network)
+        assertEquals(400.0, motorway.maxPowerKw, 0.0)
+        assertEquals(IrvePack.CHARGY, motorway.source)
+        assertTrue("Luxembourg" in VoltUnknownArea.CHARGERS)
+        assertFalse("no fuel price there", "Luxembourg" in VoltUnknownArea.FUEL)
     }
 }

@@ -158,6 +158,7 @@
         "app:ui/VoltTariffs*",
         "app:ui/VoltA451Charge*",
         "tools/volt/irve_pack.py",
+        "tools/volt/chargy_pack*",
         "tools/volt/charge_tariffs.py",
         "tools/volt/operator_prices.tsv",
         "tools/volt/charger_food.py",
@@ -165,6 +166,7 @@
         "app:ui/VoltMeal*",
         "android/app/src/main/assets/volt/charge_*",
         "android/app/src/main/assets/volt/irve*",
+        "android/app/src/main/assets/volt/chargers_*",
         "android/libs/ev/src/test/resources/irve*",
         "tools/volt-e2e/flows/charge.yaml",
         "tools/volt-e2e/flows/ev-plan.yaml"

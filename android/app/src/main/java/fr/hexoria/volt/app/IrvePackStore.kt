@@ -120,7 +120,8 @@ object IrvePackStore {
         }
         currentRun = run
         setState(State(running = true, phase = IrvePackUpdater.Phase.DOWNLOADING))
-        worker.execute { runUpdate(updater, run) }
+        val app = context.applicationContext
+        worker.execute { runUpdate(app, updater, run) }
     }
 
     /** Main thread. Stops the running update, even while connecting; the installed pack is kept. */
@@ -129,10 +130,10 @@ object IrvePackStore {
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private fun runUpdate(updater: IrvePackUpdater, run: IrvePackUpdater.Run) {
+    private fun runUpdate(context: Context, updater: IrvePackUpdater, run: IrvePackUpdater.Run) {
         var result = State()
         try {
-            download(updater, run).install()
+            download(context, updater, run).install()
         } catch (e: Throwable) {
             // Network, bad file, low memory: whatever happens, the update must end and the screen must know.
             // A cancel during the connection surfaces as a closed socket: the run says what really happened.
@@ -160,7 +161,11 @@ object IrvePackStore {
         return if (network) Failure.NO_CONNECTION else Failure.OTHER
     }
 
-    private fun download(updater: IrvePackUpdater, run: IrvePackUpdater.Run): VoltRouteCharging.Stations {
+    private fun download(
+        context: Context,
+        updater: IrvePackUpdater,
+        run: IrvePackUpdater.Run,
+    ): VoltRouteCharging.Stations {
         var connection: HttpURLConnection? = null
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())
         val current = IrvePackUpdater.Current(VoltRouteCharging.packDate, VoltRouteCharging.stationCount)
@@ -171,7 +176,7 @@ object IrvePackStore {
                 today = today,
                 current = current,
                 // Built before the pack is installed: if this fails, disk and memory keep the old pack.
-                prepare = { VoltRouteCharging.Stations.of(it) },
+                prepare = { VoltRouteCharging.Stations.of(it, VoltRouteCharging.abroad(context)) },
             )
         } finally {
             connection?.disconnect()

@@ -15,6 +15,7 @@ import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.ChargerSummary
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
+import fr.hexoria.volt.ev.IrvePack
 import fr.hexoria.volt.ev.VoltVehicle
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -65,10 +66,10 @@ object VoltChargerCard {
         val details = card.findViewById<TextView>(R.id.volt_charger_details)
         details.text = details(ctx, summary)
         details.isVisible = details.text.isNotEmpty()
-        card.findViewById<TextView>(R.id.volt_charger_source).text = if (packDate == null) {
-            ctx.getString(R.string.volt_charger_source)
-        } else {
-            ctx.getString(R.string.volt_charger_source_dated, packDate)
+        card.findViewById<TextView>(R.id.volt_charger_source).text = when {
+            summary.source == IrvePack.CHARGY -> ctx.getString(R.string.volt_charger_source_chargy)
+            packDate == null -> ctx.getString(R.string.volt_charger_source)
+            else -> ctx.getString(R.string.volt_charger_source_dated, packDate)
         }
     }
 

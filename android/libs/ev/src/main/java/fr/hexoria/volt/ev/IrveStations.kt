@@ -13,6 +13,9 @@ import kotlin.math.floor
  */
 object IrvePack {
     const val SOURCE = "IRVE"
+
+    /** Luxembourg, from `tools/volt/chargy_pack.py` (data.public.lu, CC0); same columns, not compressed. */
+    const val CHARGY = "Chargy"
     private const val FIELDS = 10
 
     /**
@@ -34,7 +37,7 @@ object IrvePack {
         it.substringAfter("Source last modified: ", "").substringBefore(";").trim().ifBlank { null }
     }
 
-    fun read(input: InputStream): Result {
+    fun read(input: InputStream, source: String = SOURCE): Result {
         val header = ArrayList<String>()
         val stations = ArrayList<ChargingStation>()
         var broken = 0
@@ -42,7 +45,7 @@ object IrvePack {
             for (line in lines) {
                 when {
                     line.startsWith("#") -> header.add(line.removePrefix("#").trim())
-                    line.isNotBlank() -> parse(line)?.let(stations::add) ?: broken++
+                    line.isNotBlank() -> parse(line, source)?.let(stations::add) ?: broken++
                 }
             }
         }
@@ -55,7 +58,7 @@ object IrvePack {
      */
     private fun hidden(name: String) = name.startsWith('[') && HIDDEN.containsMatchIn(name)
 
-    internal fun parse(line: String): ChargingStation? {
+    internal fun parse(line: String, source: String = SOURCE): ChargingStation? {
         val f = line.split('\t')
         if (f.size < FIELDS) return null
         val lat = f[1].toDoubleOrNull() ?: return null
@@ -84,7 +87,7 @@ object IrvePack {
                 "0" -> false
                 else -> null
             },
-            source = SOURCE,
+            source = source,
             // Optional eleventh column (packs built since Alpha 4 campaign 3).
             town = f.getOrNull(TOWN)?.trim()?.ifEmpty { null },
             // Optional twelfth column (packs built since 6.1). Nearly all are the same text: kept once.

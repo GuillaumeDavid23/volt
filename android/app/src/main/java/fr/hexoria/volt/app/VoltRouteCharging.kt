@@ -36,6 +36,7 @@ import kotlin.math.roundToInt
  */
 object VoltRouteCharging {
     private const val TAG = "VoltRouteCharging"
+    private const val LUXEMBOURG = "volt/chargers_lu.tsv"
 
     /** Global factor learned before the garage (Alpha 1 and 2): moved to the active vehicle once (VoltGarage). */
     const val KEY_CORRECTION = "volt_correction_factor"
@@ -64,8 +65,8 @@ object VoltRouteCharging {
         }
 
         companion object {
-            fun of(pack: IrvePack.Result) = Stations(
-                GridStationIndex(pack.stations),
+            fun of(pack: IrvePack.Result, abroad: List<ChargingStation> = emptyList()) = Stations(
+                GridStationIndex(pack.stations + abroad),
                 IrvePack.sourceDate(pack.header),
                 fr.hexoria.volt.ev.charge.Networks.ranking(pack.stations),
             )
@@ -118,7 +119,7 @@ object VoltRouteCharging {
                 data.set(StationData.Unavailable("no usable pack"))
                 return
             }
-            Stations.of(loaded.pack).installIfNone()
+            Stations.of(loaded.pack, abroad(context)).installIfNone()
             Log.i(TAG, "Station pack: ${loaded.name}, ${loaded.pack.stations.size} stations, ${loaded.pack.header}")
         } catch (e: Throwable) {
             // Low memory, unreadable asset: whatever happens, the trip preparation must know and say it.
@@ -126,6 +127,12 @@ object VoltRouteCharging {
             data.set(StationData.Error(e.message ?: e.javaClass.simpleName))
         }
     }
+
+    /** Chargers of the neighbouring countries, from their own files; without them the French ones still serve. */
+    fun abroad(context: Context): List<ChargingStation> =
+        runCatching { context.assets.open(LUXEMBOURG).use { IrvePack.read(it, IrvePack.CHARGY).stations } }
+            .onFailure { Log.w(TAG, "No stations of Luxembourg", it) }
+            .getOrDefault(emptyList())
 
     /** « Réessayer » after a failed or missing pack: reads it again (the preparation then plans by itself). */
     @JvmStatic

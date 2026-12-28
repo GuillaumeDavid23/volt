@@ -125,6 +125,7 @@
   <string name="volt_charger_card_no">No card payment</string>
   <string name="volt_charger_availability_unknown">Real-time availability unknown: check on site or in the operator’s app.</string>
   <string name="volt_charger_source">Source: IRVE open data, transport.data.gouv.fr</string>
+  <string name="volt_charger_source_chargy">Source: Chargy, open data of Luxembourg, data.public.lu</string>
   <string name="volt_charger_source_dated">Source: IRVE open data, transport.data.gouv.fr (data of %1$s)</string>
   <string name="volt_charger_vehicle_limit">%1$s: charge worked out at %2$s at most</string>
   <string name="volt_charger_vehicle_limit_item">%1$s kW (%2$s)</string>

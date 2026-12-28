@@ -360,7 +360,7 @@ jobs:
       matrix:
         include:
           - { name: a car that uses more and changes its stops, report: thirsty, story: thirsty }
-          - { name: a car that arrives under its reserve, report: under, story: restart, more: 8, arrive: 12 }
+          - { name: a car that arrives under its reserve, report: under, story: restart, pick: B, more: 8, arrive: 12 }
     env:
       CAR: electric
       VOLT_STORY: ${{ matrix.story }}
@@ -368,6 +368,7 @@ jobs:
       VOLT_START: 100
       VOLT_MORE: ${{ matrix.more }}
       VOLT_ARRIVE: ${{ matrix.arrive }}
+      VOLT_PICK: ${{ matrix.pick }} # its charger is close to the end: a stop for a few points is not worth it
       REPORT: ${{ matrix.report }}
     steps: *drive
 

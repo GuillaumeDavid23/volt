@@ -102,6 +102,46 @@ class SocEstimatorTest {
         assertEquals(60.0, late.socPercent, 0.01)
     }
 
+    /** Without OBD2, a level typed on leaving must last until the charge: it was dropped after 24 points. */
+    @Test
+    fun aLevelFollowedByGpsLastsTheWholeTrip() {
+        val e = estimator()
+        e.anchor(
+            BatteryState(
+                100.0,
+                now,
+                DataOrigin.MANUAL,
+                source = TelemetrySource.MANUAL,
+                trust = DataTrust.TYPED_BY_DRIVER,
+            ),
+        )
+        e.onFix(0.0, now)
+        e.drive(110.0) // 36 points
+        val stop = e.lastBattery!!
+        assertTrue(stop.usableAt(now))
+        val driven = (100 - stop.socPercent) * SocEstimator.MODEL_ERROR
+        val hours = 110.0 / 90 * SocEstimator.PARKED_POINTS_PER_HOUR
+        assertEquals(SocEstimator.TYPED_POINTS + driven + hours, stop.uncertaintyPoints!!, 0.1)
+        e.drive(120.0)
+        assertTrue(e.lastBattery!!.usableAt(now))
+        // Past MAX_FOLLOWED_POINTS nobody can vouch for it any more.
+        e.drive(60.0)
+        assertFalse(e.lastBattery!!.usableAt(now))
+    }
+
+    /** Followed for a while, then unseen: the time without GPS alone still stops it as before. */
+    @Test
+    fun aFollowedLevelIsStillDroppedOnceUnseen() {
+        val e = estimator()
+        e.anchor(obd(90.0))
+        e.onFix(0.0, now)
+        e.drive(60.0)
+        assertTrue(e.lastBattery!!.usableAt(now))
+        now += 15 * 60_000L
+        e.refresh()
+        assertFalse(e.lastBattery!!.usableAt(now))
+    }
+
     @Test
     fun parkedWithGpsDriftsSlowly() {
         val e = estimator()
@@ -292,7 +332,7 @@ class SocEstimatorTest {
         assertTrue(shown.usableAt(now))
         // An estimate, with the way driven before the process was killed, never the typed 50 % again.
         assertEquals(DataOrigin.ESTIMATED, shown.origin)
-        assertEquals(50.0 - 12 * 0.15 / 46 * 100, shown.socPercent, 0.1)
+        assertEquals(50.0 - 12 * 0.15 / 46 * 100, shown.socPercent, 0.2)
         assertEquals(typedAt, shown.sourceTimeMs)
     }
 

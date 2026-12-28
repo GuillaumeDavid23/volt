@@ -12,6 +12,7 @@ import app.organicmaps.R
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import fr.hexoria.volt.app.testers.VoltTesterMarks
 import fr.hexoria.volt.app.ui.VoltEnergyStripView
+import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.nav.NavDisplay
 
 /**
@@ -28,8 +29,12 @@ object VoltNavPanelView {
     @JvmStatic
     fun install(activity: Activity, root: View, toggle: Runnable, voiceSettings: Runnable) {
         val vehicle = View.OnClickListener { activity.startActivity(Intent(activity, VoltVehicleActivity::class.java)) }
-        root.findViewById<View>(R.id.volt_nav_battery).setOnClickListener(vehicle)
-        root.findViewById<View>(R.id.volt_nav_cell_now).setOnClickListener(vehicle)
+        // The level on the panel is the one to correct, without leaving the guidance; read on the car, nothing to type.
+        val battery = View.OnClickListener {
+            if (VoltVehicle.snapshot().measured) vehicle.onClick(it) else VoltBatteryUi.askManualLevel(activity)
+        }
+        root.findViewById<View>(R.id.volt_nav_battery).setOnClickListener(battery)
+        root.findViewById<View>(R.id.volt_nav_cell_now).setOnClickListener(battery)
         listOf(R.id.volt_nav_fuel, R.id.volt_nav_fuel_open).forEach {
             root.findViewById<View>(it).setOnClickListener(vehicle)
         }

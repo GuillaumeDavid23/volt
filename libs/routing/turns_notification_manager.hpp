@@ -49,6 +49,8 @@ public:
 
   /// \brief Generate text of route rebuild notification.
   std::string GenerateRecalculatingText() const;
+  /// VoltNav: true if the road signs of the exits are announced in the language of the voice.
+  bool AreSignsAnnounced() const { return m_getTtsText.HasSignPhrase(); }
 
   /// \brief Generate text of speed camera notification.
   std::string GenerateSpeedCameraText() const;

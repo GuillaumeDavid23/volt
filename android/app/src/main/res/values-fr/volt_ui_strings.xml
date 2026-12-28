@@ -112,6 +112,7 @@
   <string name="volt_charger_class_ultra">Recharge ultra-rapide, maximum de la station</string>
   <string name="volt_charger_class_unknown">Puissance non renseignée</string>
   <string name="volt_charger_points_label">Points de charge</string>
+  <string name="volt_charger_points_fast">dont %1$d de 50 kW ou plus</string>
   <string name="volt_value_unknown">–</string>
   <string name="volt_charger_compatible">Compatible avec votre %1$s</string>
   <string name="volt_charger_incompatible">Aucune prise pour votre %1$s</string>
@@ -121,7 +122,7 @@
   <string name="volt_charger_availability_unknown">Disponibilité en temps réel inconnue : vérifiez sur place ou dans l’application de l’opérateur.</string>
   <string name="volt_charger_source">Source : données ouvertes IRVE, transport.data.gouv.fr</string>
   <string name="volt_charger_source_dated">Source : données ouvertes IRVE, transport.data.gouv.fr (données du %1$s)</string>
-  <string name="volt_charger_vehicle_limit">Votre %1$s accepte au plus %2$s</string>
+  <string name="volt_charger_vehicle_limit">%1$s : recharge calculée à %2$s au plus</string>
   <string name="volt_charger_vehicle_limit_item">%1$s kW (%2$s)</string>
   <string name="volt_charger_other_line">%1$s · %2$s kW · %3$d m</string>
   <plurals name="volt_charger_others">

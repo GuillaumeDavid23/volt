@@ -7,8 +7,17 @@ package fr.hexoria.volt.ev.trip
  * one chosen and the trip is ready, otherwise not kept, with the reason the screens tell.
  */
 class RouteChoice {
-    /** The route chosen: its variant and length without stops, for request [afterGeneration] onwards. */
-    data class Pending(val variant: Int, val km: Double, val trip: String?, val afterGeneration: Int)
+    /**
+     * The route chosen: its variant and length, as its card says it, for request [afterGeneration] onwards. [roadsKm]
+     * is its length without stops, the one routes are compared by: a card already planned counts the way to chargers.
+     */
+    data class Pending(
+        val variant: Int,
+        val km: Double,
+        val trip: String?,
+        val afterGeneration: Int,
+        val roadsKm: Double = km,
+    )
 
     sealed interface Outcome {
         data object Kept : Outcome
@@ -28,8 +37,8 @@ class RouteChoice {
         private set
 
     /** The driver chose [option] while request [generation] was current, for the trip ending at [trip]. */
-    fun chose(option: TripOption, trip: String?, generation: Int) {
-        pending = Pending(option.variant, option.distanceKm, trip, generation)
+    fun chose(option: TripOption, trip: String?, generation: Int, roadsKm: Double? = null) {
+        pending = Pending(option.variant, option.distanceKm, trip, generation, roadsKm ?: option.distanceKm)
     }
 
     fun clear() {
@@ -47,7 +56,7 @@ class RouteChoice {
             return null
         }
         if (state.generation <= p.afterGeneration) return null
-        val same = plannedKm != null && TripPreparation.sameRoute(p.km, plannedKm)
+        val same = plannedKm != null && TripPreparation.sameRoute(p.roadsKm, plannedKm)
         val outcome = when {
             state is PrepState.Ready && same -> Outcome.Kept
 

@@ -42,6 +42,9 @@ android {
             '-DBUILD_TESTING=OFF', '-DSKIP_TOOLS=ON', "-DUSE_PCH=$pchFlag",
             "-DNJOBS=$njobs", "-DENABLE_VULKAN_DIAGNOSTICS=$enableVulkanDiagnostics",
             "-DENABLE_TRACE=$enableTrace", "-DDRAPE_QUEUE_TRACE=$drapeBenchmark", "-DDRAPE_SCENARIO=$drapeBenchmark"
+        // Volt: a debug APK given to someone. Its engine is otherwise not optimized, and stops the app on a logged error.
+        if (project.hasProperty('volt.fastEngine'))
+          arguments '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
         // Passed through only when set, so CMake keeps owning the defaults.
         if (voltMapsBaseUrl)
           arguments "-DVOLT_MAPS_BASE_URL=$voltMapsBaseUrl"

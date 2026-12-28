@@ -243,7 +243,7 @@
 "volt_trip_arrival_title" = "Arrival";
 "volt_trip_arrival_detail" = "arr. %1$@ · %2$ld %% on arrival";
 "volt_trip_stop_no_charge" = "Arrive %1$ld %% · no charge needed here";
-"volt_trip_stop_cost" = "≈ %1$@ at the charger (estimated price)";
+"volt_trip_stop_cost" = "≈ %1$@ (estimate)";
 "volt_trip_stop_cost_published" = "≈ %1$@ at the charger";
 "volt_trip_stop_cost_partial" = "≈ %1$@ at the charger + possible fees";
 "volt_trip_stop_details" = "Details";
@@ -307,7 +307,7 @@
 "volt_charger_availability_unknown" = "Real-time availability unknown: check on site or in the operator’s app.";
 "volt_charger_source" = "Source: IRVE open data, transport.data.gouv.fr";
 "volt_charger_source_dated" = "Source: IRVE open data, transport.data.gouv.fr (data of %1$@)";
-"volt_charger_vehicle_limit" = "Your %1$@ takes at most %2$@";
+"volt_charger_vehicle_limit" = "%1$@: charge worked out at %2$@ at most";
 "volt_charger_vehicle_limit_item" = "%1$@ kW (%2$@)";
 "volt_charger_other_line" = "%1$@ · %2$@ kW · %3$ld m";
 "volt_connector_ccs" = "CCS Combo 2";

@@ -85,6 +85,14 @@ class ChargerNamesTest {
         }
     }
 
+    /** A stop called « Xyz » is not found from the road. */
+    @Test
+    fun initialsGiveWayToTheOperatorAndTheTown() {
+        assertEquals("Opérateur — Chagny", ChargerNames.readable("XYZ", "Opérateur", "CHAGNY"))
+        assertEquals("a town of three letters", "Pau", ChargerNames.readable("PAU", "ALDI", "PAU"))
+        assertEquals("no town to tell", "EU", ChargerNames.readable("EU", "LIDL"))
+    }
+
     private fun zunder(id: String, name: String, network: String? = "Zunder", lat: Double = 49.13872) =
         ChargingStation(id, name, lat, 0.57877, 150.0, setOf(Connector.CCS), network = network, source = "irve")
 

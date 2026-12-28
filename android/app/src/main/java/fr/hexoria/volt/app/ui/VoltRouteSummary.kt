@@ -15,6 +15,7 @@ import fr.hexoria.volt.app.VoltDeparture
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltNavBattery
+import fr.hexoria.volt.app.VoltTripQuestions
 import fr.hexoria.volt.app.traffic.VoltRouteClosures
 import fr.hexoria.volt.ev.VoltVehicle
 
@@ -25,6 +26,7 @@ import fr.hexoria.volt.ev.VoltVehicle
 object VoltRouteSummary {
     /** Same pace as the navigation panel: a new or expired battery reading shows up without rebuilding the route. */
     private const val REFRESH_MS = 15_000L
+    private const val MS_PER_S = 1000L
 
     /** [anchor] is any view of the planning panel; null [info] hides the line. */
     @JvmStatic
@@ -44,6 +46,8 @@ object VoltRouteSummary {
         VoltRouteCost.bind(anchor, carPlanning && !panel)
         VoltRouteClosures.bind(anchor, carPlanning)
         bindDepartureTime(anchor, carPlanning && !panel)
+        bindTotal(anchor.rootView, anchor, info?.takeIf { carPlanning && !panel })
+        if (carPlanning) VoltTripQuestions.onTrip(anchor, info)
         if (panel) {
             anchor.isVisible = false
             row.isVisible = false
@@ -52,6 +56,19 @@ object VoltRouteSummary {
         val arrival = info?.takeIf { controller.isVehicleRouterType && !controller.isFollowingTrack }
             ?.let { VoltNavBattery.arrivalLine(ctx, it) }
         bindBattery(row, anchor, info, arrival, carPlanning)
+    }
+
+    /** The time of a car without the trip sheet, in the headline: the line under the costs would repeat it. */
+    internal fun bindTotal(root: View, line: View, info: RoutingInfo?) {
+        val total = root.findViewById<TextView>(R.id.volt_plan_total) ?: return
+        val km = info?.let(VoltNavBattery::remainingKm)
+        total.isVisible = km != null
+        if (info == null || km == null) return
+        val ctx = root.context
+        val seconds = info.totalTimeInSeconds.toLong()
+        val arrival = VoltTripSheetView.clock(ctx, VoltDeparture.atMs() + seconds * MS_PER_S)
+        total.text = VoltTripSheetView.total(ctx, seconds, km, arrival)
+        line.isVisible = false
     }
 
     /** A car without the trip sheet, which has its own. */

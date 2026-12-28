@@ -4,9 +4,12 @@ import android.content.SharedPreferences
 import android.location.Location
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
+import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
+import app.organicmaps.sdk.routing.RoutingInfo
+import app.organicmaps.sdk.util.Distance
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargeSession
@@ -33,13 +36,18 @@ import org.mockito.Mockito.`when`
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 
 /**
  * What a death of the app leaves on disk: every state written while a charge opens and closes is looked at, and the
  * app is started again from each of them.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = VoltAppStartTest.NoCoreApplication::class)
+@Config(
+    sdk = [34],
+    application = VoltAppStartTest.NoCoreApplication::class,
+    instrumentedPackages = ["app.organicmaps.sdk"],
+)
 class VoltChargeWritesTest {
     private val app get() = RuntimeEnvironment.getApplication()
     private val prefs get() = PreferenceManager.getDefaultSharedPreferences(app)
@@ -189,6 +197,31 @@ class VoltChargeWritesTest {
             assertEquals("state $i: one charge, one cost", 1, VoltChargeStore.stops(app).size)
             assertEquals("state $i", TripSnapshot.Status.DRIVING, saved().status)
         }
+    }
+
+    @Test
+    fun aTripKeptOnTheRoadSaysWhatIsLeftNotTheWholeRoute() {
+        fun info(km: Double) = mock(RoutingInfo::class.java).also {
+            ReflectionHelpers.setField(
+                it,
+                "distToTarget",
+                Distance(km, "", Distance.Units.Kilometers.ordinal.toByte()),
+            )
+            ReflectionHelpers.setField(it, "totalTimeInSeconds", (km * 40).toInt())
+        }
+        `when`(routing.cachedRoutingInfo).thenReturn(info(181.0)) // from when the route was built
+        mocks += mockStatic(Framework::class.java).also {
+            it.`when`<Array<RouteMarkData>> { Framework.nativeGetRoutePoints() }.thenReturn(emptyArray())
+        }
+        val native = VoltTripResume.guidance
+        VoltTripResume.guidance = { info(29.0) }
+        try {
+            guidance(true)
+        } finally {
+            VoltTripResume.guidance = native
+        }
+        assertEquals(29.0, saved().remainingKm!!, 0.01)
+        assertEquals(29.0 * 40, saved().remainingS!!, 1.0)
     }
 
     @Test

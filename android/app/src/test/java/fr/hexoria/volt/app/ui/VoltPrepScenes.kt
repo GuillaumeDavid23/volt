@@ -21,7 +21,9 @@ import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import fr.hexoria.volt.app.VoltQuestionCard
+import fr.hexoria.volt.app.ui.VoltTripQuestionSheet.Shown
 import fr.hexoria.volt.ev.ask.DriverQuestion
+import fr.hexoria.volt.ev.charge.MealKind
 import fr.hexoria.volt.ev.trip.PlannedDeparture
 import java.time.ZoneId
 import org.mockito.Mockito.mock
@@ -74,6 +76,12 @@ object VoltPrepScenes {
         "79-prep-stops" to ::stops,
         "80-prep-departure" to { a -> sheet(a, tomorrow(VoltTripSamples.amiensInput()), expanded = false) },
         "81-departure-sheet" to ::departure,
+        "82a-quick-battery" to { a -> quick(a, Shown.Battery(64)) },
+        "82b-quick-departure" to { a -> quick(a, Shown.Departure) },
+        "82c-quick-meal" to { a -> quick(a, Shown.Meal(setOf(MealKind.BAKERY))) },
+        "82d-quick-arrival" to { a -> quick(a, Shown.Arrival("Dole")) },
+        "82e-quick-wait" to { a -> quick(a, Shown.Wait) },
+        "82f-quick-fuel" to { a -> quick(a, Shown.Fuel) },
         "77-prep-closure-avoided" to { a ->
             sheet(a, VoltTripSamples.hesdinInput(), expanded = true, closure = true)
         },
@@ -94,6 +102,15 @@ object VoltPrepScenes {
         return VoltScreenshots.capture(form.rootView)
     }
 
+    /** One of the quick questions before a long trip. */
+    private fun quick(a: AppCompatActivity, shown: Shown): Bitmap {
+        val sheet = VoltTripQuestionSheet(a, object : VoltTripQuestionSheet.Answers {})
+        sheet.show(shown)
+        sheet.dialog.show()
+        shadowOf(Looper.getMainLooper()).idle()
+        return VoltScreenshots.capture(sheet.view.rootView)
+    }
+
     private fun askCharge(sheet: View, where: String?) = sheet.findViewById<View>(R.id.volt_nav_question).run {
         isVisible = true
         VoltQuestionCard.show(this, DriverQuestion.ChargeThere(where)) {}
@@ -105,7 +122,7 @@ object VoltPrepScenes {
         val panel = LayoutInflater.from(a).inflate(R.layout.altitude_chart_panel, root, false)
         root.addView(panel)
         a.setContentView(root)
-        panel.findViewById<TextView>(R.id.time).text = "1 h 36 · 118 km"
+        panel.findViewById<TextView>(R.id.time).isVisible = false
         val row = panel.findViewById<View>(R.id.volt_route_cost).apply { isVisible = true }
         row.findViewById<TextView>(R.id.volt_route_cost_text).text = "≈ 11,80 € de carburant · sans péage"
         row.findViewById<TextView>(R.id.volt_route_cost_hint).setText(R.string.volt_cost_hint_estimated)
@@ -137,7 +154,11 @@ object VoltPrepScenes {
         val sheet = planning.findViewById<View>(R.id.routing_sheet_frame).apply { isVisible = true }
         val bar = planning.findViewById<View>(R.id.routing_bottom_buttons).apply { isVisible = true }
         val panel = LayoutInflater.from(a).inflate(R.layout.altitude_chart_panel, root, false) as ViewGroup
-        panel.findViewById<TextView>(R.id.time).text = "1 h 36 · 118 km"
+        panel.findViewById<TextView>(R.id.time).isVisible = false
+        planning.findViewById<TextView>(R.id.volt_plan_total).run {
+            isVisible = true
+            text = VoltTripSheetView.total(a, 5760, 118.0, "10:36")
+        }
         val list = planning.findViewById<RecyclerView>(R.id.manage_route_list)
         list.layoutManager = LinearLayoutManager(a)
         list.adapter = ChartHeaderAdapter(panel)

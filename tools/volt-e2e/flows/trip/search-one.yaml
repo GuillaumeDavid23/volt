@@ -1,0 +1,20 @@
+appId: fr.hexoria.volt.debug
+---
+- tapOn:
+    id: volt_home_search
+- inputText: ${QUERY}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: fr\.hexoria\.volt.*:id/(title|description|region)
+      text: ${EXPECT}
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOT}
+- repeat:
+    while:
+      notVisible:
+        id: volt_home_search
+    times: 4
+    commands:
+      - back

@@ -1,0 +1,27 @@
+# Subflow: the quick questions VoltNav asks before a long trip (VoltTripQuestions). The battery level proposed is
+# confirmed, the others are passed.
+appId: fr.hexoria.volt.debug
+---
+- repeat:
+    while:
+      visible:
+        id: volt_quick_skip
+    times: 8
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: volt_battery_picker_slider
+          commands:
+            - tapOn:
+                id: volt_quick_ok
+                optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: volt_battery_picker_slider
+          commands:
+            - tapOn:
+                id: volt_quick_skip
+                optional: true
+      - waitForAnimationToEnd

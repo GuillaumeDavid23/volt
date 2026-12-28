@@ -31,6 +31,9 @@ interface NavSpeechEngine {
     /** Time the engine took to become ready, -1 if unknown. */
     val coldStartMs: Long
 
+    /** The last sentence was heard in pieces: the phone does not synthesize as fast as it speaks. */
+    val tooSlow: Boolean get() = false
+
     /** Speaks [text] with the navigation audio attributes. False, reporting nothing, if refused. */
     fun speak(text: String, id: String, volume: Float, startTimeoutMs: Long, totalTimeoutMs: Long): Boolean
 

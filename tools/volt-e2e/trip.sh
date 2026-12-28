@@ -110,6 +110,14 @@ t0=$(date +%s)
 for _ in $(seq 1 100); do [ -n "$(maps)" ] && break; sleep 3; done
 if [ -n "$(maps)" ]; then say "PASS first maps downloaded: $(maps | xargs -n1 basename | tr '\n' ' ')($(( $(date +%s) - t0 )) s)"
 else say "FAIL no map downloaded after 5 min"; fail=1; fi
+# With the maps of the destination already there nothing makes the trip wait for the ones around, and a map that arrives
+# cancels the route being worked out (seen on 30520596): the trip begins once they are all there.
+if [ -n "${VOLT_PHONE_DATA:-}" ]; then
+  for _ in $(seq 1 100); do grep -aq "DownloaderService: .*onDestroy" "$VOLT_OUT/logcat.txt" && break; sleep 3; done
+  if grep -aq "DownloaderService: .*onDestroy" "$VOLT_OUT/logcat.txt"; then
+    say "PASS maps around the start downloaded: $(grep -ac "Registering downloaded file: .* success: 1" "$VOLT_OUT/logcat.txt") ($(($(date +%s) - t0)) s)"
+  else say "FAIL the maps around the start are still not there after 5 min"; fail=1; fi
+fi
 
 if [ -n "${VOLT_OLD_APK:-}" ]; then
   before=$(maps); was=$(version)

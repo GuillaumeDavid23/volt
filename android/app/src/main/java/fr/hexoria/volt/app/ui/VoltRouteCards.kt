@@ -125,10 +125,12 @@ object VoltRouteCards {
     }
 
     /** « ≈ 2,28 € d'énergie » beside a toll without a price: the figure alone would read as the cost of the trip. */
-    internal fun energy(ctx: Context, o: TripOption): String {
-        val known = o.energyCost as? Money.Known
-        val tollMissing = o.toll != TollInfo.None && o.tollPrice !is TollEstimate.Priced
-        if (known == null || !tollMissing) return cost(ctx, o.energyCost)
+    internal fun energy(ctx: Context, o: TripOption): String = energy(ctx, o.energyCost, o.toll, o.tollPrice)
+
+    internal fun energy(ctx: Context, cost: Money, toll: TollInfo, price: TollEstimate? = null): String {
+        val known = cost as? Money.Known
+        val tollMissing = toll != TollInfo.None && price !is TollEstimate.Priced
+        if (known == null || !tollMissing) return cost(ctx, cost)
         return ctx.getString(R.string.volt_energy_cost, VoltRouteCost.euros(ctx, known.eur))
     }
 

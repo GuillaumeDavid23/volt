@@ -152,7 +152,7 @@ Le téléphone et la voiture partagent le même trajet en mémoire : destination
 
 | Situation à l'ouverture dans la voiture | Ce que montre la voiture |
 | --- | --- |
-| VoltNav fermé, ou téléphone verrouillé, ou une autre app devant | « Trajet » avec « Démarrer », ou le guidage en cours, sans rien toucher |
+| VoltNav fermé, ou téléphone verrouillé (même si VoltNav s'affiche par-dessus le verrouillage), ou une autre app devant | « Trajet » avec « Démarrer », ou le guidage en cours, sans rien toucher |
 | VoltNav visible sur le téléphone, trajet prêt | « Démarrer le trajet préparé » |
 | La voiture guidait, la liaison s'est coupée puis revient, guidage toujours en cours | rien à toucher : la carte et le guidage reviennent dans la voiture |
 | VoltNav visible sur le téléphone, guidage repris ou lancé là | « Reprendre la navigation » |

@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
@@ -16,6 +17,7 @@ import static org.mockito.Mockito.when;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Application;
+import android.app.KeyguardManager;
 import android.content.Intent;
 import android.os.Looper;
 import androidx.annotation.NonNull;
@@ -252,6 +254,37 @@ public class AndroidAutoSessionContinuityTest
     openInTheCar();
     assertTrue(mDisplay.isCarDisplayUsed());
     assertFalse(top() instanceof MapPlaceholderScreen);
+  }
+
+  /// VoltNav shows over the lock screen: visible is not used.
+  @Test
+  public void aPhoneLockedOnVoltNavLeavesTheMapToTheCar()
+  {
+    mPhoneVisible = true;
+    shadowOf(RuntimeEnvironment.getApplication().getSystemService(KeyguardManager.class)).setKeyguardLocked(true);
+    openInTheCar();
+    assertTrue(mDisplay.isCarDisplayUsed());
+    assertEquals(PlaceScreen.class, top().getClass());
+  }
+
+  /// The lost guidance ended on the phone: the next one, started there, is not the car's.
+  @Test
+  public void aNewGuidanceOfThePhoneIsNotTakenForTheLostOne()
+  {
+    when(mRouting.isPlanning()).thenReturn(false);
+    when(mRouting.isNavigating()).thenReturn(true);
+    openInTheCar();
+    clearInvocations(mRouting);
+    moveTo(Lifecycle.State.DESTROYED);
+    shadowOf(Looper.getMainLooper()).idle();
+    final ArgumentCaptor<RoutingController.NavigationStateListener> end =
+        ArgumentCaptor.forClass(RoutingController.NavigationStateListener.class);
+    verify(mRouting).addNavigationStateListener(end.capture());
+    end.getValue().onNavigationStateChanged(false);
+
+    mPhoneVisible = true;
+    openInTheCar();
+    assertTrue(top() instanceof MapPlaceholderScreen);
   }
 
   /// Chosen on the phone, or started there after the car was left: the driver decides.

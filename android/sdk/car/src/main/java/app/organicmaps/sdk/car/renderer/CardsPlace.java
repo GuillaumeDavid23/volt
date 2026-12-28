@@ -4,23 +4,29 @@ package app.organicmaps.sdk.car.renderer;
 /// that the host leaves visible.
 public enum CardsPlace
 {
-  /// Not known yet, or neither of the two others.
+  /// Not known yet, neither of the two others, or a column that leaves too little of the map.
   UNKNOWN,
-  /// Cards in a column on the left, the map on their right: the full screen.
+  /// Cards in a column on the left, and room on their right for the battery and the speed: the full screen.
   LEFT_COLUMN,
   /// Cards as wide as the map, above and below it: a screen shared with another app. The trip card has one line.
   BARS;
 
   private static final double MIN_COLUMN = 0.2;
   private static final double MIN_BAR = 0.08;
+  // TripBadgesView with two lines, a gap and the speed sign.
+  static final int MIN_MAP_WIDTH_DP = 430;
+  static final int MIN_MAP_HEIGHT_DP = 160;
+  private static final int DP_DPI = 160;
 
-  /// @param left and bottom of the visible area, width and height of the whole surface, in pixels.
-  static CardsPlace of(int left, int bottom, int width, int height)
+  /// @param left, top, right and bottom of the visible area, width and height of the whole surface, in pixels.
+  static CardsPlace of(int left, int top, int right, int bottom, int width, int height, int dpi)
   {
     if (width <= 0 || height <= 0 || bottom <= 0)
       return UNKNOWN;
     if (left >= width * MIN_COLUMN)
-      return LEFT_COLUMN;
+      return (right - left) * DP_DPI >= MIN_MAP_WIDTH_DP * dpi && (bottom - top) * DP_DPI >= MIN_MAP_HEIGHT_DP * dpi
+        ? LEFT_COLUMN
+        : UNKNOWN;
     return height - bottom >= height * MIN_BAR ? BARS : UNKNOWN;
   }
 }

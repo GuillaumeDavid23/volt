@@ -7,6 +7,7 @@ import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.location.LocationHelper;
+import java.util.List;
 
 final class SurfaceRenderer extends RendererImpl
 {
@@ -76,9 +77,9 @@ final class SurfaceRenderer extends RendererImpl
   }
 
   @Override
-  public void setDrawnTrip(@Nullable DrawnTrip trip)
+  public void setTripBadges(@NonNull List<TripBadge> badges)
   {
-    mSurfaceCallback.setDrawnTrip(trip);
+    mSurfaceCallback.setTripBadges(badges);
   }
 
   @Override

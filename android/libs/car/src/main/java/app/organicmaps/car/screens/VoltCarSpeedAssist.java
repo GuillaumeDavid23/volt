@@ -58,7 +58,7 @@ final class VoltCarSpeedAssist
       return null;
     final String d = distance(remaining);
     return VoltCarTripLine.of(VoltCarIcons.tinted(context, R.drawable.ic_volt_warning, CarColor.YELLOW),
-                              CarColor.YELLOW, context.getString(R.string.volt_car_danger_zone_remaining, d),
+                              context.getString(R.string.volt_car_danger_zone_remaining, d),
                               context.getString(R.string.volt_car_danger_zone));
   }
 

@@ -1,14 +1,11 @@
 package app.organicmaps.car.screens;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
@@ -55,7 +52,6 @@ import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.car.RoutingHelpers;
 import app.organicmaps.sdk.car.RoutingUtils;
 import app.organicmaps.sdk.car.renderer.CardsPlace;
-import app.organicmaps.sdk.car.renderer.DrawnTrip;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationListener;
@@ -66,7 +62,6 @@ import app.organicmaps.sdk.search.SearchResult;
 import app.organicmaps.sdk.sound.TtsPlayer;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.log.Logger;
-import java.lang.reflect.Field;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -208,7 +203,6 @@ public class VoltCarJourneyTest
   @After
   public void close()
   {
-    NavigationScreen.sDrawsTrip = false;
     mContext.getLifecycleOwner().mRegistry.setCurrentState(androidx.lifecycle.Lifecycle.State.DESTROYED);
     mStatics.forEach(MockedStatic::close);
   }
@@ -298,9 +292,9 @@ public class VoltCarJourneyTest
         .count();
   }
 
-  /// Android Auto has a cross on its trip card: ours comes with our card only, or there would be two, or none.
+  /// Android Auto has a cross on its trip card: the card always stays, so ours is never needed.
   @Test
-  public void theDrawnTripReplacesTheCardOfTheHostWithItsCross() throws ReflectiveOperationException
+  public void theTripCardOfTheHostKeepsItsCrossOnEveryScreen()
   {
     final TravelEstimate estimate =
         new TravelEstimate.Builder(Distance.create(12, Distance.UNIT_KILOMETERS), ZonedDateTime.now()).build();
@@ -309,52 +303,20 @@ public class VoltCarJourneyTest
                 .addStep(new Step.Builder("Amiens").build(), estimate)
                 .build();
     startGuidance();
-    final var left = new app.organicmaps.sdk.util.Distance(
-        12, "12", (byte) app.organicmaps.sdk.util.Distance.Units.Kilometers.ordinal());
-    VoltPlaceScreenStartTest.Core.sInfo = mock(RoutingInfo.class);
-    final Field distance = RoutingInfo.class.getField("distToTarget");
-    distance.setAccessible(true);
-    distance.set(VoltPlaceScreenStartTest.Core.sInfo, left);
-    assertNotNull(((NavigationTemplate) mHost.look()).getDestinationTravelEstimate());
-    assertEquals(0, crosses());
     final ArgumentCaptor<Runnable> cards = ArgumentCaptor.forClass(Runnable.class);
     verify(mRenderer, atLeastOnce()).setHostCardsListener(cards.capture());
-
-    // What Google reviews: its own card, whatever the screen.
-    assertFalse(NavigationScreen.sDrawsTrip);
-    when(mRenderer.getCardsPlace()).thenReturn(CardsPlace.LEFT_COLUMN);
-    cards.getValue().run();
-    assertNotNull(((NavigationTemplate) mHost.look()).getDestinationTravelEstimate());
-    assertEquals(0, crosses());
-    verify(mRenderer, never()).setDrawnTrip(notNull());
-
-    NavigationScreen.sDrawsTrip = true;
-    cards.getValue().run();
-    assertNull(((NavigationTemplate) mHost.look()).getDestinationTravelEstimate());
-    assertEquals(1, crosses());
-    verify(mRenderer).setDrawnTrip(notNull());
-
-    clearInvocations(mRenderer);
-    when(mRenderer.getCardsPlace()).thenReturn(CardsPlace.BARS);
-    cards.getValue().run();
-    assertNotNull(((NavigationTemplate) mHost.look()).getDestinationTravelEstimate());
-    assertEquals(0, crosses());
-    verify(mRenderer).setDrawnTrip(null);
-
-    // A lost position is said on our card, which stays where it is.
-    when(mRenderer.getCardsPlace()).thenReturn(CardsPlace.LEFT_COLUMN);
-    final ArgumentCaptor<DrawnTrip> drawn = ArgumentCaptor.forClass(DrawnTrip.class);
-    guidancePosition().onLocationUpdateTimeout();
-    assertNull(((NavigationTemplate) mHost.look()).getDestinationTravelEstimate());
-    verify(mRenderer, atLeastOnce()).setDrawnTrip(drawn.capture());
-    assertEquals(mContext.getString(R.string.volt_car_position_lost), drawn.getValue().notice().text());
+    for (CardsPlace place : CardsPlace.values())
+    {
+      when(mRenderer.getCardsPlace()).thenReturn(place);
+      cards.getValue().run();
+      assertNotNull(((NavigationTemplate) mHost.look()).getDestinationTravelEstimate());
+      assertEquals(0, crosses());
+    }
 
     // Nothing stays over the map of another screen.
-    guidancePosition().onLocationUpdated(new Location("gps"));
     clearInvocations(mRenderer);
     mHost.touchStop();
-    verify(mRenderer, atLeastOnce()).setDrawnTrip(null);
-    verify(mRenderer, never()).setDrawnTrip(notNull());
+    verify(mRenderer, atLeastOnce()).setTripBadges(List.of());
   }
 
   @Test

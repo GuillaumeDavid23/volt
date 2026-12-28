@@ -4,9 +4,9 @@
   <string name="volt_estimated_range">Autonomie estimée : environ %1$d km</string>
   <string name="volt_car_on_arrival">À l\'arrivée</string>
   <string name="volt_car_at_charger">Prochaine borne</string>
-  <string name="volt_car_charger_in">Borne, %1$d\u00A0km</string>
-  <string name="volt_car_minutes">%1$d\u00A0min</string>
-  <string name="volt_car_hours">%1$d\u00A0h\u00A0%2$02d</string>
+  <string name="volt_car_charger_in">Borne dans %1$d\u00A0km</string>
+  <string name="volt_car_short_arrival">Arr.</string>
+  <string name="volt_car_short_charger">Borne</string>
   <string name="volt_car_line_arrival">à l\'arrivée</string>
   <string name="volt_car_line_charger">à la borne</string>
   <string name="volt_car_arrival_insufficient">Recharge nécessaire pour arriver</string>

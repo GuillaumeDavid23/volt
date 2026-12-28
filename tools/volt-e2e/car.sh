@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The car screens in an Android Automotive emulator, drawn by Google's own template host, without a phone or an account:
 #   car.sh setup         system image and AVD (once)
-#   car.sh run <apk>     the trip: home, search, route, guidance by day and night, recalculation, end
+#   car.sh run <apk>     the trip: home, search, route, guidance by day and night, battery levels, a charge, end
 # The APK is built with -Pvolt.carEmulator -Px86_64. VOLT_SCREEN="1920x720x160" chooses the screen.
 # It is the same host library as Android Auto, not Android Auto: sizes and some layouts differ, and there is no
 # projection, no car audio and no dictation. What that proves and what it does not: docs/volt/CAR_TESTS.md.
@@ -26,6 +26,8 @@ esac
 mkdir -p "$VOLT_OUT"; : > "$VOLT_OUT/summary.txt"
 printf 'step\tseconds\tresult\n' > "$VOLT_OUT/timings.tsv"
 FAILED=0
+# Vehicles of the catalogue in the app (vehicle_catalog.json).
+ELECTRIC='openev:peugeot/e_208/2024/e_208' PETROL='ademe:renault|clio|clio (91ch)|petrol|sp95_e10'
 adb() { timeout "${VOLT_ADB_TIMEOUT_S:-120}" adb "$@"; }
 log() { echo "$*" | tee -a "$VOLT_OUT/summary.txt"; }
 dump() { adb exec-out uiautomator dump /dev/tty 2> /dev/null; }
@@ -119,13 +121,39 @@ recalculate() { local n; n=$(routes)
   sleep 10; [ "$(routes)" -gt "$n" ] && guided; }
 drive() { car AUTO_DRIVE > /dev/null; sleep 20; guided; }
 
+# The vehicle and the level of its battery, as the driver gives them (VoltScenarioReceiver, debug build).
+scenario() { adb shell "am broadcast --user $CAR_USER -n $VOLT_PKG/fr.hexoria.volt.app.VoltScenarioReceiver $*" < /dev/null | tee -a "$VOLT_OUT/scenario.txt" | grep 'result=.*data=' > /dev/null; }
+electric() { scenario "--es car '$ELECTRIC' --ei level $1" && grep -q ELECTRIC "$VOLT_OUT/scenario.txt"; }
+# The badge follows the guidance, which counts again within a few seconds. It is drawn on the map: only the captures
+# show it, `uiautomator` does not.
+level() { scenario "--ei level $1" && sleep 12 && guided; }
+petrol() { scenario "--es car '$PETROL'" && sleep 12 && guided; }
+# A touch on the free part of the map brings the buttons of the host back.
+touch_map() { local w h; IFS=x read -r w h _ <<< "$VOLT_SCREEN"; adb shell input tap $((w * 6 / 10)) $((h / 2)); }
+touched() { touch_map; sleep 1; at 5 '62.?.?%$' > /dev/null; }
+battery_page() { touch_map; sleep 1; tap 5 '62.?.?%$' && at 10 '^Batterie' > /dev/null; }
+corrected() { tap 5 '67.?.?%$' && sleep 5 && guided; }
+# Offered by VoltNav while driving, when the level does not reach the destination.
+charge_added() { level 12; shot 08-charge-offered; tap 20 '^Ajouter' && sleep 25 && guided; }
+
 step 01-home open_car
+step 01-electric-car electric 62
 step 02-search-results search
 step 03-route route
 step 04-guidance start_guidance
+sleep 10; shot 04-guidance-at-rest
+step 04-guidance-touched touched
 step 05-guidance-night light night
+sleep 10; shot 05-guidance-night-at-rest
 step 06-recalculation recalculate
 step 07-day light day
+step 07-battery-page battery_page
+step 07-battery-corrected corrected
+step 07-battery-low level 22
+step 07-battery-empty level 14
+step 08-petrol-car petrol
+step 08-electric-again electric 62
+step 08-charge-added charge_added
 step 08-driving drive
 for i in 1 2 3 4 5 6 7 8; do sleep 12; shot "09-driving-$i"; done
 step 10-still-running alive

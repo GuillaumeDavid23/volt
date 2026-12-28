@@ -4,32 +4,44 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
+    android:layout_marginTop="2dp"
+    android:layout_marginBottom="2dp"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     tools:ignore="SpUsage">
 
   <ImageView
-      android:id="@+id/volt_trip_battery_icon"
-      android:layout_width="26dp"
-      android:layout_height="26dp"
+      android:id="@+id/volt_trip_badge_icon"
+      android:layout_width="30dp"
+      android:layout_height="30dp"
       android:layout_marginRight="8dp"
       android:importantForAccessibility="no" />
 
   <TextView
-      android:id="@+id/volt_trip_battery_value"
+      android:id="@+id/volt_trip_badge_value"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:fontFamily="sans-serif-medium"
       android:includeFontPadding="false"
       android:maxLines="1"
-      android:textSize="21dp" />
+      android:textSize="23dp" />
 
   <TextView
-      android:id="@+id/volt_trip_battery_label"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_marginLeft="8dp"
+      android:layout_marginLeft="7dp"
+      android:includeFontPadding="false"
+      android:text="·"
+      android:textColor="#FFC3CBD5"
+      android:textSize="18dp"
+      tools:ignore="HardcodedText" />
+
+  <TextView
+      android:id="@+id/volt_trip_badge_label"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginLeft="7dp"
       android:includeFontPadding="false"
       android:maxLines="1"
-      android:textSize="16dp" />
+      android:textSize="18dp" />
 </LinearLayout>

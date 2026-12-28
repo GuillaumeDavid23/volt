@@ -3,6 +3,7 @@ package app.organicmaps.sdk.car.renderer;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import app.organicmaps.sdk.Framework;
+import java.util.List;
 
 public interface Renderer
 {
@@ -33,8 +34,8 @@ public interface Renderer
   @NonNull
   CardsPlace getCardsPlace();
 
-  /** Volt: draws this in place of the host's trip card, including on a later presentation; null hides it. */
-  void setDrawnTrip(@Nullable DrawnTrip trip);
+  /** Volt: draws these beside the host's trip card while there is room, including on a later presentation. */
+  void setTripBadges(@NonNull List<TripBadge> badges);
 
   /** Volt: called when getCardsPlace() changes. */
   void setHostCardsListener(@Nullable Runnable listener);

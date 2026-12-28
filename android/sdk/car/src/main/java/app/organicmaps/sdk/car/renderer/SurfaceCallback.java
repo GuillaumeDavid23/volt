@@ -14,6 +14,7 @@ import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.util.log.DiagnosticSink;
 import app.organicmaps.sdk.util.log.Logger;
+import java.util.List;
 import java.util.Objects;
 
 final class SurfaceCallback extends SurfaceCallbackBase
@@ -49,9 +50,11 @@ final class SurfaceCallback extends SurfaceCallbackBase
   private boolean mAlertForced = false;
   private int mSurfaceWidth;
   private int mSurfaceHeight;
-  private final HostCards mHostCards = new HostCards();
-  @Nullable
-  private DrawnTrip mDrawnTrip;
+  private int mSurfaceDpi;
+  @NonNull
+  private CardsPlace mCardsPlace = CardsPlace.UNKNOWN;
+  @NonNull
+  private List<TripBadge> mTripBadges = List.of();
   @Nullable
   private Runnable mHostCardsListener;
 
@@ -77,6 +80,7 @@ final class SurfaceCallback extends SurfaceCallbackBase
 
     mSurfaceWidth = surfaceContainer.getWidth();
     mSurfaceHeight = surfaceContainer.getHeight();
+    mSurfaceDpi = surfaceContainer.getDpi();
     updateHostCards();
 
     if (mVirtualDisplay == null)
@@ -175,15 +179,13 @@ final class SurfaceCallback extends SurfaceCallbackBase
   @NonNull
   CardsPlace getCardsPlace()
   {
-    return mHostCards.getPlace();
+    return mCardsPlace;
   }
 
-  void setDrawnTrip(@Nullable DrawnTrip trip)
+  void setTripBadges(@NonNull List<TripBadge> badges)
   {
-    mDrawnTrip = trip;
-    mHostCards.setTripDrawn(trip != null);
-    if (mPresentation != null)
-      mPresentation.setDrawnTrip(trip);
+    mTripBadges = badges;
+    showTripBadges();
   }
 
   void setHostCardsListener(@Nullable Runnable listener)
@@ -191,12 +193,25 @@ final class SurfaceCallback extends SurfaceCallbackBase
     mHostCardsListener = listener;
   }
 
+  // Only right of a column of cards: elsewhere there is no trip card at its left. At once when the host moves its
+  // cards.
+  private void showTripBadges()
+  {
+    if (mPresentation != null)
+      mPresentation.setTripBadges(mCardsPlace == CardsPlace.LEFT_COLUMN ? mTripBadges : List.of());
+  }
+
   private void updateHostCards()
   {
-    final boolean changed = mHostCards.update(mVisibleArea.left, mVisibleArea.bottom, mSurfaceWidth, mSurfaceHeight);
-    DiagnosticSink.state("aa.area", mVisibleArea.toShortString() + " of " + mSurfaceWidth + "x" + mSurfaceHeight + " "
-                                        + mHostCards.getPlace());
-    if (changed && mHostCardsListener != null)
+    final CardsPlace old = mCardsPlace;
+    mCardsPlace = CardsPlace.of(mVisibleArea.left, mVisibleArea.top, mVisibleArea.right, mVisibleArea.bottom,
+                                mSurfaceWidth, mSurfaceHeight, mSurfaceDpi);
+    DiagnosticSink.state(
+        "aa.area", mVisibleArea.toShortString() + " of " + mSurfaceWidth + "x" + mSurfaceHeight + " " + mCardsPlace);
+    if (old == mCardsPlace)
+      return;
+    showTripBadges();
+    if (mHostCardsListener != null)
       mHostCardsListener.run();
   }
 
@@ -213,7 +228,7 @@ final class SurfaceCallback extends SurfaceCallbackBase
     mPresentation.setSpeedLimit(mSpeedLimit);
     mPresentation.setSpeedLimitSignType(mSpeedLimitSignType);
     mPresentation.setAlertForced(mAlertForced);
-    mPresentation.setDrawnTrip(mDrawnTrip);
+    showTripBadges();
   }
 
   private void clearPresentation()

@@ -35,7 +35,6 @@ import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.car.RoutingUtils;
-import app.organicmaps.sdk.car.renderer.CardsPlace;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
 import app.organicmaps.sdk.location.LocationListener;
@@ -94,11 +93,6 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   private final VoltCarTrip mVoltTrip = new VoltCarTrip();
   @NonNull
   private VoltCarTrip.Shown mVoltShown = VoltCarTrip.Shown.NOTHING;
-  /// Off, as Google asks: its car quality guideline NF-2 wants the hour of arrival on the host's card. On, VoltNav
-  /// draws the whole card itself: an experiment, never for an open test nor a public release.
-  @VisibleForTesting
-  static boolean sDrawsTrip = false;
-  private boolean mTripDrawn;
   private final VoltCarSpeedAssist mVoltSpeedAssist = new VoltCarSpeedAssist();
   private final VoltCarQuestion mVoltQuestion;
   private final VoltCarJunction mVoltJunction;
@@ -136,8 +130,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
         UiHelpers.createMapActionStrip(getCarContext(), getSurfaceRenderer(), getLocationHelper()));
 
     final TravelEstimate destinationTravelEstimate = getDestinationTravelEstimate();
-    // Volt: VoltNav draws its own, smaller.
-    if (destinationTravelEstimate != null && !mTripDrawn)
+    if (destinationTravelEstimate != null)
       builder.setDestinationTravelEstimate(destinationTravelEstimate);
 
     builder.setNavigationInfo(getNavigationInfo());
@@ -164,7 +157,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     mNavigationCancelled = true;
     mRoutingController.cancel(false);
     updateSpeedLimit(null);
-    updateTripDrawing();
+    updateTripBadges();
   }
 
   /**
@@ -246,7 +239,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     super.onStart(owner);
     mVoltQuestion.start();
     getSurfaceRenderer().setHostCardsListener(() -> updateTrip(/* location */ null));
-    updateTripDrawing();
+    updateTripBadges();
   }
 
   @Override
@@ -254,7 +247,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   {
     mVoltQuestion.stop();
     getSurfaceRenderer().setHostCardsListener(null);
-    updateTripDrawing();
+    updateTripBadges();
     super.onStop(owner);
   }
 
@@ -324,8 +317,8 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   private ActionStrip createActionStrip()
   {
     final ActionStrip.Builder builder = new ActionStrip.Builder();
-    // Volt: Android Auto draws a Stop on its trip card (onStopNavigation), so ours comes only without that card. It is
-    // also the first row of the settings.
+    // Volt: no Stop here, Android Auto draws one on its trip card (onStopNavigation). Ours is the first row of the
+    // settings.
     final Action batteryAction = VoltCarUi.createBatteryAction(this, getSurfaceRenderer(), /* guiding */ true);
     if (batteryAction != null)
       builder.addAction(batteryAction);
@@ -333,16 +326,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
       builder.addAction(createSimulateRouteAction());
     builder.addAction(createTtsAction());
     builder.addAction(UiHelpers.createSettingsActionForResult(this, getSurfaceRenderer(), this::onSettingsResult));
-    if (mTripDrawn)
-      builder.addAction(createStopAction());
     return builder.build();
-  }
-
-  @NonNull
-  private Action createStopAction()
-  {
-    final IconCompat icon = IconCompat.createWithResource(getCarContext(), R.drawable.ic_close);
-    return new Action.Builder().setIcon(new CarIcon.Builder(icon).build()).setOnClickListener(this::askToStop).build();
   }
 
   @Nullable
@@ -477,27 +461,13 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     updateTrip(/* location */ null);
   }
 
-  /// Where the host's cards are, for the words about the battery: without our card, they go on a row of the host's.
-  @NonNull
-  private CardsPlace getCardsPlace()
+  // Beside the host's trip card, so only with it, and not over the map of another screen.
+  private void updateTripBadges()
   {
-    final CardsPlace place = getSurfaceRenderer().getCardsPlace();
-    return place == CardsPlace.LEFT_COLUMN && !sDrawsTrip ? CardsPlace.UNKNOWN : place;
-  }
-
-  // Not over the map of another screen. The image of a fork takes the place of our card: the host then has its own.
-  private void updateTripDrawing()
-  {
-    final RoutingInfo info = mLastRoutingInfo;
     final boolean visible =
         mHostNavigationActive && getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED);
-    mTripDrawn = visible && info != null && info.distToTarget != null && info.distToTarget.isValid()
-              && !mTrip.isLoading() && getCardsPlace() == CardsPlace.LEFT_COLUMN && mVoltJunction.getImage() == null;
-    getSurfaceRenderer().setDrawnTrip(
-        mTripDrawn ? VoltCarTrip.draw(getCarContext(), VoltCarTripSource.destinationSeconds(info),
-                                      info.distToTarget.toString(getCarContext()), tripLine(),
-                                      mPositionLost ? List.of() : mVoltShown.badges())
-                   : null);
+    getSurfaceRenderer().setTripBadges(visible && !mPositionLost && !mTrip.isLoading() ? mVoltShown.badges()
+                                                                                       : List.of());
   }
 
   /// @return the line next to the arrival time: a lost position, then a danger zone being crossed, then the battery.
@@ -506,7 +476,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   {
     if (mPositionLost)
       return VoltCarTripLine.of(VoltCarIcons.tinted(getCarContext(), R.drawable.ic_volt_warning, CarColor.YELLOW),
-                                CarColor.YELLOW, getCarContext().getString(R.string.volt_car_position_lost));
+                                getCarContext().getString(R.string.volt_car_position_lost));
     final VoltCarTripLine zone = VoltCarSpeedAssist.tripLine(getCarContext());
     return zone != null ? zone : mVoltShown.line();
   }
@@ -519,7 +489,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     final RoutingInfo info = Framework.nativeGetRouteFollowingInfo();
     mLastRoutingInfo = info;
     // Volt: arrival and remaining time count the planned charging, like the phone panel and notification.
-    mVoltShown = mVoltTrip.show(getCarContext(), info, getCardsPlace());
+    mVoltShown = mVoltTrip.show(getCarContext(), info, getSurfaceRenderer().getCardsPlace());
     final VoltCarTripLine line = tripLine();
     mTrip = RoutingUtils.createTrip(getCarContext(), info, RoutingController.get().getEndPoint(), Colors.DISTANCE,
                                     line == null ? null : line.text(), line == null ? null : line.icon(),
@@ -534,7 +504,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
       mNavigationManager.updateTrip(mTrip);
     updateSpeedLimit(mPositionLost ? null : info);
     mVoltJunction.update(mPositionLost ? null : info);
-    updateTripDrawing();
+    updateTripBadges();
     invalidate();
   }
 

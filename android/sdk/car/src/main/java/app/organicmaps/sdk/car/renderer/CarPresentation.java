@@ -20,6 +20,7 @@ import app.organicmaps.sdk.car.R;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.widgets.speedlimit.CombinedSpeedViewController;
 import app.organicmaps.sdk.widgets.speedlimit.Shape;
+import java.util.List;
 
 final class CarPresentation extends Presentation
 {
@@ -132,9 +133,9 @@ final class CarPresentation extends Presentation
     mSpeedLimitController.setAlertForced(alertForced);
   }
 
-  void setDrawnTrip(@Nullable DrawnTrip trip)
+  void setTripBadges(@NonNull List<TripBadge> badges)
   {
-    this.<DrawnTripView>findViewById(R.id.volt_drawn_trip).setTrip(trip);
+    this.<TripBadgesView>findViewById(R.id.volt_trip_badges).setBadges(badges);
   }
 
   void setVisibleArea(@NonNull Rect visibleArea)
@@ -154,13 +155,6 @@ final class CarPresentation extends Presentation
     layoutParams.topMargin = mVisibleArea.top;
     layoutParams.gravity = Gravity.NO_GRAVITY;
     mVisibleAreaContainer.setLayoutParams(layoutParams);
-
-    // Volt: above what the host may show at the bottom.
-    final View foldedTrip = findViewById(R.id.volt_drawn_trip);
-    final FrameLayout.LayoutParams foldedParams = (FrameLayout.LayoutParams) foldedTrip.getLayoutParams();
-    final int hidden = getResources().getDisplayMetrics().heightPixels - mVisibleArea.bottom;
-    foldedParams.bottomMargin = Math.max(foldedParams.leftMargin, hidden);
-    foldedTrip.setLayoutParams(foldedParams);
   }
 
   void destroy()

@@ -222,34 +222,44 @@ public class SurfaceCallbackTest
     verify(presentation, never()).setAlertForced(true);
   }
 
-  /// Volt: the screen of the guidance hears of the place of the cards, and its trip survives a new display.
+  /// Volt: the battery is only drawn right of a column of cards, and survives a new display.
   @Test
-  public void theDrawnTripIsReplayedAndThePlaceOfTheCardsIsTold()
+  public void theBadgesFollowThePlaceOfTheCards()
   {
-    final DrawnTrip trip = new DrawnTrip(null, "10:52", "32 min · 24 km", List.of(), true);
+    final List<TripBadge> badges =
+        List.of(new TripBadge(TripBadge.Kind.ARRIVAL, 48, "48 %", "À l'arrivée", 0xFF00FF00, 0xFFFFFFFF));
     final Runnable listener = mock(Runnable.class);
-    when(mSurface.getWidth()).thenReturn(960);
-    when(mSurface.getHeight()).thenReturn(480);
+    when(mSurface.getWidth()).thenReturn(1024);
+    when(mSurface.getHeight()).thenReturn(600);
+    when(mSurface.getDpi()).thenReturn(160);
     mCallback.onSurfaceAvailable(mSurface);
+    final CarPresentation presentation = mPresentations.constructed().get(0);
     mCallback.setHostCardsListener(listener);
-    mCallback.onVisibleAreaChanged(area(380, 480));
+    mCallback.setTripBadges(badges);
+    verify(presentation, never()).setTripBadges(badges);
+
+    mCallback.onVisibleAreaChanged(area(344, 88, 1012, 492));
     assertEquals(CardsPlace.LEFT_COLUMN, mCallback.getCardsPlace());
     verify(listener).run();
-    mCallback.setDrawnTrip(trip);
-    verify(mPresentations.constructed().get(0)).setDrawnTrip(trip);
+    verify(presentation).setTripBadges(badges);
 
-    mCallback.onVisibleAreaChanged(area(0, 390));
+    clearInvocations(presentation);
+    mCallback.onVisibleAreaChanged(area(0, 88, 568, 492));
     assertEquals(CardsPlace.BARS, mCallback.getCardsPlace());
+    verify(presentation).setTripBadges(List.of());
 
+    mCallback.onVisibleAreaChanged(area(344, 164, 936, 492));
     mCallback.destroy();
     mCallback.onSurfaceAvailable(mSurface);
-    verify(mPresentations.constructed().get(1)).setDrawnTrip(trip);
+    verify(mPresentations.constructed().get(1)).setTripBadges(badges);
   }
 
-  private static Rect area(int left, int bottom)
+  private static Rect area(int left, int top, int right, int bottom)
   {
     final Rect area = new Rect();
     area.left = left;
+    area.top = top;
+    area.right = right;
     area.bottom = bottom;
     when(area.isEmpty()).thenReturn(true); // No native engine to tell.
     return area;

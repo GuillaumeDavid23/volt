@@ -153,6 +153,7 @@ Corrections du rejeu de la candidate 2 ([reviews/ALPHA4_GLOBAL_REVIEW.md](review
   - `garage.ManualLevels.leaving` ;
   - `PackedAsset`, qui lit un asset `.gz` gunzippé à l'empaquetage.
 - Câblage dans `VoltTripPrep` (`resumeFrom`, `choices`, retour sur un choix automatique démenti), `VoltTripInputs` (clé du trajet, borne de secours), `VoltTripResume`, `VoltSetup`, `VoltChargeTariffs`, `VoltChargeAvailability` et `ui.VoltTripSheetView`.
+- Conseils de la préparation : `VoltTripAdvice` calcule après le plan, sur le même fil d'exécution, la borne de secours (`trip.BackupChargers`) et la vitesse qui évite une recharge (`SlowerDrive`) ; `ui.VoltAdviceText` les écrit. En guidage, `VoltNavTrip` recalcule la durée de la prochaine recharge selon le niveau attendu à la borne (`charge.ChargeStay`).
 
 Mémoire et cycle de vie ([reviews/ALPHA4_GLOBAL_REVIEW.md](reviews/ALPHA4_GLOBAL_REVIEW.md) §8) : règles pures dans `fr.hexoria.volt.ev.lifecycle` (`MemoryTrim`, `ObdKeepAlive`) et `trip.ResumeStartup`/`ResumePlan` (testées en JVM) ; `VoltLifecycle` (app) les applique (`ComponentCallbacks2` enregistré par `VoltAppStart.beforeCore`, session Android Auto). Point d'accroche amont : `AndroidAutoSession.java` appelle `VoltLifecycle.onCarSession` (qui relaie à `VoltTelemetryHost.onCarSession`) au lieu de la télémétrie directement.
 

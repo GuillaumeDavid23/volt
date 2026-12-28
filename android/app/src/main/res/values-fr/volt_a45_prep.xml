@@ -65,10 +65,14 @@
   <string name="volt_quick_meal">Une pause repas en route ?</string>
   <string name="volt_quick_meal_hint">Choisissez ce qui vous va. VoltNav cherche où manger sur la route, près d\'une borne si vous rechargez.</string>
   <string name="volt_quick_arrival_hint">VoltNav en tient compte pour la recharge en route et pour le retour.</string>
-  <string name="volt_quick_after">Et ensuite, avec la voiture ?</string>
-  <string name="volt_quick_after_hint">Sans recharge sur place, votre niveau à l’arrivée en dépend.</string>
-  <string name="volt_quick_after_drives">Je m’en sers sur place, puis je rentre</string>
-  <string name="volt_quick_after_parked">Elle reste garée, puis je rentre</string>
-  <string name="volt_quick_after_stays">Pas de retour prévu</string>
+  <string name="volt_quick_after">Que ferez-vous de la voiture sur place ?</string>
+  <string name="volt_quick_after_hint">VoltNav garde assez de batterie pour la suite. Pour rouler sur place, il compte 40 km par défaut, à changer dans « Détails ».</string>
+  <string name="volt_quick_after_drives">Rouler sur place, puis rentrer</string>
+  <string name="volt_quick_after_parked">La laisser garée, puis rentrer</string>
+  <string name="volt_quick_after_stays">Pas de retour en voiture</string>
+  <string name="volt_quick_changed">La recharge prévue change</string>
+  <string name="volt_quick_changed_text">Avec vos réponses, VoltNav prévoit : %1$s.\nAvant : %2$s.</string>
+  <string name="volt_quick_changed_ok">Compris</string>
+  <string name="volt_quick_changed_none">aucune recharge</string>
   <string name="volt_quick_wait">Préparation des recharges de votre trajet…</string>
 </resources>

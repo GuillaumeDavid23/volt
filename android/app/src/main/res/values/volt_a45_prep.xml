@@ -64,10 +64,14 @@
   <string name="volt_quick_meal">A meal break on the way?</string>
   <string name="volt_quick_meal_hint">Pick what suits you. VoltNav looks for food along the way, next to a charger if you charge.</string>
   <string name="volt_quick_arrival_hint">VoltNav counts on it for the charge on the way and for the way back.</string>
-  <string name="volt_quick_after">And then, with the car?</string>
-  <string name="volt_quick_after_hint">Without a charger there, your level on arriving depends on it.</string>
-  <string name="volt_quick_after_drives">I use it there, then drive back</string>
-  <string name="volt_quick_after_parked">It stays parked, then I drive back</string>
-  <string name="volt_quick_after_stays">No way back planned</string>
+  <string name="volt_quick_after">What will you do with the car there?</string>
+  <string name="volt_quick_after_hint">VoltNav keeps enough battery for what follows. For drives there it counts 40 km by default, which you can change in “Details”.</string>
+  <string name="volt_quick_after_drives">Drive around, then go back</string>
+  <string name="volt_quick_after_parked">Leave it parked, then go back</string>
+  <string name="volt_quick_after_stays">No drive back</string>
+  <string name="volt_quick_changed">The planned charge changes</string>
+  <string name="volt_quick_changed_text">With your answers, VoltNav plans: %1$s.\nBefore: %2$s.</string>
+  <string name="volt_quick_changed_ok">Got it</string>
+  <string name="volt_quick_changed_none">no charge</string>
   <string name="volt_quick_wait">Preparing the charges of your trip…</string>
 </resources>

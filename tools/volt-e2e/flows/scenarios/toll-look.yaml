@@ -3,6 +3,11 @@ appId: fr.hexoria.volt.debug
 name: Tolls on the cards
 tags: [reroute]
 ---
+- scrollUntilVisible:
+    element:
+      text: ^(Itinéraires|Routes)(,.*)?$
+    direction: UP
+    timeout: 40000
 - waitForAnimationToEnd
 - assertNotVisible: (?s).*([^0-9,.]|^)0(,00)?\s€.*
 - takeScreenshot: ${NAME + '-1'}

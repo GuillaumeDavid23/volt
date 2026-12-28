@@ -264,6 +264,9 @@ public class SurfaceCallbackTest
     when(mSurface.getHeight()).thenReturn(600);
     when(mSurface.getDpi()).thenReturn(160);
     mCallback.onSurfaceAvailable(mSurface);
+    // The list of another screen, wider than the cards of the guidance.
+    mCallback.onVisibleAreaChanged(area(660, 88, 1012, 492));
+    assertEquals(CardsPlace.NARROW_COLUMN, mCallback.getCardsPlace());
     mCallback.setTripBadges(badges);
     mCallback.onVisibleAreaChanged(area(344, 88, 1012, 492));
     assertEquals(96, mCallback.getCoveredBottom());

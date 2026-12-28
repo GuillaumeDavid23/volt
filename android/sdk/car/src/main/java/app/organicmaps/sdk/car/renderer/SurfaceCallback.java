@@ -51,7 +51,7 @@ final class SurfaceCallback extends SurfaceCallbackBase
   private int mSurfaceWidth;
   private int mSurfaceHeight;
   private int mSurfaceDpi;
-  // The host moved its cards and left too little room once on this surface: the battery does not come and go with them.
+  // The host moved its cards over the badges once on this surface: the battery does not come and go with them.
   private boolean mNoRoomForBadges;
   @NonNull
   private CardsPlace mCardsPlace = CardsPlace.UNKNOWN;
@@ -224,7 +224,9 @@ final class SurfaceCallback extends SurfaceCallbackBase
     final CardsPlace old = mCardsPlace;
     mCardsPlace = CardsPlace.of(mVisibleArea.left, mVisibleArea.top, mVisibleArea.right, mVisibleArea.bottom,
                                 mSurfaceWidth, mSurfaceHeight, mSurfaceDpi);
-    mNoRoomForBadges |= mCardsPlace == CardsPlace.NARROW_COLUMN;
+    // Only with badges: the lists of the other screens are wider than the cards of the guidance.
+    mNoRoomForBadges |=
+        old == CardsPlace.LEFT_COLUMN && !mTripBadges.isEmpty() && mCardsPlace == CardsPlace.NARROW_COLUMN;
     if (mNoRoomForBadges && mCardsPlace == CardsPlace.LEFT_COLUMN)
       mCardsPlace = CardsPlace.NARROW_COLUMN;
     DiagnosticSink.state(

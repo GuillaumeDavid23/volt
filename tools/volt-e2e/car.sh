@@ -83,7 +83,9 @@ log "language: $(adb shell am get-config --user "$CAR_USER" 2>&1 | tr -d '\r' | 
 DISPLAY_ID=$(adb shell dumpsys SurfaceFlinger --display-id | sed -n 's/^Display \([0-9]*\) .*/\1/p' | head -1)
 timeout 300 adb install -r -g --user "$CAR_USER" "$APK" || { log "FAIL install"; exit 1; }
 log "screen $VOLT_SCREEN, user $CAR_USER, host $(adb shell dumpsys package com.google.android.apps.automotive.templates.host | tr -d '\r' | sed -n 's/^ *versionName=//p' | head -1)"
-adb shell cmd locale set-app-locales "$VOLT_PKG" --user "$CAR_USER" --locales fr-FR
+for p in "$VOLT_PKG" com.google.android.apps.automotive.templates.host; do
+  adb shell cmd locale set-app-locales "$p" --user "$CAR_USER" --locales fr-FR
+done
 adb shell settings put secure location_mode 3 --user "$CAR_USER"
 
 # The map of the trip, as e2e.sh does, for the user of the car.
@@ -131,10 +133,10 @@ petrol() { scenario "--es car '$PETROL'" && sleep 12 && guided; }
 # A touch on the free part of the map brings the buttons of the host back.
 touch_map() { local w h; IFS=x read -r w h _ <<< "$VOLT_SCREEN"; adb shell input tap $((w * 6 / 10)) $((h / 2)); }
 touched() { touch_map; sleep 1; at 5 '62.?.?%$' > /dev/null; }
-battery_page() { touch_map; sleep 1; tap 5 '62.?.?%$' && at 10 '^Batterie' > /dev/null; }
+battery_page() { touch_map; sleep 1; tap 5 '62.?.?%$' && at 10 '^Batter(ie|y)' > /dev/null; }
 corrected() { tap 5 '67.?.?%$' && sleep 5 && guided; }
-# Offered by VoltNav while driving, when the level does not reach the destination.
-charge_added() { level 12; shot 08-charge-offered; tap 20 '^Ajouter' && sleep 25 && guided; }
+# Offered by VoltNav while driving, when the level does not reach the destination: the alert stays a few seconds.
+charge_added() { scenario "--ei level 14" && tap 60 '^Ajouter' && sleep 30 && guided; }
 
 step 01-home open_car
 step 01-electric-car electric 62
@@ -149,11 +151,12 @@ step 06-recalculation recalculate
 step 07-day light day
 step 07-battery-page battery_page
 step 07-battery-corrected corrected
-step 07-battery-low level 22
-step 07-battery-empty level 14
+step 07-battery-low level 36
+step 07-battery-critical level 29
+step 07-charge-added charge_added
+step 07-battery-short level 5
 step 08-petrol-car petrol
 step 08-electric-again electric 62
-step 08-charge-added charge_added
 step 08-driving drive
 for i in 1 2 3 4 5 6 7 8; do sleep 12; shot "09-driving-$i"; done
 step 10-still-running alive

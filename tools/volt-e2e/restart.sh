@@ -13,6 +13,8 @@ flow "charge ended, level confirmed" scenarios/charge-end.yaml LEVEL=85 || exit
 drive levels
 flow "stopped, destination kept, started again" scenarios/stop-keep.yaml || exit
 drive levels
-planned=$(grep -aoE 'VoltTrip *: leg 1: .*, 85 -> [0-9]+ %' "$VOLT_OUT/logcat.txt" | tail -1 | grep -oE '[0-9]+ %$' | tr -d ' %')
-drive arrival "${planned:-nan}" 3
+# Without a charge left, the plan has no leg any more: the last one planned at the start costs the same.
+leg=$(grep -aoE 'VoltTrip *: leg [0-9]+: .*, [0-9]+ -> [0-9]+ %' "$VOLT_OUT/logcat.txt" | tail -1 | grep -oE '[0-9]+ -> [0-9]+')
+planned=$((85 - ${leg%% *} + ${leg##* }))
+drive arrival "$planned" 3
 drive arrive

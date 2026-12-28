@@ -7,6 +7,7 @@ import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.cost.RouteVariant
 import fr.hexoria.volt.ev.routing.TollInfo
+import fr.hexoria.volt.ev.toll.TollEstimate
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -33,6 +34,7 @@ data class TripStop(val charge: ChargeStop, val driveFromStartS: Double, val dri
  * @param toll [TollInfo.Unknown] when the map data says nothing reliable.
  * @param energy verdict against the configured reserves ([RouteValidation]): only a route [comparable] is tagged,
  *   compared or switched to automatically.
+ * @param tollPrice what the tolls of a tolled route cost; null while nobody looked, never free.
  */
 data class TripOption(
     val id: TripOptionId,
@@ -46,8 +48,16 @@ data class TripOption(
     val toll: TollInfo,
     val checked: Boolean,
     val energy: EnergyStatus = if (feasible) EnergyStatus.WithinReserve else EnergyStatus.Unreachable,
+    val tollPrice: TollEstimate? = null,
 ) {
     val variant: Int get() = id.variant
+
+    /** Energy and tolls together; unknown as soon as one of them is. */
+    val totalCost: Money
+        get() = energyCost + when (toll) {
+            TollInfo.None -> TollEstimate.NoToll.money
+            else -> (tollPrice ?: TollEstimate.fromMap(null)).money
+        }
 
     /**
      * Keeps the configured reserves by the shown route's rules: the only routes « Fastest », the trade-offs and the
@@ -205,6 +215,7 @@ data class TripOption(
  * @param minutesSaved positive when [TripOption] shown is faster than the other.
  * @param extraStops positive when the shown route has more stops.
  * @param energyEurMore positive when the shown route costs more energy; null when a price is unknown.
+ * @param eurMore the same with the tolls in it; null when a toll is unknown too.
  */
 data class TripComparison(
     val shown: TripOptionId,
@@ -213,6 +224,7 @@ data class TripComparison(
     val extraStops: Int,
     val energyEurMore: Double?,
     val toll: TollChange,
+    val eurMore: Double? = null,
 ) {
     enum class TollChange { SAME, ADDS_TOLL, AVOIDS_TOLL, UNKNOWN }
 
@@ -228,25 +240,18 @@ data class TripComparison(
         private const val CENTS = 100.0
         private const val S_PER_MIN = 60.0
 
-        fun of(shown: TripOption, other: TripOption): TripComparison {
-            val a = shown.energyCost
-            val b = other.energyCost
-            val more = if (a is Money.Known &&
-                b is Money.Known
-            ) {
-                ((a.eur - b.eur) * CENTS).roundToInt() / CENTS
-            } else {
-                null
-            }
-            return TripComparison(
-                shown = shown.id,
-                other = other.id,
-                minutesSaved = ((other.totalS - shown.totalS) / S_PER_MIN).roundToInt(),
-                extraStops = shown.stopCount - other.stopCount,
-                energyEurMore = more,
-                toll = tollChange(tolled(shown.toll), tolled(other.toll)),
-            )
-        }
+        fun of(shown: TripOption, other: TripOption): TripComparison = TripComparison(
+            shown = shown.id,
+            other = other.id,
+            minutesSaved = ((other.totalS - shown.totalS) / S_PER_MIN).roundToInt(),
+            extraStops = shown.stopCount - other.stopCount,
+            energyEurMore = more(shown.energyCost, other.energyCost),
+            toll = tollChange(tolled(shown.toll), tolled(other.toll)),
+            eurMore = more(shown.totalCost, other.totalCost),
+        )
+
+        private fun more(a: Money, b: Money): Double? =
+            if (a is Money.Known && b is Money.Known) ((a.eur - b.eur) * CENTS).roundToInt() / CENTS else null
 
         private fun tolled(t: TollInfo): Boolean? = when (t) {
             TollInfo.None -> false
@@ -259,6 +264,24 @@ data class TripComparison(
             a == b -> TollChange.SAME
             a -> TollChange.ADDS_TOLL
             else -> TollChange.AVOIDS_TOLL
+        }
+    }
+}
+
+/**
+ * What paying the toll brings: [minutesSaved] on the toll-free route for [eurMore], energy included on both sides.
+ * [eurMore] can be negative: the toll-free route then costs more energy than the toll it saves.
+ */
+data class TollTrade(val minutesSaved: Int, val eurMore: Double) {
+    /** Null when the toll route saves no time, or no money is paid for it. */
+    val eurPerMinute: Double? get() = if (minutesSaved > 0 && eurMore > 0) eurMore / minutesSaved else null
+
+    companion object {
+        /** Null unless every price is known, [tolled] is tolled and [free] is not. */
+        fun of(tolled: TripOption, free: TripOption): TollTrade? {
+            if (tolled.toll !is TollInfo.Tolled || free.toll != TollInfo.None) return null
+            val c = TripComparison.of(tolled, free)
+            return c.eurMore?.let { TollTrade(c.minutesSaved, it) }
         }
     }
 }

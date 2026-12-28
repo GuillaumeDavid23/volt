@@ -185,11 +185,11 @@
       "area": "recharge",
       "title": "Coût estimé du trajet",
       "summary": "VoltNav estime le coût de l'énergie, des recharges et, quand il le peut, des péages.",
-      "detail": "Les prix sont indicatifs et sourcés : tarifs publiés par les opérateurs dans QualiCharge, prix de l'électricité réglable par véhicule. Les péages sont chiffrés sur les grilles APRR et AREA seulement ; ailleurs l'application écrit « prix inconnu », jamais « gratuit ». Les prix réels peuvent différer.",
+      "detail": "Les prix sont indicatifs et sourcés : tarifs publiés par les opérateurs dans QualiCharge, prix de l'électricité réglable par véhicule. Les péages sont chiffrés sur les grilles 2026 des principales sociétés d'autoroutes françaises ; quand un tarif manque, l'application écrit « prix inconnu », jamais « gratuit ». Les prix réels peuvent différer.",
       "status": "test-prive",
       "default": "on",
       "offline": true,
-      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/cost/TripCostEngine.kt ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/toll/TollEngine.kt ; android/app/src/main/assets/volt/toll_tariffs_LICENSES.txt"
+      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/cost/TripCostEngine.kt ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/toll/TollPricer.kt ; android/app/src/main/assets/volt/toll_tariffs_LICENSES.txt"
     },
     {
       "id": "comparaison-itineraires",

@@ -64,7 +64,7 @@ object VoltSearchResultRow {
     @JvmStatic
     fun bindIcon(icon: ImageView, localizedFeatureType: String?) {
         val ctx = icon.context
-        if (SearchResultIcon.of(localizedFeatureType, carChargerTypes(ctx)) == SearchResultIcon.CHARGER) {
+        if (isCharger(ctx, localizedFeatureType)) {
             icon.setImageResource(R.drawable.ic_volt_hex_charge)
             icon.background = null
             ImageViewCompat.setImageTintList(icon, null)
@@ -77,6 +77,9 @@ object VoltSearchResultRow {
         ImageViewCompat.setImageTintList(icon, ContextCompat.getColorStateList(ctx, R.color.volt_cyan))
         icon.contentDescription = null
     }
+
+    fun isCharger(ctx: Context, localizedFeatureType: String?): Boolean =
+        SearchResultIcon.of(localizedFeatureType, carChargerTypes(ctx)) == SearchResultIcon.CHARGER
 
     /** Family of a localized type; [Category.PLACE] for anything else (towns, streets, unknown types). */
     @JvmStatic

@@ -204,11 +204,11 @@ object VoltTripSamples {
         destination = destination,
         nowMs = at1643(),
         departureNote = "OBD2 · il y a 1 min",
-        tollDetail = "péage sur 412 km, prix inconnu (hors APRR/AREA)".takeIf {
+        tollDetail = "péage sur 412 km, prix inconnu".takeIf {
             options.active!!.toll is TollInfo.Tolled
         },
         carMaxKw = 100,
-        stopCost = { "≈ 13,80 € (estimé)" },
+        stopCost = { "13,80 € (estimé)" },
         availability = { "disponibilité inconnue" },
     )
 }

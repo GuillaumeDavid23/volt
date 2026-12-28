@@ -38,7 +38,13 @@ import kotlin.math.roundToLong
  */
 object VoltNavTrip {
     /** Destination battery: an estimate from the live level, or the plan's figure when charging stops are ahead. */
-    data class Destination(val socPercent: Double?, val planned: Boolean, val level: VoltNavBattery.Level)
+    data class Destination(
+        val socPercent: Double?,
+        val planned: Boolean,
+        val level: VoltNavBattery.Level,
+        /** Nobody can tell the level there: said as such, not as a charge needed. */
+        val unknown: Boolean = false,
+    )
 
     /** Everything the panel shows, already worded. Null fields are hidden, never replaced by a guess. */
     data class Panel(
@@ -51,6 +57,8 @@ object VoltNavTrip {
         val socDest: String?,
         val socDestLabel: String?,
         val destLevel: VoltNavBattery.Level,
+        /** Fills the gauge of the arrival icon. */
+        val destPercent: Double?,
         val nextName: String?,
         val nextDetail: String?,
         /** Alpha 4.5: direct trip (one line), trip with charging ahead (strip and trio), or nothing known. */
@@ -74,11 +82,13 @@ object VoltNavTrip {
         val stepLine: String? = null,
         /** What is left in the tank of a car with an engine, beside its battery if it has one. */
         val fuel: Fuel? = null,
+        /** The battery level was lost on the road: no level is shown, now nor ahead, and it is said. */
+        val levelLost: Boolean = false,
     ) {
         val hasEnergy: Boolean get() = energy != NavDisplay.EnergyLayout.NONE || fuel != null
     }
 
-    /** « 10 l », then « manuel · ≈ 120 km de carburant »; [low] under the reserve kept when advising a refuel. */
+    /** « 10 l », then « manuel · 120 km de carburant »; [low] under the reserve kept when advising a refuel. */
     data class Fuel(val liters: String, val detail: String, val low: Boolean)
 
     private val profile = RouteProfileCache()
@@ -96,21 +106,59 @@ object VoltNavTrip {
             .map { stopAhead(it, remainingKm) }
         val charging = VoltChargeStore.active(context)?.progressAt(nowMs)?.remainingMin
             ?.takeIf { it.isFinite() }?.let { (it * SECONDS_PER_MIN).roundToLong() }
-        return NavTripSummary.compute(nowMs, info.totalTimeInSeconds.toLong(), remainingKm, stops, charging)
-            .following(VoltEnRouteCharge.nextStopArrival)
+        val summary = NavTripSummary.compute(nowMs, info.totalTimeInSeconds.toLong(), remainingKm, stops, charging)
+        val live = VoltEnRouteCharge.nextStopArrival
+        val unclear = VoltEnRouteCharge.aheadUnknown && live == null
+        val unknown = unclear || levelLost(context, summary.stopsAhead, nowMs)
+        return if (unknown) summary.withoutLevel() else summary.following(live)
+    }
+
+    /** What the panel and the notification say of the level, for Android Auto ([Panel.levelLost]). */
+    fun levelLost(context: Context, info: RoutingInfo): Boolean {
+        val now = System.currentTimeMillis()
+        return summary(context, info, now)?.let { levelLost(context, it.stopsAhead, now) } ?: false
+    }
+
+    /**
+     * An electric trip whose level is lost on the road: nothing about the battery is told but that. The plan's figures
+     * would come back otherwise, better than the last ones known. Not at a charger, where the level now says nothing of
+     * the rest, nor on a trip that never had a level.
+     */
+    private fun levelLost(context: Context, stopsAhead: Int, nowMs: Long): Boolean {
+        val driving = RoutingController.get().isNavigating && VoltGarage.selected(context)?.toEnergyProfile() != null
+        if (!driving || VoltLevelQuestions.awaitingCharge || VoltChargeStore.active(context) != null) return false
+        val now = VoltVehicle.snapshot(nowMs = nowMs)
+        return if (now.battery == null) stopsAhead > 0 else !now.usable
     }
 
     /** The panel for [info], or null when the router gives nothing usable yet. */
     @JvmStatic
     fun panel(context: Context, info: RoutingInfo): Panel? {
         val now = System.currentTimeMillis()
-        val telemetry = VoltVehicle.snapshot(nowMs = now)
+        val telemetry = VoltVehicle.shown(nowMs = now)
         val battery = telemetry.battery?.takeIf { telemetry.usable }
         // During a charge the next stop is the one after it: the level now says nothing of it.
         val driving = battery?.takeIf { VoltChargeStore.active(context) == null }
         val summary = summary(context, info, now)?.believable(driving?.socPercent) ?: return null
-        return panel(context, summary, battery, destination(info, summary), destinationName())
-            .copy(fuel = VoltFuel.level(context)?.let { fuel(context, it, VoltFuel.rangeKm(context)) })
+        val fuel = VoltFuel.level(context)?.let { fuel(context, it, VoltFuel.rangeKm(context)) }
+        val shown = if (levelLost(context, summary.stopsAhead, now)) {
+            panel(context, summary, null, null, destinationName()).sayingLevelLost(context)
+        } else {
+            panel(context, summary, battery, destination(info, summary), destinationName())
+        }
+        return shown.copy(fuel = fuel)
+    }
+
+    /** « Battery level unknown » where the level was: a figure that just goes away tells the driver nothing. */
+    private fun Panel.sayingLevelLost(context: Context): Panel {
+        val unknown = context.getString(R.string.volt_nav_soc_unknown)
+        val direct = energy != NavDisplay.EnergyLayout.TRIO
+        return copy(
+            levelLost = true,
+            energy = if (direct) NavDisplay.EnergyLayout.SIMPLE else energy,
+            socNow = if (direct) unknown else UNKNOWN_FIGURE,
+            trioNowLabel = unknown,
+        )
     }
 
     /** Null for a level that nobody can vouch for: nothing is shown rather than a doubtful one. */
@@ -162,6 +210,7 @@ object VoltNavTrip {
             socDest = socDest,
             socDestLabel = dest?.let { destLabel(context, it) },
             destLevel = dest?.level ?: VoltNavBattery.Level.NORMAL,
+            destPercent = dest?.socPercent,
             nextName = next?.let { it.name ?: context.getString(R.string.volt_nav_next_unnamed) },
             nextDetail = next?.let { NavDisplay.stepDetail(it, labels, full = true) },
             energy = energy,
@@ -215,7 +264,7 @@ object VoltNavTrip {
 
     private fun trioDestLabel(context: Context, dest: Destination?, name: String?): String? {
         if (dest == null) return null
-        if (dest.socPercent == null) return context.getString(R.string.volt_nav_dest_insufficient)
+        if (dest.socPercent == null) return context.getString(withoutFigure(dest))
         return NavDisplay.shorten(name, NavDisplay.DEST_MAX_CHARS)
             ?.let { context.getString(R.string.volt_a451_nav_dest_at, it) }
             ?: context.getString(R.string.volt_nav_trio_dest_unnamed)
@@ -234,7 +283,7 @@ object VoltNavTrip {
     }
 
     private fun destCellLabel(context: Context, dest: Destination, name: String?): String {
-        if (dest.socPercent == null) return context.getString(R.string.volt_nav_dest_insufficient)
+        if (dest.socPercent == null) return context.getString(withoutFigure(dest))
         val shortName = NavDisplay.shorten(name, NavDisplay.DEST_MAX_CHARS)
         val where = shortName?.let { context.getString(R.string.volt_nav_trio_dest, it) }
             ?: context.getString(R.string.volt_nav_trio_dest_unnamed)
@@ -257,9 +306,12 @@ object VoltNavTrip {
             context.getString(R.string.volt_nav_next_charge, duration(context, seconds))
     }
 
+    private fun withoutFigure(dest: Destination): Int =
+        if (dest.unknown) R.string.volt_finhome_state_unknown else R.string.volt_nav_dest_insufficient
+
     private fun destLabel(context: Context, dest: Destination): String = context.getString(
         when {
-            dest.socPercent == null -> R.string.volt_nav_dest_insufficient
+            dest.socPercent == null -> withoutFigure(dest)
             dest.planned -> R.string.volt_nav_dest_planned
             else -> R.string.volt_nav_dest_estimated
         },
@@ -271,6 +323,9 @@ object VoltNavTrip {
      */
     @JvmStatic
     fun notificationLines(context: Context, panel: Panel): List<String> {
+        if (panel.levelLost) {
+            return listOfNotNull(context.getString(R.string.volt_nav_soc_unknown), panel.stepLine)
+        }
         val now = panel.socNow?.let { context.getString(R.string.volt_notif_battery, it, panel.socNowSource) }
         if (panel.energy == NavDisplay.EnergyLayout.TRIO) {
             val arrival = panel.destCellLabel?.let { label -> listOfNotNull(panel.socDest, label).joinToString(" ") }
@@ -327,10 +382,17 @@ object VoltNavTrip {
         if (summary.stopsAhead > 0) {
             // With charging ahead the destination level depends on the charges: only the plan knows it.
             // Worked out again from the level now while it can be; the plan's own figure never moved on the road.
+            if (VoltEnRouteCharge.aheadUnknown) {
+                return Destination(null, planned = true, VoltNavBattery.Level.NORMAL, unknown = true)
+            }
             val planned = VoltEnRouteCharge.arrivalAfterCharges ?: VoltEnRouteCharge.plannedArrivalPercent
                 ?: VoltTripPrep.options.active?.takeIf { it.checked }?.arrivalSocPercent
                 ?: VoltTripPrep.lastCheck?.arrivalSocPercent ?: VoltTripPrep.lastPlan?.arrivalSocPercent
-            return planned?.let { Destination(it, planned = true, level = levelOf(it)) }
+            return planned?.let {
+                // A stop out of reach on the way: the level after it is no promise, a charge is needed before.
+                if (it <= 0) return Destination(null, planned = true, level = VoltNavBattery.Level.ALERT)
+                Destination(it, planned = true, level = levelOf(it))
+            }
         }
         return when (val e = VoltNavBattery.estimate(info)) {
             is ArrivalEstimate.Ok -> Destination(e.socPercent, false, VoltNavBattery.Level.NORMAL)
@@ -355,8 +417,12 @@ object VoltNavTrip {
             plannedArrivalSocPercent = planned?.arrivalSocPercent,
             chargeSeconds = planned?.chargeTimeS?.takeIf { it.isFinite() }?.roundToLong(),
             eats = planned?.meal != null,
+            stopId = stopId(p),
         )
     }
+
+    /** The same for a point of the route at each reading, unlike its distance or its name. */
+    internal fun stopId(p: RouteMarkData): String = "${p.mLat},${p.mLon}"
 
     /**
      * The charge planned at [p]: what was worked out after a charge, else as on the trip sheet (the checked TripOption
@@ -399,4 +465,7 @@ object VoltNavTrip {
     private const val SECONDS_PER_MIN = 60L
     private const val MIN_PER_HOUR = 60L
     private const val MAX_PERCENT = 100
+
+    /** In the cell of a level nobody knows any more. */
+    private const val UNKNOWN_FIGURE = "?"
 }

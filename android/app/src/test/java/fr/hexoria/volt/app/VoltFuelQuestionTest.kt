@@ -62,7 +62,8 @@ class VoltFuelQuestionTest {
         val lines = clean(VoltQuestionText.detail(context, q))!!.lines()
         assertEquals("Station B dans 42 km", lines[0])
         assertEquals(
-            "1,750 €/l (Gazole), prix d’il y a 3 jours · détour 4 min, 2 km · ≈ 8 € d’économie sur 40 l, détour payé",
+            "1,750 €/l (Gazole), prix d’il y a 3 jours · détour 4 min, 2 km · " +
+                "environ 8 € d’économie sur 40 l, détour payé",
             lines[1],
         )
         assertEquals("horaires inconnus", lines[2])

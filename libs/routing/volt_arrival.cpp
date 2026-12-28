@@ -55,7 +55,6 @@ ArrivalStatus ArrivalDetector::OnFix(ArrivalFix const & fix, m2::PointD const & 
 
 ArrivalStatus ArrivalDetector::Evaluate(ArrivalFix const & fix, m2::PointD const & destination)
 {
-
   bool const speedKnown = fix.m_speedMpS >= 0.0;
   if (speedKnown && fix.m_speedMpS >= kArrivalMovingSpeedMpS)
     m_seenMoving = true;
@@ -93,13 +92,21 @@ ArrivalStatus ArrivalDetector::Evaluate(ArrivalFix const & fix, m2::PointD const
     // Driving on (a known speed, so GPS noise around a parked car cannot fake it), but not on a through road.
     bool const drivingSlowly =
         speedKnown && fix.m_speedMpS >= kArrivalStillSpeedMpS && fix.m_speedMpS <= kArrivalPassedMaxSpeedMpS;
-    if (drivingSlowly && m_hasClosest && m_closestM <= kArrivalPassedClosestM && distM >= m_closestM + kArrivalPassedMarginM)
+    if (drivingSlowly && m_hasClosest && m_closestM <= kArrivalPassedClosestM &&
+        distM >= m_closestM + kArrivalPassedMarginM)
       return ArrivalStatus::Confirmed;
     if (!m_hasClosest || distM < m_closestM)
     {
       m_hasClosest = true;
       m_closestM = distM;
     }
+  }
+
+  if (m_still && distM <= kArrivalParkedRadiusM && fix.m_remainingRouteM <= kArrivalParkedRouteLeftM)
+  {
+    bool const beside = fix.m_fromRouteM > std::max(kArrivalBesideRoadM, fix.m_accuracyM);
+    if (stillSec >= (beside ? kArrivalParkedBesideDwellSec : kArrivalParkedOnRoadDwellSec))
+      return ArrivalStatus::Confirmed;
   }
 
   if (m_still && stillSec >= kArrivalProbableDwellSec && distM <= kArrivalProbableRadiusM &&

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The car screens in an Android Automotive emulator, drawn by Google's own template host, without a phone or an account:
 #   car.sh setup         system image and AVD (once)
-#   car.sh run <apk>     the trip: home, search, route, guidance by day and night, recalculation, end
+#   car.sh run <apk>     the trip: home, search, route, guidance by day and night, battery levels, a charge, end
 # The APK is built with -Pvolt.carEmulator -Px86_64. VOLT_SCREEN="1920x720x160" chooses the screen.
 # It is the same host library as Android Auto, not Android Auto: sizes and some layouts differ, and there is no
 # projection, no car audio and no dictation. What that proves and what it does not: docs/volt/CAR_TESTS.md.
@@ -26,6 +26,8 @@ esac
 mkdir -p "$VOLT_OUT"; : > "$VOLT_OUT/summary.txt"
 printf 'step\tseconds\tresult\n' > "$VOLT_OUT/timings.tsv"
 FAILED=0
+# Vehicles of the catalogue in the app (vehicle_catalog.json).
+ELECTRIC='openev:peugeot/e_208/2024/e_208' PETROL='ademe:renault|clio|clio (91ch)|petrol|sp95_e10'
 adb() { timeout "${VOLT_ADB_TIMEOUT_S:-120}" adb "$@"; }
 log() { echo "$*" | tee -a "$VOLT_OUT/summary.txt"; }
 dump() { adb exec-out uiautomator dump /dev/tty 2> /dev/null; }
@@ -81,7 +83,9 @@ log "language: $(adb shell am get-config --user "$CAR_USER" 2>&1 | tr -d '\r' | 
 DISPLAY_ID=$(adb shell dumpsys SurfaceFlinger --display-id | sed -n 's/^Display \([0-9]*\) .*/\1/p' | head -1)
 timeout 300 adb install -r -g --user "$CAR_USER" "$APK" || { log "FAIL install"; exit 1; }
 log "screen $VOLT_SCREEN, user $CAR_USER, host $(adb shell dumpsys package com.google.android.apps.automotive.templates.host | tr -d '\r' | sed -n 's/^ *versionName=//p' | head -1)"
-adb shell cmd locale set-app-locales "$VOLT_PKG" --user "$CAR_USER" --locales fr-FR
+for p in "$VOLT_PKG" com.google.android.apps.automotive.templates.host; do
+  adb shell cmd locale set-app-locales "$p" --user "$CAR_USER" --locales fr-FR
+done
 adb shell settings put secure location_mode 3 --user "$CAR_USER"
 
 # The map of the trip, as e2e.sh does, for the user of the car.
@@ -119,13 +123,43 @@ recalculate() { local n; n=$(routes)
   sleep 10; [ "$(routes)" -gt "$n" ] && guided; }
 drive() { car AUTO_DRIVE > /dev/null; sleep 20; guided; }
 
+# The vehicle and the level of its battery, as the driver gives them (VoltScenarioReceiver, debug build).
+scenario() { adb shell "am broadcast --user $CAR_USER -n $VOLT_PKG/fr.hexoria.volt.app.VoltScenarioReceiver $*" < /dev/null | tee -a "$VOLT_OUT/scenario.txt" | grep 'result=.*data=' > /dev/null; }
+electric() { scenario "--es car '$ELECTRIC' --ei level $1" && grep -q ELECTRIC "$VOLT_OUT/scenario.txt"; }
+# The badge follows the guidance, which counts again within a few seconds. It is drawn on the map: only the captures
+# show it, `uiautomator` does not.
+level() { scenario "--ei level $1" && sleep 12 && guided; }
+petrol() { scenario "--es car '$PETROL'" && sleep 12 && guided; }
+# A touch on the free part of the map brings the buttons of the host back.
+touch_map() { local w h; IFS=x read -r w h _ <<< "$VOLT_SCREEN"; adb shell input tap $((w * 6 / 10)) $((h / 2)); }
+touched() { touch_map; sleep 1; at 5 '62.?.?%$' > /dev/null; }
+battery_page() { touch_map; sleep 1; tap 5 '62.?.?%$' && at 10 '^Batter(ie|y)' > /dev/null; }
+corrected() { tap 5 '67.?.?%$' && sleep 5 && guided; }
+# The host's own cross has no text: it is at the left of the arrival time, on the trip card.
+end_guidance() { local p; p=$(at 5 ' • ') || return 1; adb shell input tap 60 $(( ${p#* } - 16 )); at 20 "$SEARCH" > /dev/null; }
+# Offered once per trip by VoltNav, as soon as the level falls short of the destination: the alert stays a few seconds,
+# so the levels above have used it up. A new trip has its own.
+charge_added() { end_guidance && search && route && start_guidance && scenario "--ei level 36" && tap 30 '^Ajouter' && sleep 30 && guided; }
+
 step 01-home open_car
+step 01-electric-car electric 62
 step 02-search-results search
 step 03-route route
 step 04-guidance start_guidance
+sleep 10; shot 04-guidance-at-rest
+step 04-guidance-touched touched
 step 05-guidance-night light night
+sleep 10; shot 05-guidance-night-at-rest
 step 06-recalculation recalculate
 step 07-day light day
+step 07-battery-page battery_page
+step 07-battery-corrected corrected
+step 07-battery-low level 36
+step 07-battery-critical level 29
+step 07-battery-short level 5
+step 08-petrol-car petrol
+step 08-electric-again electric 62
+step 08-charge-added charge_added
 step 08-driving drive
 for i in 1 2 3 4 5 6 7 8; do sleep 12; shot "09-driving-$i"; done
 step 10-still-running alive

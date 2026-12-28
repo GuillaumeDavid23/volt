@@ -225,7 +225,7 @@ object VoltHomeBar {
         val title = view.findViewById<TextView>(R.id.volt_chip_title)
         title.text = shortcut.title
         val subtitle = view.findViewById<TextView>(R.id.volt_chip_subtitle)
-        // Room grows with the font so « Set address » or « ≈ < 0.1 km » is never cut.
+        // Room grows with the font so « Set address » or « < 0.1 km » is never cut.
         val config = parent.resources.configuration
         val maxText = (
             HomeLayout.chipTextMaxDp(config.fontScale, config.screenWidthDp) *

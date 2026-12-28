@@ -82,8 +82,8 @@ class RouteCorridorAheadTest {
         assertEquals(50.0, rerouted.kmAhead(latAtKm(80.0), 2.0, remainingKm = 70.0)!!, 1.0)
     }
 
-    // Adversarial cases (contre-expertise 16/12): kmAhead is geometric, so when two passes are possible it must
-    // say nothing rather than pick one.
+    // Adversarial cases (contre-expertise 16/12): kmAhead is geometric, so when two passes are as close to the stop it
+    // must say nothing rather than pick one.
 
     private val lonPerKm = parallelLonDelta
 
@@ -96,9 +96,41 @@ class RouteCorridorAheadTest {
     )
 
     @Test
-    fun bothCarriagewaysOfAMotorwayAreAmbiguous() {
-        // Service area on the southbound side at km 30: 50 m from the northbound pass, which cannot reach it.
-        assertNull(dualCarriageway.kmAhead(latAtKm(30.0), 2.0 + 0.06 * lonPerKm, dualCarriageway.lengthKm))
+    fun theCarriagewayOfTheStopIsToldFromTheOtherOne() {
+        // Service area on the southbound side at km 30: 60 m from the northbound pass, which cannot reach it.
+        val ahead = dualCarriageway.kmAhead(latAtKm(30.0), 2.0 + 0.06 * lonPerKm, dualCarriageway.lengthKm)
+        assertEquals(70.0, ahead!!, 0.1)
+        // Between both, nothing tells.
+        assertNull(dualCarriageway.kmAhead(latAtKm(30.0), 2.0 + 0.03 * lonPerKm, dualCarriageway.lengthKm))
+    }
+
+    /**
+     * Shape of the route seen in the car test trip: off the motorway to the charger, on to a roundabout to turn, back
+     * past the charger, and the motorway again a few hundred metres away. The stop just added had neither distance nor
+     * levels, and another charge was still looked for.
+     */
+    @Test
+    fun aChargerNextToAMotorwayJunctionHasADistance() {
+        // Measured every kilometre: whether both passes were taken for the stop depended on where the route began.
+        for (tenth in 0..9) {
+            // East and north of the charger, in km.
+            val shape = listOf(
+                19.0 + tenth / 10.0 to -1.92, 3.75 to -1.82, 3.26 to -1.57, 2.18 to -0.34, 1.45 to 0.12, 0.75 to 0.35,
+                0.59 to 0.48, 0.46 to 0.17, -0.02 to -0.08, -0.1 to 0.06, -0.03 to -0.04, 0.01 to 0.01, -0.1 to 0.06,
+                -0.37 to 0.6, -0.03 to -0.14, 0.48 to 0.18, 0.54 to 0.45, 0.63 to 0.46, 0.59 to 0.37, -0.69 to 0.3,
+                -1.39 to 0.46, -1.86 to 0.76, -3.05 to 1.97, -14.0 to 6.0,
+            )
+            var km = 0.0
+            val points = shape.mapIndexed { i, (east, north) ->
+                if (i > 0) km += kotlin.math.hypot(east - shape[i - 1].first, north - shape[i - 1].second)
+                RoutePoint(latAtKm(20.0 + north), 2.0 + east * lonPerKm, km * 1000, 0.0)
+            }
+            val route = RouteCorridor(points)
+            val stopKm = points[11].distM / 1000
+            assertNotNull("route begun $tenth", route.kmAhead(latAtKm(20.0), 2.0, route.lengthKm))
+            assertEquals(stopKm, route.kmAhead(latAtKm(20.0), 2.0, route.lengthKm)!!, 1.0)
+            assertEquals(stopKm - 15.0, route.kmAhead(latAtKm(20.0), 2.0, route.lengthKm - 15.0)!!, 1.0)
+        }
     }
 
     @Test
@@ -109,7 +141,7 @@ class RouteCorridorAheadTest {
     }
 
     @Test
-    fun chargerBesideTheMotorwayReachedLaterByALocalRoadIsAmbiguous() {
+    fun chargerBesideTheMotorwayReachedLaterByALocalRoadIsThere() {
         // Motorway north on lon 2.0, the charger 200 m east of it at km 20 with no exit there; the route leaves
         // at km 24, goes 0.2 km east and comes back south on a local road to the charger (km ~28).
         val route = RouteCorridor(
@@ -121,8 +153,8 @@ class RouteCorridorAheadTest {
                 RoutePoint(latAtKm(20.0), 2.0 + 3.0 * lonPerKm, 31_000.0, 0.0),
             ),
         )
-        // Before: 20 km (the motorway pass, unreachable). Now: no figure.
-        assertNull(route.kmAhead(latAtKm(20.0), 2.0 + 0.2 * lonPerKm, route.lengthKm))
+        // Not at 20 km, the motorway pass, unreachable.
+        assertEquals(28.2, route.kmAhead(latAtKm(20.0), 2.0 + 0.2 * lonPerKm, route.lengthKm)!!, 0.1)
     }
 
     @Test

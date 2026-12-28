@@ -57,6 +57,7 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.tabs.TabLayout;
 import fr.hexoria.volt.app.search.VoltOnlineSearch;
 import fr.hexoria.volt.app.search.VoltSearchList;
+import fr.hexoria.volt.app.search.VoltSlowChargers;
 import fr.hexoria.volt.app.search.VoltSearchNotFoundView;
 import fr.hexoria.volt.app.telemetry.VoltSearchQuality;
 import fr.hexoria.volt.ev.search.SearchThrottle;
@@ -1008,7 +1009,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     onSearchEnd();
     // VoltNav: the last batch is shown now, even within the first hold.
     final boolean shown = mRunningQuery != null && mRunningQuery.equals(mShownQuery) && mCoreResults != null;
-    mStableList.local(shown ? mCoreResults : new SearchResult[0], true);
+    mStableList.local(shown ? VoltSlowChargers.visible(getContext(), mCoreResults) : new SearchResult[0], true);
     completeOnline();
   }
 
@@ -1073,7 +1074,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     mCoreResults = results;
     mSearchRunning = true;
     updateFrames();
-    mStableList.local(results, false);
+    mStableList.local(VoltSlowChargers.visible(getContext(), results), false);
     mToolbarController.showProgress(true);
   }
 

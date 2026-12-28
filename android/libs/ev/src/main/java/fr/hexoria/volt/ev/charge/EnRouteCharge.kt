@@ -81,6 +81,8 @@ data class ArrivalNow(
     val percent: Double,
     val prudentPercent: Double,
     val atStop: Boolean = false,
+    /** Which stop, as in [fr.hexoria.volt.ev.nav.StopAhead.stopId]; null when not told. */
+    val stopId: String? = null,
 )
 
 /** A planned charge [km] ahead, up to [toPercent]. */

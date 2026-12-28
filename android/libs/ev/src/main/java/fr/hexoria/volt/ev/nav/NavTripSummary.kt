@@ -20,6 +20,8 @@ data class StopAhead @JvmOverloads constructor(
     val chargeSeconds: Long?,
     /** The driver eats there: [chargeSeconds] counts the meal too. */
     val eats: Boolean = false,
+    /** Tells this stop from the others of the route, null when not known. */
+    val stopId: String? = null,
 )
 
 /** The next charging stop, for the navigation panel and notification. [arrivalMs] is an estimate, null if unknown. */
@@ -29,6 +31,7 @@ data class NextStop(
     val arrivalMs: Long?,
     val plannedArrivalSocPercent: Double?,
     val chargeSeconds: Long?,
+    val stopId: String? = null,
 )
 
 /**
@@ -51,13 +54,17 @@ data class NavTripSummary @JvmOverloads constructor(
     /**
      * With the arrival at the next stop worked out from the level now ([live]) in place of the plan's, which stays as
      * it was before leaving: a car shown at 38 % reached a stop 1 km away « at 25 % ». The plan is kept when [live] is
-     * unknown or about another stop.
+     * unknown or about another stop. Stops are told apart by [NextStop.stopId]; by distance only without one, as the
+     * car may have gone kilometres since [live] was worked out.
      */
     fun following(live: ArrivalNow?): NavTripSummary {
         val km = next?.km ?: return this
-        val same = live?.takeIf { it.atStop && abs(it.remainingKm - km) <= SAME_STOP_KM } ?: return this
+        val same = live?.takeIf { it.atStop && it.isAbout(next, km) } ?: return this
         return copy(next = next.copy(plannedArrivalSocPercent = same.percent.coerceIn(0.0, FULL)))
     }
+
+    private fun ArrivalNow.isAbout(stop: NextStop, km: Double): Boolean =
+        if (stopId != null && stop.stopId != null) stopId == stop.stopId else abs(remainingKm - km) <= SAME_STOP_KM
 
     /**
      * Without a planned arrival at the next stop that the level now ([socPercent]) makes impossible: the car left with
@@ -112,6 +119,7 @@ data class NavTripSummary @JvmOverloads constructor(
                     arrivalMs = arrivalAt(nowMs, s.kmAhead, remainingKm, times.driveSeconds, charging ?: 0),
                     plannedArrivalSocPercent = s.plannedArrivalSocPercent,
                     chargeSeconds = s.chargeSeconds,
+                    stopId = s.stopId,
                 )
             }
             return NavTripSummary(

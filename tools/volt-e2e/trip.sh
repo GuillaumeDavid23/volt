@@ -24,6 +24,7 @@
 #   abroad: what the app says of a trip to a country it has no charger for.
 #   spare: the level corrected upwards makes a planned charge useless (spare-charge.sh). VOLT_ANSWER=keep: it is kept.
 #   guidance: an exit missed at 108 km/h along the real motorway, then parked close to the destination, not at it.
+#   map: the chargers drawn on the map, one to confirm touched, the slow ones hidden (map-chargers.sh).
 #   VOLT_CLOCK=1850: the phone is set to that hour first.
 #   VOLT_FROM="lat lon", VOLT_DEST: another trip. VOLT_LANG: language of the app (fr-FR).
 # Reports in $VOLT_OUT: summary.txt, drive.tsv, memory.tsv, screenshots, logcat.txt. Exit 0 when everything passed.
@@ -149,6 +150,7 @@ update() {
 if [ -n "${VOLT_OLD_APK:-}" ] && [ "${VOLT_STORY:-}" != update ]; then update; open_app; fi
 
 if [ "${VOLT_STORY:-}" = chargers ]; then . "$DIR/chargers-state.sh"; exit; fi
+if [ "${VOLT_STORY:-}" = map ]; then . "$DIR/map-chargers.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = abroad ]; then flow "a trip abroad: $DEST" scenarios/abroad.yaml DEST="$DEST" START="${VOLT_START:-}"; exit; fi
 [ "${VOLT_STORY:-}" = arriving ] && adb emu network speed 2000:2000 > /dev/null
 if [ "${VOLT_STORY:-}" = toll ]; then . "$DIR/toll.sh"; exit; fi

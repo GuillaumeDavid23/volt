@@ -1,0 +1,15 @@
+# The map is centred on a charger that only OpenStreetMap knows: touched, it says that it is to be confirmed.
+appId: fr.hexoria.volt.debug
+name: A charger to confirm on the map
+tags: [reroute]
+---
+- runFlow:
+    when:
+      notVisible: (?s).*(à confirmer|to be confirmed).*
+    commands:
+      - tapOn:
+          point: 50%,50%
+- extendedWaitUntil:
+    visible: (?s).*(à confirmer|to be confirmed).*
+    timeout: 10000
+- takeScreenshot: charger-to-confirm

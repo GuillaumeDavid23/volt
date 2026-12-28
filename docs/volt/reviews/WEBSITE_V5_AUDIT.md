@@ -1,7 +1,7 @@
 # Site VoltNav V5 : rapport pour audit
 
 Date : 28/12/2026. Branche `claude/website-v5`, partie de `claude/voltnav-611-candidate` (`7c289969a1`) avec la branche
-`claude/project-thread-iq9uzf` fusionnée. Commit du site décrit ici : `9036bcac92`.
+`claude/project-thread-iq9uzf` fusionnée. Commits du site décrits ici : `9036bcac92`, puis le commit « Recompute the simulator » qui le suit.
 
 **Rien n'est en ligne.** `https://volt.hexoria.fr` sert encore la V4. Aucune connexion au VPS n'a eu lieu, aucune
 prévisualisation n'est déployée, aucun e-mail n'a été envoyé. Le moteur Android n'est pas modifié.
@@ -16,9 +16,10 @@ prévisualisation n'est déployée, aucun e-mail n'a été envoyé. Le moteur An
    captures concernées et dans le registre `screenshots.json`.
 3. **Aucune capture ne vient d'un téléphone ou d'une voiture.** Tout est pris sur émulateur Android, trajet rejoué.
    L'image de la section Android Auto est un rendu sur ordinateur de l'Alpha 6, légendé comme tel.
-4. **Le simulateur montre des résultats du moteur de l'Alpha 4.5.1** (commit `8f9910dc`, calculés le 19/12/2026), pas
-   de la 6.1. La section l'écrit. Un recalcul avec le moteur actuel tournait encore à la rédaction de ce rapport ; son
-   résultat n'est pas dans ce commit.
+4. **Le simulateur montre des résultats d'une version candidate**, pas de l'Alpha 6.1 distribuée : moteur au commit
+   `7c289969` (28/12/2026), cartes VoltNav 261226, bornes IRVE du 27/12. La section l'écrit. Les 540 combinaisons
+   publiées ont un résultat. Par rapport au jeu précédent (Alpha 4.5.1), l'énergie varie de −1,6 à +18 %, médiane
+   +4,3 % (`website/docs/DEMO_PIPELINE.md`).
 
 ## 2. Pages
 
@@ -40,7 +41,7 @@ Les anciennes ancres de l'accueil redirigent (`/#parcours` vers `/fonctionnalite
 | Section | Ce que le visiteur voit | D'où viennent les données |
 | --- | --- | --- |
 | Haut de page | Titre « Votre route. Votre énergie. », téléphone avec cinq captures, guidage Autheux → Le Havre rejoué en 46 s, lecture, pause et curseur | Trace et consignes enregistrées dans l'application (candidate `49168f1c`, émulateur) : `src/data/replay/le-havre.json` |
-| Simulateur « À combien j'arrive ? » | Destination, voiture, batterie, saison, itinéraire ; pourcentage à l'arrivée, carte, arrêts, coût | Résultats précalculés du moteur (Alpha 4.5.1) : `src/data/demo/demo.json`. Le site ne calcule rien ici |
+| Simulateur « À combien j'arrive ? » | Destination, voiture, batterie, saison, itinéraire ; pourcentage à l'arrivée, carte, arrêts, coût | Résultats précalculés du moteur (candidate `7c289969`) : `src/data/demo/demo.json`. Le site ne calcule rien ici |
 | Itinéraires comparés | Deux tracés réels, 2 h 57 et 3 h 31 sans péage | Tracés et durées lus dans l'application pour ce trajet |
 | Navigation | Six captures du guidage | Captures de la candidate ; deux marquées « En développement, pas dans l'Alpha 6.1 » |
 | Android Auto | État « expérimental », récit de l'essai sur e-208 | `features.json`, `docs/volt/reviews/` |
@@ -54,7 +55,7 @@ Classement demandé par le cahier des charges :
 
 - **Relié au moteur de l'application** : simulateur, détail du calcul sur `/fonctionnalites`, répartition de
   l'énergie. Ce sont des résultats précalculés par le vrai code (`android/libs/ev` et le routeur C++), figés à
-  l'Alpha 4.5.1.
+  la candidate `7c289969`.
 - **Enregistré dans l'application** : guidage rejoué, tracés comparés, captures.
 - **Simulé par le site** : la démonstration « cinq minutes de plus » et le total des tailles de cartes. Rien d'autre.
 - **Annoncé sans être distribué** : vue en relief des sorties, voies aux fourches, heure de départ, « Mes trajets »,
@@ -77,7 +78,7 @@ Classement demandé par le cahier des charges :
 - **Données périmées corrigées** : 30 lignes dans `website/docs/v5/DONNEES_OBSOLETES.md` (versions, fonctions, FAQ,
   assistance).
 - **Planificateur web** : étude seule, `website/docs/v5/ETUDE_PLANIFICATEUR_WEB.md`. Le site garde les scénarios
-  précalculés. Un calcul libre demande un serveur de routage dont la mémoire n'est pas mesurée ; rien n'est exposé.
+  précalculés (7 trajets depuis Amiens, avec une variante sans péage pour quatre d'entre eux). Un calcul libre demande un serveur de routage dont la mémoire n'est pas mesurée ; rien n'est exposé.
 - **Référencement** : titres et descriptions par page, adresses canoniques, `sitemap`, JSON-LD (`SoftwareApplication`,
   `FAQPage`, `BreadcrumbList`), images AVIF et WebP. Aucun traceur, aucune ressource tierce, aucun cookie. La Search
   Console n'est pas configurée : elle demande le compte de Guillaume.
@@ -134,6 +135,8 @@ le temps de blocage total vaut 0 ms partout, sauf 190 ms sur `/compatibilite` en
   `confidentialite.md`, la section de l'accueil ne se prononce pas) ; taille de Haute-Normandie et Calvados (189 Mo sur
   une capture, 134 Mo au catalogue) ; prix des carburants en service ou non ; boîtier de l'essai OBD2 en Bluetooth
   classique ou LE.
+- Simulateur : le moteur passe parfois sous la réserve de 15 % sans ajouter d'arrêt (8 résultats entre 12,4 et 14,3 %) et propose 8 arrêts de moins de 7 minutes. Ces réponses sont publiées telles quelles. Aucun péage n'est chiffré : les barèmes embarqués ne couvrent qu'APRR et AREA. `demo-extra.json` (Autheux → Le Havre) est calculé mais pas encore lu par le site.
+- Les mesures Lighthouse et les captures « après » datent d'avant le recalcul du simulateur ; les tests, eux, ont été relancés après.
 - `/android-auto` est une page courte (385 mots) : il n'existe pas plus de matière vérifiée.
 - La page Kona ne couvre que la Kona électrique ; le catalogue n'a pas de Kona thermique.
 

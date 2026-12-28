@@ -31,7 +31,7 @@ const UNDER_REVIEW: { scenario: string; route: string; soc: number; season: stri
 const reviewNote = (s: { scenario: string; route: string; soc: number; season: string; vehicle: string }) =>
   UNDER_REVIEW.find((x) => x.scenario === s.scenario && x.route === s.route && x.soc === s.soc && x.season === s.season && x.vehicles.includes(s.vehicle))?.note;
 const LABEL: Record<Key, string> = { scenario: 'Destination', route: 'Autoroutes', vehicle: 'Véhicule', soc: 'Batterie au départ', season: 'Saison' };
-const PRICE_SOURCE: Record<string, string> = { qualicharge: 'tarif publié', 'indicatif-dc': 'prix indicatif', 'indicatif-ac': 'prix indicatif' };
+const PRICE_SOURCE: Record<string, string> = { qualicharge: 'tarif publié', declare: 'prix déclaré par la borne', operateur: 'prix habituel de l’opérateur', 'indicatif-dc': 'prix indicatif', 'indicatif-ac': 'prix indicatif' };
 const noUnit = (v: string) => v.replace(/\u202FkWh(\/100\u202Fkm)?$/, '');
 const seasonClass = (s: DemoSeason) => (s.id === 'summer' || s.id === 'winter' ? s.id : 'other');
 

@@ -14,6 +14,8 @@ import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.charge.ChargeTariffPack
+import fr.hexoria.volt.ev.charge.ChargerFood
+import fr.hexoria.volt.ev.charge.PriceOrigin
 import fr.hexoria.volt.ev.charge.StationData
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.ChargerKind
@@ -29,10 +31,14 @@ import fr.hexoria.volt.ev.energy.EnergyPrediction
 import fr.hexoria.volt.ev.energy.RouteWeatherPlan
 import fr.hexoria.volt.ev.energy.WeatherField
 import fr.hexoria.volt.ev.energy.WeatherPoint
+import fr.hexoria.volt.ev.garage.TollClass
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.refuel.LocalTime
-import fr.hexoria.volt.ev.routing.MiniJson
 import fr.hexoria.volt.ev.routing.TollInfo
+import fr.hexoria.volt.ev.toll.TollEngine
+import fr.hexoria.volt.ev.toll.TollEstimate
+import fr.hexoria.volt.ev.toll.TollMatcher
+import fr.hexoria.volt.ev.toll.TollTariffFile
 import fr.hexoria.volt.ev.trip.BatteryInput
 import fr.hexoria.volt.ev.trip.EnergyStatus
 import fr.hexoria.volt.ev.trip.ExclusionRescue
@@ -47,6 +53,7 @@ import fr.hexoria.volt.ev.trip.TripOption
 import fr.hexoria.volt.ev.trip.TripOptionId
 import fr.hexoria.volt.ev.trip.TripPreparation
 import fr.hexoria.volt.ev.trip.UnreachableStop
+import fr.hexoria.volt.ev.voice.natural.MiniJson
 import java.io.File
 import java.security.MessageDigest
 import java.time.LocalDateTime
@@ -79,7 +86,9 @@ data class Season(val id: String, val tempC: Double, val departure: LocalDateTim
 
 data class Variant(val id: String, val avoid: String)
 
-val VARIANTS = listOf(Variant("motorway", "none"), Variant("noMotorway", "motorway"))
+// noToll: RoutingOptions::Road::Toll, the app's "avoid tolls" setting. Only for the trips that list it.
+val VARIANTS = listOf(Variant("motorway", "none"), Variant("noMotorway", "motorway"), Variant("noToll", "toll"))
+val DEFAULT_VARIANTS = listOf("motorway", "noMotorway")
 val VEHICLES = listOf(VehicleProfile.PEUGEOT_E208_2020, VehicleProfile.PEUGEOT_E208_2023, VehicleProfile.HYUNDAI_KONA_SX2_48)
 
 /** Trips of one set, read from trips.<set>.json (see website/docs/DEMO_PIPELINE.md). */
@@ -98,7 +107,7 @@ fun readTrips(file: File): Trips {
                 d(origin, "lon"),
                 d(trip, "lat"),
                 d(trip, "lon"),
-                (trip["variants"] as List<*>?)?.map { it as String } ?: VARIANTS.map { it.id },
+                (trip["variants"] as List<*>?)?.map { it as String } ?: DEFAULT_VARIANTS,
             )
         }
     }
@@ -130,7 +139,15 @@ data class RouteKey(val scenario: Scenario, val variant: Variant, val vias: List
     val viaText: String get() = vias.joinToString(";") { String.format(Locale.ROOT, "%.6f %.6f", it.first, it.second) }
 }
 
-class BuiltRoute(val code: String, val flat: DoubleArray?, val distanceM: Double, val timeS: Double, val tollM: Double)
+class BuiltRoute(
+    val code: String,
+    val flat: DoubleArray?,
+    val distanceM: Double,
+    val timeS: Double,
+    val tollM: Double,
+    /** Toll booths on the route in driving order, as Framework.nativeGetTollBoothsAlong names them. */
+    val tollBooths: List<String>,
+)
 
 class Routes(private val dir: File) {
     val pending = LinkedHashSet<RouteKey>()
@@ -146,15 +163,16 @@ class Routes(private val dir: File) {
         val profile = root["profile"] as List<*>?
         val flat = profile?.let { pts ->
             DoubleArray(pts.size * 5) { i ->
-                ((pts[i / 5] as List<*>)[i % 5] as Double?) ?: Double.NaN
+                ((pts[i / 5] as List<*>)[i % 5] as Number?)?.toDouble() ?: Double.NaN
             }
         }
         val r = BuiltRoute(
             code,
             flat,
-            summary?.get("distance_m") as Double? ?: Double.NaN,
-            summary?.get("time_s") as Double? ?: Double.NaN,
-            summary?.get("toll_m") as Double? ?: Double.NaN,
+            (summary?.get("distance_m") as Number?)?.toDouble() ?: Double.NaN,
+            (summary?.get("time_s") as Number?)?.toDouble() ?: Double.NaN,
+            (summary?.get("toll_m") as Number?)?.toDouble() ?: Double.NaN,
+            (root["toll_booths"] as List<*>?)?.map { it as String } ?: emptyList(),
         )
         cache[key.fileId] = r
         return r
@@ -168,6 +186,20 @@ class Engine(assets: File) {
     val tariffs = GZIPInputStream(File(assets, "charge_tariffs.tsv.gz").inputStream()).bufferedReader().use {
         ChargeTariffPack.parse(it)
     }
+
+    /** VoltChargeTariffs.pricing for a garage entry without tariffs of its own. */
+    val pricing = ChargePricing(
+        tariffOf = { station, minute -> tariffs.tariff(station.id, minute) },
+        fallback = EnergyTariffs(),
+        prefs = ChargeChoicePrefs(),
+        usualOf = { tariffs.usual(it.id, it.maxPowerKw) },
+    )
+
+    /** VoltMealBreak.food: the places to eat next to the chargers (no meal is asked for here: mealKinds stays empty). */
+    val food = GZIPInputStream(File(assets, "charger_food.tsv.gz").inputStream()).bufferedReader().use {
+        ChargerFood.parse(it)
+    }
+    val tollTables = TollTariffFile.parse(File(assets, TollTariffFile.FILE_NAME).readText())
 }
 
 /** Result of one combination, ready for demo.json. */
@@ -197,6 +229,10 @@ class TripSim(
 
     private val departureMs = season.departure.atZone(PARIS).toInstant().toEpochMilli()
 
+    // Toll tariffs: those in force when the data is generated (the app's System.currentTimeMillis() when no departure
+    // is planned), not at the season's nominal date, which may predate the bundled grids.
+    private val nowMs = System.currentTimeMillis()
+
     fun run(): Outcome {
         val base = routes.get(RouteKey(scenario, variant, emptyList()))
         if (base.flat == null) return unavailable("routeur : ${base.code}")
@@ -206,7 +242,7 @@ class TripSim(
         currentCorridor = corridor
         // VoltTripPrep.start
         val battery = BatteryInput.Use(soc, DataOrigin.MANUAL)
-        val prefs = PlannerPreferences(choice = ChargeChoicePrefs())
+        val prefs = PlannerPreferences.of(ChargeChoicePrefs()) // VoltTripInputs.keyFor, nothing chosen by the driver
         val key = TripKey(
             start = TripKey.startPlace(scenario.fromLat, scenario.fromLon),
             finish = TripKey.place(scenario.toLat, scenario.toLon),
@@ -267,20 +303,20 @@ class TripSim(
         val estimator = VoltVehicle.planningEstimator()
         val left = excluded.toSet()
         val along = corridor.stationsAlong(engine.index)
-        val priced = prefs.copy(
-            pricing = ChargePricing(
-                tariffOf = { station, minute -> engine.tariffs.tariff(station.id, minute) },
-                fallback = EnergyTariffs(),
-                prefs = ChargeChoicePrefs(),
-            ),
-            pinnedStationIds = emptySet(),
-        ).leavingAt(LocalTime(season.departure.dayOfWeek.value, DEPARTURE_MINUTE))
+        // VoltChargeTariffs.plannerPrefs, then no pinned charger.
+        val priced = prefs.copy(pricing = engine.pricing, food = engine.food)
+            .leavingAt(LocalTime(season.departure.dayOfWeek.value, DEPARTURE_MINUTE))
+            .copy(pinnedStationIds = emptySet())
         val all = along.filterNot { it.station.id in left }
         val stations = all // VoltChargeAvailability.mark: no live availability report is used for the demo
         val planner = EVRoutePlanner(vehicle, estimator)
         val first = planner.plan(corridor.segments, soc, stations, priced).takeIf { it.feasible || stations == all }
             ?: planner.plan(corridor.segments, soc, all, priced)
-        val (plan, _) = ExclusionRescue.choose(first, left) { planner.plan(corridor.segments, soc, along, priced) }
+        // StationAccess (the router's answer on each charger, through JNI in the app) is not reproduced: every
+        // charger along the route counts as reachable until the router refuses a route through it (onRouteFailed).
+        val (plan, _) = ExclusionRescue.choose(first, left, prep.refused) { never ->
+            planner.plan(corridor.segments, soc, along.filterNot { it.station.id in never }, priced)
+        }
         log += "plan on ${corridor.lengthKm.toInt()} km: feasible=${plan.feasible} stops=${plan.stops.size}"
         // VoltTripInputs.firstCharger: without a plan, a fast charger near the departure the car can still reach.
         firstCharger = if (plan.feasible || corridor.lengthKm <= 0) {
@@ -288,7 +324,8 @@ class TripSim(
         } else {
             val kwhPerKm = VoltVehicle.planningEstimator().routeKwh(corridor.segments) / corridor.lengthKm
             FirstCharger.pick(
-                engine.index.stationsNear(scenario.fromLat, scenario.fromLon, FirstCharger.SEARCH_RADIUS_KM),
+                engine.index.stationsNear(scenario.fromLat, scenario.fromLon, FirstCharger.SEARCH_RADIUS_KM)
+                    .filterNot { it.id in prep.refused.alone },
                 scenario.fromLat to scenario.fromLon,
                 scenario.toLat to scenario.toLon,
                 soc,
@@ -390,7 +427,7 @@ class TripSim(
             { false },
         )
         if (pruned.changed && prep.canPrune(gen)) {
-            val lighter = StopPruning.planWithout(plan, pruned.removed, prep.prefs)
+            val lighter = StopPruning.planWithout(plan, pruned, prep.prefs)
             log += "pruned ${pruned.removed.size} useless stops"
             if (prep.pruned(gen, lighter)) {
                 lastPlan = lighter
@@ -469,15 +506,20 @@ class TripSim(
         settled = option to check
     }
 
-    private fun stopEnergies(check: PlanCheckResult, p: VehicleProfile) = check.legs.mapNotNull { leg ->
+    private fun stopEnergies(check: PlanCheckResult, p: VehicleProfile): List<ChargeStopEnergy> = check.legs.mapNotNull { leg ->
         val stop = leg.stop ?: return@mapNotNull null
-        val kind = if (stop.stationOnRoute.station.maxPowerKw > AC_MAX_KW) ChargerKind.DC else ChargerKind.AC
-        ChargeStopEnergy(
-            leg.chargedPoints / 100 * p.usableCapacityKwh,
-            leg.chargeTimeS / SECONDS_PER_MIN,
-            kind,
-            engine.tariffs.tariff(stop.stationOnRoute.station.id),
-        )
+        engine.pricing.stop(stop.stationOnRoute.station, leg.chargedPoints / 100 * p.usableCapacityKwh, leg.chargeTimeS)
+    }
+
+    /**
+     * VoltRouteCost.priceTolls / VoltTolls.estimate: no toll when the map has (almost) no tolled length, otherwise the
+     * booths of the route matched to the bundled grids. Class 1 (a car under 2 m), tariffs valid at [nowMs].
+     */
+    private fun tollOf(route: BuiltRoute, tolledKm: Double?): Pair<TollEstimate, TollMatcher.Match?> {
+        val byLength = RouteCostQuote.toll(tolledKm)
+        if (byLength is TollEstimate.NoToll) return byLength to null
+        val match = TollMatcher.match(route.tollBooths, engine.tollTables)
+        return TollEngine(engine.tollTables).estimate(true, match, TollClass.CLASS_1, nowMs) to match
     }
 
     private fun unavailable(reason: String) = Outcome(base() + mapOf("status" to "unavailable", "reason" to reason))
@@ -536,12 +578,21 @@ class TripSim(
         val stopEnergies = stopEnergies(check, profileOfPlan)
         val start = check.legs.first().socStart / 100 * profileOfPlan.usableCapacityKwh
         val trip = TripCostEngine.electric(start, check.legs.sumOf { it.kwh }, stopEnergies, tariffs)
+        val tolledKm = route.tollM.takeIf { it.isFinite() && it >= 0 }?.div(M_PER_KM)
+        val (toll, tollMatch) = tollOf(route, tolledKm)
+        val cost = RouteCostQuote.electric(
+            check.legs.sumOf { it.kwh },
+            start,
+            stopEnergies,
+            tariffs,
+            RouteFacts(route.distanceM / M_PER_KM, route.timeS, tolledKm),
+        ).copy(toll = toll)
         val stopLegs = check.legs.filter { it.stop != null }
         val stops = option.stops.mapIndexed { i, ts ->
             val s = ts.charge.stationOnRoute.station
             val leg = stopLegs[i]
             val bill = trip.bills[i]
-            val tariff = stopEnergies[i].tariff?.takeIf { it.reliable && it.eurPerKwh != null }
+            val origin = engine.pricing.applied(s).origin
             linkedMapOf(
                 "id" to s.id,
                 "name" to (ChargerNames.readable(s.name, s.network, s.town) ?: s.name),
@@ -559,11 +610,14 @@ class TripSim(
                 "storedKwh" to stopEnergies[i].storedKwh,
                 "driveFromStartS" to ts.driveFromStartS,
                 "costEur" to (bill.paid as? Money.Known)?.eur,
+                // Where the price comes from (ChargePricing.applied), as the app tells a published price from the others.
                 "costSource" to when {
-                    tariff != null -> "QualiCharge, tarif à l'acte publié pour ce point (heure la moins chère)"
-                    bill.paid is Money.Known -> "prix indicatif VoltNav " +
+                    bill.paid !is Money.Known -> "inconnu"
+                    origin == PriceOrigin.STATION -> "QualiCharge, tarif à l'acte publié pour ce point (heure la moins chère)"
+                    origin == PriceOrigin.DECLARED -> "prix déclaré dans la fiche IRVE de la station (non daté)"
+                    origin == PriceOrigin.OPERATOR -> "prix habituel de l'opérateur (aucun tarif publié pour ce point)"
+                    else -> "prix indicatif VoltNav " +
                         (if (stopEnergies[i].kind == ChargerKind.DC) "DC" else "AC") + " (aucun tarif publié pour ce point)"
-                    else -> "inconnu"
                 },
             )
         }
@@ -618,7 +672,21 @@ class TripSim(
                 "energyUsed" to (option.energyCost as? Money.Known)?.eur,
                 "energyUsedMissing" to (option.energyCost as? Money.Unknown)?.missing?.toList(),
                 "paidOnTheWay" to (trip.paidOnTheWay as? Money.Known)?.eur,
-                "tolls" to null,
+                // Only what the engine prices: null while the toll is unknown or partly priced (never a lower bound).
+                "tolls" to (toll.money as? Money.Known)?.eur,
+                "total" to (cost.total as? Money.Known)?.eur,
+            ),
+            "toll" to linkedMapOf(
+                "kind" to when (toll) {
+                    is TollEstimate.NoToll -> "none"
+                    is TollEstimate.Priced -> "priced"
+                    is TollEstimate.Partial -> "partial"
+                    is TollEstimate.Unknown -> "unknown"
+                },
+                "reason" to (toll as? TollEstimate.Unknown)?.reason,
+                "tables" to (toll as? TollEstimate.Priced)?.tables,
+                "booths" to route.tollBooths,
+                "unmatched" to tollMatch?.unmatched,
             ),
             "prediction" to prediction?.let {
                 linkedMapOf(
@@ -640,16 +708,24 @@ class TripSim(
 
     private companion object {
         const val M_PER_KM = 1000.0
-        const val AC_MAX_KW = 22.0
-        const val SECONDS_PER_MIN = 60.0
         const val HOUR_MS = 3_600_000L
         const val WEATHER_HOURS = 40
         const val MAX_STEPS = 60
     }
 }
 
+/** Builds [keys] with DEMO_JOBS bench processes side by side (default 1); each route is still built alone. */
 fun runBench(bench: String, maps: String, res: String, work: File, keys: Collection<RouteKey>, out: File) {
-    val tsv = File(work, "batch-${System.nanoTime()}.tsv")
+    val jobs = (System.getenv("DEMO_JOBS")?.toIntOrNull() ?: 1).coerceIn(1, keys.size.coerceAtLeast(1))
+    val threads = keys.withIndex().groupBy({ it.index % jobs }, { it.value }).values.map { part ->
+        Thread { runBenchBatch(bench, maps, res, work, part, out) }.apply { start() }
+    }
+    threads.forEach { it.join() }
+    check(keys.all { File(out, it.fileId + ".json").exists() }) { "Bench failed, see the batch logs in $work" }
+}
+
+private fun runBenchBatch(bench: String, maps: String, res: String, work: File, keys: Collection<RouteKey>, out: File) {
+    val tsv = File(work, "batch-${System.nanoTime()}-${Thread.currentThread().id}.tsv")
     tsv.writeText(
         keys.joinToString("") {
             String.format(
@@ -674,7 +750,7 @@ fun runBench(bench: String, maps: String, res: String, work: File, keys: Collect
         "--export_tsv=${tsv.absolutePath}",
         "--export_dir=${out.absolutePath}",
     ).redirectErrorStream(true).redirectOutput(File(work, tsv.name + ".log")).start()
-    check(p.waitFor() == 0) { "Bench failed, see ${tsv.name}.log" }
+    if (p.waitFor() != 0) System.err.println("Bench failed, see ${tsv.name}.log")
 }
 
 fun main(args: Array<String>) {

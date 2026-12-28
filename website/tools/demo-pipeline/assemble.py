@@ -7,8 +7,9 @@ vertices, the elevation keeps original profile points), sums of the router's seg
 rounding. No value is interpolated.
 
 Usage: python3 -I assemble.py <trips.json> <work dir> <results.json> <out demo.json> <engine commit> <engine branch>
-                              [<towns.json>]
+                              <towns.json> <release name> <maps version> <maps maker>
 <towns.json> (stop_towns.py): commune of each station by IRVE id; a station missing from it gets no "town".
+<maps maker>: who generated the .mwm files ("VoltNav", "Organic Maps"), for the notes and the attribution.
 """
 import json
 import math
@@ -19,8 +20,14 @@ MAX_GEOM = 280
 MAX_ELEV = 100
 # contributionsWh (per-cause energy split of the final route) is kept for every result, zero causes left out (JSON
 # budget, see DEMO_PIPELINE.md): the site explains each summer/winter difference with it.
-COST_SOURCES = {"QualiCharge": "qualicharge", "prix indicatif VoltNav DC": "indicatif-dc",
-                "prix indicatif VoltNav AC": "indicatif-ac"}
+COST_SOURCES = {"QualiCharge": "qualicharge", "prix déclaré": "declare", "prix habituel": "operateur",
+                "prix indicatif VoltNav DC": "indicatif-dc", "prix indicatif VoltNav AC": "indicatif-ac"}
+
+
+SAME_AS_MOTORWAY = {
+    "noMotorway": "identique à l'itinéraire avec autoroutes (il n'en emprunte aucune)",
+    "noToll": "identique à l'itinéraire avec autoroutes (il n'emprunte aucune route à péage)",
+}
 
 
 def cost_source(text):
@@ -196,12 +203,16 @@ def result_entry(r, towns):
     } for s in r["stops"]]
     c = r["costEur"]
     paid = c["paidOnTheWay"]
+    # tolls and total: the engine's own (TollEngine, RouteCost.total); null while the toll is unknown or only partly
+    # priced. 0 = the map has no tolled road on this route.
     out["costEur"] = {
         "energyUsed": rnd(c["energyUsed"], 2),
         "charging": rnd(paid, 2) if r["stops"] else 0.0,
-        "tolls": None,
-        "total": None,
+        "tolls": rnd(c["tolls"], 2),
+        "total": rnd(c["total"], 2),
     }
+    if r["toll"]["kind"] in ("priced", "partial"):
+        out["tollStatus"] = r["toll"]["kind"]
     if c["energyUsedMissing"]:
         out["costEur"]["energyUsedMissing"] = c["energyUsedMissing"]
     p = r["prediction"]
@@ -217,8 +228,9 @@ def result_entry(r, towns):
 
 
 def main():
-    trips_path, work, results_path, out_path, commit, branch = sys.argv[1:7]
-    towns = json.load(open(sys.argv[7], encoding="utf-8")) if len(sys.argv) > 7 else {}
+    trips_path, work, results_path, out_path, commit, branch, towns_path, release, maps_version, maps_maker = sys.argv[1:11]
+    towns = json.load(open(towns_path, encoding="utf-8"))
+    maps = f"cartes {maps_maker} {maps_version}"
     trips = json.load(open(trips_path, encoding="utf-8"))
     res = json.load(open(results_path))
     meta = res["meta"]
@@ -239,10 +251,9 @@ def main():
                 r = base[v]
                 if r["code"] not in ("NoError", "HasWarnings"):
                     routes[v] = {"available": False, "reason": f"le routeur n'a pas trouvé d'itinéraire ({r['code']})"}
-                elif v == "noMotorway" and "motorway" in base and \
+                elif v != "motorway" and "motorway" in base and \
                         [p[:2] for p in r["profile"]] == [p[:2] for p in base["motorway"].get("profile", [])]:
-                    routes[v] = {"available": False,
-                                 "reason": "identique à l'itinéraire avec autoroutes (il n'en emprunte aucune)"}
+                    routes[v] = {"available": False, "reason": SAME_AS_MOTORWAY[v]}
                 else:
                     routes[v] = route_entry(r)
             scenarios.append({"id": t["id"], "category": c["id"], "from": origin["id"], "to": t["id"],
@@ -277,18 +288,19 @@ def main():
         "schema": 1,
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "engine": {
+            "release": release,
             "commit": commit,
             "branch": branch,
             "energyEngineVersion": meta["energyEngineVersion"],
             "routingProfile": "fast (profil par défaut de l'application)",
-            "mapsVersion": "261110",
+            "mapsVersion": maps_version,
             "irvePackDate": meta["irvePackDate"],
             "irveStations": meta["irveStations"],
             "chargeTariffsDate": meta["chargeTariffsGenerated"],
             "plannerDefaults": meta["plannerDefaults"],
             "notes": [
                 "Simulation hors ligne avec le vrai moteur VoltNav : routeur C++ d'Organic Maps/VoltNav "
-                "(cartes 261110) et bibliothèque libs/ev, enchaînés comme l'écran de préparation de l'application.",
+                f"({maps}) et bibliothèque libs/ev, enchaînés comme l'écran de préparation de l'application.",
                 "Météo : température fixe par saison, vent nul, pas de pluie ; ce sont des hypothèses, "
                 "pas des prévisions.",
                 "Batterie neuve, aucun apprentissage de consommation, préférences par défaut de l'application "
@@ -303,13 +315,19 @@ def main():
                 "domicile (EDF Tarif Bleu base, indicatif) puis l'énergie rechargée à son prix ; charging = somme "
                 "payée aux bornes (tarif QualiCharge publié pour le point, sinon prix indicatif VoltNav AC 0,30 ou "
                 "DC 0,60 €/kWh ; costSource par arrêt : qualicharge = tarif publié pour ce point à l'heure la moins chère, "
-                "indicatif-dc ou indicatif-ac = prix indicatif VoltNav, inconnu). Péages non chiffrés : "
-                "l'estimation de l'application (gares "
-                "de péage lues sur la carte, barèmes embarqués APRR et AREA seulement) n'est pas reproduite ici, et "
-                "ces autoroutes (A16, A1, A29, A10, A6…) relèvent surtout d'autres sociétés ; seule la longueur à péage du "
-                "routeur est donnée (tollKm). total laissé à null.",
+                "indicatif-dc ou indicatif-ac = prix indicatif VoltNav, inconnu). Péages (moteur "
+                "TollEngine, comme l'application) : gares de péage lues sur la carte le long de l'itinéraire, "
+                "rapprochées des barèmes embarqués (APRR et AREA seulement), classe 1, barème en vigueur à la date du "
+                "calcul. tolls = 0 quand la carte ne donne aucune route à péage sur l'itinéraire, un montant "
+                "seulement si toutes les gares sont reconnues et chiffrées, sinon null (prix inconnu : ces autoroutes "
+                "relèvent surtout d'autres sociétés, A16, A1, A29, A10…) ; jamais de montant partiel. "
+                "total = energyUsed + tolls, null dès que le péage est inconnu. La longueur à péage du routeur est "
+                "donnée à part (tollKm).",
                 f"Départ : {origin['name']}, {origin['detail']} ; arrivées : centres-villes. Lieux publics seulement, "
                 "aucune adresse privée, aucune trace réelle, rien de la télémétrie.",
+                "Variantes d'itinéraire : motorway = options de routage vides ; noMotorway = autoroutes évitées ; "
+                "noToll = routes à péage évitées (présente seulement pour certains trajets). Mêmes options que les "
+                "réglages de l'application.",
                 "Répartition de l'énergie par cause (contributionsWh) : décomposition du moteur pour l'itinéraire final "
                 "de chaque résultat ; une cause absente vaut 0.",
                 "Commune d'une borne : celle dont le territoire contient les coordonnées IRVE de la borne (API "
@@ -321,7 +339,7 @@ def main():
         },
         "attribution": [
             "Itinéraires et fonds de carte : © les contributeurs d'OpenStreetMap (ODbL), "
-            "cartes Organic Maps 261110",
+            f"{maps}",
             "Bornes : base IRVE consolidée, transport.data.gouv.fr (Licence Ouverte 2.0)",
             "Tarifs de recharge : QualiCharge (DGEC), Licence Ouverte 2.0",
             "Côtes et cours d'eau à l'échelle de la France : Natural Earth (domaine public)",

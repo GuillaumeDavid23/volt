@@ -4,14 +4,18 @@ Produites par `website/tools/demo-pipeline/` à partir du vrai moteur VoltNav (r
 Méthode, versions et commandes : `website/docs/DEMO_PIPELINE.md`.
 Le site ne calcule rien : il lit ce fichier. Une combinaison absente ou `"status": "unavailable"` = indisponible.
 
+Deux fichiers de même schéma : `demo.json` (départ d'Amiens) et `demo-extra.json` (trajets partant d'ailleurs,
+aujourd'hui Autheux → Le Havre, avec son propre `origin`, ses `places` et son fond de carte `basemap-normandie.json`).
+Véhicules, saisons, niveaux et `engine` y sont identiques ; les `id` de scénario ne se recouvrent pas.
+
 ```jsonc
 {
   "schema": 1,
   "generatedAt": "2026-12-18T15:00:00Z",
   "engine": {
-    "commit": "1a628482", "branch": "claude/project-thread-gm7j0x",
-    "energyEngineVersion": "energy-2.0", "routingProfile": "fast (…)", "mapsVersion": "261110",
-    "irvePackDate": "2026-12-15", "irveStations": 44480, "chargeTariffsDate": "2026-12-17",
+    "release": "application, version candidate du 28/12/2026 (postérieure à l’Alpha 6.1 distribuée)", "commit": "7c289969", "branch": "claude/voltnav-611-candidate",
+    "energyEngineVersion": "energy-2.1", "routingProfile": "fast (…)", "mapsVersion": "261226",
+    "irvePackDate": "2026-12-27", "irveStations": 45424, "chargeTariffsDate": "2026-12-27",
     "plannerDefaults": { "arrivalMinSocPercent": 15, "stationMinSocPercent": 10, "maxChargeSocPercent": 90,
                          "minStationPowerKw": 40, "stopOverheadS": 300 },
     "notes": ["…hypothèses et limites, à afficher…"] },
@@ -47,8 +51,9 @@ Le site ne calcule rien : il lit ce fichier. Une combinaison absente ou `"status
           "elevation": [[0, 36], [6.57, 109], …], // [km, m], ≤ 100 points d'origine du profil (pas d'interpolation)
           "roadMix": { "motorway": 0.88, "trunk": 0.05, "primary": 0.05, "secondary": 0.0, "other": 0.01 },
           "profilePoints": 8567 },
-        "noMotorway": { … }                    // ou { "available": false, "reason": "…" } si indisponible
-      },
+        "noMotorway": { … },                   // ou { "available": false, "reason": "…" } si indisponible
+        "noToll": { … }                        // « éviter les péages » : clé PRÉSENTE seulement pour lille, paris,
+      },                                       // royan, annecy (demo.json) et le-havre (demo-extra.json)
       "basemap": "basemap-france.json" } ],   // fond de carte partagé : somme, nord ou france
   "results": [
     // Une entrée par scénario × variante disponible × véhicule × niveau × saison.
@@ -66,11 +71,17 @@ Le site ne calcule rien : il lit ce fichier. Une combinaison absente ou `"status
                    "routeKm": 92, "powerKw": 300,     // puissance maximale déclarée dans l'IRVE
                    "arrivePct": 14, "departPct": 61, "chargeS": 1426,   // lat/lon à 4 décimales
                    "costEur": 14.1,
-                   "costSource": "qualicharge",       // qualicharge | indicatif-dc | indicatif-ac | inconnu
+                   "costSource": "qualicharge",       // qualicharge (tarif publié pour ce point) | declare (prix de la
+                                                      // fiche IRVE, non daté) | operateur (prix habituel de
+                                                      // l'opérateur) | indicatif-dc | indicatif-ac | inconnu
                    "town": "Maucomble" } ],           // commune dont le territoire contient le point IRVE ; ABSENTE si inconnue
       "costEur": { "energyUsed": 91.51,   // énergie consommée valorisée (TripCostEngine), voir engine.notes
                    "charging": 90.63,     // somme payée aux bornes
-                   "tolls": null, "total": null },
+                   "tolls": null,         // péage du moteur (TollEngine) : 0 = aucune route à péage, montant si
+                                          // toutes les gares sont chiffrées, null = prix inconnu
+                   "total": null },       // energyUsed + tolls, null dès que tolls est null
+      // "tollStatus": "partial",         // seulement si le moteur chiffre le péage ("priced") ou une partie
+      //                                  // ("partial" : tolls reste null, jamais de minimum publié)
       "contributionsWh": { "speed": 134986, "elevation": 15625, "regen": -19209, "aux": 6869, "temp": 19704,
                            "urban": 10169 },
       // contributionsWh : pour chaque résultat « ok » (itinéraire final par les bornes) ; une cause nulle est omise (= 0)
@@ -93,6 +104,11 @@ cas du Kona depuis le moteur `be8d2328`, surface frontale estimée et chauffage 
 (valeurs génériques de classe ; plus aucun véhicule du jeu public). Hors `PUBLISHED`, `paramsLabel` donne le libellé
 court que le site affiche dans le choix du véhicule et à côté de chacun de ses résultats, `paramsNote` le détail repris
 dans les hypothèses.
+
+Depuis le 28/12/2026 (moteur 6.1.1), ajouts compatibles avec `schema: 1` : variante `noToll` dans `routes` et dans
+`results[].route` ; codes `declare` et `operateur` de `costSource` ; `costEur.tolls` et `costEur.total` chiffrés quand
+le moteur les donne (dans les données actuelles : 0 et `energyUsed` pour les itinéraires sans route à péage, `null`
+ailleurs) ; `tollStatus` sur un résultat ; fichier `demo-extra.json`.
 
 Règles : aucune valeur interpolée à la main, aucune borne inventée ; la disponibilité des bornes n'est jamais affirmée ;
 ce qui manque reste `null` et le site l'écrit (« inconnu »). `contributionsWh` est la décomposition du moteur pour

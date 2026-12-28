@@ -33,7 +33,7 @@ env:
   # so without them every build resolved its plugins from the Gradle portal again, which fails at times.
   WRITE_CACHES: >-
     ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/')
-    || startsWith(github.ref, 'refs/heads/release/') || github.ref == 'refs/heads/claude/voltnav-61-candidate' }}
+    || startsWith(github.ref, 'refs/heads/release/') || (startsWith(github.ref, 'refs/heads/claude/voltnav-') && endsWith(github.ref, '-candidate')) }}
 
 # One group per event, so a manual run no longer cancels the build of a merge into main.
 # Pull requests cancel superseded runs; each pushed commit (main, integration/**) gets its own group and is always built.

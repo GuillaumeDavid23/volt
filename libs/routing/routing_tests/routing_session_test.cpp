@@ -1448,6 +1448,39 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestDeferredAlternativesAp
   TEST(!variantsAtReady, ());
 }
 
+// VoltNav: a position on the route during the preview, before the variants are found. The picked one must still be the
+// route that guidance follows.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestDeferredAlternativesAfterPosition)
+{
+  TimedSignal altSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<DeferredAltRouter>(), nullptr);
+    m_session->SetRoutingCallbacks([this](RoutesResult const &, RouterResultCode)
+    {
+      auto const start = mercator::ToLatLon(kTestRoute.front());
+      location::GpsInfo info;
+      info.m_latitude = start.m_lat;
+      info.m_longitude = start.m_lon;
+      info.m_horizontalAccuracy = 5.0;
+      TEST_EQUAL(m_session->OnLocationPositionChanged(info), SessionState::OnRoute, ());
+    }, nullptr, nullptr, nullptr);
+    m_session->SetAlternativesReadyCallback([&](RoutesResult const & trip, bool shown)
+    {
+      TEST(shown, ());
+      TEST_EQUAL(trip.m_routes.size(), 2, ());
+      TEST(m_session->SelectTripVariant(1), ());
+      m_session->EnableFollowMode();
+      auto const & points = m_session->GetRoute()->GetPoly().GetPoints();
+      TEST(std::find(points.begin(), points.end(), kTestAltRoute[2]) != points.end(), (points));
+      altSignal.Signal();
+    });
+    m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(altSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("No alternatives event."));
+}
+
 // VoltNav: once the driver started the route, late alternatives are not given.
 UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestDeferredAlternativesNotDuringGuidance)
 {

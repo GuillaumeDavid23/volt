@@ -76,7 +76,7 @@ final class VoltCarTrip
     final double remainingKm = VoltVehicle.remainingKm(VoltCarUi.toKm(info.distToTarget), info.completionPercent);
     final RouteMarkData nextStop = nextChargingStop();
     // One battery reading for the estimate and its origin tag.
-    final VehicleTelemetry telemetry = VoltVehicle.snapshot(remainingKm, (double) info.totalTimeInSeconds,
+    final VehicleTelemetry telemetry = VoltVehicle.shown(remainingKm, (double) info.totalTimeInSeconds,
                                                             nextStop != null, System.currentTimeMillis());
     final CarTripText text =
         CarTripText.fromTelemetry(telemetry, () -> nextStop == null ? null : kmTo(nextStop, remainingKm));

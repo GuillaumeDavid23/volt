@@ -32,7 +32,7 @@ final class VoltCarUi
       return guiding ? null
                      : openVehicle(screen, renderer, source, context.getString(R.string.volt_car_vehicle),
                                    R.drawable.ic_volt_car_vehicle);
-    String label = VoltVehicle.shortLabel(VoltVehicle.snapshot());
+    String label = VoltVehicle.shortLabel(VoltVehicle.shown());
     if (label == null && source != null)
       label = context.getString(R.string.volt_car_battery_unknown);
     return label == null ? null : openVehicle(screen, renderer, source, label, R.drawable.ic_volt_car_battery);
@@ -59,7 +59,7 @@ final class VoltCarUi
   @NonNull
   static String rangeText(@NonNull CarContext context)
   {
-    final Double range = VoltVehicle.snapshot().getRangeKm();
+    final Double range = VoltVehicle.shown().getRangeKm();
     if (range == null)
       return context.getString(R.string.volt_battery_data_unavailable);
     return context.getString(R.string.volt_estimated_range, Math.round(range));

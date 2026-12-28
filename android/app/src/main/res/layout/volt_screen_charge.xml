@@ -53,7 +53,7 @@
           app:autoSizeMinTextSize="@dimen/volt_a451_charge_hero_min"
           app:autoSizeStepGranularity="1sp"
           app:autoSizeTextType="uniform"
-          tools:text="≈ 15 min" />
+          tools:text="15 min" />
 
         <!-- Target already reached: said plainly, with the two ways out (leave, or raise the target). -->
         <TextView
@@ -106,7 +106,7 @@
               android:layout_width="wrap_content"
               android:layout_height="wrap_content"
               android:textAppearance="@style/Volt.TextAppearance.Value"
-              tools:text="≈ 61 %" />
+              tools:text="61 %" />
           </LinearLayout>
 
           <LinearLayout
@@ -197,7 +197,7 @@
           android:layout_height="wrap_content"
           android:layout_marginTop="@dimen/volt_space_s"
           android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
-          tools:text="≈ 50 kW · 11,7 kWh tirés · depuis 14 min" />
+          tools:text="50 kW · 11,7 kWh tirés · depuis 14 min" />
       </LinearLayout>
 
       <!-- Level wanted on arriving: it sets the target of the charge, and says what the target gives. -->
@@ -228,7 +228,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/volt_space_s"
             android:textAppearance="@style/Volt.TextAppearance.Value.Accent"
-            tools:text="≈ 30 %" />
+            tools:text="30 %" />
         </LinearLayout>
 
         <com.google.android.material.slider.Slider
@@ -256,7 +256,7 @@
           android:layout_marginTop="@dimen/volt_space_xs"
           android:accessibilityLiveRegion="polite"
           android:textAppearance="@style/Volt.TextAppearance.Body"
-          tools:text="Pour y arriver avec 30 %, rechargez encore ≈ 12 min, jusqu'à 72 %." />
+          tools:text="Pour y arriver avec 30 %, rechargez encore 12 min, jusqu'à 72 %." />
 
         <TextView
           android:id="@+id/volt_charge_arrival_spread"

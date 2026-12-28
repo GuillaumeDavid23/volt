@@ -42,8 +42,8 @@
   <string name="volt_prep_charging">Charging</string>
   <string name="volt_prep_time_left">Time left</string>
   <string name="volt_prep_time_left_estimate">Time left · estimate</string>
-  <string name="volt_prep_time_min">≈ %1$d min</string>
-  <string name="volt_prep_time_hours">≈ %1$d h %2$02d</string>
+  <string name="volt_prep_time_min">%1$d min</string>
+  <string name="volt_prep_time_hours">%1$d h %2$02d</string>
   <string name="volt_prep_reached_measured">Target reached</string>
   <string name="volt_prep_reached_estimate">Target probably reached</string>
   <string name="volt_prep_level_now">Level now</string>

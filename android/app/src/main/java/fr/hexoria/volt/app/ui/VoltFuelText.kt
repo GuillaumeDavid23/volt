@@ -32,7 +32,7 @@ import kotlin.math.roundToLong
 /** Words for the fuel side of a trip, the same on the phone and in the car. */
 object VoltFuelText {
     /**
-     * What the route uses, then the refuel advice when there is one: « ≈ 6,2 l · 5,4 l/100 km ». Without the
+     * What the route uses, then the refuel advice when there is one: « 6,2 l · 5,4 l/100 km ». Without the
      * consumption of the engine, the driver is asked for it: never an empty panel.
      */
     @JvmStatic
@@ -174,7 +174,7 @@ object VoltFuelText {
         RefuelPlanner.Coverage.UNKNOWN -> ctx.getString(R.string.volt_fuel_tank_unknown)
     }
 
-    /** « Plein conseillé : TotalEnergies, Roye dans 42 km · ≈ 6 € d'économie · péage éventuel non compris ». */
+    /** « Plein conseillé : TotalEnergies, Roye dans 42 km · environ 6 € d'économie · péage éventuel non compris ». */
     fun advised(ctx: Context, choice: RefuelChoice): String {
         val km = ctx.getString(R.string.volt_nav_next_km, choice.stop.kmAhead.roundToInt().coerceAtLeast(1))
         val place = ctx.getString(R.string.volt_fuel_station_in, station(ctx, choice.stop), km)

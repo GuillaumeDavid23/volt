@@ -131,7 +131,7 @@ object VoltLevelQuestions {
      * it, never from the level before plugging in, which would plan this same charge again. Null without a charge
      * open, or when the car is not at the charger any more, nor the phone within a walk of it.
      */
-    internal fun levelLeavingWith(context: Context, now: Long = System.currentTimeMillis()): BatteryInput? {
+    internal fun levelLeavingWith(context: Context, now: Long = System.currentTimeMillis()): BatteryInput.Use? {
         val session = VoltChargeStore.active(context) ?: return null
         val departure = departure(context, session)
         if (departure.leftAtMs != null || departure.awaySinceMs != null) return null

@@ -80,7 +80,7 @@ object VoltNavTrip {
         val hasEnergy: Boolean get() = energy != NavDisplay.EnergyLayout.NONE || fuel != null
     }
 
-    /** « 10 l », then « manuel · ≈ 120 km de carburant »; [low] under the reserve kept when advising a refuel. */
+    /** « 10 l », then « manuel · 120 km de carburant »; [low] under the reserve kept when advising a refuel. */
     data class Fuel(val liters: String, val detail: String, val low: Boolean)
 
     private val profile = RouteProfileCache()
@@ -106,7 +106,7 @@ object VoltNavTrip {
     @JvmStatic
     fun panel(context: Context, info: RoutingInfo): Panel? {
         val now = System.currentTimeMillis()
-        val telemetry = VoltVehicle.snapshot(nowMs = now)
+        val telemetry = VoltVehicle.shown(nowMs = now)
         val battery = telemetry.battery?.takeIf { telemetry.usable }
         // During a charge the next stop is the one after it: the level now says nothing of it.
         val driving = battery?.takeIf { VoltChargeStore.active(context) == null }

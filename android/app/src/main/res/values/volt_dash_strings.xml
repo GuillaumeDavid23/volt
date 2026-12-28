@@ -17,7 +17,7 @@
   <string name="volt_dash_state_none">Without OBD2</string>
   <string name="volt_dash_state_simulation">Simulation</string>
   <string name="volt_dash_range">VoltNav range</string>
-  <string name="volt_dash_range_value">≈ %1$d km</string>
+  <string name="volt_dash_range_value">%1$d km</string>
   <string name="volt_dash_range_learned">range %1$d–%2$d km · from your consumption</string>
   <string name="volt_dash_range_temperature">range %1$d–%2$d km · VoltNav model at %3$d °C</string>
   <string name="volt_dash_range_model">range %1$d–%2$d km · VoltNav model, still learning</string>
@@ -45,6 +45,6 @@
   <string name="volt_field_note_saved">Saved. Exported with the readings.</string>
   <string name="volt_dash_range_basis">estimated at a steady %1$d km/⁠h</string>
   <string name="volt_dash_range_basis_temp">estimated at a steady %1$d km/⁠h, %2$d °C</string>
-  <string name="volt_dash_range_motorway">≈ %1$d km on the motorway (%2$d km/⁠h)</string>
+  <string name="volt_dash_range_motorway">%1$d km on the motorway (%2$d km/⁠h)</string>
   <string name="volt_dash_range_planner_note">Trip plans use the same model on the real roads and keep a safety margin: on a motorway they charge earlier than this range suggests.</string>
 </resources>

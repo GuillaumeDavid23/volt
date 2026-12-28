@@ -17,7 +17,7 @@
   <string name="volt_dash_state_none">Sans OBD2</string>
   <string name="volt_dash_state_simulation">Simulation</string>
   <string name="volt_dash_range">Autonomie VoltNav</string>
-  <string name="volt_dash_range_value">≈ %1$d km</string>
+  <string name="volt_dash_range_value">%1$d km</string>
   <string name="volt_dash_range_learned">fourchette %1$d à %2$d km · d’après votre consommation</string>
   <string name="volt_dash_range_temperature">fourchette %1$d à %2$d km · modèle VoltNav à %3$d °C</string>
   <string name="volt_dash_range_model">fourchette %1$d à %2$d km · modèle VoltNav, en apprentissage</string>
@@ -45,6 +45,6 @@
   <string name="volt_field_note_saved">Enregistré. Exporté avec les relevés.</string>
   <string name="volt_dash_range_basis">estimée à %1$d km/⁠h constants</string>
   <string name="volt_dash_range_basis_temp">estimée à %1$d km/⁠h constants, %2$d °C</string>
-  <string name="volt_dash_range_motorway">≈ %1$d km sur autoroute (%2$d km/⁠h)</string>
+  <string name="volt_dash_range_motorway">%1$d km sur autoroute (%2$d km/⁠h)</string>
   <string name="volt_dash_range_planner_note">Les trajets utilisent le même modèle sur les vraies routes et gardent une marge de sécurité : sur autoroute, ils prévoient une recharge plus tôt que cette autonomie ne le laisse penser.</string>
 </resources>

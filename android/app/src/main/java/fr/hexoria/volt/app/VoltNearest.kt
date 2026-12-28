@@ -26,6 +26,7 @@ import fr.hexoria.volt.app.ui.VoltFuelText
 import fr.hexoria.volt.app.ui.VoltStyledText
 import fr.hexoria.volt.app.ui.VoltTurnedForm
 import fr.hexoria.volt.app.ui.home.VoltHomeActions
+import fr.hexoria.volt.ev.charge.SlowChargers
 import fr.hexoria.volt.ev.fuel.FuelCode
 import fr.hexoria.volt.ev.fuel.FuelPrices
 import fr.hexoria.volt.ev.garage.FuelType
@@ -312,6 +313,7 @@ internal object VoltNearest {
             }
             // No vehicle described: every plug is offered, the driver checks the car's.
             if (car == null) parts += context.getString(R.string.volt_nearest_plug_unchecked)
+            if (found.slowBack && SlowChargers.isSlow(s)) parts += context.getString(R.string.volt_slow_back)
             val reach = NearestLabels.reach(s, fix.lat, fix.lon, car)
             if (reach == NearestLabels.Reach.NONE) {
                 ChargerChoice.arrivalPercent(s, fix.lat, fix.lon, car)?.takeIf { it >= 0 }?.let {

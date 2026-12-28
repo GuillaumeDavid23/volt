@@ -126,7 +126,7 @@ object VoltPrepScenes {
         a.setContentView(root)
         panel.findViewById<TextView>(R.id.time).isVisible = false
         val row = panel.findViewById<View>(R.id.volt_route_cost).apply { isVisible = true }
-        row.findViewById<TextView>(R.id.volt_route_cost_text).text = "≈ 11,80 € de carburant · sans péage"
+        row.findViewById<TextView>(R.id.volt_route_cost_text).text = "environ 11,80 € de carburant · sans péage"
         row.findViewById<TextView>(R.id.volt_route_cost_hint).setText(R.string.volt_cost_hint_estimated)
         VoltRouteCost.bindRoutes(row, VoltTripSamples.driveRoutes())
         if (closure) showClosure(panel)

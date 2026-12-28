@@ -75,7 +75,7 @@ extension VoltTexts {
     clock(after: 0, now: Date(timeIntervalSince1970: Double(ms) / 1000))
   }
 
-  /// « ≈ 1 h 05 »
+  /// « 1 h 05 »
   static func about(minutes: Int) -> String {
     minutes < 60 ? VoltString("volt_prep_time_min", minutes) : VoltString("volt_prep_time_hours", minutes / 60, minutes % 60)
   }

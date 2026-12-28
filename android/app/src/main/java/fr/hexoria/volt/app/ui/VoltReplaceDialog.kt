@@ -95,7 +95,7 @@ object VoltReplaceDialog {
     private fun drivesTesla(ctx: Context): Boolean =
         VoltGarage.selected(ctx)?.let { Networks.isTesla(it.make ?: it.name) } == true
 
-    /** « Aire de X · Ionity · 350 kW\n+3 min · ≈ 12,40 € · détour 1 km » */
+    /** « Aire de X · Ionity · 350 kW\n+3 min · environ 12,40 € · détour 1 km » */
     internal fun line(ctx: Context, c: StopReplacement.Choice): String {
         val s = c.station.station
         val head = listOfNotNull(

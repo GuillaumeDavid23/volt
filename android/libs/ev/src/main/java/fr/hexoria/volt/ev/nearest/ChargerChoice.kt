@@ -7,6 +7,7 @@ import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.Geo
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.charge.ChargerHours
+import fr.hexoria.volt.ev.charge.SlowChargers
 import fr.hexoria.volt.ev.refuel.LocalTime
 import kotlin.math.min
 
@@ -19,14 +20,25 @@ object ChargerChoice {
     /**
      * @param percent the battery level, null when it is not known: nothing is then said of the reach.
      * @param kwhPerKm expected consumption.
+     * @param hideSlow the driver wants no slow charger while a faster one can be reached ([SlowChargers]).
      */
-    data class Car(val profile: VehicleProfile, val percent: Double?, val kwhPerKm: Double)
+    data class Car(
+        val profile: VehicleProfile,
+        val percent: Double?,
+        val kwhPerKm: Double,
+        val hideSlow: Boolean = false,
+    )
 
     /**
      * @param withinReach false when the level is too low to count on any of them ([stations] are then the nearest ones
      * all the same, to be shown with that warning), null when the level is not known.
+     * @param slowBack slow chargers the driver hides are there all the same: no faster one can be reached.
      */
-    data class Candidates(val stations: List<ChargingStation>, val withinReach: Boolean?)
+    data class Candidates(
+        val stations: List<ChargingStation>,
+        val withinReach: Boolean?,
+        val slowBack: Boolean = false,
+    )
 
     /**
      * @param car null when no vehicle was chosen: any charger is then a candidate, and none is said compatible.
@@ -46,19 +58,42 @@ object ChargerChoice {
         var usable = emptyList<ChargingStation>()
         var reached = emptyList<ChargingStation>()
         for (radiusKm in RADII_KM) {
-            usable = provider.stationsNear(lat, lon, radiusKm).filter {
-                it.availability != Availability.OUT_OF_SERVICE && it.maxPowerKw <= MAX_PLAUSIBLE_KW &&
-                    powerKw(it, car?.profile) >= MIN_KW && !closedThen(it, lat, lon, now)
-            }
+            usable = provider.stationsNear(lat, lon, radiusKm)
+                .filter { serves(it, car) && !closedThen(it, lat, lon, now) }
             reached =
                 usable.filter { st -> arrivalPercent(st, lat, lon, car)?.let { it >= MIN_ARRIVAL_PERCENT } ?: true }
-            val enough = if (fastFirst) reached.count { powerKw(it, car?.profile) >= FAST_KW } else reached.size
+            val shown = wanted(reached, car)
+            val enough = if (fastFirst) shown.count { powerKw(it, car?.profile) >= FAST_KW } else shown.size
             if (enough >= ENOUGH) break
         }
         val levelKnown = levelOf(car) != null
-        if (reached.isEmpty() && usable.isNotEmpty()) return Candidates(onePerSite(usable, car), withinReach = false)
-        val sites = onePerSite(reached, car)
-        return Candidates(if (fastFirst) preferFast(sites, lat, lon, car) else sites, if (levelKnown) true else null)
+        if (reached.isEmpty() && usable.isNotEmpty()) {
+            return Candidates(onePerSite(usable, car), withinReach = false, wanted(usable, car).size < usable.size)
+        }
+        val faster = wanted(reached, car)
+        val slowBack = faster.isEmpty() && reached.isNotEmpty()
+        val sites = onePerSite(if (slowBack) reached else faster, car)
+        val chosen = if (fastFirst) preferFast(sites, lat, lon, car) else sites
+        return Candidates(chosen, if (levelKnown) true else null, slowBack)
+    }
+
+    private fun serves(station: ChargingStation, car: Car?): Boolean =
+        station.availability != Availability.OUT_OF_SERVICE && station.maxPowerKw <= MAX_PLAUSIBLE_KW &&
+            powerKw(station, car?.profile) >= MIN_KW
+
+    private fun wanted(stations: List<ChargingStation>, car: Car?): List<ChargingStation> =
+        if (car?.hideSlow == true) stations.filterNot(SlowChargers::isSlow) else stations
+
+    /**
+     * The level is low enough for the hidden slow chargers to matter, and no faster one is within reach: a list made
+     * from other data (the map's own chargers) must then show them too. Reads the catalogue only for a low level.
+     */
+    fun needsSlow(provider: ChargingStationProvider, lat: Double, lon: Double, car: Car): Boolean {
+        val farthest = RADII_KM.last() * ROAD_FACTOR * car.kwhPerKm / car.profile.usableCapacityKwh * PERCENT
+        val level = levelOf(car) ?: return false
+        if (level - farthest >= MIN_ARRIVAL_PERCENT) return false
+        val found = around(provider, lat, lon, car.copy(hideSlow = true), fastFirst = false)
+        return found.slowBack || found.withinReach == false
     }
 
     /** Most the car can take at [station], 0 without a common connector. Without a car, what the station gives. */

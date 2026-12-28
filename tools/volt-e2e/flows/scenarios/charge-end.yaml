@@ -3,12 +3,13 @@ appId: fr.hexoria.volt.debug
 name: Charge ended by hand
 tags: [reroute]
 ---
-- extendedWaitUntil:
-    visible:
-      id: volt_nav_charge_prompt
-    timeout: 30000
-- tapOn:
-    id: volt_nav_charge_follow
+- runFlow:
+    when:
+      notVisible:
+        id: volt_charge_main
+    commands:
+      - tapOn:
+          id: volt_nav_charge_follow
 - extendedWaitUntil:
     visible:
       id: volt_charge_state
@@ -31,10 +32,20 @@ tags: [reroute]
 - tapOn:
     id: android:id/button1
     optional: true
-- extendedWaitUntil:
-    visible:
-      id: nav_bottom_frame
-    timeout: 90000
+- takeScreenshot: charge-after-the-answer
+# A trip taken up during its charge is prepared first: the guidance then waits for « Démarrer ».
+- repeat:
+    while:
+      notVisible:
+        id: nav_bottom_frame
+    times: 12
+    commands:
+      - tapOn:
+          id: start
+          optional: true
+      - runFlow: ../sub/questions.yaml
+- assertVisible:
+    id: nav_bottom_frame
 - assertNotVisible:
     id: volt_nav_charge_prompt
 - takeScreenshot: charge-left

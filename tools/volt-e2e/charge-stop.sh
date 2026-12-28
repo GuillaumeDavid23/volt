@@ -24,7 +24,7 @@ flow "charge started, followed and corrected" scenarios/charge-begin.yaml || exi
 drive charging
 drive walk 150
 kill_app
-flow "trip and charge resumed" scenarios/resume-fast.yaml && drive charging
+flow "trip and charge resumed" scenarios/charge-resumed.yaml || exit
 flow "charge ended, level confirmed" scenarios/charge-end.yaml LEVEL="${VOLT_LEAVE_AT:-70}" || exit
 drive levels
 drive go 25

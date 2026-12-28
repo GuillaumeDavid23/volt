@@ -119,6 +119,21 @@ sealed interface ResumeLevel {
         ResumeLevel
 
     companion object {
+        /** Closer than this, the typed level is still the car's. */
+        private const val USED_POINTS = 1.0
+
+        /**
+         * The [battery] level a trip is taken up with. A typed one holds for a few minutes of driving, but the car has
+         * used some since: the [estimate] that follows it from there is then nearer than the figure typed.
+         */
+        @JvmStatic
+        fun sinceTyped(battery: BatteryState?, estimate: BatteryState?, nowMs: Long): BatteryState? {
+            if (battery?.origin != DataOrigin.MANUAL || estimate == null) return battery
+            val follows = estimate.origin == DataOrigin.ESTIMATED && estimate.sourceTimeMs == battery.timestampMs
+            val used = battery.socPercent - estimate.socPercent >= USED_POINTS
+            return if (follows && used && estimate.usableAt(nowMs)) estimate else battery
+        }
+
         @JvmStatic
         fun of(battery: BatteryState?, usable: Boolean, nowMs: Long): ResumeLevel {
             val estimate = battery?.takeIf { it.origin == DataOrigin.ESTIMATED }?.uncertaintyPoints

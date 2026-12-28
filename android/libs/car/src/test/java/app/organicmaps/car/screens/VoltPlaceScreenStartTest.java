@@ -425,6 +425,19 @@ public class VoltPlaceScreenStartTest
     assertEquals(rows, rowTitles(pane()));
   }
 
+  /// A long computation never leaves a spinner alone, even when the screen was opened without the place.
+  @Test
+  public void aTripBeingComputedSaysWhereAndWhat()
+  {
+    Core.sInfo = null;
+    when(mRouting.isBuilt()).thenReturn(false);
+    when(mRouting.getEndPoint()).thenReturn(mPlace);
+    open(null);
+    assertEquals(false, pane().isLoading());
+    assertEquals("Finish", rowTitles(pane()).get(0));
+    assertEquals(mContext.getString(R.string.volt_car_route_computing), lastRow(pane()).getTexts().get(0).toString());
+  }
+
   private static List<String> rowTitles(Pane pane)
   {
     return pane.getRows().stream().map(row -> Objects.requireNonNull(row.getTitle()).toString()).toList();

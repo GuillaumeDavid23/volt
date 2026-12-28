@@ -277,6 +277,12 @@ public abstract class CarAppSessionBase
   {
     if (!canShowCarScreen())
       return;
+    // Volt: a finger on the map next to a prepared trip (to choose another route) must not change its destination.
+    if (mSurfaceRenderer.takeMapTouch() && RoutingController.get().isPlanning())
+    {
+      Framework.nativeDeactivatePopup();
+      return;
+    }
     mPendingPlace = (MapObject) data;
     mMapsReadiness.runWhenReady(mPlaceWhenReady);
   }

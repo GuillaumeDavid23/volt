@@ -72,7 +72,6 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   @Nullable
   private VoltCarPreparation.Source mPreparationSource;
   private boolean mShowsPositionWait;
-  private boolean mShowsRows;
   private boolean mShowsTripDetails;
   @NonNull
   private final Runnable mPreparationListener = this::onPreparationChanged;
@@ -255,19 +254,19 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
                          .build());
       if (mMapObject != null)
         addOpeningHours(builder);
-      mShowsRows = mMapObject != null;
       return builder.build();
     }
 
     final boolean failed = mRoutingController.isErrorEncountered();
-    // Volt: the host counts one more screen each time rows give way to a spinner, not when their texts change.
-    if (mMapObject == null || (routingInfo == null && !failed && !mShowsRows))
+    // Volt: the place is known before its route, which may take long: a spinner alone would not say what is awaited.
+    if (mMapObject == null)
+      mMapObject = mRoutingController.getEndPoint();
+    if (mMapObject == null)
     {
       builder.setLoading(true);
       return builder.build();
     }
 
-    mShowsRows = true;
     builder.addRow(getPlaceDescription());
     if (routingInfo != null)
       builder.addRow(getPlaceRouteInfo(routingInfo));

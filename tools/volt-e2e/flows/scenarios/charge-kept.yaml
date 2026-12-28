@@ -1,0 +1,39 @@
+# After the reboot: the charge is still running, still an estimate, and ends as usual.
+appId: fr.hexoria.volt.debug
+name: The charge is still there after a reboot
+tags: [reroute]
+---
+- launchApp
+- runFlow: ../sub/home.yaml
+- tapOn:
+    id: menu_button
+- tapOn: ^My garage$
+- scrollUntilVisible:
+    element:
+      id: volt_start_charge
+      text: "Charging in progress: open"
+- tapOn:
+    id: volt_start_charge
+- extendedWaitUntil:
+    visible:
+      id: volt_charge_state
+      text: Charging.*
+    timeout: 10000
+- assertVisible:
+    id: volt_prep_charge_basis
+    text: Estimated .*not measured.*
+- takeScreenshot: charge-after-reboot
+- tapOn:
+    id: volt_charge_main
+- extendedWaitUntil:
+    visible:
+      id: volt_battery_picker_ok
+    timeout: 10000
+- tapOn:
+    id: volt_battery_picker_ok
+- extendedWaitUntil:
+    visible:
+      id: volt_start_charge
+      text: Charging stop
+    timeout: 10000
+- back

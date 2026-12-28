@@ -31,7 +31,7 @@ Un tronçon que la grille publie à 0 € existe (Tournay–Capvern, par exemple
 
 | Réseau | Document | Conditions |
 |---|---|---|
-| Sanef, SAPN | grilles 2026 publiées sur autoroutes.sanef.com | document public, repris avec source et date, sans recopier le PDF |
+| Sanef, SAPN | grilles 2026 publiées sur autoroutes.sanef.com | pas de licence de réutilisation publiée ; source et date citées, PDF non recopié |
 | ASF, Escota, Cofiroute | guides des tarifs 2026 publiés sur vinci-autoroutes.com | idem |
 | APRR, AREA | [data.gouv.fr](https://www.data.gouv.fr/datasets/tarifs-autoroutes-aprr) | Licence Ouverte 2.0 ; extraction faite par un particulier |
 | ATMB (A40), A88, A63, ALBEA (A150), Millau, Puymorens | Journal officiel, [JORFTEXT000053417592](https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000053417592) | Licence Ouverte 2.0 |

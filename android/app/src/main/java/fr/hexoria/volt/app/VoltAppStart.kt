@@ -6,6 +6,7 @@ import app.organicmaps.sdk.Router
 import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
 import fr.hexoria.volt.app.places.VoltPlacesStore
 import fr.hexoria.volt.app.radar.SpeedAssistCenter
+import fr.hexoria.volt.app.tables.VoltTables
 import fr.hexoria.volt.app.telemetry.VoltTelemetryHost
 import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.app.ui.VoltRouteVehicle
@@ -31,6 +32,7 @@ object VoltAppStart {
         System.setProperty("http.agent", "VoltNav/${BuildConfig.VERSION_NAME}")
         // An electric car navigator: not on foot, by bike, by bus, nor as the crow flies (Guillaume, 27/12).
         Router.offer(EnumSet.of(Router.Vehicle))
+        VoltTables.start(app) // before anything reads a table
         VoltSetup.start(app)
         VoltRouteCharging.init(app)
         VoltMapChargers.init(app)
@@ -53,6 +55,7 @@ object VoltAppStart {
         PlaceShortcutProvider.source = PlaceShortcutSource { VoltPlaceStore.get(app, it) }
         fr.hexoria.volt.app.traffic.TrafficCenter.applyDefault(app)
         VoltTesters.schedule(app)
+        VoltTables.schedule(app)
         VoltTelemetryHost.init(app) // before the crash handler, so a crash can carry the last events
         VoltDiagnostics.install(app)
         VoltLifecycle.install(app) // memory pressure: frees what no guidance needs (VoltNav Natural)

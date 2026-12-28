@@ -1,0 +1,22 @@
+# The process was killed while charging: the trip taken up again opens the charge, which never stopped.
+appId: fr.hexoria.volt.debug
+name: Trip taken up during its charge
+tags: [reroute]
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: volt_resume_yes
+    timeout: 60000
+- assertVisible:
+    id: volt_resume_charge
+- takeScreenshot: resume-offer-charging
+- tapOn:
+    id: volt_resume_yes
+- extendedWaitUntil:
+    visible:
+      id: volt_charge_state
+      text: ^(Recharge en cours|Charging).*
+    timeout: 60000
+- takeScreenshot: resume-charging

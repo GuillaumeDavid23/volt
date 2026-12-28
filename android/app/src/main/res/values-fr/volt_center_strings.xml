@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt: Settings > Updates (docs/volt/REMOTE_UPDATES.md). -->
+<resources>
+  <string name="volt_center_title">Mises à jour</string>
+  <string name="volt_center_entry">Application, cartes, véhicules, recharge</string>
+  <string name="volt_center_section_app">Application</string>
+  <string name="volt_center_section_data">Données de ce téléphone</string>
+  <string name="volt_center_section_sync">Synchronisation</string>
+  <string name="volt_center_section_download">Téléchargements</string>
+  <string name="volt_center_app">VoltNav %1$s</string>
+  <string name="volt_center_app_latest">Dernière version sur Google Play</string>
+  <string name="volt_center_app_other">Cette version n’a pas été installée par Google Play.</string>
+  <string name="volt_center_app_unknown">Google Play n’a pas encore répondu.</string>
+  <string name="volt_center_available">Une nouvelle version de VoltNav est disponible.</string>
+  <string name="volt_center_downloading">Nouvelle version en téléchargement. Vous pouvez continuer à utiliser VoltNav.</string>
+  <string name="volt_center_ready">La nouvelle version est prête. Elle s’installe au redémarrage de VoltNav.</string>
+  <string name="volt_center_download">Télécharger</string>
+  <string name="volt_center_restart">Redémarrer</string>
+  <string name="volt_center_after_trip">Une fois le trajet terminé et le véhicule arrêté.</string>
+  <string name="volt_center_maps">Cartes</string>
+  <string name="volt_center_cars">Données automobiles</string>
+  <string name="volt_center_charging">Données de recharge</string>
+  <string name="volt_center_charging_dates">Bornes : %1$s · Tarifs : %2$s</string>
+  <string name="volt_center_tolls">Tarifs des péages</string>
+  <string name="volt_center_last">Dernière synchronisation réussie</string>
+  <string name="volt_center_never">Pas encore</string>
+  <string name="volt_center_check">Rechercher des mises à jour</string>
+  <string name="volt_center_checking">Recherche…</string>
+  <string name="volt_center_up_to_date">Vos données sont à jour.</string>
+  <string name="volt_center_staged">De nouvelles données sont prêtes. VoltNav les utilisera à son prochain démarrage, jamais pendant un trajet.</string>
+  <string name="volt_center_packs">Téléchargement des données de recherche…</string>
+  <string name="volt_center_wifi">De nouvelles données attendent le Wi-Fi.</string>
+  <string name="volt_center_no_network">Pas de connexion. VoltNav réessaiera tout seul.</string>
+  <string name="volt_center_denied">Pour l’instant, le serveur ne répond qu’aux téléphones inscrits au programme de test. Les données livrées avec l’application sont utilisées.</string>
+  <string name="volt_center_no_server">Cette version de VoltNav n’a pas de serveur de mises à jour.</string>
+  <string name="volt_center_failed">La mise à jour a échoué. Vos données actuelles sont conservées.</string>
+  <string name="volt_center_wifi_only">Gros fichiers en Wi-Fi uniquement</string>
+  <string name="volt_center_wifi_only_summary">Les données de recherche attendent le Wi-Fi. Les petits fichiers (tarifs, véhicules) passent aussi en données mobiles, 4 Mo au plus à chaque fois.</string>
+</resources>

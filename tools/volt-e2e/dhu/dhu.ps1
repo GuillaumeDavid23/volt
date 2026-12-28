@@ -3,7 +3,7 @@ Android Auto of a phone or an emulator on this Windows PC, in Google's Desktop H
   .\dhu.ps1 pair <ip:port> <code>   once: "Pair device with pairing code" in the phone's Wireless debugging
   .\dhu.ps1 connect <ip:port>       the address at the top of Wireless debugging, another port than the pairing one
   .\dhu.ps1 start [wide|standard|small]
-  .\dhu.ps1 drive                   VoltNav Debug drives the route by itself, once its guidance runs
+  .\dhu.ps1 drive                   VoltNav Debug drives the route by itself, once its guidance runs (never with VOLT_GPS=app)
   .\dhu.ps1 stop                    closes the window and the link
   .\dhu.ps1 save-aa <folder>        copies the phone's own Android Auto (read only) for an emulator
   .\dhu.ps1 install-aa <folder>     installs it in an emulator, after checking that Google signed it

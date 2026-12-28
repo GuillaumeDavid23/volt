@@ -17,6 +17,7 @@ Prototype. Batterie lue en OBD2 et affichée dans les réglages et dans Android 
 - [SOCLE_6.1.md](SOCLE_6.1.md) : état de l'architecture, plan de consolidation, ce qui manque pour dire « stable »
 - [ARCHITECTURE.md](ARCHITECTURE.md) : organisation du code, composants, planificateur
 - [OBD2.md](OBD2.md) : profils e-208 et Kona, boîtier BLE, sources, licences, sécurité, validation à faire
+- [ENERGY_CAMPAIGN.md](ENERGY_CAMPAIGN.md) : trajets simulés contre des mesures publiées, règles que l’affichage de la batterie doit tenir
 - [OBD2_FIRST_TEST.md](OBD2_FIRST_TEST.md) : procédure du premier essai à l'arrêt
 - [OBD2_REVIEW_REPORT.md](OBD2_REVIEW_REPORT.md) : rapport de contre-expertise du chantier OBD2
 - [CHARGING_DATA.md](CHARGING_DATA.md) : sources de bornes, licences
@@ -28,6 +29,7 @@ Prototype. Batterie lue en OBD2 et affichée dans les réglages et dans Android 
 - [NOTIFICATIONS.md](NOTIFICATIONS.md) : notification de navigation, Live Updates, futures alertes électriques
 - [DECISIONS.md](DECISIONS.md) : décisions et limites connues
 - [ROADMAP.md](ROADMAP.md)
+- [REMOTE_UPDATES.md](REMOTE_UPDATES.md) : ce qui se met à jour sans Google Play, publication, retour arrière, mises à jour Google Play dans l'app
 - [USER_FEEDBACK.md](USER_FEEDBACK.md) : registre des retours utilisateurs (identifiants, chantiers, critères d'acceptation, non-régression)
 - [VISION_PRODUCT.md](VISION_PRODUCT.md) : vision produit, principes exigés, benchmark, différenciation
 - [ALPHA3_PLAN.md](ALPHA3_PLAN.md) : plan de l'Alpha 3 (inventaire, périmètre, dépendances, sources et licences, scénarios de référence)

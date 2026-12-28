@@ -90,7 +90,7 @@ public abstract class VoltJunctionView extends View
   /// Null when the guidance has nothing sure to show.
   public void update(@Nullable RoutingInfo info, float metersPerSecond)
   {
-    final JunctionView view = info == null ? null : info.junctionView;
+    final JunctionView view = VoltJunctions.of(info);
     if (view == null)
     {
       close();

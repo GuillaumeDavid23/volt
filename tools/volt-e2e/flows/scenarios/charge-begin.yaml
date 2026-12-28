@@ -1,0 +1,66 @@
+# At the charger: the line of the panel opens the charging screen, the charge is started by hand, its level goes up by
+# itself, said to be an estimate; then the driver types a lower one, and it goes on from there.
+appId: fr.hexoria.volt.debug
+name: Charge started by hand, followed without OBD2, corrected
+tags: [reroute]
+---
+- extendedWaitUntil:
+    visible:
+      id: volt_nav_charge_prompt
+    timeout: 30000
+- takeScreenshot: charge-offer
+- tapOn:
+    id: volt_nav_charge_follow
+- extendedWaitUntil:
+    visible:
+      id: volt_charge_main
+    timeout: 15000
+- takeScreenshot: charge-before
+- tapOn:
+    id: volt_charge_main
+- runFlow:
+    when:
+      visible:
+        id: volt_battery_picker_ok
+    commands:
+      - tapOn:
+          id: volt_battery_picker_ok
+- extendedWaitUntil:
+    visible:
+      id: volt_charge_state
+      text: ^(Recharge en cours|Charging).*
+    timeout: 10000
+- copyTextFrom:
+    id: volt_prep_charge_level
+- evalScript: ${output.begun = maestro.copiedText.match(/[0-9]+/)[0]}
+- evalScript: "${output.risen = '(.*[^0-9])?(' + [3, 4, 5, 6, 7].map(n => parseInt(output.begun) + n).join('|') + ')[^0-9].*'}"
+- takeScreenshot: charge-running
+# Three points at least, by itself: about three minutes at 50 kW.
+- extendedWaitUntil:
+    visible:
+      id: volt_prep_charge_level
+      text: ${output.risen}
+    timeout: 420000
+- assertVisible:
+    id: volt_prep_charge_basis
+    text: .*[Ee]stim.*
+- takeScreenshot: charge-progress
+- tapOn:
+    id: volt_prep_charge_update
+- runFlow:
+    file: picker.yaml
+    env:
+      DROP: "2"
+- evalScript: "${output.typed = '(.*[^0-9])?(' + output.wanted + '|' + (output.wanted + 1) + ')[^0-9].*'}"
+- assertVisible:
+    id: volt_prep_charge_level
+    text: ${output.typed}
+- assertVisible:
+    id: volt_charge_state
+    text: ^(Recharge en cours|Charging).*
+- takeScreenshot: charge-corrected
+- back
+- extendedWaitUntil:
+    visible:
+      id: nav_bottom_frame
+    timeout: 10000

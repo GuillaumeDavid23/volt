@@ -7,8 +7,11 @@ import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.ev.ChargeStop
+import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.RoutePoint
+import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.charge.FoodPlace
 import fr.hexoria.volt.ev.charge.MealKind
 import fr.hexoria.volt.ev.refuel.LocalTime
@@ -17,7 +20,9 @@ import fr.hexoria.volt.ev.trip.MealPause
 import fr.hexoria.volt.ev.trip.MealStop
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -75,6 +80,13 @@ class VoltStopOrderTest {
 
         @JvmStatic
         @Implementation
+        @Suppress("UNUSED_PARAMETER")
+        fun nativeRemoveRoutePoint(type: RouteMarkType, intermediateIndex: Int) {
+            points.removeAt(1 + intermediateIndex)
+        }
+
+        @JvmStatic
+        @Implementation
         fun nativeMoveRoutePoint(currentIndex: Int, targetIndex: Int) {
             points.add(targetIndex, points.removeAt(currentIndex))
         }
@@ -103,6 +115,7 @@ class VoltStopOrderTest {
     fun close() {
         points.clear()
         VoltMealPause.forget()
+        VoltAutoStops.clear()
         routing.close()
     }
 
@@ -174,6 +187,28 @@ class VoltStopOrderTest {
         VoltMealPause.add(context, pause(85), road)
         assertNull(VoltMealPause.added)
         verify(controller, never()).checkAndBuildRoute()
+    }
+
+    /** After a charge, a new charger at km 40 went after the driver's own stop at km 90: the route went back. */
+    @Test
+    fun aChargerFoundAfterAChargeComesWhereTheRoutePassesIt() {
+        has("left", 10, passed = true)
+        has("closed", 50)
+        has("the driver's own", 90)
+        val add = listOf(40, 150).map { km ->
+            ChargeStop(station(km), 15.0, 60.0, 900.0) to charge("new $km", km).point
+        }
+        assertTrue(VoltChargeReplan.apply(listOf(station(50)), add, road))
+        assertEquals(listOf("left", "new 40", "the driver's own", "new 150"), names())
+        verify(controller).checkAndBuildRoute()
+
+        assertFalse("nothing to change", VoltChargeReplan.apply(emptyList(), emptyList(), road))
+    }
+
+    private fun station(km: Int): StationOnRoute {
+        val lat = 45.0 + km * STEP
+        val station = ChargingStation("$km", "S$km", lat, 0.0, 150.0, emptySet(), source = "test")
+        return StationOnRoute(station, km.toDouble(), 0.0)
     }
 
     private companion object {

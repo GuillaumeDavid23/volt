@@ -7,6 +7,7 @@ import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.location.LocationHelper;
+import java.util.List;
 
 final class SurfaceRenderer extends RendererImpl
 {
@@ -66,5 +67,30 @@ final class SurfaceRenderer extends RendererImpl
   public void setAlertForced(boolean alertForced)
   {
     mSurfaceCallback.setAlertForced(alertForced);
+  }
+
+  @Override
+  public boolean takeMapTouch()
+  {
+    return mSurfaceCallback.takeMapTouch();
+  }
+
+  @NonNull
+  @Override
+  public CardsPlace getCardsPlace()
+  {
+    return mSurfaceCallback.getCardsPlace();
+  }
+
+  @Override
+  public void setTripBadges(@NonNull List<TripBadge> badges)
+  {
+    mSurfaceCallback.setTripBadges(badges);
+  }
+
+  @Override
+  public void setHostCardsListener(@Nullable Runnable listener)
+  {
+    mSurfaceCallback.setHostCardsListener(listener);
   }
 }

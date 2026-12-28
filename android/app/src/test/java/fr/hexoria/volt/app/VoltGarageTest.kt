@@ -132,6 +132,52 @@ class VoltGarageTest {
         assertNull(VoltSetup.manual.lastBattery)
     }
 
+    /** In guidance, to another car and back: the same level on the same road gives the same arrival. */
+    @Test
+    fun theArrivalIsTheSameBackFromAnotherVehicle() {
+        val e208 = GarageVehicle.fromProfile(VehicleProfile.PEUGEOT_E208_2020)
+        val clio = GarageEntries.manualFuel("clio", "Clio", Powertrain.PETROL, FuelType.SP95_E10, 5.8)
+        val kona = GarageVehicle.fromProfile(VehicleProfile.HYUNDAI_KONA_SX2_48)
+        VoltGarage.update(app) { it.put(e208).put(clio).put(kona) }
+        VoltVehicle.setNavigating(true)
+        try {
+            fun arrival(km: Double) = VoltVehicle.arrivalRange(km, km / 80 * 3600)
+            // One point every two kilometres, read several times as in guidance.
+            for (step in 0..33) {
+                VoltSetup.enterManual(app, 95.0 - step)
+                repeat(4) { arrival(116.0 - 2 * step - it / 2.0) }
+            }
+            val before = arrival(50.0)!!
+            val ratio = VoltVehicle.inTripRatio()
+            assertTrue("$ratio", ratio > 1.01)
+
+            VoltGarage.update(app) { it.select(clio.id) }
+            assertNull(arrival(50.0))
+            VoltGarage.update(app) { it.select(e208.id) }
+            assertEquals(before.centralSocPercent, arrival(50.0)!!.centralSocPercent, 0.1)
+            assertEquals(ratio, VoltVehicle.inTripRatio(), 0.001)
+
+            // Twenty kilometres driven with the other car are not energy this one saved.
+            VoltGarage.update(app) { it.select(clio.id) }
+            VoltGarage.update(app) { it.select(e208.id) }
+            for (step in 0..2) {
+                VoltSetup.enterManual(app, 62.0 - step)
+                repeat(4) { arrival(30.0 - 2 * step - it / 2.0) }
+            }
+            assertEquals(ratio, VoltVehicle.inTripRatio(), 0.02)
+
+            // What one electric car showed says nothing of another.
+            VoltGarage.update(app) { it.select(kona.id) }
+            VoltSetup.enterManual(app, 62.0)
+            arrival(30.0)
+            assertEquals(1.0, VoltVehicle.inTripRatio(), 0.001)
+        } finally {
+            VoltVehicle.setNavigating(false)
+            VoltSetup.manual.clear()
+            VoltSetup.estimate.clear()
+        }
+    }
+
     @Test
     fun garageSurvivesARestart() {
         VoltGarage.update(app) { it.put(GarageVehicle.fromProfile(VehicleProfile.HYUNDAI_KONA_SX2_48)) }

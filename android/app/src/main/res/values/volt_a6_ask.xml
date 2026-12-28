@@ -53,4 +53,11 @@
   <string name="volt_a6_less_2">−2\u00a0%</string>
   <string name="volt_a6_more_2">+2\u00a0%</string>
   <string name="volt_a6_more_5">+5\u00a0%</string>
+  <!-- Car alert: two short lines each, cut beyond. -->
+  <string name="volt_car_ask_risk">Charge needed</string>
+  <string name="volt_car_ask_comfort">Charge advised</string>
+  <string name="volt_car_ask_fuel_risk">Fuel needed</string>
+  <string name="volt_car_ask_fuel">Fuel advised</string>
+  <string name="volt_car_ask_station">In %1$s · %2$s</string>
+  <string name="volt_car_ask_no_station">No known charger within reach. Slow down.</string>
 </resources>

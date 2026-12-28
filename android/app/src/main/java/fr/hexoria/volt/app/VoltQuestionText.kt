@@ -15,6 +15,7 @@ import fr.hexoria.volt.ev.ask.DriverChoice
 import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.charge.ChargeNeed
 import fr.hexoria.volt.ev.charge.ChargeProposal
+import fr.hexoria.volt.ev.charge.SlowChargers
 import fr.hexoria.volt.ev.refuel.FuelNeed
 import fr.hexoria.volt.ev.refuel.FuelProposal
 import kotlin.math.roundToInt
@@ -56,6 +57,27 @@ object VoltQuestionText {
         is DriverQuestion.MealStop -> VoltMealText.pause(context, question.pause)
 
         else -> null
+    }
+
+    /** Read at a glance: the host cuts an alert after two lines, and the panel already shows the levels. */
+    fun carTitle(context: Context, question: DriverQuestion): String = when (question) {
+        is DriverQuestion.AddCharge -> simulated(context) + context.getString(
+            if (question.critical) R.string.volt_car_ask_risk else R.string.volt_car_ask_comfort,
+        )
+
+        is DriverQuestion.AddFuel -> context.getString(
+            if (question.critical) R.string.volt_car_ask_fuel_risk else R.string.volt_car_ask_fuel,
+        )
+
+        else -> title(context, question)
+    }
+
+    /** The distance and the doubts first: only the name of the charger may be cut. */
+    fun carDetail(context: Context, question: DriverQuestion): String? {
+        val proposal = (question as? DriverQuestion.AddCharge)?.proposal ?: return detail(context, question)
+        val on = proposal.first?.stationOnRoute ?: return context.getString(R.string.volt_car_ask_no_station)
+        val place = context.getString(R.string.volt_car_ask_station, km(context, on), name(context, on))
+        return if (on.accessToConfirm) "${context.getString(R.string.volt_trip_access_to_confirm)}\n$place" else place
     }
 
     @JvmStatic
@@ -122,12 +144,15 @@ object VoltQuestionText {
         (p.rangeKm / RANGE_STEP_KM).toInt() * RANGE_STEP_KM,
     )
 
-    private fun title(context: Context, p: ChargeProposal): String {
-        val tag = if (VoltVehicle.telemetryStatus() == TelemetryStatus.LIVE_SIMULATED) {
+    private fun simulated(context: Context): String =
+        if (VoltVehicle.telemetryStatus() == TelemetryStatus.LIVE_SIMULATED) {
             context.getString(R.string.volt_sim_prefix)
         } else {
             ""
         }
+
+    private fun title(context: Context, p: ChargeProposal): String {
+        val tag = simulated(context)
         if (p.need == ChargeNeed.BREAKDOWN) {
             return context.getString(if (p.atStop) R.string.volt_a6_ask_risk_stop else R.string.volt_a6_ask_risk, tag)
         }
@@ -139,7 +164,9 @@ object VoltQuestionText {
         val stop = p.first ?: return context.getString(R.string.volt_a6_ask_no_station)
         val lines = mutableListOf(station(context, p, stop))
         val on = stop.stationOnRoute
+        val hidden = VoltGarage.selected(context)?.chargeChoice?.hideSlow == true
         val doubts = listOfNotNull(
+            context.getString(R.string.volt_slow_back).takeIf { hidden && SlowChargers.isSlow(on.station) },
             context.getString(R.string.volt_trip_access_to_confirm).takeIf { on.accessToConfirm },
             VoltChargerHoursText.atStop(context, stop),
             VoltTripPanel.availability(context, on.station.id, on.routeKm.roundToInt()),

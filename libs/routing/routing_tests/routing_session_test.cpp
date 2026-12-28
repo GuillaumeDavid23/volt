@@ -8,6 +8,7 @@
 #include "routing/routing_helpers.hpp"
 #include "routing/routing_session.hpp"
 #include "routing/ruler_router.hpp"
+#include "routing/volt_arrival.hpp"
 
 #include "platform/duration.hpp"
 
@@ -756,6 +757,41 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltArrivalStopNearDes
     // The light turns green: the offer goes away and the trip goes on.
     TEST_EQUAL(m_session->OnLocationPositionChanged(VoltFix(BeforeEnd(45.0), 6.0, t)), SessionState::OnRoute, ());
     TEST(!m_session->IsVoltArrivalProbable(), ());
+    checkTimedSignal.Signal();
+  });
+  TEST(checkTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
+}
+
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltParkedBesideTheRoadEndsTheTrip)
+{
+  TimedSignal alongTimedSignal;
+  size_t counter = 0;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&alongTimedSignal, &counter, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<DummyRouter>(counter), nullptr);
+    m_session->SetRoutingCallbacks([&alongTimedSignal](RoutesResult const &, RouterResultCode) {
+      alongTimedSignal.Signal();
+    }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
+    m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(alongTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+
+  TimedSignal checkTimedSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&checkTimedSignal, this]
+  {
+    TEST(m_session->EnableFollowMode(), ());
+    double t = 1000.0;
+    for (double d = 300.0; d > 20.0; d -= 10.0, t += 1.0)
+      TEST_EQUAL(m_session->OnLocationPositionChanged(VoltFix(BeforeEnd(d), 10.0, t)), SessionState::OnRoute, (d));
+
+    // In a yard 18 m beside the road, 22 m before its end: the router itself only finishes 20 m before.
+    auto const yard = mercator::GetSmPoint(kTestRoute.back(), 18.0, -22.0);
+    double const parked = t;
+    while (m_session->OnLocationPositionChanged(VoltFix(yard, 0.0, t)) != SessionState::RouteFinished &&
+           t < parked + 60)
+      t += 1.0;
+    TEST_EQUAL(t - parked, volt::kArrivalParkedBesideDwellSec, ());
     checkTimedSignal.Signal();
   });
   TEST(checkTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));

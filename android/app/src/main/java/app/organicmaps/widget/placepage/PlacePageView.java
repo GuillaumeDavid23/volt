@@ -764,7 +764,7 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     double lon = mMapObject.getLon();
     DistanceAndAzimut distanceAndAzimuth =
         Framework.nativeGetDistanceAndAzimuthFromLatLon(lat, lon, l.getLatitude(), l.getLongitude(), 0.0);
-    // VoltNav: approximate (a straight line, marked « ≈ »); the place card never knows the driving distance.
+    // VoltNav: a straight line; the place card never knows the driving distance.
     mTvDistance.setText(getString(R.string.volt_place_straight,
                                   distanceAndAzimuth.getDistance().toString(requireContext())));
   }

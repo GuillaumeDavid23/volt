@@ -1,6 +1,7 @@
 package app.organicmaps.sdk.car.renderer;
 
 import android.graphics.Rect;
+import android.os.SystemClock;
 import androidx.annotation.CallSuper;
 import androidx.annotation.NonNull;
 import androidx.car.app.CarContext;
@@ -18,6 +19,10 @@ abstract class SurfaceCallbackBase implements SurfaceCallback
   @NonNull
   protected final CarContext mCarContext;
 
+  // The engine answers a touch once it knows that it is not a double one.
+  private static final long TOUCH_MS = 2000;
+  private long mTouchedAtMs;
+
   @NonNull
   protected Rect mVisibleArea = new Rect();
 
@@ -34,10 +39,25 @@ abstract class SurfaceCallbackBase implements SurfaceCallback
     Logger.d(TAG, "Visible area changed. visibleArea: " + visibleArea);
     mVisibleArea = visibleArea;
 
-    if (!mVisibleArea.isEmpty())
-      UiThread.runLater(()
-                            -> Framework.nativeSetVisibleRect(mVisibleArea.left, mVisibleArea.top, mVisibleArea.right,
-                                                              mVisibleArea.bottom));
+    showVisibleArea();
+  }
+
+  /// Volt: tells the engine where the map is free, so where it may put the car.
+  protected final void showVisibleArea()
+  {
+    if (mVisibleArea.isEmpty())
+      return;
+    final int left = mVisibleArea.left;
+    final int top = mVisibleArea.top;
+    final int right = mVisibleArea.right;
+    final int bottom = mVisibleArea.bottom - getCoveredBottom();
+    UiThread.runLater(() -> Framework.nativeSetVisibleRect(left, top, right, bottom));
+  }
+
+  /// @return the height that VoltNav draws over at the bottom of the visible area, in pixels.
+  protected int getCoveredBottom()
+  {
+    return 0;
   }
 
   @CallSuper
@@ -47,9 +67,7 @@ abstract class SurfaceCallbackBase implements SurfaceCallback
     Logger.d(TAG, "Stable area changed. stableArea: " + stableArea);
 
     if (!mVisibleArea.isEmpty())
-      UiThread.runLater(()
-                            -> Framework.nativeSetVisibleRect(mVisibleArea.left, mVisibleArea.top, mVisibleArea.right,
-                                                              mVisibleArea.bottom));
+      showVisibleArea();
     else if (!stableArea.isEmpty())
       UiThread.runLater(
           () -> Framework.nativeSetVisibleRect(stableArea.left, stableArea.top, stableArea.right, stableArea.bottom));
@@ -94,6 +112,15 @@ abstract class SurfaceCallbackBase implements SurfaceCallback
   public void onClick(float x, float y)
   {
     Logger.d(TAG, "x: " + x + ", y: " + y);
+    mTouchedAtMs = SystemClock.elapsedRealtime();
     Map.onClick(x, y);
+  }
+
+  final boolean takeMapTouch()
+  {
+    // A touch may also select nothing: it must not be taken for the cause of a later request.
+    final boolean recent = mTouchedAtMs != 0 && SystemClock.elapsedRealtime() - mTouchedAtMs < TOUCH_MS;
+    mTouchedAtMs = 0;
+    return recent;
   }
 }

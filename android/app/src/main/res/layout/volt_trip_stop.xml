@@ -59,7 +59,7 @@
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
-      tools:text="Recharge 45 min · ≈ 13,80 €" />
+      tools:text="Recharge 45 min · 13,80 €" />
 
     <ProgressBar
       android:id="@+id/volt_trip_stop_bar"

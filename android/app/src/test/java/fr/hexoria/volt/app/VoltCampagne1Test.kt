@@ -87,7 +87,7 @@ class VoltCampagne1Test {
         val euros = VoltRouteCost.euros(context, 12.4)
         val threeMin = VoltTripSheetView.duration(context, 180.0)
         assertEquals(
-            "Aire de Longué · Ionity · 350 kW\n+$threeMin · ≈ $euros · détour 2 km",
+            "Aire de Longué · Ionity · 350 kW\n+$threeMin · environ $euros · détour 2 km",
             VoltReplaceDialog.line(context, choice(true, 180.0, 12.4, 2.2)),
         )
         assertEquals(

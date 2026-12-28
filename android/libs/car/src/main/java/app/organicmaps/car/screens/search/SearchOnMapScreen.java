@@ -17,6 +17,7 @@ import androidx.car.app.model.Template;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
+import app.organicmaps.car.screens.VoltCarChargers;
 import app.organicmaps.car.util.UiHelpers;
 import app.organicmaps.car.util.VoltCarIcons;
 import app.organicmaps.sdk.OrganicMaps;
@@ -28,6 +29,7 @@ import app.organicmaps.sdk.search.SearchListener;
 import app.organicmaps.sdk.search.SearchRecents;
 import app.organicmaps.sdk.search.SearchResult;
 import app.organicmaps.sdk.util.Language;
+import java.util.Arrays;
 
 public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
 {
@@ -110,9 +112,11 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
 
     final ItemList.Builder builder = new ItemList.Builder();
     builder.setNoItemsMessage(getCarContext().getString(R.string.search_not_found));
-    final int resultsSize = Math.min(mLatest.length, MAX_RESULTS_SIZE);
+    // Volt: the engine knows a result by its place in its own list, not in the shorter one shown.
+    final SearchResult[] shown = VoltCarChargers.visible(mLatest);
+    final int resultsSize = Math.min(shown.length, MAX_RESULTS_SIZE);
     for (int i = 0; i < resultsSize; i++)
-      builder.addItem(createResultItem(mLatest[i], i));
+      builder.addItem(createResultItem(shown[i], Arrays.asList(mLatest).indexOf(shown[i])));
     mResults = builder.build();
 
     invalidate();
@@ -132,7 +136,8 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
       final CharSequence openingHoursAndDistanceText = SearchUiHelpers.concatenateStrings(distance, openingHours);
       if (!TextUtils.isEmpty(openingHoursAndDistanceText))
         builder.addText(openingHoursAndDistanceText);
-      builder.addText(result.description.description);
+      final String slowNote = VoltCarChargers.slowNote(result);
+      builder.addText(slowNote == null ? result.description.description : slowNote);
       if (distance.length() == 0)
       {
         // All non-browsable rows must have a distance span attached to either its title or texts

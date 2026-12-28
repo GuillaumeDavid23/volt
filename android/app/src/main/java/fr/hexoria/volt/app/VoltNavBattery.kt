@@ -57,7 +57,7 @@ object VoltNavBattery {
         val distance = info.distToTarget ?: return null
         if (!distance.isValid) return null
         val km = VoltVehicle.remainingKm(toKm(distance), info.completionPercent)
-        return VoltVehicle.snapshot(km, info.totalTimeInSeconds.toDouble(), chargingStopsAhead()).arrival
+        return VoltVehicle.shown(km, info.totalTimeInSeconds.toDouble(), chargingStopsAhead()).arrival
     }
 
     /** True while a charging stop added by Volt is still ahead on the route. */

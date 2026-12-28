@@ -9,6 +9,7 @@ import fr.hexoria.volt.ev.cost.RouteFacts
 import fr.hexoria.volt.ev.cost.RouteVariant
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.routing.TollInfo
+import fr.hexoria.volt.ev.toll.TollEstimate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -127,6 +128,35 @@ class TripSheetTest {
         assertEquals(1, vs.extraStops)
         assertEquals(-3.2, vs.energyEurMore!!, 0.001)
         assertEquals(TripComparison.TollChange.AVOIDS_TOLL, vs.toll)
+    }
+
+    @Test
+    fun theTollIsWeighedAgainstTheTimeItSaves() {
+        val toll = option(0, true, 80 * 60.0, emptyList(), 6.0, TollInfo.Tolled(60.0))
+        val free = option(1, false, 100 * 60.0, emptyList(), 5.0, TollInfo.None)
+        val slow = option(2, false, 110 * 60.0, emptyList(), 5.0, TollInfo.None)
+        fun cards(price: TollEstimate?): List<TripSheet.RouteCard> {
+            val tolled = toll.copy(tollPrice = price)
+            return TripSheet.cards(tolled, listOf(tolled, free, slow))
+        }
+        val cards = cards(TollEstimate.Priced(9.5, listOf("grid")))
+        val trade = cards[0].trade!!
+        assertEquals(TollTrade(20, 10.5), trade)
+        assertEquals(0.525, trade.eurPerMinute!!, 1e-9)
+        assertEquals(trade, cards[1].trade)
+        assertNull("only the best toll-free route", cards[2].trade)
+        assertEquals(-10.5, cards[1].vsShown!!.eurMore!!, 1e-9)
+        assertEquals("energy alone", -1.0, cards[1].vsShown!!.energyEurMore!!, 1e-9)
+
+        // A toll nobody priced is no 0 €: no total, no trade, nobody the cheapest.
+        for (unknown in listOf(null, TollEstimate.Unknown("x"), TollEstimate.Partial(4.0, listOf("A")))) {
+            val blind = cards(unknown)
+            assertTrue(blind[0].option.totalCost is Money.Unknown)
+            assertTrue(blind.all { it.trade == null && it.tag != TripSheet.Tag.CHEAPEST })
+            assertNull(blind[1].vsShown!!.eurMore)
+        }
+        assertNull("no time saved", TollTrade(-2, 3.0).eurPerMinute)
+        assertNull("no money paid", TollTrade(5, -1.0).eurPerMinute)
     }
 
     @Test

@@ -47,7 +47,10 @@ object VoltMealPause {
         app = context
         VoltTripPrep.addListener { look() }
         RoutingController.get().addRouteBuiltListener { main.post { look() } }
-        RoutingController.get().addNavigationStateListener { withdraw() }
+        RoutingController.get().addNavigationStateListener { active ->
+            withdraw()
+            if (!active) DriverQuestions.alert.forget(QUESTION_ID)
+        }
     }
 
     /** Another answer, or another trip. */
@@ -81,6 +84,8 @@ object VoltMealPause {
                 if (key != lookedFor) return@post
                 none = found.isEmpty()
                 if (found.isEmpty()) withdraw() else ask(meal, found, 0, corridor)
+                // No plan is made for such a car: its line says « nothing found » from here.
+                if (!VoltTripPrep.applies()) VoltTripPrep.notifyChanged()
             }
         }
     }

@@ -36,7 +36,7 @@ cd android && ./gradlew :libs:car:testDebugUnitTest
 
 ## 2. Voiture simulée
 
-`tools/volt-e2e/car.sh` installe l'app dans un émulateur Android Automotive, y met la carte de la Somme, cherche Abbeville depuis Amiens, démarre, passe en nuit, quitte la route, puis fait rouler la voiture seule (`AUTO_DRIVE`). Chaque étape donne une capture, les textes affichés et un résultat. Il ne faut ni téléphone ni compte Google.
+`tools/volt-e2e/car.sh` installe l'app dans un émulateur Android Automotive, y met la carte de la Somme, choisit une électrique à 62 % (`VoltScenarioReceiver`, version debug seulement), cherche Abbeville depuis Amiens, démarre, touche la carte, passe en nuit, quitte la route, corrige la batterie, la baisse, essaie une thermique, accepte une recharge proposée, puis fait rouler la voiture seule (`AUTO_DRIVE`). Chaque étape donne une capture, les textes affichés et un résultat. Il ne faut ni téléphone ni compte Google.
 
 **Ce n'est pas Android Auto.** Android Automotive tourne dans la voiture elle-même, Android Auto est projeté par le téléphone. Une réussite ici ne s'écrit jamais « validé sur Android Auto ».
 
@@ -59,6 +59,53 @@ Dans GitHub : `volt-car.yaml`, trois écrans (large, courant, petit), captures e
 ## 3. DHU
 
 `tools/volt-e2e/dhu/dhu.ps1` (Windows, PowerShell) ou `tools/volt-e2e/dhu.sh` (Linux). Écrans : `wide`, `standard`, `small`. L'écran large est une hypothèse, la définition exacte d'une voiture donnée n'est pas connue.
+
+### Captures à prendre pour l'arrivée et la batterie
+
+`.\dhu.ps1` avec `wide`, `standard`, puis `small`, l'app debug et un trajet public (Amiens vers Abbeville). Le niveau et la voiture se donnent sans quitter le guidage, avec les identifiants d'`ELECTRIC` et de `PETROL` dans `car.sh` :
+
+```bash
+adb shell "am broadcast -n fr.hexoria.volt.debug/fr.hexoria.volt.app.VoltScenarioReceiver --es car 'openev:peugeot/e_208/2024/e_208' --ei level 62"
+```
+
+1. Au repos, de jour puis de nuit : pastille à droite de la carte de Google, bas alignés, aucun chevauchement.
+2. Juste après un appui sur la carte : rien ne bouge, « 62 % » en haut à droite.
+3. « 62 % » touché, puis « +5 » : retour au guidage, pastille à jour.
+4. `--ei level 22`, puis `--ei level 14` : arrivée en jaune, en rouge, ou « Recharge nécessaire ».
+5. Recharge acceptée : deux lignes, la borne puis l'arrivée.
+6. Voiture thermique : la carte de Google seule.
+7. Musique à côté (vue partagée) : pas de pastille, « Arr. 48 % » à la suite des minutes.
+8. Près d'un embranchement avec image : la pastille ne passe pas sous elle.
+
+Pour chaque capture, noter la ligne `aa.area` du diagnostic.
+
+### Séance unique après l'audit du 28/12
+
+Un seul branchement : les étapes se suivent, sur l'app debug, avec Amiens vers Abbeville et la position simulée dans l'app seulement. Le téléphone peut rester posé. `[V]` = verrouillé, `[D]` = déverrouillé avec VoltNav ouvert. Chaque étape donne une capture du DHU, l'heure et l'extrait du journal ; un échec est noté, puis la séance continue.
+
+| N° | Écran | Geste | Attendu |
+| --- | --- | --- | --- |
+| 1 | standard, puis `wide`, puis `small` | Rechercher Abbeville, ouvrir le lieu | Le lieu et « Calcul de l'itinéraire » tout de suite, jamais une roue seule |
+| 2 | les trois | Regarder l'aide de « Domicile », les catégories | Aucun texte coupé |
+| 3 | standard | Pendant la préparation, toucher la carte hors du tracé | Même destination |
+| 4 | standard | Pendant la préparation, toucher un autre itinéraire, puis le choisir dans la liste | L'itinéraire change, pas la destination |
+| 5 | standard | Même trajet avec une carte voisine absente | Le trajet reste affiché, un court message, départ possible |
+| 6 | standard `[V]` | Préparer sur le téléphone, puis « Démarrer le trajet préparé » en voiture | Carte et guidage ; noter la durée du calcul |
+| 7 | les trois | Guidage, puis niveau 14, puis « Ajouter l'arrêt » | Alerte non coupée, distance avant le nom de la borne, pas de `[INVI]` ; ensuite deux lignes |
+| 8 | standard `[V]` | En guidage, fermer le DHU 20 s, le rouvrir (3 fois) | Guidage revenu seul |
+| 9 | standard `[D]` | La même chose (3 fois) | Guidage revenu seul |
+| 10 | standard `[V]` | La même chose avec la musique, en vue partagée | Guidage revenu seul, pas de carte noire, la musique continue |
+| 11 | standard `[V]`, puis `[D]` | Retirer le vrai câble, le remettre | Guidage revenu seul |
+| 12 | standard `[D]` | « Continuer sur le téléphone », puis fermer et rouvrir le DHU | Le guidage reste sur le téléphone ; « Reprendre la navigation » en voiture |
+| 13 | standard `[D]` | « Reprendre la navigation » | Guidage en voiture |
+| 14 | standard `[D]` | Fermer le DHU, arrêter le guidage sur le téléphone, en lancer un autre, rouvrir | Le nouveau guidage reste sur le téléphone |
+| 15 | standard | En guidage, choisir une autre destination | Une seule destination, la nouvelle |
+| 16 | standard | Quitter la route simulée, ou manquer la sortie | Nouvel itinéraire, l'arrêt de recharge est gardé |
+| 17 | standard | Arriver à la borne, puis repartir | Question du niveau, puis guidage vers l'arrivée |
+| 18 | standard | Changer de véhicule pendant le guidage par l'écran « Véhicule », puis revenir | La même batterie à l'arrivée qu'avant |
+| 19 | standard | Toucher la batterie, corriger le niveau ; ouvrir le reste des réglages | Niveau à jour, aucun texte coupé |
+
+À la fin, `aa.area` est relevé pour les trois écrans, l'app debug est retirée et la position simulée coupée. Une réussite s'écrit « vu sur le DHU », jamais « validé en voiture ».
 
 ### Téléphone sans fil
 

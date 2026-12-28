@@ -59,6 +59,8 @@ data class ChargeChoicePrefs(
      * arriving is always kept. Otherwise the reserve is a wish: such a top-up is offered, not imposed (Hesdin).
      */
     val strictReserve: Boolean = false,
+    /** Chargers under 22 kW are left out of the lists while a faster one can be reached ([SlowChargers]). */
+    val hideSlow: Boolean = false,
 ) {
     val secondsPerEuroSaved: Double get() = secondsPerEuro ?: strategy.secondsPerEuro
 

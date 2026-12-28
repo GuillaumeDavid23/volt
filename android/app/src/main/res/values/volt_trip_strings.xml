@@ -73,7 +73,7 @@
   <string name="volt_resume_new">New trip</string>
   <string name="volt_resume_label">Interrupted trip</string>
   <string name="volt_resume_unnamed">Place chosen on the map</string>
-  <string name="volt_resume_battery_about">≈ %1$d %%</string>
+  <string name="volt_resume_battery_about">%1$d %% (estimated)</string>
   <string name="volt_resume_battery_cd">Battery: %1$d %%</string>
   <string name="volt_resume_battery_about_cd">Battery: about %1$d %%, estimate</string>
   <string name="volt_resume_confirm_title">Give up the trip to %1$s?</string>

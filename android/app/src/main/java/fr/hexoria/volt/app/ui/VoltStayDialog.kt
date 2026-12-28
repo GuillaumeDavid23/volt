@@ -17,7 +17,7 @@ import kotlin.math.roundToInt
 object VoltStayDialog {
     private const val MIN_PER_H = 60.0
 
-    /** « À destination : recharge possible · ≈ 80 % au départ » ; how the way back is planned. */
+    /** « À destination : recharge possible · 80 % en repartant » ; how the way back is planned. */
     fun line(ctx: Context, shown: VoltDestinationCharge.Shown): String {
         val site = when (shown.stay.charge) {
             OnSiteCharge.YES -> R.string.volt_stay_yes

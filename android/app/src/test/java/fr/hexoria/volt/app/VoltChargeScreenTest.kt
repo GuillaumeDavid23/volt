@@ -132,7 +132,6 @@ class VoltChargeScreenTest {
     fun chargingWithoutReadingIsSaidEstimated() {
         val v = screen(null, session = true)
         assertEquals("Temps restant · estimation", text(v, R.id.volt_prep_charge_time_label))
-        assertTrue(text(v, R.id.volt_prep_charge_level).startsWith("≈ "))
         assertTrue(text(v, R.id.volt_prep_charge_basis).startsWith("Estimé"))
         assertTrue(v.findViewById<View>(R.id.volt_prep_charge_update).isShown)
     }
@@ -155,7 +154,7 @@ class VoltChargeScreenTest {
         VoltRoadAhead.now = { RoadAhead(41.3, 3.2, toNextCharge = false) }
         val v = screen(null, session = true)
         assertEquals("Batterie à l'arrivée", text(v, R.id.volt_charge_arrival_title))
-        assertEquals("80 % gives 38", "≈ 38 %", text(v, R.id.volt_charge_arrival_label))
+        assertEquals("80 % gives 38", "38 %", text(v, R.id.volt_charge_arrival_label))
         v.slide(R.id.volt_charge_arrival, 30f)
         assertEquals(72.0, VoltChargeStore.active(app)!!.targetSoc, 0.0)
         assertEquals("72 %", text(v, R.id.volt_prep_charge_target))
@@ -165,7 +164,7 @@ class VoltChargeScreenTest {
         assertTrue(text(v, R.id.volt_charge_arrival_spread), "± 4" in text(v, R.id.volt_charge_arrival_spread))
         // The other way round: another target says what it gives.
         v.slide(R.id.volt_charge_target, 90f)
-        assertEquals("≈ 48 %", text(v, R.id.volt_charge_arrival_label))
+        assertEquals("48 %", text(v, R.id.volt_charge_arrival_label))
     }
 
     @Test
@@ -176,7 +175,7 @@ class VoltChargeScreenTest {
         v.slide(R.id.volt_charge_arrival, 50f)
         assertEquals(100.0, VoltChargeStore.active(app)!!.targetSoc, 0.0)
         val said = text(v, R.id.volt_charge_arrival_text)
-        assertTrue(said, said.startsWith("Impossible en une seule recharge") && "≈ 22 %" in said)
+        assertTrue(said, said.startsWith("Impossible en une seule recharge") && "22 %" in said)
     }
 
     @Test
@@ -192,7 +191,7 @@ class VoltChargeScreenTest {
         PreferenceManager.getDefaultSharedPreferences(app).edit { putString("volt_charge_left", "$start;;;$left;;") }
         val v = screen(null, session = true, startMs = start)
         val level = VoltChargeStore.active(app)!!.progressAt(left).socPercent.roundToInt()
-        assertEquals("≈ $level %", text(v, R.id.volt_prep_charge_level))
+        assertEquals("$level %", text(v, R.id.volt_prep_charge_level))
         assertFalse(v.findViewById<View>(R.id.volt_prep_charge_time).isShown)
         assertFalse(v.findViewById<View>(R.id.volt_prep_charge_departure_cell).isShown)
     }

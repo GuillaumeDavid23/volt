@@ -87,7 +87,7 @@
   <string name="volt_charge_leave">I am leaving: confirm the level</string>
   <string name="volt_charge_level_needed">Enter the level when plugging in to see the charging time.</string>
   <string name="volt_charge_running">Charging · estimate ± %1$d points</string>
-  <string name="volt_charge_soc">≈ %1$d %%</string>
+  <string name="volt_charge_soc">%1$d %%</string>
   <string name="volt_charge_eta">About %1$d min to %2$d %%</string>
   <string name="volt_charge_power_ac">%1$s kW, slow (AC)</string>
   <string name="volt_charge_power_dc">%1$s kW, fast (DC)</string>

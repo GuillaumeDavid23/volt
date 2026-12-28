@@ -71,7 +71,7 @@
   <string name="volt_resume_new">Nouveau trajet</string>
   <string name="volt_resume_label">Trajet interrompu</string>
   <string name="volt_resume_unnamed">Destination choisie sur la carte</string>
-  <string name="volt_resume_battery_about">≈ %1$d %%</string>
+  <string name="volt_resume_battery_about">%1$d %% estimés</string>
   <string name="volt_resume_battery_cd">Batterie : %1$d %%</string>
   <string name="volt_resume_battery_about_cd">Batterie : environ %1$d %%, estimation</string>
   <string name="volt_resume_confirm_title">Abandonner le trajet vers %1$s ?</string>

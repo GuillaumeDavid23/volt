@@ -40,14 +40,38 @@ object VoltDestinationCharge {
     private const val PUBLIC_RADIUS_KM = 40.0
     private const val PUBLIC_MIN_KW = 22.0
     private const val PERCENT = 100.0
+    private val WITHOUT_CHARGER = setOf(OnSiteCharge.NO, OnSiteCharge.UNKNOWN)
     private const val M_PER_KM = 1000.0
 
     /** The destination on screen and what comes of it; kept while nothing it depends on changes. */
-    class Shown(val finish: String, val stay: DestinationStay, val advice: DestinationCharge.Advice)
+    class Shown(
+        val finish: String,
+        val stay: DestinationStay,
+        val advice: DestinationCharge.Advice,
+        val nearest: PublicCharger? = null,
+    )
+
+    /** The public charger nearest to the destination that suits the car. */
+    class PublicCharger(val name: String, val km: Double)
 
     var shown: Shown? = null
         private set
     private var madeFor: List<Any?>? = null
+
+    /** What is said of the destination, the last answer included, which [shown] waits for a plan to take. */
+    private var said: DestinationStay? = null
+    private var isHome = false
+
+    /** Whether a long trip asks about charging there, a wider question than [asking]. */
+    internal val decides: Boolean get() = judged && matters
+    private var matters = false
+
+    /** The plan of the destination on screen has begun: what is asked about it is known. */
+    internal val judged: Boolean get() = shown?.finish == VoltTripPrep.finishKey()
+
+    /** The car cannot charge there, or perhaps not, and nothing was said of what it does then. */
+    internal val afterAsked: Boolean
+        get() = judged && !isHome && said?.let { it.charge in WITHOUT_CHARGER && it.aroundKm == null } == true
 
     /** The road itself, looked at only while no charging stop is on it. */
     private var roadFor: List<Any?>? = null
@@ -63,6 +87,8 @@ object VoltDestinationCharge {
         val end = points.last()
         val finish = TripKey.place(end.mLat, end.mLon)
         val stay = stay(context, finish, end)
+        said = stay
+        isHome = VoltPlaceStore.get(context, ShortcutKind.HOME)?.isAt(end) == true
         val vehicle = VoltGarage.selected(context) ?: return
         val bare = points.none { VoltAutoStops.isChargingStop(it) }
         if (bare || roadFor == null) {
@@ -83,7 +109,8 @@ object VoltDestinationCharge {
         madeFor = inputs
         val trip = trip(context, corridor, socPercent, start to end, PlannerPreferences.of(vehicle.chargeChoice))
         val advice = DestinationCharge.advise(stay, trip)
-        shown = Shown(finish, stay, advice)
+        shown = Shown(finish, stay, advice, nearestPublic(end))
+        matters = finish != passedFor && DestinationCharge.decidesWhatFollows(stay, trip)
         Log.i(TAG, "Destination: ${stay.charge}, return ${stay.returnPlanned}: arrive at ${advice.arrivalPercent} %")
         if (finish != passedFor && DestinationCharge.worthAsking(stay, trip)) ask(context, finish, stay) else withdraw()
     }
@@ -96,14 +123,20 @@ object VoltDestinationCharge {
     /** The answer to [asking], from the questions of the trip preparation. */
     @JvmStatic
     fun answer(context: Context, charge: OnSiteCharge) {
-        val stay = shown?.takeIf { asking != null }?.stay ?: return
+        val stay = said ?: return
         withdraw()
         set(context, stay.copy(charge = charge))
+    }
+
+    /** What the car does once there: [aroundKm] on site, then the way back or not. */
+    internal fun answerAfter(context: Context, returns: Boolean, aroundKm: Int) {
+        set(context, (said ?: return).copy(returnPlanned = returns, aroundKm = aroundKm))
     }
 
     /** The driver passed the question: it is not put again on this trip, only offered under « Détails ». */
     internal fun pass(finish: String) {
         passedFor = finish
+        matters = false
         withdraw()
     }
 
@@ -149,14 +182,19 @@ object VoltDestinationCharge {
         val stay = stay(context, TripKey.place(end.mLat, end.mLon), end)
         if (!stay.returnPlanned) return null
         val prefs = PlannerPreferences.of(vehicle.chargeChoice)
-        return DestinationCharge.wayBackPercent(stay, trip(context, corridor, socPercent, start to end, prefs))
+        return DestinationCharge.wayBackPercent(
+            stay,
+            trip(context, corridor, socPercent, start to end, prefs),
+        )
     }
 
     /** The driver said more about the destination on screen. */
     fun set(context: Context, stay: DestinationStay) {
         val finish = shown?.finish ?: return
-        val said = "${stay.encode()}|${System.currentTimeMillis()}"
-        val kept = stays(context).filterNot { it.first == finish }.takeLast(MAX_STAYS - 1) + (finish to said)
+        said = stay
+        matters = matters && stay.charge == null
+        val written = "${stay.encode()}|${System.currentTimeMillis()}"
+        val kept = stays(context).filterNot { it.first == finish }.takeLast(MAX_STAYS - 1) + (finish to written)
         prefs(context).edit { putString(KEY, kept.joinToString("\n") { "${it.first}|${it.second}" }) }
         VoltTripPrep.onInputsChanged()
     }
@@ -166,11 +204,11 @@ object VoltDestinationCharge {
         val kind = ShortcutKind.entries.firstOrNull { VoltPlaceStore.get(context, it)?.isAt(end) == true }
         // The same place picked by its address one day and by its name the next is a few metres away.
         val kept = stays(context)
-        val said = (kept.firstOrNull { it.first == finish } ?: kept.lastOrNull { near(end, it.first, SAME_STAY_KM) })
+        val before = (kept.firstOrNull { it.first == finish } ?: kept.lastOrNull { near(end, it.first, SAME_STAY_KM) })
             ?.let { decode(it.second) }
             ?: DestinationStay(returnPlanned = home != null && kind != ShortcutKind.HOME)
-        val usualKw = kind?.let { VoltUsualCharge.kw(context, it) } ?: return said
-        return said.copy(charge = said.charge ?: OnSiteCharge.YES, kw = said.kw ?: usualKw)
+        val usualKw = kind?.let { VoltUsualCharge.kw(context, it) } ?: return before
+        return before.copy(charge = before.charge ?: OnSiteCharge.YES, kw = before.kw ?: usualKw)
     }
 
     /** The driver said once that the car can charge at the place [isHere] tells. */
@@ -213,9 +251,6 @@ object VoltDestinationCharge {
         } else {
             home.straightLineKmFrom(end.mLat, end.mLon) * ROAD_FACTOR * perKm
         }
-        val public = VoltRouteCharging.stationsNear(end.mLat, end.mLon, PUBLIC_RADIUS_KM)
-            .filter { it.maxPowerKw >= PUBLIC_MIN_KW && it.connectors.any { c -> c in profile.connectors } }
-            .minOfOrNull { straightKm(end, it.lat, it.lon) }
         return DestinationCharge.Trip(
             withoutStopPercent = socPercent - out,
             wishPercent = prefs.arrivalMinSocPercent,
@@ -224,10 +259,19 @@ object VoltDestinationCharge {
             usableKwh = profile.usableCapacityKwh,
             carAcKw = profile.maxAcKw,
             returnPercent = back,
-            toPublicPercent = public?.let { it * ROAD_FACTOR * perKm },
+            toPublicPercent = nearestPublic(end)?.let { it.km * ROAD_FACTOR * perKm },
             returnRough = !sameRoad,
             strict = prefs.strictArrivalReserve,
+            perKmPercent = perKm,
         )
+    }
+
+    private fun nearestPublic(end: RouteMarkData): PublicCharger? {
+        val connectors = VoltVehicle.planningProfile().connectors
+        return VoltRouteCharging.stationsNear(end.mLat, end.mLon, PUBLIC_RADIUS_KM)
+            .filter { it.maxPowerKw >= PUBLIC_MIN_KW && it.connectors.any { c -> c in connectors } }
+            .map { PublicCharger(it.name, straightKm(end, it.lat, it.lon)) }
+            .minByOrNull { it.km }
     }
 
     private fun straightKm(from: RouteMarkData, lat: Double, lon: Double): Double {

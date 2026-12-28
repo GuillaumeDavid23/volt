@@ -144,6 +144,32 @@ class InTripEnergyTest {
         assertTrue(fine.observe(49.0, 3.0, perPoint, 0.0)!!.fromMeter)
     }
 
+    /**
+     * Campaign of 28/12: 15 km at 90 km/h below the prediction, then a motorway above it. The prudent arrival, the one
+     * that warns, was up to 6 points above what the car reached.
+     */
+    @Test
+    fun aSlowStartDoesNotMakeTheMotorwaySure() {
+        val trip = InTripEnergy(reservePercent = 15.0)
+        var level = 90.0
+        fun drive(from: DoubleArray, to: DoubleArray, used: Double): List<InTripEstimate> {
+            val start = level
+            return (1..100).map { i ->
+                val left = DoubleArray(4) { from[it] + (to[it] - from[it]) * i / 100 }
+                level = start - used * i / 100 / 0.46
+                trip.observe(level, left.sum(), 0.46, 0.0, left)!!
+            }
+        }
+        val slow = doubleArrayOf(0.0, 0.0, 2.7, 33.0)
+        val motorway = doubleArrayOf(0.0, 0.0, 0.0, 33.0)
+        // 14 % less than predicted, then 5 % more to the end.
+        val seen = drive(slow, motorway, 2.7 * 0.86) + drive(motorway, DoubleArray(4), 33.0 * 1.05)
+        val reached = level
+        val highest = seen.drop(50).maxOf { it.prudentArrivalSocPercent } - reached
+        assertTrue("$highest", highest < 2.5)
+        assertTrue("sure at the end", seen[180].let { it.centralArrivalSocPercent - it.prudentArrivalSocPercent } < 1.0)
+    }
+
     /** A frugal village start says little about the motorway ahead, and more about more villages. */
     @Test
     fun aBiasSeenOnOneKindOfRoadIsOnlyPartlyExtendedToAnother() {

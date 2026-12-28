@@ -531,7 +531,9 @@ object VoltVehicle {
             val central = (battery.socPercent - kwh / capacity * PERCENT).takeIf { it.isFinite() } ?: return null
             if (est.physics == null) return central to central
             val error = readingErrorPoints(battery)
+            val share = est.planningShare(next) * if (ahead == null) NO_ROUTE_WIDENING else 1.0
             tripEnergy.levelFactor = est.levelFactor(next)
+            tripEnergy.baseShare = share
             val bands = byBand(est, ahead)
             watchGauge(battery)
             val trip = tripEnergy.observe(battery.socPercent, kwh, capacity / PERCENT, error, bands)
@@ -542,7 +544,6 @@ object VoltVehicle {
             // No evidence yet (or a typed level still held): the in-trip figure is counted from the level's last
             // change, so it does not climb while the level does not move; the model's share stays.
             val shown = trip?.centralArrivalSocPercent?.takeIf { it.isFinite() } ?: central
-            val share = est.planningShare(next) * if (ahead == null) NO_ROUTE_WIDENING else 1.0
             return shown to shown - kwh.coerceAtLeast(0.0) * share / capacity * PERCENT - error
         }
 

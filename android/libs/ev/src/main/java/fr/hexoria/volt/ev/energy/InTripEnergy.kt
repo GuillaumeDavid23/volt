@@ -50,7 +50,7 @@ data class InTripEstimate(
  *
  * What the level says is split between three causes by their expected size (Alpha 6, ENERGY_MODEL.md §5):
  *  - a lasting bias of the prediction ([BIAS_SIGMA] of it): the only part extrapolated to the rest of the route, less
- *    so when the road ahead is not the kind already driven ([transfer]: town, road, expressway, motorway);
+ *    so when the road ahead is not the kind already driven ([likeness]: town, road, expressway, motorway);
  *  - local ups and downs ([LOCAL_SIGMA_KWH] per square root of kWh): they are in the battery, they do not repeat;
  *  - the gauge itself ([gauge]): a displayed level may fall too slowly in the first kilometres and catch up later. How
  *    much is a property of each car, learned on it ([GaugeBehaviour]), not of the model nor of VoltNav. What it hides
@@ -71,7 +71,7 @@ data class InTripEstimate(
  */
 class InTripEnergy(
     private val reservePercent: Double,
-    private val baseShare: Double = EnergyUncertainty.PUBLISHED_PARAMS,
+    @Volatile var baseShare: Double = EnergyUncertainty.PUBLISHED_PARAMS,
     @Volatile var meter: ObservedEnergySource? = null,
 ) {
     /** How far this vehicle's displayed level strays from the energy used after a rest. */
@@ -180,8 +180,8 @@ class InTripEnergy(
             readingKwh = if (fromMeter || denseSoc) 0.0 else (COARSE_READING_POINTS + socErrorPoints) * kwhPerPoint,
             decayKwh = GaugeBehaviour.DECAY_POINTS * kwhPerPoint,
         )
-        val transfer = transfer(aheadByBand)
-        val ratio = (1 + evidence.bias * transfer).coerceIn(MIN_RATIO, MAX_RATIO)
+        val likeness = likeness(aheadByBand)
+        val ratio = (1 + evidence.bias * likeness.transfer).coerceIn(MIN_RATIO, MAX_RATIO)
         // The level is true when it was read changing, not later: between two changes (or for a typed level held for
         // kilometres) the car keeps using energy the level does not show yet. The arrival is counted from the last
         // change, with the energy that was still to drive then, so it neither drifts up nor wanders between readings.
@@ -193,8 +193,10 @@ class InTripEnergy(
         val catchUp = evidence.gaugeKwh * (1 - exp(-left / (GaugeBehaviour.DECAY_POINTS * kwhPerPoint)))
         val ahead = left * ratio
         val central = anchorSoc - (ahead - catchUp) / kwhPerPoint
-        // Evidence narrows the model part of the uncertainty, never below the floor.
-        val share = (baseShare * sqrt(1 - evidence.weight * transfer)).coerceAtLeast(MIN_SHARE)
+        // What is left unknown of the bias once this much of it was seen, on roads this close to the ones ahead. It
+        // narrows the margin of the preparation once it is smaller: a few slow kilometres say little of a motorway.
+        val unknown = BIAS_SIGMA * sqrt(1 - evidence.weight * likeness.known)
+        val share = unknown.coerceIn(minOf(MIN_SHARE, baseShare), baseShare)
         val prudent = central - (ahead * share) / kwhPerPoint - socErrorPoints
         val low = prudent < reservePercent
         return InTripEstimate(central, prudent, ratio, observed, predicted, fromMeter, low, remainingKwh, kwhPerPoint)
@@ -351,13 +353,19 @@ class InTripEnergy(
     /**
      * How much of the bias seen so far holds for the road ahead, 0..1: part of it is common to every road (heating,
      * battery, wind, load), part belongs to one kind of road. 1 on the same mix of roads or when unknown.
+     *
+     * @param transfer how much of the bias to expect ahead; @param known how much of the doubt ahead it lifts.
      */
-    private fun transfer(ahead: DoubleArray?): Double {
-        val left = ahead?.let(::shares) ?: return 1.0
-        val done = shares(drivenByBand()) ?: return 1.0
-        val shared = left.indices.sumOf { left[it] * (done.getOrNull(it) ?: 0.0) }
-        val own = done.sumOf { it * it }
-        return ((1 - ROAD_SHARE + ROAD_SHARE * shared) / (1 - ROAD_SHARE + ROAD_SHARE * own)).coerceAtMost(1.0)
+    private class Likeness(val transfer: Double = 1.0, val known: Double = 1.0)
+
+    private fun likeness(ahead: DoubleArray?): Likeness {
+        val left = ahead?.let(::shares) ?: return Likeness()
+        val done = shares(drivenByBand()) ?: return Likeness()
+        fun common(a: DoubleArray, b: DoubleArray) =
+            1 - ROAD_SHARE + ROAD_SHARE * a.indices.sumOf { a[it] * (b.getOrNull(it) ?: 0.0) }
+        val shared = common(left, done)
+        val transfer = (shared / common(done, done)).coerceAtMost(1.0)
+        return Likeness(transfer, (transfer * shared / common(left, left)).coerceAtMost(1.0))
     }
 
     private fun shares(kwh: DoubleArray): DoubleArray? {

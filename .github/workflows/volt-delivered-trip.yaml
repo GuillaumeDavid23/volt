@@ -27,8 +27,9 @@ permissions:
 env:
   JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
   VOLT_PKG: fr.hexoria.volt
-  # What a pull request with the label "delivered-fix" checks: the commit about to be delivered.
-  FIX: 598e5a2f9a4b2af6057d9b3f6871e001b6884fa2
+  # What a pull request with the label "delivered-fix" checks: the commit about to be delivered, or a first
+  # commit then those to merge into it, while the delivery is not put together yet.
+  FIX: 7c289969a1f8eade43bb22f82f4e7b339d750c8c 26cacc04410d07747092f4bf247e3cfb5dbd693b df20a4af7441935781aa2267632da6b0928a0de9
 
 jobs:
   new:
@@ -53,9 +54,9 @@ jobs:
         id: what
         run: |
           mkdir -p "$RUNNER_TEMP/receiver" && cp android/app/src/debug/java/fr/hexoria/volt/app/VoltScenarioReceiver.kt "$RUNNER_TEMP/receiver"
-          commit=${WANTED:-$FIX}
-          echo "commit=$commit" >> "$GITHUB_OUTPUT"
-          echo "key=delivered-$commit-$(sha256sum "$RUNNER_TEMP/receiver/VoltScenarioReceiver.kt" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          read -r commit more <<< "${WANTED:-$FIX}"
+          { echo "commit=$commit"; echo "more=$more"; } >> "$GITHUB_OUTPUT"
+          echo "key=delivered-$commit${more:+-$(sha256sum <<< "$more" | cut -c1-16)}-$(sha256sum "$RUNNER_TEMP/receiver/VoltScenarioReceiver.kt" | cut -c1-16)" >> "$GITHUB_OUTPUT"
 
       - name: App already built
         id: built
@@ -76,6 +77,15 @@ jobs:
         with:
           fetch-depth: 200
           ref: ${{ steps.what.outputs.commit }}
+
+      - name: Merge what comes with it
+        if: steps.built.outputs.cache-hit != 'true' && steps.what.outputs.more != ''
+        env:
+          MORE: ${{ steps.what.outputs.more }}
+        run: |
+          git config user.name "VoltNav CI" && git config user.email ci@localhost
+          for commit in $MORE; do git fetch -q --depth=200 origin "$commit" && git merge -q --no-edit "$commit"; done
+          git log --oneline -4
 
       - name: Set up Gradle
         if: steps.built.outputs.cache-hit != 'true'

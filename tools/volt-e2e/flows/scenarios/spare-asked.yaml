@@ -1,0 +1,11 @@
+# The level now covers the trip: the charge planned next is said useless, with the two answers.
+appId: fr.hexoria.volt.debug
+name: A charge no longer needed
+tags: [reroute]
+---
+- extendedWaitUntil:
+    visible: (?s).*(Charge no longer needed|Recharge plus nécessaire).*
+    timeout: 75000
+- assertVisible: ^(Remove the stop|Retirer l.arrêt)$
+- assertVisible: ^(Keep|Garder)$
+- takeScreenshot: spare-asked

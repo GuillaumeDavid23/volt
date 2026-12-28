@@ -4,6 +4,8 @@
   drive.py go KM      that many kilometres further, one fix a second, 600 m apart (a two hour trip in five minutes)
   drive.py exit       to the next motorway exit, then through it at real speed, with captures of the screen
   drive.py miss       to the next motorway exit, then straight on: a new route must come from where the car is
+  drive.py miss road  the same at 108 km/h along the real motorway (OpenStreetMap), not a straight line
+  drive.py near       to a car park 100 m or so from the destination, beside the road: the guidance must end by itself
   drive.py plan [kept]     notes the charging stops ahead, there must be one; kept: they are those noted
   drive.py via N      at least N stops of any kind are ahead on the route
   drive.py cruise MIN MIN minutes at the speed the phone reads: the levels ahead must follow the level now
@@ -36,6 +38,7 @@ import re
 import subprocess
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 PKG = os.environ.get("VOLT_PKG", "fr.hexoria.volt.debug")
@@ -59,6 +62,8 @@ UNKNOWN_LIMIT_MPS = 19  # 70 km/h
 DRIFT_POINTS = 3  # what the level planned may move by on a way driven as planned
 WALK_MPS = 1.2
 MISSED_MPS = 12  # in heavy traffic: the straight line it is given must stay on a motorway that bends
+MOTORWAY_MPS, ROAD_MIN_M = 30, 1500
+NEAR_M, NEAR_BESIDE_M, NEAR_S = 140, 35, 240  # the arrival counts up to 150 m; a red light lasts 130 s at most
 SLOW_BEFORE_EXIT_M = 1300
 REROUTE_S = 120
 LEFT_LEAP_M = 20_000  # a detour adds some, the whole route much more
@@ -114,6 +119,51 @@ class Route:
         a, b = self.place(m - 150), self.place(m)
         k = further / max(metres(a, b), 1.0)
         return b[0] + (b[0] - a[0]) * k, b[1] + (b[1] - a[1]) * k
+
+
+def motorway(elements, place, towards):
+    """The motorway a car at [place] going to [towards] stays on when it takes no exit, as a Route; None without one.
+    [elements]: nodes and ways of the OpenStreetMap API."""
+    nodes = {e["id"]: (e["lat"], e["lon"]) for e in elements if e["type"] == "node"}
+    ways = [e["nodes"] for e in elements if e["type"] == "way"
+            and e.get("tags", {}).get("highway") in ("motorway", "trunk") and all(n in nodes for n in e["nodes"])]
+
+    def heading(a, b):
+        return math.atan2((b[1] - a[1]) * math.cos(math.radians(a[0])), b[0] - a[0])
+
+    def turned(a, b):
+        return abs((a - b + math.pi) % (2 * math.pi) - math.pi)
+
+    going, best = heading(place, towards), None
+    for way in ways:
+        for i in range(1, len(way)):
+            a, b = nodes[way[i - 1]], nodes[way[i]]
+            off = Route([a, b]).nearest(place)[1]
+            if turned(heading(a, b), going) < math.pi / 4 and (best is None or off < best[0]):
+                best = (off, way, i)
+    if best is None or best[0] > 50:
+        return None
+    points, way = [place] + [nodes[n] for n in best[1][best[2]:]], best[1]
+    for _ in ways:
+        now = heading(nodes[way[-2]], nodes[way[-1]])
+        after = [w for w in ways if w[0] == way[-1] and turned(heading(nodes[w[0]], nodes[w[1]]), now) < math.pi / 2]
+        if not after:
+            break
+        way = min(after, key=lambda w: turned(heading(nodes[w[0]], nodes[w[1]]), now))
+        points += [nodes[n] for n in way[1:]]
+    return Route(points)
+
+
+def osm_around(place):
+    box = f"{place[1] - .022:.4f},{place[0] - .015:.4f},{place[1] + .022:.4f},{place[0] + .015:.4f}"
+    for wait in (5, 20, 0):
+        try:
+            with urllib.request.urlopen(f"https://api.openstreetmap.org/api/0.6/map.json?bbox={box}", timeout=60) as f:
+                return json.load(f)["elements"]
+        except OSError as e:
+            print(f"OpenStreetMap: {e}")
+            time.sleep(wait)
+    return []
 
 
 def is_exit(said):
@@ -301,22 +351,28 @@ class Drive:
         say("PASS" if seen else "WARN", f"exit: 3D view {'prepared' if seen else 'not proposed'}, {lanes} lanes told")
         return say("PASS", "exit: taken, the guidance goes on")
 
-    def miss(self):
+    def miss(self, along=""):
         at = self.to_exit()
         if at is None:
             return say("FAIL", "missed exit: no motorway exit found on the way")
         while self.m < at - 40:
             if not self.step(min(ROAD_MPS, at - 40 - self.m), ROAD_MPS * 1.944):
                 return False
+        mps, road = MISSED_MPS, None
+        if along:
+            here = self.route.place(at - 40)
+            mps, road = MOTORWAY_MPS, motorway(osm_around(here), here, self.route.place(at))
+            if not road or road.length < ROAD_MIN_M:
+                return say("FAIL", "missed exit: the motorway after the exit is not known, nothing is proven")
         old, begun, left = self.route, time.time(), self.said.get("left_m", 0)
         blind, unseen = 0, None
         for i in range(1, REROUTE_S):
-            here = old.straight_on(at - 40, i * MISSED_MPS)
-            self.fix(here, MISSED_MPS * 1.944)
+            here = road.place(i * mps) if road else old.straight_on(at - 40, i * mps)
+            self.fix(here, mps * 1.944)
             if self.said.get("turn_m", -1) < 0:
                 blind += 1
                 # The old route is dropped here: before, the car was still taken for being on it.
-                unseen = unseen or (time.time() - begun, i * MISSED_MPS - 40, old.nearest(here)[1])
+                unseen = unseen or (time.time() - begun, i * mps - 40, old.nearest(here)[1])
             # Until the new route comes, the way left is the last one known, never the whole route.
             if self.said.get("left_m", left) > left + LEFT_LEAP_M:
                 shot("missed-exit-wrong-left")
@@ -332,7 +388,7 @@ class Drive:
                 if not self.guided_again():
                     return False
                 if unseen:
-                    say("INFO", f"missed exit: seen after {unseen[0]:.0f} s and {unseen[1]} m at {MISSED_MPS} m/s, "
+                    say("INFO", f"missed exit: seen after {unseen[0]:.0f} s and {unseen[1]} m at {mps} m/s, "
                                 f"{unseen[2]:.0f} m beside the old route; the rest is the calculation")
                 return say("PASS", f"missed exit: new route {after:.0f} s after, {more:+.1f} km, {blind} fixes "
                                    "without an instruction")
@@ -601,6 +657,38 @@ class Drive:
                 return say("PASS", f"resumed: {now / 1000:.0f} km left, {before / 1000:.0f} km before")
         return say("FAIL", f"resumed: {self.said.get('left_m')} m left, {before:.0f} m before")
 
+    def near(self):
+        end = self.route.points[-1]
+        while self.route.length - self.m > 1000:
+            if not self.step(min(FAST_M, self.route.length - self.m - 1000), FAST_KT):
+                return False
+        # The last place of the road from which a car park beside it is still close to the destination.
+        park = None
+        for before in range(NEAR_M, 0, -10):
+            at = self.route.length - before
+            (a, b), (c, d) = self.route.place(at - 5), self.route.place(at)
+            size, shrink = max(metres((a, b), (c, d)), 0.1), math.cos(math.radians(c))
+            for aside in (45, -45, 60, -60):
+                spot = c - (d - b) * shrink * aside / size, d + (c - a) / shrink * aside / size
+                if 60 < metres(spot, end) <= NEAR_M and self.route.nearest(spot)[1] >= NEAR_BESIDE_M:
+                    park = park or (before, spot)
+        if not park:
+            return say("FAIL", "near: no place for a car park close to this destination, nothing is proven")
+        while self.route.length - self.m > park[0]:
+            self.m = min(self.m + TOWN_MPS / 2, self.route.length - park[0])
+            self.fix(self.route.place(self.m), TOWN_MPS / 2 * KT_PER_MPS)
+        road, off = self.route.place(self.m), metres(self.route.place(self.m), park[1])
+        for i in range(1, 11):
+            self.fix(tuple(r + (p - r) * i / 10 for r, p in zip(road, park[1])), off / 10 * KT_PER_MPS)
+        begun, text = time.time(), f"near: parked {metres(park[1], end):.0f} m from the destination, {off:.0f} m aside"
+        while time.time() - begun < NEAR_S:
+            if self.said.get("state") == "none":
+                shot("near-ended")
+                return say("PASS", f"{text}: the guidance ended after {time.time() - begun:.0f} s")
+            self.fix(park[1], 0)
+        shot("near-not-ended")
+        return say("FAIL", f"{text}: still guided after {NEAR_S} s")
+
     def arrive(self):
         while self.route.length - self.m > 1000:
             if not self.step(min(FAST_M, self.route.length - self.m - 1000), FAST_KT):
@@ -636,7 +724,7 @@ def main(args):
     if what == "walk":
         return drive.walk(float(args[1]))
     if what in ("exit", "miss", "plan", "via", "levels", "axis", "added", "charging", "leave", "resumed", "arrival",
-                "arrive"):
+                "arrive", "near"):
         return getattr(drive, what)(*args[1:])
     raise SystemExit(__doc__)
 

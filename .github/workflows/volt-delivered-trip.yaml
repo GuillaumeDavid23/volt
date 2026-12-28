@@ -38,7 +38,10 @@ env:
   VOLT_PKG: fr.hexoria.volt
   # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
-  FIX: bd666e60aa7cf4952a579edde4104d9901d937ea
+  FIX: >-
+    3d78a6176c411406b3124ba817fb353bb815f24d 8065ac5076746b797a742de59582d3e4442e138c
+    9b1758d86413f3c93d0a692191a9a1640aa80a79 47ef7ea88b5437e1d6668fe2b7bbcb64261fd850
+    5ab0f5e6514f27fe52208c67c0c61a473c7537c4
   # Maps of the destinations, with their search packs: on the phone from the start, kept from one run to the next
   # (tools/volt-e2e/phone_data.py), but for the jobs with VOLT_FRESH, where the app downloads them all from our server.
   PHONE_MAPS: France_Upper Normandy,France_Lower Normandy_Calvados
@@ -107,7 +110,13 @@ jobs:
           MORE: ${{ steps.what.outputs.more }}
         run: |
           git config user.name "VoltNav CI" && git config user.email ci@localhost
-          for commit in $MORE; do git fetch -q --depth=200 origin "$commit" && git merge -q --no-edit "$commit"; done
+          for commit in $MORE; do
+            git fetch -q --depth=200 origin "$commit"
+            git merge -q --no-edit "$commit" && continue
+            # Two notes added at the same place of the documentation change nothing in the app; anything else stops here.
+            git diff --name-only --diff-filter=U | grep -v '^docs/' && exit 1
+            git checkout -q --ours docs && git add docs && git commit -q --no-edit
+          done
           git log --oneline -4
 
       - name: Set up Gradle
@@ -425,7 +434,7 @@ jobs:
 
   # Public places only: a trip of a real driver is never named here (tools/volt/trip_privacy_check.py).
   reference:
-    name: Reference trip, ${{ matrix.name }}
+    name: Delivered app, trip ${{ matrix.name }}
     needs: new
     if: >-
       contains(github.event.pull_request.labels.*.name, 'delivered-reference')
@@ -442,6 +451,9 @@ jobs:
           - { name: Amiens to La Flèche, report: ref-la-fleche, story: reference, from: 49.8941 2.2957, dest: La Fl.che, typed: La Fleche, start: 100, fresh: France_Pays de la Loire_Sarthe }
           - { name: Lille to Brussels, report: ref-bruxelles, story: abroad, from: 50.6366 3.0635, dest: Bruxelles, start: 100, fresh: Belgium }
           - { name: Metz to Luxembourg, report: ref-luxembourg, story: abroad, from: 49.1193 6.1757, dest: Luxembourg, start: 40, fresh: Luxembourg }
+          - { name: a charge the corrected level makes useless and removed, report: spare, story: spare, dest: Rouen, start: 45 }
+          - { name: a charge the corrected level makes useless and kept, report: spare-kept, story: spare, dest: Rouen, start: 45, answer: keep }
+          - { name: an exit missed on the real motorway and a car park near the destination, report: guidance, story: guidance, dest: Le Havre }
     env:
       CAR: electric
       VOLT_STORY: ${{ matrix.story }}
@@ -449,6 +461,7 @@ jobs:
       VOLT_DEST: ${{ matrix.dest }}
       VOLT_START: ${{ matrix.start }}
       VOLT_WHOLE: ${{ matrix.whole }}
+      VOLT_ANSWER: ${{ matrix.answer }}
       VOLT_TYPED: ${{ matrix.typed }}
       VOLT_FRESH: ${{ matrix.fresh }}
       REPORT: ${{ matrix.report }}

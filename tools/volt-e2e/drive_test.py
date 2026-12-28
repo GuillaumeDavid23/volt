@@ -266,6 +266,32 @@ class DriveTest(unittest.TestCase):
     def test_no_new_route_is_a_failure(self):
         self.assertEqual([False], self.drive(Phone(self.out, reroutes=False), "miss"))
 
+    def test_a_missed_exit_along_the_real_motorway(self):
+        # Two motorway pieces going on to the east where the route turns north, the other carriageway and the exit.
+        east = [{"type": "node", "id": i, "lat": 49.0, "lon": 2.13 + i * 0.01} for i in range(6)]
+        back = [{"type": "node", "id": 10 + i, "lat": 49.0001, "lon": 2.18 - i * 0.01} for i in range(6)]
+        ways = [([0, 1, 2], "motorway"), ([2, 3, 4, 5], "motorway"), (list(range(10, 16)), "motorway"),
+                ([1, 12], "motorway_link")]
+        osm = east + back + [{"type": "way", "id": 90 + i, "nodes": n, "tags": {"highway": h}}
+                             for i, (n, h) in enumerate(ways)]
+        with mock.patch.object(drive, "osm_around", lambda place: []):
+            self.assertEqual([False], self.drive(Phone(self.out), "miss road"))
+        self.assertIn("nothing is proven", self.said())
+        with mock.patch.object(drive, "osm_around", lambda place: osm):
+            self.assertEqual([True], self.drive(Phone(self.out), "miss road"))
+        self.assertRegex(self.said(), r"seen after \d+ s and \d+ m at 30 m/s")
+
+    def test_a_car_park_close_to_the_destination(self):
+        class Parked(Phone):
+            def ask(self, what):
+                still = self.places[-20:]
+                if what != "route" and len(still) == 20 and len(set(still)) == 1:
+                    return '{"state":"none"}'
+                return super().ask(what)
+
+        self.assertEqual([True], self.drive(Parked(self.out, reroutes=False), "near"))
+        self.assertRegex(self.said(), r"parked 1\d\d m from the destination, 45 m aside: the guidance ended")
+
     def test_an_arrival_never_said_is_a_failure(self):
         self.assertEqual([False], self.drive(Phone(self.out, arrives=False), "arrive"))
 

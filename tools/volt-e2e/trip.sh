@@ -22,6 +22,8 @@
 #   screens: position refused at the first start, then every row of the settings opened (settings_open.py).
 #   reference: a reference trip and what goes wrong on every trip (reference.sh). VOLT_WHOLE=yes: to the arrival.
 #   abroad: what the app says of a trip to a country it has no charger for.
+#   spare: the level corrected upwards makes a planned charge useless (spare-charge.sh). VOLT_ANSWER=keep: it is kept.
+#   guidance: an exit missed at 108 km/h along the real motorway, then parked close to the destination, not at it.
 #   VOLT_CLOCK=1850: the phone is set to that hour first.
 #   VOLT_FROM="lat lon", VOLT_DEST: another trip. VOLT_LANG: language of the app (fr-FR).
 # Reports in $VOLT_OUT: summary.txt, drive.tsv, memory.tsv, screenshots, logcat.txt. Exit 0 when everything passed.
@@ -230,6 +232,12 @@ if [ "${VOLT_STORY:-}" = added ]; then
 fi
 if [ "${VOLT_STORY:-}" = restart ] || [ "${VOLT_STORY:-}" = thirsty ]; then . "$DIR/restart.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = reference ]; then . "$DIR/reference.sh"; exit; fi
+if [ "${VOLT_STORY:-}" = spare ]; then . "$DIR/spare-charge.sh"; exit; fi
+if [ "${VOLT_STORY:-}" = guidance ]; then
+  drive miss road
+  drive near && flow "back to the map after the arrival" trip/after.yaml
+  exit
+fi
 if [ "${VOLT_STORY:-}" = charge ]; then . "$DIR/charge-stop.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = meal ]; then drive via 1 && drive go 25; exit; fi
 if [ "${VOLT_PICK:-A}" = B ]; then

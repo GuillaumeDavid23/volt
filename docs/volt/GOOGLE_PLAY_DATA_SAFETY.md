@@ -96,7 +96,7 @@ Un utilisateur standard ne crée aucun compte et garde toute l'application.
 | Page `https://volt.hexoria.fr/suppression-donnees` | **En ligne**, relue le 28/12 : télémétrie, programme et compte |
 | Adresse qui reçoit les demandes : **contact@hexoria.fr** | En service |
 
-La réponse est donc **Oui**, avec cette page pour les deux liens (compte et données). **Prouvé sur le serveur en service** : un testeur fictif y a tout effacé le 23/12, sans rien laisser sur le disque (`switch.sh check`, 24 contrôles réussis, version `dab0588d`). **Reste à prouver** : le même contrôle sur la version du 27/12, et la suppression demandée depuis l'application jusqu'à ce serveur. À faire avec un profil d'essai avant d'envoyer cette déclaration à Google. La réponse « supprimées automatiquement sous 90 jours » serait fausse : les signalements sont gardés 12 mois.
+La réponse est donc **Oui**, avec cette page pour les deux liens (compte et données). **Prouvé sur le serveur en service** : un testeur fictif y a tout effacé, sans rien laisser sur le disque (`switch.sh check`, 24 contrôles réussis le 23/12 sur `dab0588d`, puis le 28/12 sur `1e8c7c1d`, la version en service). **Reste à prouver** : la suppression demandée depuis l'application jusqu'à ce serveur. À faire avec un profil d'essai avant d'envoyer cette déclaration à Google. La réponse « supprimées automatiquement sous 90 jours » serait fausse : les signalements sont gardés 12 mois.
 
 ## 6. Conservation : prévu et vérifié
 

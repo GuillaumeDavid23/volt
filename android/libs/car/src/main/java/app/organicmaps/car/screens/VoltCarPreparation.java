@@ -56,6 +56,9 @@ public final class VoltCarPreparation
     /// Whether a start the driver asked for is kept until the car's position is known.
     boolean waitsForPosition();
 
+    /// The driver starts a trip shown with a warning: a resumed one that never got ready may leave then.
+    default void onStartAnyway() {}
+
     /// The driver left the trip in the car: an interrupted one ends there, else it would come back each time.
     void onPlanningClosed();
 

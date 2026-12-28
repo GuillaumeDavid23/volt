@@ -136,8 +136,13 @@ touched() { touch_map; sleep 1; at 5 '62.?.?%$' > /dev/null; }
 # A touch may also hide the buttons that a new screen has just shown: a second one then brings them back.
 battery_page() { touch_map; sleep 1; tap 3 '62.?.?%$' || { touch_map; sleep 1; tap 5 '62.?.?%$'; }; at 10 '^Batter(ie|y)' > /dev/null; }
 corrected() { tap 5 '^\+5' && sleep 5 && guided; }
-# The host's own cross has no text: it is at the left of the arrival time, on the trip card.
-end_guidance() { local p; p=$(at 5 ' • ') || return 1; adb shell input tap 60 $(( ${p#* } - 16 )); at 20 "$SEARCH" > /dev/null; }
+# By VoltNav's settings, the last button of the host: its own cross has no text, and one of its two looks has none.
+end_guidance() {
+  local w; w=${VOLT_SCREEN%%x*}
+  touch_map; sleep 1; at 3 '%$' > /dev/null || { touch_map; sleep 1; }
+  adb shell input tap $((w - 50)) 124
+  tap 10 '^Arrêter le guidage$' && tap 10 '^Terminer$' && at 20 "$SEARCH" > /dev/null
+}
 # Offered once per trip by VoltNav, as soon as the level falls short of the destination: the alert stays a few seconds,
 # so the levels above have used it up. A new trip has its own.
 charge_added() { end_guidance && search && route && start_guidance && scenario "--ei level 36" && tap 30 '^Ajouter' && sleep 30 && guided; }

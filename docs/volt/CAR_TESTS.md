@@ -40,6 +40,7 @@ cd android && ./gradlew :libs:car:testDebugUnitTest
 
 **Ce n'est pas Android Auto.** Android Automotive tourne dans la voiture elle-même, Android Auto est projeté par le téléphone. Une réussite ici ne s'écrit jamais « validé sur Android Auto ».
 
+- Le même hôte de Google a deux habillages, et l'émulateur ne prévient pas duquel il se sert : cartes arrondies avec la croix sur la carte de trajet, ou cartes carrées sans croix ni icône devant le niveau. Les deux ont été vus avec la même version.
 - Elle prouve : l'app entière, son moteur, sa carte et ses écrans fonctionnent avec un hôte de Google, qui applique la limite de cinq écrans ; recherche au clavier, itinéraire, guidage, recalcul ; rien de coupé dans les trois tailles essayées.
 - Elle ne prouve pas : l'aspect et les marges d'Android Auto, la taille d'une vraie voiture, l'accès depuis le lanceur, la règle « app venant de Google Play », le branchement et le débranchement du téléphone, le partage de la carte avec l'écran du téléphone, le micro, les annonces et la musique, la fluidité.
 

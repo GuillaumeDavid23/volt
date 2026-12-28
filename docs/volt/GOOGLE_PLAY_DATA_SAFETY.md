@@ -1,6 +1,6 @@
 # Google Play, « Sécurité des données » : réponses et preuves
 
-État au 28/12/2026, pour la version Google Play 30519988 (`89521fcb`). À mettre à jour en même temps que `tools/volt/data_safety/answers.json` (§9).
+État au 28/12/2026, pour la version Google Play 30520375 (`128a417f`). Rien de plus n'est envoyé que par 30519988 : mêmes adresses et mêmes permissions, comparées dans les deux bundles. À mettre à jour en même temps que `tools/volt/data_safety/answers.json` (§9).
 
 **À retenir**
 

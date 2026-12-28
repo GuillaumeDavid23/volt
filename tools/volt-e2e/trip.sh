@@ -125,10 +125,10 @@ if [ -n "${VOLT_PHONE_DATA:-}" ] && [ "${VOLT_HURRY:-}" != yes ]; then
 fi
 
 update() {
-  local before was
+  local before was why
   before=$(maps); was=$(version)
-  if timeout 300 adb install -r "$APK" > /dev/null; then say "PASS update: version $was then $(version)"
-  else say "FAIL update refused"; fail=1; exit; fi
+  if why=$(timeout 300 adb install -r "$APK" 2>&1); then say "PASS update: version $was then $(version)"
+  else say "FAIL update refused over $was: $(tail -1 <<< "$why")"; fail=1; exit; fi
   if [ "$(maps)" = "$before" ]; then say "PASS the maps are kept"; else say "FAIL maps lost by the update"; fail=1; fi
 }
 if [ -n "${VOLT_OLD_APK:-}" ] && [ "${VOLT_STORY:-}" != update ]; then update; open_app; fi

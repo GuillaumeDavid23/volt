@@ -69,6 +69,8 @@ enum class TelemetrySource(val usableForCalculations: Boolean, val maxAgeMs: Lon
  * @param vehicleId producer's vehicle setup (OBD profile and decoder version), or null.
  * @param uncertaintyPoints estimated error of [socPercent] in SoC points (estimates only); grows with time and
  * distance.
+ * @param unseenPoints estimates only: the part of [uncertaintyPoints] that does not come from a drive followed by GPS
+ * (the first reading, time without positions, parked). It alone ends the estimate; null when not told apart.
  * @param capacity estimates only: the [BatteryCapacity] of the reliable reading the estimate started from, so its
  * points keep the same kWh value ([BatteryCapacity.of]). Never a measure of its own.
  * @param sourceAtMs estimates only: time of the reliable reading the value was carried from. [timestampMs] is when
@@ -96,6 +98,7 @@ data class BatteryState(
     val capacity: BatteryCapacity? = null,
     val sourceAtMs: Long? = null,
     val packTempReadingC: Double? = null,
+    val unseenPoints: Double? = null,
 ) {
     init {
         require(socPercent in 0.0..100.0) { "SoC out of range: $socPercent" }

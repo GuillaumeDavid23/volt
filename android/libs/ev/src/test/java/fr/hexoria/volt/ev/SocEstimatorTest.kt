@@ -124,9 +124,10 @@ class SocEstimatorTest {
         assertEquals(SocEstimator.TYPED_POINTS + driven + hours, stop.uncertaintyPoints!!, 0.1)
         e.drive(120.0)
         assertTrue(e.lastBattery!!.usableAt(now))
-        // Past MAX_FOLLOWED_POINTS nobody can vouch for it any more.
+        // It was dropped at 17 %, when it matters most.
         e.drive(60.0)
-        assertFalse(e.lastBattery!!.usableAt(now))
+        assertTrue("${e.lastBattery}", e.lastBattery!!.socPercent < 10)
+        assertTrue(e.lastBattery!!.usableAt(now))
     }
 
     /** Followed for a while, then unseen: the time without GPS alone still stops it as before. */
@@ -380,5 +381,49 @@ class SocEstimatorTest {
             e.refresh()
             assertEquals(expected, e.lastBattery!!.uncertaintyPoints!!, 0.01)
         }
+    }
+
+    /** Campaign of 28/12: opened again after 130 km, the level was « unknown » with half the battery left. */
+    @Test
+    fun aLongDriveGoesOnAfterARestart() {
+        val e = estimator()
+        e.anchor(obd(90.0))
+        e.onFix(0.0, now)
+        e.drive(150.0)
+        val before = e.lastBattery!!
+        assertTrue("$before", before.uncertaintyPoints!! > SocEstimator.MAX_UNCERTAINTY_POINTS)
+        val saved = ManualLevels.EMPTY.leave("e208", before).encode(now)
+        now += 2 * 60_000L
+        val again = estimator()
+        again.resume(ManualLevels.decode(saved).levelOf("e208", now)!!.asEstimate())
+        val back = again.lastBattery!!
+        assertTrue("$back", back.usableAt(now))
+        assertEquals("two minutes unseen", before.uncertaintyPoints!! + 1, back.uncertaintyPoints!!, 0.2)
+        // Unseen for long, it is lost as before.
+        now += 20 * 60_000L
+        again.refresh()
+        assertFalse(again.lastBattery!!.usableAt(now))
+    }
+
+    /** Campaign of 28/12: out of a tunnel, the car had more battery than one that had driven above it. */
+    @Test
+    fun theWayThroughATunnelIsCounted() {
+        val e = estimator()
+        e.anchor(obd(60.0))
+        val north = 1.0 / 111.195
+        e.onFix(25.0, now, SocEstimator.Position(45.0, 5.0))
+        now += 3 * 60_000L
+        e.onFix(25.0, now, SocEstimator.Position(45.0 + 4.5 * north, 5.0))
+        val out = e.lastBattery!!
+        assertEquals(60 - 4.5 * 0.15 / 46 * 100, out.socPercent, 0.05)
+        assertTrue("the time unseen still counts", out.uncertaintyPoints!! > SocEstimator.APPROVED_POINTS + 1.4)
+        // Parked in a basement: the position comes back a few metres off.
+        now += 5 * 60_000L
+        e.onFix(0.0, now, SocEstimator.Position(45.0 + 4.6 * north, 5.0))
+        assertEquals(out.socPercent, e.lastBattery!!.socPercent, 0.0)
+        // Not a car: a train, a plane, or a wrong position.
+        now += 60_000L
+        e.onFix(0.0, now, SocEstimator.Position(46.0, 5.0))
+        assertEquals(out.socPercent, e.lastBattery!!.socPercent, 0.0)
     }
 }

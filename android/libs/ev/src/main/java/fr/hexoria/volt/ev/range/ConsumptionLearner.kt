@@ -225,6 +225,9 @@ class ConsumptionLearner(
 ) {
     private var windowStart: BatteryState? = null
     private var lastEnd: BatteryState? = null
+
+    /** The lowest level of the window: an adapter reads a charge as many small rises, often ending under its start. */
+    private var lowestSoc = Double.POSITIVE_INFINITY
     private var predictedKwh = 0.0
     private var rawKwh = 0.0
     private var km = 0.0
@@ -248,6 +251,7 @@ class ConsumptionLearner(
     @Synchronized
     fun onSegment(segment: EnergySegment) {
         val start = windowStart
+        val follows = start != null && lastEnd?.timestampMs == segment.start.timestampMs
         when {
             !reliable(segment.start) || !reliable(segment.end) -> {
                 restart(if (reliable(segment.end)) segment.end else null)
@@ -255,19 +259,20 @@ class ConsumptionLearner(
             }
 
             // Charged, or driven without GPS: the stretch says nothing about consumption.
-            segment.end.socPercent > segment.start.socPercent + CHARGE_TOLERANCE_POINTS ||
+            segment.end.socPercent > lowest(segment, follows) + CHARGE_TOLERANCE_POINTS ||
                 segment.unseenMs > MAX_UNSEEN_MS -> {
                 restart(segment.end)
                 return
             }
 
             // Not the continuation of the window (a level was missed): start over from this segment.
-            start == null || lastEnd?.timestampMs != segment.start.timestampMs -> restart(
+            !follows -> restart(
                 segment.start,
                 meterNow = null,
             )
         }
         lastEnd = segment.end
+        lowestSoc = minOf(lowestSoc, segment.end.socPercent)
         val segmentRawKwh = segment.rawPredictedKwh ?: (segment.predictedKwh / learned.effectiveFactor)
         metered.add(meter(), segment.driveS, segmentRawKwh)
         notePackTemp(segment)
@@ -357,12 +362,16 @@ class ConsumptionLearner(
         return EnergyCalibration.globalFactor(EnergyCalibration.inliers(old))
     }
 
+    private fun lowest(segment: EnergySegment, follows: Boolean) =
+        if (follows) minOf(segment.start.socPercent, lowestSoc) else segment.start.socPercent
+
     private fun restart(from: BatteryState?, meterNow: PackMeter? = meter()) {
         metered.restart(meterNow)
         packTempKm = 0.0
         packTempSum = 0.0
         windowStart = from
         lastEnd = from
+        lowestSoc = from?.socPercent ?: Double.POSITIVE_INFINITY
         predictedKwh = 0.0
         rawKwh = 0.0
         km = 0.0

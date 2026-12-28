@@ -6,10 +6,12 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import fr.hexoria.volt.app.voice.NavAudioFocus
 import fr.hexoria.volt.app.voice.NavSpeechEngine
+import fr.hexoria.volt.ev.voice.PlaybackWatch
 import fr.hexoria.volt.ev.voice.SynthesisOutcome
 import fr.hexoria.volt.ev.voice.UtteranceTracker
 import fr.hexoria.volt.ev.voice.natural.FrenchNumbers
@@ -23,6 +25,7 @@ import fr.hexoria.volt.ev.voice.natural.NaturalText
 import fr.hexoria.volt.ev.voice.natural.UnigramTokenizer
 import fr.hexoria.volt.ev.voice.natural.VoiceState
 import java.io.File
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -32,18 +35,21 @@ import java.util.concurrent.atomic.AtomicInteger
  * Threads: callbacks on the main thread; loading and synthesis on one background thread; audio through an
  * [AudioTrack] in streaming mode with the navigation attributes, so playback starts after the first 80 ms frame.
  * Events are real, not estimated: start = the track's playback head has moved; end = the head has reached the
- * last written frame. [cancelAll] stops the synthesis at the next frame and flushes what is buffered.
+ * last written frame; a head that stops in between = [SynthesisOutcome.STUCK].
+ * [cancelAll] stops the synthesis at the next frame and flushes what is buffered.
  */
 class NaturalEngine(
     private val dir: File,
     private val pack: NaturalPack,
     private val listener: Listener,
     private val threads: Int = OrtNaturalBackend.DEFAULT_THREADS,
+    /** Refuses to start on a phone slower than this, measured on a silent sentence. Null: no measure (lab). */
+    private val maxRealTimeFactor: Double? = null,
 ) : NavSpeechEngine {
     interface Listener : NavSpeechEngine.Callbacks {
-        fun onReady(engine: NaturalEngine)
+        fun onReady(engine: NavSpeechEngine)
 
-        fun onInitFailed(engine: NaturalEngine, reason: String)
+        fun onInitFailed(engine: NavSpeechEngine, reason: String)
     }
 
     private class Loaded(
@@ -56,7 +62,9 @@ class NaturalEngine(
     )
 
     private val main = Handler(Looper.getMainLooper())
-    private val thread = HandlerThread("voltnav-natural").apply { start() }
+
+    // Ahead of the background work of the application. The threads of the ONNX sessions, created here, inherit it.
+    private val thread = HandlerThread("voltnav-natural", Process.THREAD_PRIORITY_DISPLAY).apply { start() }
     private val worker = Handler(thread.looper)
     private val tracker = UtteranceTracker()
     private val timers = HashMap<String, MutableList<Runnable>>()
@@ -66,20 +74,28 @@ class NaturalEngine(
     private val createdAt = SystemClock.elapsedRealtime()
 
     @Volatile private var loaded: Loaded? = null
-    private var closed = false
+
+    @Volatile private var closed = false
 
     // Worker thread only: what load() built, released by close() on the same thread. The main thread may never see
     // it (close() drops the pending callbacks), so releasing from there could leak the ONNX sessions (~110 MB).
     private var built: Loaded? = null
 
-    // Main thread: the utterance being played, frames written, whether synthesis has finished.
+    // Main thread: the utterance being played and what is known of it.
     private var playing: String? = null
-    private var playingWritten = 0L
-    private var playingSynthDone = false
+    private var progress = Progress(0)
+    private var watch = PlaybackWatch(0)
+
+    /** Written by the synthesis thread, read by [poll]: a busy main thread must not see it late. */
+    private class Progress(@Volatile var written: Long) {
+        @Volatile var complete = false
+    }
 
     // Silence asked by playSilence() before the next utterance, played at its head (wakes a Bluetooth sink).
     private var pendingSilenceFrames = 0
     private var playingSilence = 0L
+
+    override val tooSlow: Boolean get() = watch.tooSlow
 
     override var coldStartMs = -1L
         private set
@@ -113,9 +129,11 @@ class NaturalEngine(
                 backend,
                 NaturalGenerator(config, backend, voice),
                 newTrack(config.sampleRate),
-            )
+            ).also { built = it }
+        }.mapCatching {
+            maxRealTimeFactor?.let { max -> rehearse(it, max) }
+            it
         }
-        built = result.getOrNull()
         main.post {
             coldStartMs = SystemClock.elapsedRealtime() - createdAt
             result.onSuccess {
@@ -129,6 +147,30 @@ class NaturalEngine(
                 if (!closed) listener.onInitFailed(this, it.message ?: it.javaClass.simpleName)
             }
         }
+    }
+
+    /** Synthesizes a sentence without playing it: the first real one starts warm, and a slow phone is known before. */
+    private fun rehearse(l: Loaded, max: Double) {
+        val prepared = l.text.prepare(REHEARSAL)
+        val ids = l.tokenizer.encode(prepared.text)
+        var best = Double.MAX_VALUE
+        // The start of a trip (route, first images of the map) slows the first ones: the system voice speaks meanwhile.
+        for (waitMs in REHEARSAL_WAITS_MS) {
+            var left = waitMs
+            while (left > 0 && !closed) {
+                SystemClock.sleep(POLL_MS)
+                left -= POLL_MS
+            }
+            if (closed) return
+            var samples = 0L
+            val stats = l.generator.generate(ids, prepared.framesAfterEos, { closed }) {
+                samples += it.size
+            }
+            if (samples > 0) best = minOf(best, stats.totalMs * l.config.sampleRate / (samples * MS_PER_S.toDouble()))
+            Log.i(TAG, "Rehearsal: real-time factor %.2f".format(Locale.ROOT, best))
+            if (best <= max) return
+        }
+        check(closed) { "téléphone trop lent" }
     }
 
     private fun newTrack(sampleRate: Int): AudioTrack {
@@ -151,11 +193,11 @@ class NaturalEngine(
         if (closed || playing != null || !tracker.begin(id)) return false
         val silence = pendingSilenceFrames
         pendingSilenceFrames = 0
-        startPlaying(id, silence)
+        val job = Job(text, id, volume, generation.get(), silence)
+        startPlaying(id, job)
         schedule(id, totalTimeoutMs) { tracker.onTotalTimeout(id) }
         schedule(id, startTimeoutMs) { tracker.onStartTimeout(id) }
-        val gen = generation.get()
-        worker.post { synthesize(l, Job(text, id, volume, gen, silence)) }
+        worker.post { synthesize(l, job) }
         return true
     }
 
@@ -189,7 +231,9 @@ class NaturalEngine(
         return true
     }
 
-    private class Job(val text: String, val id: String, val volume: Float, val generation: Int, val silence: Int)
+    private class Job(val text: String, val id: String, val volume: Float, val generation: Int, val silence: Int) {
+        val progress = Progress(silence.toLong())
+    }
 
     private fun synthesize(l: Loaded, job: Job) {
         val id = job.id
@@ -200,6 +244,7 @@ class NaturalEngine(
         runCatching {
             val prepared = l.text.prepare(FrenchNumbers.spell(job.text))
             val ids = l.tokenizer.encode(prepared.text)
+            l.track.flush() // a frame of the previous sentence may have been written after its cancellation
             l.track.setVolume(job.volume.coerceIn(0f, 1f))
             l.track.play()
             if (silence > 0) l.track.write(FloatArray(silence), 0, silence, AudioTrack.WRITE_BLOCKING)
@@ -207,9 +252,9 @@ class NaturalEngine(
             val stats = l.generator.generate(ids, prepared.framesAfterEos, stale) { chunk ->
                 l.track.write(chunk, 0, chunk.size, AudioTrack.WRITE_BLOCKING)
                 written += chunk.size
-                val frames = written
-                main.post { if (playing == id) playingWritten = frames }
+                job.progress.written = written
             }
+            job.progress.complete = true
             stats to written
         }.onSuccess { (stats, total) ->
             main.post {
@@ -218,7 +263,6 @@ class NaturalEngine(
                 lastAudioSeconds = (total - silence).toDouble() / l.config.sampleRate
                 if (playing != id) return@post
                 if (stats.end == GenerationEnd.MAX_LENGTH) Log.w(TAG, "No end of speech for $id")
-                playingSynthDone = true
                 if (stats.end == GenerationEnd.CANCELLED) finish(id, SynthesisOutcome.ERROR)
             }
         }.onFailure {
@@ -227,11 +271,11 @@ class NaturalEngine(
         }
     }
 
-    private fun startPlaying(id: String, silence: Int) {
+    private fun startPlaying(id: String, job: Job) {
         playing = id
-        playingSilence = silence.toLong()
-        playingWritten = 0
-        playingSynthDone = false
+        playingSilence = job.silence.toLong()
+        progress = job.progress
+        watch = PlaybackWatch((loaded?.config?.sampleRate ?: 0) * END_MARGIN_MS / MS_PER_S)
         main.postDelayed(poll, POLL_MS)
     }
 
@@ -242,10 +286,21 @@ class NaturalEngine(
             val track = loaded?.track ?: return
             val head = track.playbackHeadPosition.toLong() and UINT_MASK
             if (head > playingSilence && tracker.onStart(id)) listener.onUtteranceStart(id)
-            if (playingWritten > playingSilence && tracker.onAudio(id)) listener.onFirstAudio(id)
-            if (playingSynthDone && head >= playingWritten) {
-                finish(id, null)
-                return
+            val p = progress
+            val complete = p.complete // read first: what is written is final once it is true
+            val written = p.written
+            if (written > playingSilence && tracker.onAudio(id)) listener.onFirstAudio(id)
+            val now = SystemClock.elapsedRealtime()
+            when (watch.onPoll(now, head - playingSilence, written - playingSilence, complete)) {
+                PlaybackWatch.Verdict.FINISHED -> return finish(id, null)
+
+                PlaybackWatch.Verdict.STUCK -> {
+                    Log.w(TAG, "Utterance $id stuck at $head of $written frames")
+                    generation.incrementAndGet()
+                    return finish(id, SynthesisOutcome.STUCK)
+                }
+
+                PlaybackWatch.Verdict.PLAYING -> Unit
             }
             main.postDelayed(this, POLL_MS)
         }
@@ -328,6 +383,9 @@ class NaturalEngine(
         const val MIN_SDK = 24
         private const val POLL_MS = 20L
         private const val MS_PER_S = 1000L
+        private const val END_MARGIN_MS = 200L
+        private const val REHEARSAL = "Dans trois cents mètres, tournez à droite."
+        private val REHEARSAL_WAITS_MS = longArrayOf(0, 5_000, 10_000, 20_000, 30_000, 60_000)
         private const val UINT_MASK = 0xFFFFFFFFL
     }
 }

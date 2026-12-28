@@ -33,7 +33,7 @@ env:
   VOLT_PKG: fr.hexoria.volt
   # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
-  FIX: 128a417f59c119a8705ddc213ef38a6afbc02021
+  FIX: 444b4b7a1f7684232c5ce07c356502c1bdc19cd7
   RECEIVER: 55971ab1013efdde02611aff3cbf459abb90f8d9
 
 jobs:

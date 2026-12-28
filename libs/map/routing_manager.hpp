@@ -368,6 +368,8 @@ public:
   void SetDrapeEngine(ref_ptr<df::DrapeEngine> engine, bool is3dAllowed);
   // Volt: while navigating, the map shows only the chargers or the fuel stations that the vehicle can use.
   void SetVehicleEnergy(df::VehicleEnergy energy);
+  // Volt: hides the chargers of the map while the app draws its own (volt_charger_mark.hpp).
+  void SetAppDrawsChargers(bool draws);
 
   // Preview charts show the full source profile with elevation totals for the followed section.
   // Navigation charts use the active route.

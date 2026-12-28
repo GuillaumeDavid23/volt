@@ -72,9 +72,20 @@ object ChargerChoice {
         }
         val faster = wanted(reached, car)
         val slowBack = faster.isEmpty() && reached.isNotEmpty()
-        val sites = onePerSite(if (slowBack) reached else faster, car)
+        val sites = onePerSite(confirmedFirst(if (slowBack) reached else faster, car), car)
         val chosen = if (fastFirst) preferFast(sites, lat, lon, car) else sites
         return Candidates(chosen, if (levelKnown) true else null, slowBack)
+    }
+
+    /**
+     * Chargers to confirm ([ChargingStation.toConfirm]) come after the confirmed ones: left out when [CHOICES]
+     * confirmed ones are there, except the fast ones when no confirmed charger is fast.
+     */
+    internal fun confirmedFirst(stations: List<ChargingStation>, car: Car?): List<ChargingStation> {
+        val (doubtful, sure) = stations.partition { it.toConfirm }
+        if (doubtful.isEmpty() || sure.size < CHOICES) return stations
+        if (sure.any { powerKw(it, car?.profile) >= FAST_KW }) return sure
+        return stations.filter { !it.toConfirm || powerKw(it, car?.profile) >= FAST_KW }
     }
 
     private fun serves(station: ChargingStation, car: Car?): Boolean =
@@ -120,10 +131,11 @@ object ChargerChoice {
     /** The battery alone does not say how far a plug-in hybrid goes. */
     private fun levelOf(car: Car?): Double? = car?.percent?.takeUnless { car.profile.plugInHybrid }
 
-    /** Several stations on one car park are one choice: the most powerful for the car. */
+    /** Several stations on one car park are one choice: the most powerful for the car, a confirmed one first. */
     private fun onePerSite(stations: List<ChargingStation>, car: Car?): List<ChargingStation> {
         val kept = ArrayList<ChargingStation>()
-        for (st in stations.sortedByDescending { powerKw(it, car?.profile) }) {
+        val order = compareBy<ChargingStation> { it.toConfirm }.thenByDescending { powerKw(it, car?.profile) }
+        for (st in stations.sortedWith(order)) {
             if (kept.none { Geo.distanceKm(it.lat, it.lon, st.lat, st.lon) < SITE_KM }) kept += st
         }
         return kept

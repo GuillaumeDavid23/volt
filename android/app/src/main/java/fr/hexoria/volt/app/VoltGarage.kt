@@ -98,6 +98,8 @@ object VoltGarage {
             energyChanged -> VoltSetup.onVehicleChanged(context, clearBattery = false)
         }
         if (coreReady) applyEnergyToMap(after.selected)
+        // Slow chargers hidden or not, by vehicle.
+        VoltMapChargers.refresh()
         // A route being planned follows the new vehicle, also when it was chosen or added in the garage screen: built
         // again when the map is back, else its charging stops would never be planned.
         if (vehicleChanged && RoutingController.get().isPlanning) RoutingController.get().onRoutingOptionsChanged()

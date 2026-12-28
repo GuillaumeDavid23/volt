@@ -63,14 +63,7 @@ object IrvePack {
         val lat = f[1].toDoubleOrNull() ?: return null
         val lon = f[2].toDoubleOrNull() ?: return null
         val kw = f[3].toDoubleOrNull() ?: return null
-        val connectors = f[4].mapNotNull {
-            when (it) {
-                'C' -> Connector.CCS
-                'T' -> Connector.TYPE2
-                'H' -> Connector.CHADEMO
-                else -> null
-            }
-        }.toSet()
+        val connectors = connectors(f[4])
         return ChargingStation(
             id = f[0],
             name = f[7],
@@ -93,6 +86,8 @@ object IrvePack {
             // Optional thirteenth column (packs built since 27/12/2026).
             fastPointCount = f.getOrNull(FAST)?.trim()?.toIntOrNull(),
             hours = f.getOrNull(HOURS)?.trim()?.ifEmpty { null }?.let { if (it == ALWAYS) ALWAYS else it },
+            // Optional fourteenth column (packs built since 28/12/2026).
+            doubts = f.getOrNull(DOUBTS)?.let(ChargerDoubt::of).orEmpty(),
         )
     }
 
@@ -107,9 +102,21 @@ object IrvePack {
 
     /** « Collaborateurs & clients », « réservé aux employés et à la clientèle »: a driver may charge there. */
     private val CUSTOMERS = Regex("CLIENT", RegexOption.IGNORE_CASE)
+
+    /** C = CCS, T = Type 2, H = CHAdeMO; other letters are left out. */
+    fun connectors(letters: String): Set<Connector> = letters.mapNotNull {
+        when (it) {
+            'C' -> Connector.CCS
+            'T' -> Connector.TYPE2
+            'H' -> Connector.CHADEMO
+            else -> null
+        }
+    }.toSet()
+
     private const val TOWN = 10
     private const val HOURS = 11
     private const val FAST = 12
+    private const val DOUBTS = 13
     private const val ALWAYS = "24/7"
 }
 

@@ -70,5 +70,5 @@
   <string name="volt_quick_after_drives">Je m’en sers sur place, puis je rentre</string>
   <string name="volt_quick_after_parked">Elle reste garée, puis je rentre</string>
   <string name="volt_quick_after_stays">Pas de retour prévu</string>
-  <string name="volt_quick_wait">Préparation des recharges de votre trajet…</string>
+  <string name="volt_quick_wait">Préparation de votre trajet…</string>
 </resources>

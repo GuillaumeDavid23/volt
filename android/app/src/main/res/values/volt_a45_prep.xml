@@ -69,5 +69,5 @@
   <string name="volt_quick_after_drives">I use it there, then drive back</string>
   <string name="volt_quick_after_parked">It stays parked, then I drive back</string>
   <string name="volt_quick_after_stays">No way back planned</string>
-  <string name="volt_quick_wait">Preparing the charges of your trip…</string>
+  <string name="volt_quick_wait">Preparing your trip…</string>
 </resources>

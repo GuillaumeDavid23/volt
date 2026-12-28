@@ -1214,11 +1214,31 @@ bool RoutingManager::TryTapOnAlternativeRoute(m2::PointD const & mercator, doubl
   return targetIdx >= 0 ? SwapActiveAlternative(targetIdx) : false;
 }
 
-void RoutingManager::ResetRoutingSession()
+bool RoutingManager::ReleaseMaps()
 {
   // Track following is geometric and independent of downloaded map data.
-  if (!IsFollowingTrack())
-    m_routingSession.Reset();
+  if (IsFollowingTrack())
+    return false;
+  if (IsRoutingFollowing())
+    return m_routingSession.ReleaseMaps();
+
+  bool const hasRoute = m_routingSession.IsActive() && !m_routingSession.IsFinished();
+  m_routingSession.Reset();
+  return hasRoute;
+}
+
+void RoutingManager::RebuildAfterMapChange()
+{
+  if (!IsRoutingFollowing())
+  {
+    BuildRoute();
+    return;
+  }
+  if (m_voltStop && BuildThroughVoltStop())
+    return;
+  // Without a position the route is asked for again further on, as after a failure.
+  if (auto const position = GetCarPosition())
+    RebuildFrom(*position);
 }
 
 void RoutingManager::CloseRouting(bool removeRoutePoints, bool keepTrip)
@@ -2108,6 +2128,7 @@ bool RoutingManager::BuildThroughVoltStop()
   if (!position || points.size() < 2 || points.size() >= RoutePointsLayout::kMaxRoutePointsCount)
   {
     m_voltStop.reset();
+    m_voltStopStatus = VoltStopStatus::Failed;
     return false;
   }
   m_voltStop->m_intermediateIndex = std::min(m_voltStop->m_intermediateIndex, points.size() - 2);

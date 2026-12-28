@@ -1,5 +1,6 @@
 package fr.hexoria.volt.ev.trip
 
+import fr.hexoria.volt.ev.trip.TripQuestion.AFTER
 import fr.hexoria.volt.ev.trip.TripQuestion.ARRIVAL
 import fr.hexoria.volt.ev.trip.TripQuestion.DEPARTURE
 import fr.hexoria.volt.ev.trip.TripQuestion.LEVEL
@@ -31,7 +32,16 @@ class TripQuestionsTest {
         val asked = generateSequence(emptyList<TripQuestion>()) { done ->
             (TripQuestions.next(trip, done.toSet()) as? Step.Ask)?.let { done + it.question }
         }.last()
-        assertEquals(listOf(LEVEL, DEPARTURE, MEAL, ARRIVAL), asked)
+        assertEquals(listOf(LEVEL, DEPARTURE, ARRIVAL, MEAL), asked)
+    }
+
+    @Test
+    fun whatFollowsIsAskedWithoutAChargerAndNeverAFifthQuestion() {
+        val trip = Trip(3 * h, leaveMinute = morning, mealAsked = true, afterAsked = true)
+        assertEquals(Step.Ask(AFTER), next(trip, DEPARTURE, ARRIVAL))
+        assertEquals(Step.Ask(MEAL), next(trip.copy(afterAsked = false), DEPARTURE, ARRIVAL))
+        assertEquals(Step.Ask(MEAL), next(trip, DEPARTURE, ARRIVAL, AFTER))
+        assertEquals(Step.Done, next(trip.copy(working = true), LEVEL, DEPARTURE, ARRIVAL, AFTER))
     }
 
     @Test
@@ -56,5 +66,8 @@ class TripQuestionsTest {
     fun theDestinationIsAskedWhileThePlanIsMade() {
         val trip = Trip(5 * h, working = true, leaveMinute = morning, arrivalAsked = true)
         assertEquals(Step.Ask(ARRIVAL), next(trip, DEPARTURE))
+        val early = Trip(3 * h, working = true, departureKnown = true, arrivalPending = true)
+        assertEquals("the plan has yet to tell", Step.Wait, next(early))
+        assertEquals(Step.Done, next(early.copy(working = false)))
     }
 }

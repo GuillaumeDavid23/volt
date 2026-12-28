@@ -7,6 +7,7 @@
 # elsewhere and later, must not count it.
 # VOLT_MORE=8 with restart: as thirsty, but no stop is added: the level said by the guidance must be the one of the
 # charging screen at once, after minutes of road, once started again, and once resumed.
+# VOLT_LEAVE_AT with thirsty: another level at the start again, for a stop added close to the end.
 # VOLT_ARRIVE=12 with it: the car leaves with what brings it there at that level, under the reserve but not worth a stop.
 MORE="${VOLT_MORE:-0}" LEAVE=95
 killed_and_resumed() {
@@ -37,12 +38,16 @@ fi
 flow "charge started, followed and corrected" scenarios/charge-begin.yaml || exit
 # The last leg of the plan costs what it costs, whatever the level at its start, times what the car showed so far.
 last=$(legs | tail -1) leg=$(legs | tail -1 | grep -oE '[0-9]+ -> [0-9]+') ratio=$(used)
-[ "$VOLT_STORY" = thirsty ] && LEAVE=$((${leg%% *} - 5))
+[ "$VOLT_STORY" = thirsty ] && LEAVE=${VOLT_LEAVE_AT:-$((${leg%% *} - 5))}
 [ -n "${VOLT_ARRIVE:-}" ] && LEAVE=$(awk -v from="${leg%% *}" -v to="${leg##* }" -v r="$ratio" -v end="$VOLT_ARRIVE" 'BEGIN { printf "%.0f", end + (from - to) * r }')
 before=$(legs | wc -l)
 planned=$(awk -v from="${leg%% *}" -v to="${leg##* }" -v r="$ratio" -v at="$LEAVE" 'BEGIN { printf "%.0f", at - (from - to) * r }')
 say INFO "plan: last leg $leg %, the car used $ratio times what was predicted, so $planned % at the end from $LEAVE %"
 flow "charge ended, level confirmed" scenarios/charge-end.yaml LEVEL="$LEAVE" UNDER="${VOLT_ARRIVE:+yes}" || exit
+# The window of the charging screen and the guidance that follows say the same arrival.
+window=$(grep -rhaE 'WINDOW .*%' "$VOLT_OUT/maestro" | tail -1 | grep -oE '(vers|about).[0-9]+.% \(estim' | tail -1 | grep -oE '[0-9]+')
+if [ -n "$window" ]; then say INFO "the charging screen said $window % at the end"; drive arrival "$window" 2 any
+else say INFO "the arrival said by the charging screen could not be read"; fi
 if [ "$VOLT_STORY" = thirsty ]; then
   drive plan || exit
   new=$(legs | tail -n "+$((before + 1))" | grep -aF ": leg 1:" | tail -1)

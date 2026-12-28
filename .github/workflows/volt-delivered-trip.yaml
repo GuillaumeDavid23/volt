@@ -37,7 +37,7 @@ env:
   VOLT_PKG: fr.hexoria.volt
   # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
-  FIX: 91fccb4884e5ebc5f99b3efae516e22a8ae96685
+  FIX: 4ca079017cf46263a12282bf149a3e9f1b7ddc7d
   # Maps of the destinations, with their search packs: on the phone from the start, kept from one run to the next
   # (tools/volt-e2e/phone_data.py), but for the jobs with VOLT_FRESH, where the app downloads them all from our server.
   PHONE_MAPS: France_Upper Normandy,France_Lower Normandy_Calvados
@@ -360,7 +360,8 @@ jobs:
       matrix:
         include:
           - { name: a car that uses more and changes its stops, report: thirsty, story: thirsty }
-          - { name: a car that arrives under its reserve, report: under, story: restart, pick: B, more: 8, arrive: 12 }
+          - { name: a car that arrives under its reserve, report: under, story: restart, clock: 1850, more: 8, arrive: 12 }
+          - { name: a stop added close to the end, report: late-stop, story: thirsty, clock: 1930, leave: 95 }
     env:
       CAR: electric
       VOLT_STORY: ${{ matrix.story }}
@@ -368,7 +369,8 @@ jobs:
       VOLT_START: 100
       VOLT_MORE: ${{ matrix.more }}
       VOLT_ARRIVE: ${{ matrix.arrive }}
-      VOLT_PICK: ${{ matrix.pick }} # its charger is close to the end: a stop for a few points is not worth it
+      VOLT_CLOCK: ${{ matrix.clock }}
+      VOLT_LEAVE_AT: ${{ matrix.leave }}
       REPORT: ${{ matrix.report }}
     steps: *drive
 

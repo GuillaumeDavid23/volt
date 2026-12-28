@@ -136,13 +136,18 @@ if [ -n "${VOLT_OLD_APK:-}" ] && [ "${VOLT_STORY:-}" != update ]; then update; o
 if [ "${VOLT_STORY:-}" = toll ]; then . "$DIR/toll.sh"; exit; fi
 EAT=""
 if [ "${VOLT_STORY:-}" = meal ]; then
-  adb root > /dev/null 2>&1; adb wait-for-device
   adb shell settings put global auto_time 0
   adb shell settings put global auto_time_zone 0
   adb shell cmd alarm set-timezone Europe/Paris > /dev/null # opening hours are read on the French clock
   [ "$(adb shell date +%Z | tr -d '\r')" = UTC ] && say "FAIL the phone is not on the French clock"
   adb shell date "$(adb shell date +%m%d | tr -d '\r')1120" > /dev/null
   EAT=yes
+fi
+if [ -n "${VOLT_CLOCK:-}" ]; then
+  # The chargers open and the plan change with the hour: a fixed one plays the same case by day and by night.
+  adb shell settings put global auto_time 0
+  adb shell date "$(adb shell date +%m%d | tr -d '\r')$VOLT_CLOCK" > /dev/null
+  say INFO "clock of the phone set to $(adb shell date +%R | tr -d '\r')"
 fi
 flow "search, map downloaded on the way, route, start" trip/start.yaml DEST="$DEST" PICK="${VOLT_PICK:-A}" EAT="$EAT" START="${VOLT_START:-}" || exit
 downloaded() { grep -aqF "Registering downloaded file: $1 Map ; success: 1" "$VOLT_OUT/logcat.txt"; }

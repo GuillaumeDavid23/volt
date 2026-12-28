@@ -442,12 +442,13 @@ class Drive:
         return say("FAIL" if stuck else "PASS", f"levels: {text}; before " + "/".join(before.values())
                    + (f", stuck: {', '.join(stuck)}" if stuck else ""))
 
-    def arrival(self, wanted, by):
-        """The level said at the end is the one [wanted], a few points apart, and no charge is ahead."""
+    def arrival(self, wanted, by, stops="none"):
+        """The level said at the end is the one [wanted], a few points apart, and no charge is ahead unless [stops] is
+        « any »."""
         for _ in range(4):
             self.fix(self.route.place(self.m), 0)
         level, ahead = percent(str(self.said.get("dest"))), [s for s in self.said.get("stops", []) if not s["passed"]]
-        right = abs(level - float(wanted)) <= float(by) and not ahead
+        right = abs(level - float(wanted)) <= float(by) and (stops == "any" or not ahead)
         text = f"arrival: {level} % said, {wanted} % planned, {len(ahead)} charge(s) ahead"
         return say("PASS" if right else "FAIL", text)
 

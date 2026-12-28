@@ -29,6 +29,15 @@ tags: [reroute]
     timeout: 60000
     optional: true
 - takeScreenshot: charge-rest-of-the-trip
+# What it says of the arrival is compared with the guidance (restart.sh).
+- runFlow:
+    when:
+      visible:
+        id: android:id/message
+    commands:
+      - copyTextFrom:
+          id: android:id/message
+      - evalScript: ${console.log('WINDOW ' + maestro.copiedText)}
 # UNDER=yes: the chargers around decide. Either one is proposed, by its name, or the reserve that is not kept is said.
 - runFlow:
     when:

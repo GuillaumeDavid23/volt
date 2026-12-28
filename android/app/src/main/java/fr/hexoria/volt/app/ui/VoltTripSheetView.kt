@@ -68,9 +68,9 @@ object VoltTripSheetView {
         val departureNote: String? = null,
         /** « estimé », « SIM »: said beside the departure level everywhere, null when it was read or typed. */
         val departureOrigin: String? = null,
-        /** Priced toll when matched to a grid (« péage d’environ 3 € »), otherwise from the [TollInfo]. */
+        /** « Péage 31,20 € » when every station has a price; otherwise worded from the option's [TollInfo]. */
         val tollPriced: String? = null,
-        /** Longer toll explanation for the details (« péage sur 412 km, prix inconnu (hors APRR/AREA) »). */
+        /** Longer toll explanation for the details (« péage sur 412 km, prix inconnu »). */
         val tollDetail: String? = null,
         val pricesOwn: Boolean = false,
         /** Why there is a single route ([VoltCompareLine.alone]): the others are searched, or there is none. */
@@ -236,6 +236,7 @@ object VoltTripSheetView {
         energy.text = listOfNotNull(
             energyCost(ctx, option),
             input.tollPriced ?: tollShort(ctx, option.toll),
+            VoltRouteCards.total(ctx, option),
         ).joinToString(SEP)
         energy.setOnClickListener { actions.setPrices() }
         bindDirect(block, option, input, actions)

@@ -15,6 +15,8 @@
   <!-- Status -->
   <color name="volt_success">#FF15803D</color>
   <!-- Energy green: battery and charging accents. -->
+  <!-- The battery planned at the destination, as in the car. -->
+  <color name="volt_arrival">#FF007D66</color>
   <color name="volt_energy">@color/volt_success</color>
   <color name="volt_success_container">#1A16A34A</color>
   <color name="volt_success_stroke">#4D16A34A</color>

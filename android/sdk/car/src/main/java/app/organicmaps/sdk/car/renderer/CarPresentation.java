@@ -20,6 +20,7 @@ import app.organicmaps.sdk.car.R;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.widgets.speedlimit.CombinedSpeedViewController;
 import app.organicmaps.sdk.widgets.speedlimit.Shape;
+import java.util.List;
 
 final class CarPresentation extends Presentation
 {
@@ -130,6 +131,11 @@ final class CarPresentation extends Presentation
   void setAlertForced(boolean alertForced)
   {
     mSpeedLimitController.setAlertForced(alertForced);
+  }
+
+  void setTripBadges(@NonNull List<TripBadge> badges)
+  {
+    this.<TripBadgesView>findViewById(R.id.volt_trip_badges).setBadges(badges);
   }
 
   void setVisibleArea(@NonNull Rect visibleArea)

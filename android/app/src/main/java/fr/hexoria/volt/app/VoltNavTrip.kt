@@ -51,6 +51,8 @@ object VoltNavTrip {
         val socDest: String?,
         val socDestLabel: String?,
         val destLevel: VoltNavBattery.Level,
+        /** Fills the gauge of the arrival icon. */
+        val destPercent: Double?,
         val nextName: String?,
         val nextDetail: String?,
         /** Alpha 4.5: direct trip (one line), trip with charging ahead (strip and trio), or nothing known. */
@@ -197,6 +199,7 @@ object VoltNavTrip {
             socDest = socDest,
             socDestLabel = dest?.let { destLabel(context, it) },
             destLevel = dest?.level ?: VoltNavBattery.Level.NORMAL,
+            destPercent = dest?.socPercent,
             nextName = next?.let { it.name ?: context.getString(R.string.volt_nav_next_unnamed) },
             nextDetail = next?.let { NavDisplay.stepDetail(it, labels, full = true) },
             energy = energy,

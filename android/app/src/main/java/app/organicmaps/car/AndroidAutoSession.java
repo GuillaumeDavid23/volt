@@ -13,6 +13,7 @@ import app.organicmaps.car.screens.MapScreen;
 import app.organicmaps.car.screens.NavigationScreen;
 import app.organicmaps.car.screens.PlaceScreen;
 import app.organicmaps.car.screens.VoltCarAvoids;
+import app.organicmaps.car.screens.VoltCarChargers;
 import app.organicmaps.car.screens.VoltCarPreparation;
 import app.organicmaps.car.screens.VoltCarQuestion;
 import app.organicmaps.car.screens.VoltCarRoadEvents;
@@ -30,7 +31,6 @@ import app.organicmaps.sdk.location.LocationUtils;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.log.Logger;
 import fr.hexoria.volt.app.VoltLifecycle;
-import fr.hexoria.volt.app.VoltNavTrip;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -64,9 +64,10 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
     VoltCarVehicle.set(new fr.hexoria.volt.app.VoltCarVehicleSource(appContext));
     VoltCarPreparation.set(new fr.hexoria.volt.app.VoltCarPreparationSource(appContext));
     VoltCarAvoids.set(new fr.hexoria.volt.app.VoltCarAvoidsSource(appContext));
+    VoltCarChargers.set(new fr.hexoria.volt.app.search.VoltCarChargersSource(appContext));
     VoltCarQuestion.setWords(new fr.hexoria.volt.app.VoltCarWords(appContext));
     VoltCarRoadEvents.setWords(new fr.hexoria.volt.app.traffic.VoltRoadEventText(appContext));
-    VoltCarTripSource.set(info -> VoltNavTrip.summary(appContext, info, System.currentTimeMillis()));
+    VoltCarTripSource.set(new fr.hexoria.volt.app.VoltCarTripPlan(appContext));
   }
 
   /// Volt: VoltNav is opened in the car while nobody looks at it on the phone (locked, or behind another app): the car

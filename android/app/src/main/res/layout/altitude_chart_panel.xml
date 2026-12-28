@@ -31,6 +31,13 @@
     app:drawableTint="@color/volt_warning"
     tools:text="Route changed to avoid a reported closure (N22, Bison Futé, 22:40)." />
 
+  <!-- VoltNav: a place to eat, for a car without the electric trip sheet, which has its own card. -->
+  <include
+    layout="@layout/volt_question_card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s" />
+
   <LinearLayout
     android:layout_marginTop="@dimen/volt_space_s"
     android:paddingStart="@dimen/routing_plan_horizontal_padding"
@@ -82,6 +89,16 @@
         android:text="@string/volt_departure_now"
         android:visibility="gone"
         app:drawableStartCompat="@drawable/ic_volt_clock" />
+
+      <!-- VoltNav: the meal of a car without the electric trip sheet (VoltMealText). -->
+      <TextView
+        android:id="@+id/volt_meal_plain"
+        style="@style/Volt.PrepLink"
+        android:layout_width="wrap_content"
+        android:layout_marginStart="@dimen/volt_space_m"
+        android:visibility="gone"
+        app:drawableStartCompat="@drawable/ic_volt_meal"
+        tools:text="Meal: tap to choose" />
 
       <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/time_elevation_line"

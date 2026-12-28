@@ -74,5 +74,5 @@
   <string name="volt_quick_changed_text">Avec vos réponses, VoltNav prévoit : %1$s.\nAvant : %2$s.</string>
   <string name="volt_quick_changed_ok">Compris</string>
   <string name="volt_quick_changed_none">aucune recharge</string>
-  <string name="volt_quick_wait">Préparation des recharges de votre trajet…</string>
+  <string name="volt_quick_wait">Préparation de votre trajet…</string>
 </resources>

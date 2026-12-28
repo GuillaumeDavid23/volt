@@ -40,6 +40,9 @@ object VoltRouteAlternatives {
     /** Variants and geometry of the last route without stops for the current destination. */
     private var cached: List<Pair<RouteVariant, RouteCorridor?>> = emptyList()
 
+    /** Their points as the JNI gives them, in the same order. */
+    private var profiles: List<DoubleArray?> = emptyList()
+
     /** Their shapes, in the same order; read only for the economic profile. */
     private var shapes: List<RouteShape?> = emptyList()
 
@@ -60,9 +63,13 @@ object VoltRouteAlternatives {
     /** The roads of one of them, without any charger. */
     internal fun corridor(option: TripOption): RouteCorridor? = cached.getOrNull(option.variant)?.second
 
+    /** The points of one of them ([Framework.nativeGetRouteVariantEnergyProfile]), without any charger. */
+    internal fun profile(option: TripOption): DoubleArray? = profiles.getOrNull(option.variant)
+
     /** A new destination: the alternatives of the previous one are meaningless. */
     fun forget() {
         cached = emptyList()
+        profiles = emptyList()
         shapes = emptyList()
         ways = emptyList()
     }
@@ -94,7 +101,7 @@ object VoltRouteAlternatives {
 
     /** Reads the geometry on the main thread, where the routing session lives; the plans are made off it. */
     private fun read(variants: List<RouteVariant>) {
-        val profiles = variants.indices.map { Framework.nativeGetRouteVariantEnergyProfile(it) }
+        profiles = variants.indices.map { Framework.nativeGetRouteVariantEnergyProfile(it) }
         cached = variants.indices.map { i -> variants[i] to profiles[i]?.let { RouteCorridor.fromFlat(it) } }
         ways = waysOf(variants)
         shapes = profiles.mapIndexed { i, profile -> VoltEconomyRoute.shape(i, profile) }

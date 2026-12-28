@@ -73,5 +73,5 @@
   <string name="volt_quick_changed_text">With your answers, VoltNav plans: %1$s.\nBefore: %2$s.</string>
   <string name="volt_quick_changed_ok">Got it</string>
   <string name="volt_quick_changed_none">no charge</string>
-  <string name="volt_quick_wait">Preparing the charges of your trip…</string>
+  <string name="volt_quick_wait">Preparing your trip…</string>
 </resources>

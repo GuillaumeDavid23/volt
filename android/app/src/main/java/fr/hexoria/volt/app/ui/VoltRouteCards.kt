@@ -12,8 +12,10 @@ import app.organicmaps.R
 import fr.hexoria.volt.app.VoltDriveRoutes
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.routing.TollInfo
+import fr.hexoria.volt.ev.toll.TollEstimate
 import fr.hexoria.volt.ev.trip.EnergyStatus
 import fr.hexoria.volt.ev.trip.RouteWay
+import fr.hexoria.volt.ev.trip.TollTrade
 import fr.hexoria.volt.ev.trip.TripComparison
 import fr.hexoria.volt.ev.trip.TripDistance
 import fr.hexoria.volt.ev.trip.TripOption
@@ -69,7 +71,7 @@ object VoltRouteCards {
                 }
                 bindDeltas(row.findViewById(R.id.volt_trip_alt_delta), deltas(ctx, vs, card, shown))
             }
-            bindFacts(row, o, nowMs)
+            bindFacts(row, o, nowMs, card.trade)
             row.findViewById<TextView>(R.id.volt_prep_alt_verdict).apply {
                 val problem = o.energy != EnergyStatus.WithinReserve || !o.feasible
                 isVisible = problem
@@ -88,7 +90,7 @@ object VoltRouteCards {
      * « arr. 02:49 · 17 % à l'arrivée », then « 4 recharges · 3 h 02 de charge · environ 35 € · 664 km · sans péage ».
      * Each item keeps its words together (no-break spaces): the lines wrap between items, never inside one.
      */
-    private fun bindFacts(row: View, o: TripOption, nowMs: Long) {
+    private fun bindFacts(row: View, o: TripOption, nowMs: Long, trade: TollTrade?) {
         val ctx = row.context
         val soc = o.arrivalSocPercent?.roundToInt()?.coerceAtLeast(0)
         row.findViewById<TextView>(R.id.volt_trip_alt_arrival).apply {
@@ -114,11 +116,50 @@ object VoltRouteCards {
             listOfNotNull(
                 charges.takeIf { !drive },
                 o.takeIf { it.stopCount > 0 }?.let { VoltMealText.total(ctx, it) },
-                cost(ctx, o.energyCost).takeIf { !drive || o.energyCost is Money.Known },
+                energy(ctx, o).takeIf { !drive || o.energyCost is Money.Known },
                 ctx.getString(R.string.volt_trip_km, TripDistance.number(o.distanceKm)),
-                tollCard(ctx, o.toll),
+                tollCard(ctx, o.toll, o.tollPrice),
+                total(ctx, o),
             ),
-        )
+        ) + trade?.let { "\n" + trade(ctx, it, o) }.orEmpty()
+    }
+
+    /** « environ 2,28 € d'énergie » beside a toll without a price: alone, it would read as the trip's cost. */
+    internal fun energy(ctx: Context, o: TripOption): String = energy(ctx, o.energyCost, o.toll, o.tollPrice)
+
+    internal fun energy(ctx: Context, cost: Money, toll: TollInfo, price: TollEstimate? = null): String {
+        val known = cost as? Money.Known
+        val tollMissing = toll != TollInfo.None && price !is TollEstimate.Priced
+        if (known == null || !tollMissing) return cost(ctx, cost)
+        return ctx.getString(R.string.volt_energy_cost, VoltRouteCost.euros(ctx, known.eur))
+    }
+
+    /** Energy and tolls together, when both are known and there is a toll to add. */
+    internal fun total(ctx: Context, o: TripOption): String? {
+        if (o.tollPrice !is TollEstimate.Priced) return null
+        return (o.totalCost as? Money.Known)?.let {
+            ctx.getString(R.string.volt_toll_total, VoltRouteCost.euros(ctx, it.eur))
+        }
+    }
+
+    /**
+     * What the toll brings, energy included: « 22 min gagnées pour 7,30 € de plus, soit 0,33 € par minute » on the
+     * tolled route, « 7,30 € économisés pour 22 min de plus » on the toll-free one.
+     */
+    internal fun trade(ctx: Context, t: TollTrade, o: TripOption): String {
+        val eur = VoltRouteCost.euros(ctx, abs(t.eurMore))
+        val min = abs(t.minutesSaved)
+        val perMinute = t.eurPerMinute
+        return when {
+            perMinute == null -> ctx.getString(
+                if (t.eurMore > 0) R.string.volt_toll_no_time else R.string.volt_toll_no_dearer,
+                eur,
+            )
+
+            o.toll == TollInfo.None -> ctx.getString(R.string.volt_toll_saved, eur, min)
+
+            else -> ctx.getString(R.string.volt_toll_trade, min, eur, VoltRouteCost.euros(ctx, perMinute))
+        }.replace(FIGURE, "$1$NBSP$2")
     }
 
     /**
@@ -193,13 +234,20 @@ object VoltRouteCards {
         }
     }
 
-    internal fun tollCard(ctx: Context, toll: TollInfo): String = ctx.getString(
-        when (toll) {
-            TollInfo.None -> R.string.volt_trip_alt_no_toll
-            is TollInfo.Tolled -> R.string.volt_trip_alt_toll
-            TollInfo.Unknown -> R.string.volt_trip_alt_toll_unknown
-        },
-    )
+    /** [price] null while it is worked out: the route is then only « avec péage ». */
+    internal fun tollCard(ctx: Context, toll: TollInfo, price: TollEstimate? = null): String = when {
+        price is TollEstimate.Priced -> VoltRouteCost.tollPrice(ctx, price)
+
+        toll is TollInfo.Tolled && price != null -> ctx.getString(R.string.volt_trip_toll_price_unknown)
+
+        else -> ctx.getString(
+            when (toll) {
+                TollInfo.None -> R.string.volt_trip_alt_no_toll
+                is TollInfo.Tolled -> R.string.volt_trip_alt_toll
+                TollInfo.Unknown -> R.string.volt_trip_alt_toll_unknown
+            },
+        )
+    }
 
     /** Title of a card nothing sets apart: the shown route, or simply another one. */
     private fun untagged(shown: Boolean): Int =
@@ -256,14 +304,14 @@ object VoltRouteCards {
 
     /**
      * The [card]'s route against the [shown] one ([c] is their comparison): time, toll (unless the title already says
-     * it), energy cost, charges, then distance and level on arrival, each only when it differs enough to matter;
-     * « équivalent » when nothing does.
+     * it), cost with the tolls, charges, then distance and level on arrival, each only when it differs enough to
+     * matter; « équivalent » when nothing does.
      */
     fun deltas(ctx: Context, c: TripComparison, card: TripSheet.RouteCard, shown: TripOption): List<Delta> =
         listOfNotNull(
             time(ctx, c),
             toll(ctx, c).takeIf { card.tag !in TOLL_TAGS },
-            energy(ctx, c),
+            cost(ctx, c),
             charges(ctx, c),
             distance(ctx, card.option, shown),
             level(ctx, card.option, shown),
@@ -282,8 +330,8 @@ object VoltRouteCards {
         else -> null
     }
 
-    private fun energy(ctx: Context, c: TripComparison): Delta? {
-        val eur = c.energyEurMore?.takeIf { c.costMatters } ?: return null
+    private fun cost(ctx: Context, c: TripComparison): Delta? {
+        val eur = c.eurMore?.takeIf { abs(it) >= TripComparison.MEANINGFUL_EUR } ?: return null
         val res = if (eur > 0) R.string.volt_trip_delta_eur_more else R.string.volt_trip_delta_eur_less
         return Delta(ctx.getString(res, VoltRouteCost.euros(ctx, abs(eur))), eur < 0)
     }
@@ -322,6 +370,9 @@ object VoltRouteCards {
     }
 
     private const val SEP = " · "
+
+    /** A figure and the unit after it. */
+    private val FIGURE = Regex("(\\d) (min|€)")
     private const val NBSP = '\u00A0'
 
     /** Differences too small to choose a route by. */

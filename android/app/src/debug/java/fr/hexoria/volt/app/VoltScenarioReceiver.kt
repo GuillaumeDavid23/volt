@@ -5,8 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import android.util.Log
+import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.bookmarks.data.MapObject
+import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
 import app.organicmaps.sdk.util.Distance
@@ -14,6 +16,7 @@ import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.garage.Garage
 import fr.hexoria.volt.ev.garage.VehicleCatalog
 import java.io.File
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -25,6 +28,9 @@ import org.json.JSONObject
  * `--es car <id>` drives this vehicle of the catalogue ([NO_CAR] for none) and `--ei level 62` types the level of its
  * battery: what the screens of the car say of a battery cannot be seen without them (tools/volt-e2e/car.sh).
  *
+ * `--es at 49.894,2.296 [--ef kt 30]` puts the car there, in this app only, until `--es at off`
+ * ([VoltSimulatedPosition]).
+ *
  * Without any of them, « slow repair »: the first charger planned after the
  * broadcast is put at sea, so the engine really refuses the route through it, and every planning after that takes
  * [EXTRA_DELAY] ms more. It ends with the process or with `--ez off true`.
@@ -35,8 +41,11 @@ import org.json.JSONObject
 class VoltScenarioReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.getStringExtra(EXTRA_ASK)) {
-            ASK_GUIDANCE -> return setResultData(guidance().toString())
+            ASK_GUIDANCE -> return setResultData(guidance(context).toString())
             ASK_ROUTE -> return setResultData(writeRoute(context).toString())
+        }
+        intent.getStringExtra(EXTRA_AT)?.let { at ->
+            return setResultData(moveTo(context, at, intent.getFloatExtra(EXTRA_KNOTS, 0f)))
         }
         if (intent.hasExtra(EXTRA_CAR) || intent.hasExtra(EXTRA_LEVEL)) {
             return setResultData(drive(context, intent.getStringExtra(EXTRA_CAR), intent.getIntExtra(EXTRA_LEVEL, -1)))
@@ -59,6 +68,20 @@ class VoltScenarioReceiver : BroadcastReceiver() {
         Log.i(TAG, "scenario slow repair: delay $delayMs ms, all=${scenario.all}")
     }
 
+    /** What the position now is, « refused » for what is not a place or when the car already drives by itself. */
+    private fun moveTo(context: Context, at: String, knots: Float): String {
+        val sdk = MwmApplication.from(context).organicMaps
+        val position = position ?: VoltSimulatedPosition(sdk.locationHelper, sdk::arePlatformAndCoreInitialized)
+        if (at == AT_OFF) {
+            position.off()
+            return "real"
+        }
+        val place = VoltSimulatedPosition.place(at, knots)
+        if (place == null || !position.put(place)) return "refused"
+        Companion.position = position
+        return "simulated"
+    }
+
     /** The powertrain now driven, « none » without a vehicle. */
     private fun drive(context: Context, id: String?, level: Int): String {
         if (id != null) VoltGarage.update(context) { driving(it, VoltCatalog.get(context), id) }
@@ -66,7 +89,7 @@ class VoltScenarioReceiver : BroadcastReceiver() {
         return VoltGarage.selected(context)?.powertrain?.name ?: NO_CAR
     }
 
-    private fun guidance(): JSONObject {
+    private fun guidance(context: Context): JSONObject {
         val routing = RoutingController.get()
         val state = when {
             routing.isNavigating -> "navigating"
@@ -74,8 +97,24 @@ class VoltScenarioReceiver : BroadcastReceiver() {
             else -> "none"
         }
         val info = if (routing.isNavigating) Framework.nativeGetRouteFollowingInfo() else null
-        return JSONObject().put("state", state).also { json -> info?.let { describe(it, json) } }
+        return JSONObject().put("state", state).also { json ->
+            info?.let { describe(it, json) }
+            info?.let { VoltNavTrip.panel(context, it) }?.let { levels(it, json) }
+            if (state != "none") json.put("stops", chargingStops()).put("via", viaAhead())
+            VoltChargeStore.active(context)?.let { json.put("charging", it.startMs) }
+        }
     }
+
+    /** The charging stops of the route, in its order. */
+    private fun chargingStops() = JSONArray(
+        Framework.nativeGetRoutePoints().filter { VoltAutoStops.isChargingStop(it) }.map {
+            JSONObject().put("lat", it.mLat).put("lon", it.mLon).put("passed", it.mIsPassed)
+        },
+    )
+
+    /** The stops of any kind still ahead: charges, meals, places of the driver. */
+    private fun viaAhead() = Framework.nativeGetRoutePoints()
+        .count { it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed }
 
     /** The number of points written, 0 without a route. */
     private fun writeRoute(context: Context): Int {
@@ -109,6 +148,9 @@ class VoltScenarioReceiver : BroadcastReceiver() {
         const val EXTRA_CAR = "car"
         const val EXTRA_LEVEL = "level"
         const val NO_CAR = "none"
+        const val EXTRA_AT = "at"
+        const val AT_OFF = "off"
+        const val EXTRA_KNOTS = "kt"
         const val FULL = 100
         const val EXTRA_DELAY = "delay"
         const val EXTRA_ALL = "all"
@@ -117,6 +159,9 @@ class VoltScenarioReceiver : BroadcastReceiver() {
         const val SEA_LAT = 47.0
         const val SEA_LON = -8.0
         const val SPREAD = 10
+
+        /** One for the process: a receiver lives for one broadcast only. */
+        private var position: VoltSimulatedPosition? = null
 
         /** The garage with this vehicle of the catalogue selected; without any selected for another [id]. */
         fun driving(garage: Garage, catalog: VehicleCatalog, id: String): Garage {
@@ -134,6 +179,12 @@ class VoltScenarioReceiver : BroadcastReceiver() {
             .put("limit_mps", info.speedLimitMps)
             .put("lanes", info.lanes?.size ?: 0)
             .put("junction", info.junctionView != null)
+
+        /** The battery levels as the panel writes them: now, at the next charging stop, at the destination. */
+        fun levels(panel: VoltNavTrip.Panel, json: JSONObject): JSONObject = json
+            .putOpt("now", panel.socNow)
+            .putOpt("next", panel.nextCellValue)
+            .putOpt("dest", panel.socDest)
 
         fun metres(d: Distance): Double = when (d.mUnits) {
             Distance.Units.Meters -> d.mDistance

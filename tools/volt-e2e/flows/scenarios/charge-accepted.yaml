@@ -1,0 +1,18 @@
+# Clearly worse: asked again, and the stop accepted joins the route without leaving the guidance.
+appId: fr.hexoria.volt.debug
+name: A charge proposed on the way, accepted
+tags: [reroute]
+---
+- extendedWaitUntil:
+    visible: ^Add stop$
+    timeout: 120000
+- takeScreenshot: charge-proposed-again
+- tapOn: ^Add stop$
+- extendedWaitUntil:
+    visible:
+      id: volt_nav_cell_next_value
+    timeout: 90000
+- assertNotVisible: ^Add stop$
+- assertVisible:
+    id: nav_bottom_frame
+- takeScreenshot: charge-added

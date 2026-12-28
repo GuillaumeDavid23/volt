@@ -2,7 +2,7 @@
 import struct
 import unittest
 
-from guidance_look import missing
+from guidance_look import is_blank, missing
 
 W, H = 108, 240
 LAND, LINE, DOT = (238, 240, 238, 255), (23, 108, 198, 255), (40, 150, 240, 255)
@@ -45,6 +45,12 @@ class GuidanceLookTest(unittest.TestCase):
     def test_each_one_alone(self):
         self.assertEqual(["the car is not followed"], missing(screen(ROUTE, *controls(180, followed=False))))
         self.assertEqual(["the route is not drawn"], missing(screen(*controls(180))))
+
+    def test_a_blank_map(self):
+        dark = ((0, 0, W, H), (12, 14, 18, 255))
+        self.assertTrue(is_blank(screen(dark, *controls(180))))
+        self.assertFalse(is_blank(screen(dark, ROUTE, *controls(180))))
+        self.assertFalse(is_blank(screen(ROUTE, *controls(180))))
 
 
 if __name__ == "__main__":

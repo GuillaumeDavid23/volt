@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt: Settings > Updates (docs/volt/REMOTE_UPDATES.md). -->
+<resources>
+  <string name="volt_center_title">Updates</string>
+  <string name="volt_center_entry">App, maps, cars, charging</string>
+  <string name="volt_center_section_app">App</string>
+  <string name="volt_center_section_data">Data on this phone</string>
+  <string name="volt_center_section_sync">Synchronisation</string>
+  <string name="volt_center_section_download">Downloads</string>
+  <string name="volt_center_app">VoltNav %1$s</string>
+  <string name="volt_center_app_latest">Latest version on Google Play</string>
+  <string name="volt_center_app_other">This version was not installed by Google Play.</string>
+  <string name="volt_center_app_unknown">Google Play has not answered yet.</string>
+  <string name="volt_center_available">A new version of VoltNav is available.</string>
+  <string name="volt_center_downloading">New version downloading. You can keep using VoltNav.</string>
+  <string name="volt_center_ready">The new version is ready. It is installed when VoltNav restarts.</string>
+  <string name="volt_center_download">Download</string>
+  <string name="volt_center_restart">Restart</string>
+  <string name="volt_center_after_trip">Once the trip is over and the vehicle stopped.</string>
+  <string name="volt_center_maps">Maps</string>
+  <string name="volt_center_cars">Vehicle data</string>
+  <string name="volt_center_charging">Charging data</string>
+  <string name="volt_center_charging_dates">Chargers: %1$s · Prices: %2$s</string>
+  <string name="volt_center_tolls">Toll prices</string>
+  <string name="volt_center_last">Last successful synchronisation</string>
+  <string name="volt_center_never">Never yet</string>
+  <string name="volt_center_check">Check for updates</string>
+  <string name="volt_center_checking">Checking…</string>
+  <string name="volt_center_up_to_date">Your data is up to date.</string>
+  <string name="volt_center_staged">New data is ready. VoltNav uses it from its next start, never during a trip.</string>
+  <string name="volt_center_packs">Detailed search data downloading…</string>
+  <string name="volt_center_wifi">New data is waiting for Wi-Fi.</string>
+  <string name="volt_center_no_network">No connection. VoltNav tries again by itself.</string>
+  <string name="volt_center_denied">For now, the server only answers phones registered in the testers’ programme. The data shipped with the app is used.</string>
+  <string name="volt_center_no_server">This version of VoltNav has no update server.</string>
+  <string name="volt_center_failed">The update failed. Your current data is kept.</string>
+  <string name="volt_center_wifi_only">Large files on Wi-Fi only</string>
+  <string name="volt_center_wifi_only_summary">Search data waits for Wi-Fi. Small files (prices, vehicles) also come on mobile data, 4 MB at most each time.</string>
+</resources>

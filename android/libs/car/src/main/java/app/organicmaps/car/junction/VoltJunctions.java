@@ -5,11 +5,14 @@ import androidx.annotation.Nullable;
 import app.organicmaps.sdk.routing.JunctionView;
 import app.organicmaps.sdk.routing.LaneInfo;
 import app.organicmaps.sdk.routing.LaneWay;
+import app.organicmaps.sdk.routing.RoutingInfo;
 import fr.hexoria.volt.ev.nav.junction.ForkSide;
 import fr.hexoria.volt.ev.nav.junction.JunctionData;
 import fr.hexoria.volt.ev.nav.junction.JunctionLabel;
 import fr.hexoria.volt.ev.nav.junction.JunctionLane;
 import fr.hexoria.volt.ev.nav.junction.JunctionRoad;
+import fr.hexoria.volt.ev.tables.RemoteFeature;
+import fr.hexoria.volt.ev.tables.RemoteSettings;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -19,6 +22,13 @@ import java.util.Set;
 public final class VoltJunctions
 {
   private VoltJunctions() {}
+
+  /// Null without a junction view, or when the published settings turn it off (docs/volt/REMOTE_UPDATES.md).
+  @Nullable
+  public static JunctionView of(@Nullable RoutingInfo info)
+  {
+    return info == null || !RemoteSettings.isOn(RemoteFeature.JUNCTION_VIEW) ? null : info.junctionView;
+  }
 
   @NonNull
   public static JunctionData convert(@NonNull JunctionView view, @Nullable LaneInfo[] lanes)

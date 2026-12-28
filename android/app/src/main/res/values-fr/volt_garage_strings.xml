@@ -93,6 +93,7 @@
   <string name="volt_cost_energy">environ %1$s d\'énergie</string>
   <string name="volt_cost_energy_missing">Coût de l\'énergie inconnu</string>
   <string name="volt_cost_no_toll">sans péage</string>
+  <string name="volt_about_tolls">Péages : grilles 2026 publiées par Sanef, SAPN, ASF, Escota et Cofiroute ; tarifs APRR et AREA (data.gouv.fr) et Journal officiel, Licence Ouverte 2.0. Position des gares : data.gouv.fr (ODC-By et Licence Ouverte 2.0) et © les contributeurs d’OpenStreetMap (ODbL 1.0). VoltNav n’est lié à aucune société d’autoroutes. Prix indicatifs : seuls ceux affichés au péage font foi.</string>
   <string name="volt_toll_priced">péage %1$s</string>
   <string name="volt_toll_varies">péage d’environ %1$s selon l\'heure</string>
   <string name="volt_toll_sources">%1$s (%2$s)</string>

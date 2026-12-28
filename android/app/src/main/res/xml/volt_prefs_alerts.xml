@@ -89,5 +89,11 @@
         android:key="volt_traffic_enabled"
         android:title="@string/volt_traffic_enabled"
         android:summary="@string/volt_traffic_enabled_summary" />
+    <SwitchPreferenceCompat
+        android:key="volt_traffic_measured"
+        android:defaultValue="false"
+        android:dependency="volt_traffic_enabled"
+        android:title="@string/volt_traffic_measured"
+        android:summary="@string/volt_traffic_measured_summary" />
   </PreferenceCategory>
 </PreferenceScreen>

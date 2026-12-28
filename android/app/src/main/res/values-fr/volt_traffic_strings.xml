@@ -27,4 +27,6 @@
   <string name="volt_traffic_winter">Conditions hivernales</string>
   <string name="volt_traffic_diversion">Déviation</string>
   <string name="volt_traffic_measured_slow">Ralentissement mesuré dans %1$s km%2$s : %3$d km/h · station DIR, %4$s</string>
+  <string name="volt_traffic_measured">Vitesses mesurées par l\'État (expérimental)</string>
+  <string name="volt_traffic_measured_summary">Sur les routes nationales gérées par l\'État seulement : un ralentissement mesuré est affiché et ajouté à l\'heure d\'arrivée. Ailleurs, le trafic est inconnu.</string>
 </resources>

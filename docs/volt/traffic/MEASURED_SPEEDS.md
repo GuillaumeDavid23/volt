@@ -2,6 +2,8 @@
 
 What VoltNav does with the speeds measured by the state's counting stations, and what it does not.
 
+Experimental, off by default: setting « Vitesses mesurées par l'État (expérimental) » under the traffic setting. Off, nothing is downloaded for it, nothing is shown and the arrival time is the router's. To stay so until it is seen on an emulator and then on the road (counter-review of 28/12/2026).
+
 ## Source
 
 - Open DIR feed of Bison Futé (`QTV-DIR/qtvDir.xml`, renewed every 6 minutes, and the station table `QTV-DIR/refDir.csv`), Licence Ouverte 2.0. Also on transport.data.gouv.fr / data.gouv.fr (« État de circulation en temps réel sur le réseau national routier non concédé »).

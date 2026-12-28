@@ -57,6 +57,9 @@ import java.util.concurrent.Executors
  */
 object TrafficCenter {
     const val KEY_ENABLED = "volt_traffic_enabled"
+
+    /** Measured slowdowns ([measuredAhead]): experimental, off until seen on an emulator, then on the road. */
+    const val KEY_MEASURED = "volt_traffic_measured"
     private const val TAG = "VoltTraffic"
 
     private const val REFRESH_MS = 6 * FreshnessPolicy.MINUTE
@@ -116,7 +119,7 @@ object TrafficCenter {
         startListening()
         val now = System.currentTimeMillis()
         if (!refreshing && now >= nextRefreshMs) refresh(app, now)
-        placeMeasured(now)
+        if (isMeasuredOn(app)) placeMeasured(now) else measured = null
         if (VoltLiveData.enabled()) {
             onNationalUpdate(app, now, secondsLeft)
             return
@@ -288,6 +291,9 @@ object TrafficCenter {
         return if (ahead.size > 1) context.getString(R.string.volt_traffic_banner_more, text, ahead.size - 1) else text
     }
 
+    private fun isMeasuredOn(context: Context) =
+        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_MEASURED, false)
+
     private fun isEnabled(context: Context) =
         PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_ENABLED, VoltLiveData.enabled())
 
@@ -388,7 +394,7 @@ object TrafficCenter {
         if (VoltLiveData.enabled()) {
             executor.execute {
                 val ok = VoltLiveData.refresh(app, VoltLiveData.Feed.TRAFFIC) !is VoltLiveData.Outcome.Failed
-                refreshSpeeds(app, now, speedsProvider)
+                if (isMeasuredOn(app)) refreshSpeeds(app, now, speedsProvider)
                 main.post {
                     nextRefreshMs = now + if (ok) NATIONAL_REFRESH_MS else RETRY_MS
                     refreshing = false

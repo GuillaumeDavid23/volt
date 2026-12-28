@@ -1959,6 +1959,12 @@ JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeVoltStopStatus(JNIEnv *,
   return static_cast<jint>(frm()->GetRoutingManager().GetVoltStopStatus());
 }
 
+// Volt (6.1.1): the car stands at the next stop, short of its point.
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeVoltPassStop(JNIEnv *, jclass)
+{
+  return static_cast<jboolean>(frm()->GetRoutingManager().PassVoltStop());
+}
+
 JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeContinueRouteToPoint(JNIEnv * env, jclass, jstring title,
                                                                                  jstring subtitle,
                                                                                  jboolean isMyPosition, jdouble lat,

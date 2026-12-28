@@ -30,6 +30,7 @@ import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.trip.BatteryInput
 import fr.hexoria.volt.ev.trip.ChargeSessions
 import fr.hexoria.volt.ev.trip.OpenSession
+import fr.hexoria.volt.ev.trip.PrepState
 import fr.hexoria.volt.ev.trip.RestoredRoute
 import fr.hexoria.volt.ev.trip.ResumeCard
 import fr.hexoria.volt.ev.trip.ResumeLevel
@@ -252,17 +253,23 @@ object VoltTripResume {
      */
     internal fun mayStart(): Boolean {
         val ctx = appContext ?: return true
+        if (VoltResumeStart.passes()) return true
         val refused = when {
-            VoltTripPrep.isWorking() -> R.string.volt_start_preparing
+            VoltResumeStart.isRestoring() || VoltTripPrep.isWorking() -> R.string.volt_start_preparing
+
+            VoltTripPrep.state() is PrepState.WaitingForStations -> R.string.volt_start_preparing
 
             waitsForPosition() -> {
                 startFromHere(ctx)
                 R.string.volt_resume_waiting
             }
 
+            // The charges of a trip taken up cannot be checked without a level: the panel asks for it.
+            resumedTripId() != null && VoltTripPrep.state() is PrepState.NeedsBattery -> R.string.volt_car_prep_level
+
             else -> return !VoltDeparture.startsTooEarly(ctx)
         }
-        Toast.makeText(ctx, refused, Toast.LENGTH_LONG).show()
+        VoltResumeStart.refuse(ctx, refused)
         return false
     }
 
@@ -272,8 +279,9 @@ object VoltTripResume {
      */
     @JvmStatic
     fun onEarlyStart(context: Context, building: Boolean) {
-        val working = VoltTripPrep.isWorking()
+        val working = VoltTripPrep.isWorking() || VoltResumeStart.isRestoring()
         Log.i(TAG, "Start tapped early: building=$building, working=$working")
+        if (VoltResumeStart.mayLeaveAnyway()) return VoltResumeStart.refuse(context, R.string.volt_start_preparing)
         if (!building && !working) return
         Toast.makeText(context, R.string.volt_start_preparing, Toast.LENGTH_SHORT).show()
     }
@@ -491,6 +499,7 @@ object VoltTripResume {
         val sameTrip = routeFinish()?.let { !kept.supersededBy(it.first, it.second) } ?: false
         if (sameTrip || fromPosition != null) {
             resumed = true
+            VoltResumeStart.begin()
             VoltAutoStops.restore(ResumePlan.of(kept, emptyList(), null).chargeStops)
             VoltDriverChoices.keep(context, kept)
         }
@@ -532,7 +541,8 @@ object VoltTripResume {
         return if (sameVehicle) {
             // A level that would leave the guidance soon after is asked again instead of announced.
             val lasts = t.battery?.let(VoltSetup.estimate::carriesOn) ?: false
-            ResumeLevelHold.decide(t.battery, t.usable && lasts, now())
+            val level = ResumeLevel.sinceTyped(t.battery, VoltSetup.estimate.lastBattery, now())
+            ResumeLevelHold.decide(level, t.usable && lasts, now())
         } else {
             ResumeLevelHold(ResumeLevel.Asked(null, null), now())
         }
@@ -553,6 +563,7 @@ object VoltTripResume {
         // Organic Maps' points (or the snapshot when they are gone), written again at once; the snapshot stays (N2).
         val trip = keeper.resume(s, now()) { rebuildFrom(context, it) }
         resumed = true
+        VoltResumeStart.begin()
         startFromHere(context)
         val charging = trip.charging && ChargeSessions.belongsTo(VoltChargeStore.openSession(context), trip)
         if (charging && context is Activity) {

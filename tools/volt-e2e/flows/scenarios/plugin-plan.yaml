@@ -7,7 +7,7 @@ tags: [reroute]
 # 8 kWh do not go to Abbeville.
 - assertVisible:
     id: volt_route_cost_text
-    text: ≈ [0-9.]+ l · (.|\n)*Battery first \(≈ [0-9.]+ kWh\), then fuel(.|\n)*
+    text: "[0-9.]+.l planned · (.|\\n)*Battery first \\(about.[0-9.]+.kWh\\), then fuel(.|\\n)*"
 # The tank was not given in the garage: it is asked here.
 - scrollUntilVisible:
     element: Enter the fuel left to see the range
@@ -16,6 +16,6 @@ tags: [reroute]
 - extendedWaitUntil:
     visible:
       id: volt_route_cost_text
-      text: (.|\n)*Range ≈ [0-9]+ km(.|\n)*
+      text: (.|\n)*Range.[0-9]+.km(.|\n)*
     timeout: 10000
 - takeScreenshot: plugin-plan

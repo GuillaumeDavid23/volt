@@ -80,7 +80,7 @@ env:
     timeout: 10000
 # A figure not kept would say « To fill in ».
 - scrollUntilVisible:
-    element: ${CONSUMPTION} l/.*
+    element: .*${CONSUMPTION}.l/.*
 - assertNotVisible: To fill in
 - scrollUntilVisible:
     element:
@@ -95,10 +95,10 @@ env:
       - tapOn: ^Half$
       - assertVisible:
           id: volt_garage_level
-          text: 20 l
+          text: 20.l
       - assertVisible:
           id: volt_garage_range
-          text: ≈ [0-9]+ km
+          text: "[0-9]+.km"
 - runFlow:
     when:
       true: ${KWH != ""}

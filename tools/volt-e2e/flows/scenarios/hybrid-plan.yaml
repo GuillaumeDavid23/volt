@@ -6,7 +6,7 @@ tags: [reroute]
 - runFlow: plan.yaml
 - assertVisible:
     id: volt_route_cost_text
-    text: ≈ [0-9.]+ l · [0-9.]+ l/100 km(.|\n)*
+    text: "[0-9.]+.l planned · [0-9.]+.l/100.km(.|\\n)*"
 - assertNotVisible: .*([Cc]harging stop|[Bb]attery).*
 - takeScreenshot: hybrid-plan
 - runFlow: ../sub/home.yaml

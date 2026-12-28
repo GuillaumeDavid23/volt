@@ -29,7 +29,7 @@ tags: [reroute]
     timeout: 10000
 - assertVisible:
     id: volt_nav_fuel_open_detail
-    text: .*≈ [0-9]+ km of fuel.*
+    text: .*[0-9]+.km of fuel.*
 - runFlow:
     when:
       true: ${BATTERY == "no"}

@@ -24,9 +24,10 @@ flow() { # flow <what it checks> <file of flows/> [KEY=value ...]
   fi
 }
 drive() { VOLT_OUT="$VOLT_OUT/$NAME" python3 "$DIR/drive.py" "$@" || { say "FAIL $NAME: drive $*"; fail=1; return 1; }; }
+# Without the file the app takes over the car of a phone older than the garage as soon as a level was typed.
 empty_garage() {
   adb shell am force-stop "$VOLT_PKG"
-  adb shell "run-as $VOLT_PKG rm -f files/volt_garage.json"
+  adb shell "run-as $VOLT_PKG sh -c 'echo \"{\\\"version\\\":1,\\\"vehicles\\\":[]}\" > files/volt_garage.json'"
 }
 finish() {
   "$DIR/gps.sh" set 49.8941 2.2957

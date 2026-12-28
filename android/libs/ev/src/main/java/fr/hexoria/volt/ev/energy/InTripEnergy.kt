@@ -46,7 +46,7 @@ data class InTripEstimate(
  * Compares, while driving, what the battery really lost with what the model expected for the distance covered, and
  * re-estimates the arrival (docs/volt/ENERGY_MODEL.md §5). Fed with the predicted energy still to drive at each
  * reading, so it works with any route source; a jump up of that figure (new route) or of the SoC (charge) starts a
- * new window, and closed windows are kept for the ratio.
+ * new window, and closed windows are kept for the ratio: what the car used before a charge still counts after it.
  *
  * What the level says is split between three causes by their expected size (Alpha 6, ENERGY_MODEL.md §5):
  *  - a lasting bias of the prediction ([BIAS_SIGMA] of it): the only part extrapolated to the rest of the route, less
@@ -89,6 +89,10 @@ class InTripEnergy(
     // The lowest level of the window, and the energy still to drive then: what rises from there was charged.
     private var lowSoc = Double.NaN
     private var lowRemainingKwh = Double.NaN
+
+    /** Energy used and predicted in the window when it was at [lowSoc]: what a charge must not erase. */
+    private var lowEvidence = 0.0 to 0.0
+    private var chargeAnnounced = false
     private var routeChangePending = false
     private var denseSoc = false
     private var fineSteps = false
@@ -125,8 +129,19 @@ class InTripEnergy(
         routeChangePending = true
     }
 
+    /**
+     * The next level typed is the one after a charge, told before it is read. A typed level that rises a little
+     * without this corrects the previous one, and what was read on that one is dropped. A measured level, or a rise
+     * above [CORRECTION_POINTS], needs no telling.
+     */
+    @Synchronized
+    fun afterCharge() {
+        chargeAnnounced = true
+    }
+
     @Synchronized
     fun reset() {
+        chargeAnnounced = false
         lastSoc = Double.NaN
         lowSoc = Double.NaN
         lowRemainingKwh = Double.NaN
@@ -191,7 +206,9 @@ class InTripEnergy(
         noteReading(socPercent, remainingKwh, kwhPerPoint, socErrorPoints, aheadByBand)
         val meterUsed = meterUsedKwh()
         val fromMeter = meterUsed != null
-        val (windowObserved, windowPredicted) = windowEvidence(meterUsed, socPercent, remainingKwh, kwhPerPoint)
+        val window = windowEvidence(meterUsed, socPercent, remainingKwh, kwhPerPoint)
+        if (socPercent <= lowSoc) lowEvidence = window
+        val (windowObserved, windowPredicted) = window
         val observed = closedObserved + windowObserved
         val predicted = closedPredicted + windowPredicted
         val evidence = Evidence.of(
@@ -243,7 +260,8 @@ class InTripEnergy(
             if (step > 0.0 && step < FINE_STEP_POINTS) fineSteps = true
         }
         denseSoc = socErrorPoints <= 0.0 && fineSteps
-        val opened = updateWindow(socPercent, remainingKwh, kwhPerPoint)
+        val opened = updateWindow(socPercent, remainingKwh, kwhPerPoint, measured = socErrorPoints <= 0.0)
+        if (socPercent != lastSoc) chargeAnnounced = false
         if (opened) {
             drivenBands = drivenByBand()
             startBands = bands?.copyOf()
@@ -291,13 +309,22 @@ class InTripEnergy(
         }
 
     /** @return true when a new window was opened by this reading. */
-    private fun updateWindow(socPercent: Double, remainingKwh: Double, kwhPerPoint: Double): Boolean {
+    private fun updateWindow(
+        socPercent: Double,
+        remainingKwh: Double,
+        kwhPerPoint: Double,
+        measured: Boolean,
+    ): Boolean {
         val newRoute = routeChangePending || otherRoute(socPercent, remainingKwh, kwhPerPoint)
         routeChangePending = false
         val charged = charged(socPercent, remainingKwh, kwhPerPoint)
         if (!startSoc.isFinite() || newRoute || charged) {
-            val closeAt = if (lastSoc.isFinite()) lastSoc else socPercent
-            if (startSoc.isFinite() && !charged) closeWindow(closeAt, kwhPerPoint)
+            if (charged) {
+                val corrected = !measured && !chargeAnnounced && socPercent - lowSoc <= CORRECTION_POINTS
+                if (!corrected) keep(lowEvidence)
+            } else if (startSoc.isFinite()) {
+                closeWindow(if (lastSoc.isFinite()) lastSoc else socPercent, kwhPerPoint)
+            }
             openWindow(socPercent, remainingKwh)
             return true
         } else if (startMeterKwh == null && usableMeter() != null) {
@@ -341,6 +368,7 @@ class InTripEnergy(
         startRemainingKwh = remainingKwh
         lowSoc = socPercent
         lowRemainingKwh = remainingKwh
+        lowEvidence = 0.0 to 0.0
         startMeterKwh = usableMeter()?.netKwh
     }
 
@@ -426,7 +454,11 @@ class InTripEnergy(
     }
 
     private fun closeWindow(socNow: Double, kwhPerPoint: Double) {
-        val (observed, predicted) = windowEvidence(meterUsedKwh(), socNow, lastRemainingKwh, kwhPerPoint)
+        keep(windowEvidence(meterUsedKwh(), socNow, lastRemainingKwh, kwhPerPoint))
+    }
+
+    private fun keep(evidence: Pair<Double, Double>) {
+        val (observed, predicted) = evidence
         if (predicted > MIN_PREDICTED_KWH) {
             closedPredicted += predicted
             closedObserved += observed
@@ -475,5 +507,8 @@ class InTripEnergy(
         const val SHORTER_ROUTE_KWH = 2.0
         const val SHORTER_ROUTE_FACTOR = 3.0
         const val CHARGE_POINTS = 1.5
+
+        /** A typed level this much above the one before it, or less, may only put it right. */
+        const val CORRECTION_POINTS = 15.0
     }
 }

@@ -7,12 +7,16 @@ import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.charge.ChargeSession
+import fr.hexoria.volt.ev.charge.ChargeStart
+import fr.hexoria.volt.ev.cost.ChargerKind
 import fr.hexoria.volt.ev.energy.TripMemory
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -99,6 +103,24 @@ class VoltTripMemoryTest {
         assertEquals("a frugal trip says nothing of another", 1.0, VoltVehicle.inTripRatio(), 0.0)
     }
 
+    /** « Je repars » in guidance: the level typed on leaving is a charge, not a correction of the one on arriving. */
+    @Test
+    fun aChargeFollowedInGuidanceKeepsIt() {
+        fun typed(level: Double, km: Double) {
+            VoltSetup.enterManual(app, level)
+            VoltVehicle.arrivalSocPercent(km, km * SECONDS_PER_KM)
+        }
+        typed(80.0, 150.0)
+        typed(9.0, 5.0)
+        val ratio = VoltVehicle.inTripRatio()
+        assertTrue("$ratio", ratio > 1.05)
+        val start = ChargeStart(9.0, 2.0, System.currentTimeMillis())
+        VoltChargeStore.start(app, ChargeSession(VoltChargeStore.car(), ChargerKind.DC, 100.0, start, 20.0))
+        typed(20.0, 5.0)
+        VoltChargeStore.end(app, null)
+        assertEquals(ratio, VoltVehicle.inTripRatio(), 0.02)
+    }
+
     /** Before the native core exists, nothing asks it for the points. */
     @Test
     fun noPointIsReadWithoutATrip() {
@@ -111,5 +133,9 @@ class VoltTripMemoryTest {
         `when`(routing.isPlanning).thenReturn(false)
         assertNull(memories.target!!.invoke()!!.destination)
         assertFalse(read)
+    }
+
+    private companion object {
+        const val SECONDS_PER_KM = 40.0
     }
 }

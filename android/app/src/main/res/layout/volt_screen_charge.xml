@@ -282,6 +282,39 @@
           android:textAppearance="@style/Volt.TextAppearance.Title" />
 
         <LinearLayout
+          android:id="@+id/volt_charge_advice"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_s"
+          android:orientation="vertical"
+          android:visibility="gone"
+          tools:visibility="visible">
+
+          <TextView
+            android:id="@+id/volt_charge_advice_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/Volt.TextAppearance.Body"
+            tools:text="Conseil : 10 min de plus et vous arrivez avec 33 % au lieu de 15 %." />
+
+          <com.google.android.material.button.MaterialButton
+            android:id="@+id/volt_charge_advice_yes"
+            style="@style/Volt.Button.Tonal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/volt_space_s"
+            tools:text="Prolonger jusqu'à 72 %" />
+
+          <com.google.android.material.button.MaterialButton
+            android:id="@+id/volt_charge_advice_no"
+            style="@style/Volt.Button.Text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/volt_charge_advice_no" />
+        </LinearLayout>
+
+        <LinearLayout
           android:id="@+id/volt_charge_leave_rows"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"

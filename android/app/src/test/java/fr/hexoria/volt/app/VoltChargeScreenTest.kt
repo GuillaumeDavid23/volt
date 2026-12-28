@@ -201,6 +201,25 @@ class VoltChargeScreenTest {
     }
 
     @Test
+    fun aLongerChargeIsAdvisedOnceAndOnlyFollowedWhenTouched() {
+        val car = VehicleProfile.PEUGEOT_E208_2020
+        val trip = RestOfTrip(List(11) { RouteSegment(10.0, 110.0) }, emptyList(), car, EnergyConsumptionEstimator(car))
+        VoltRoadAhead.now = { VoltRoadAhead.Seen(RoadAhead(40.0, 4.0, toNextCharge = false), trip) }
+        val enough = screen(null, session = true).findViewById<View>(R.id.volt_charge_advice)
+        assertFalse("80 % is enough", enough.isShown)
+        upTo = 60.0
+        val v = screen(null, session = true)
+        val card = v.findViewById<View>(R.id.volt_charge_advice)
+        assertTrue(card.isShown)
+        assertTrue(text(v, R.id.volt_charge_advice_text).startsWith("Conseil : "))
+        val yes = text(v, R.id.volt_charge_advice_yes)
+        assertEquals("60 %", text(v, R.id.volt_prep_charge_target))
+        v.findViewById<View>(R.id.volt_charge_advice_yes).performClick()
+        assertEquals(yes.removePrefix("Prolonger jusqu'à "), text(v, R.id.volt_prep_charge_target))
+        assertFalse(card.isShown)
+    }
+
+    @Test
     fun withoutARouteNothingIsSaidOfTheArrival() {
         val v = screen(null, session = true)
         assertFalse(v.findViewById<View>(R.id.volt_charge_arrival_card).isShown)
@@ -303,6 +322,9 @@ class VoltChargeScreenTest {
         assertEquals("80 %", text(v, R.id.volt_prep_charge_target))
     }
 
+    /** Target of the sessions [screen] starts. */
+    private var upTo = 80.0
+
     private fun screen(
         battery: BatteryState?,
         target: Double? = null,
@@ -313,7 +335,7 @@ class VoltChargeScreenTest {
         VoltVehicle.use(battery?.let(::Fixed), VehicleProfile.PEUGEOT_E208_2020)
         if (session) {
             val start = ChargeStart(38.0, 2.0, startMs)
-            VoltChargeStore.start(app, ChargeSession(VoltChargeStore.car(), ChargerKind.DC, 50.0, start, 80.0))
+            VoltChargeStore.start(app, ChargeSession(VoltChargeStore.car(), ChargerKind.DC, 50.0, start, upTo))
         }
         val controller = Robolectric.buildActivity(AppCompatActivity::class.java)
         controller.get().setTheme(R.style.MwmTheme)

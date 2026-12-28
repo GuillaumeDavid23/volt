@@ -8,6 +8,7 @@ import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.trip.PlanCheck
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -17,6 +18,7 @@ import kotlin.math.roundToInt
  *
  * @param rest the route still ahead.
  * @param planned the charges planned on it, their distance counted from the car.
+ * @param chargeThere the car can charge at the destination.
  */
 class RestOfTrip(
     private val rest: List<RouteSegment>,
@@ -24,15 +26,20 @@ class RestOfTrip(
     private val profile: VehicleProfile,
     private val estimator: EnergyConsumptionEstimator,
     private val prefs: PlannerPreferences = PlannerPreferences(),
+    internal val chargeThere: Boolean = false,
 ) {
     /** [laterS] is spent at the [laterCharges] still needed; [reached] is false when the car would run too low. */
     data class Outcome(
-        val arrivalPercent: Int,
+        val arrival: Double,
+        /** The arrival when the last leg uses more than expected. */
+        val prudent: Double,
         val driveS: Double,
         val laterCharges: Int,
         val laterS: Double,
         val reached: Boolean,
-    )
+    ) {
+        val arrivalPercent: Int get() = floor(arrival).toInt()
+    }
 
     fun leavingAt(percent: Double): Outcome {
         val stops = planned.sortedBy { it.routeKm }
@@ -40,7 +47,8 @@ class RestOfTrip(
         val check = PlanCheck.run(rest, stops.map { it.routeKm }, marks, percent, profile, estimator, prefs)
         val charges = check.legs.filter { leg -> leg.chargeTo?.let { it > leg.socArrival } == true }
         return Outcome(
-            floor(check.arrivalSocPercent).toInt(),
+            check.arrivalSocPercent,
+            check.legs.last().prudentArrival,
             check.driveTimeS,
             charges.size,
             check.chargeTimeS,
@@ -74,5 +82,32 @@ data class LeaveOption(val minutes: Int, val leaveAt: Int, val outcome: RestOfTr
         /** The one that arrives first among those that arrive; null when none does. */
         fun earliest(options: List<LeaveOption>): LeaveOption? =
             options.filter { it.outcome.reached }.minByOrNull { it.totalS }
+
+        /**
+         * A charge longer than the target worth advising ([ChargeCompromise]), null to say nothing: the target is good
+         * enough, or it does not reach the destination and the driver has to charge more anyway.
+         */
+        fun advise(session: ChargeSession, level: Double, trip: RestOfTrip): Advice? {
+            val target = session.targetSoc.coerceAtLeast(level)
+            val first = session.minutesBetween(level, target)
+            val planned = LeaveOption(first.roundToInt(), target.toInt(), trip.leavingAt(target))
+            if (!planned.outcome.reached) return null
+            val levels = LEVELS.map { it.toDouble() }.filter { it > target }
+                .map { session.minutesBetween(target, it).roundToInt() to it }
+            val waits = LONGER.map { it to session.levelAfter(target, it.toDouble()) }
+            val options = (waits + levels).filter { (extra, _) -> extra > 0 }
+                .map { (extra, soc) -> LeaveOption(planned.minutes + extra, ceil(soc).toInt(), trip.leavingAt(soc)) }
+                .filter { it.outcome.reached }
+            val choices = (listOf(planned) + options).map { it.choice() }
+            val advice = ChargeCompromise.advise(choices, trip.chargeThere) ?: return null
+            return Advice(advice, options.first { it.minutes == advice.choice.minutes })
+        }
+
+        private val LONGER = listOf(5, 10)
     }
+
+    private fun choice() = DepartureChoice(minutes, outcome.arrival, outcome.prudent, outcome.laterCharges, totalS)
+
+    /** What to advise, and the departure that gives it. */
+    data class Advice(val longer: LongerCharge, val option: LeaveOption)
 }

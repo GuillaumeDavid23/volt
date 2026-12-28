@@ -34,6 +34,7 @@ import fr.hexoria.volt.ev.charge.ChargeEta
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
 import fr.hexoria.volt.ev.charge.LeaveOption
+import fr.hexoria.volt.ev.charge.LongerReason
 import fr.hexoria.volt.ev.charge.RestOfTrip
 import fr.hexoria.volt.ev.charge.RoadAhead
 import fr.hexoria.volt.ev.cost.ChargerKind
@@ -42,6 +43,7 @@ import fr.hexoria.volt.ev.trip.ChargeScreen.Basis.ESTIMATED
 import java.text.NumberFormat
 import java.util.Date
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /** Charging stop screen (A3-4), opened from a planned stop, the vehicle screen or the navigation battery line. */
@@ -115,6 +117,9 @@ class VoltChargeFragment : Fragment() {
 
     /** The level on arriving asked for while one charge cannot give it, to say so. */
     private var wantedArrival: Int? = null
+
+    /** Start of the charge whose advice was answered: it is given once. */
+    private var advisedMs: Long? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         inflater.inflate(R.layout.volt_screen_charge, container, false)
@@ -608,6 +613,7 @@ class VoltChargeFragment : Fragment() {
         val rest = trip.takeIf { session != null && level != null }
         v.findViewById<View>(R.id.volt_charge_leave_card).isVisible = rest != null
         if (rest == null || session == null || level == null) return
+        showAdvice(v, session, LeaveOption.advise(session, level, rest).takeIf { advisedMs != session.startMs })
         val options = LeaveOption.of(session, level, rest)
         val earliest = LeaveOption.earliest(options)
         val rows = v.findViewById<LinearLayout>(R.id.volt_charge_leave_rows)
@@ -627,6 +633,36 @@ class VoltChargeFragment : Fragment() {
             row.isSelected = option.leaveAt == session.targetSoc.roundToInt()
             row.setOnClickListener { aim(option.leaveAt) }
             row.isClickable = option.minutes > 0 && option.leaveAt >= MIN_TARGET
+        }
+    }
+
+    /** « 10 min de plus et vous arrivez avec 33 % au lieu de 15 % »: only an advice, the target stays until touched. */
+    private fun showAdvice(v: View, session: ChargeSession, advice: LeaveOption.Advice?) {
+        v.findViewById<View>(R.id.volt_charge_advice).isVisible = advice != null
+        if (advice == null) return
+        val longer = advice.longer
+        val gain = getString(
+            R.string.volt_charge_advice_gain,
+            wait(longer.minutes),
+            advice.option.outcome.arrivalPercent,
+            floor(longer.planned.arrivalPercent).toInt(),
+        )
+        val why = when (longer.reason) {
+            LongerReason.AVOIDS_STOP -> getString(R.string.volt_charge_advice_stop, wait(longer.minutes))
+            LongerReason.SAFER -> gain + " " + getString(R.string.volt_charge_advice_safer)
+            LongerReason.MORE_RANGE -> gain
+        }
+        v.findViewById<TextView>(R.id.volt_charge_advice_text).text = why
+        v.findViewById<TextView>(R.id.volt_charge_advice_yes).apply {
+            text = getString(R.string.volt_charge_advice_yes, advice.option.leaveAt)
+            setOnClickListener {
+                advisedMs = session.startMs
+                aim(advice.option.leaveAt)
+            }
+        }
+        v.findViewById<View>(R.id.volt_charge_advice_no).setOnClickListener {
+            advisedMs = session.startMs
+            render()
         }
     }
 

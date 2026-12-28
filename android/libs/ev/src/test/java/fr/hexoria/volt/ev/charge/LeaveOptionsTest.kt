@@ -88,4 +88,36 @@ class LeaveOptionsTest {
         session.changeTarget(100.0)
         assertEquals(100.0, session.targetAfter(10, session.startMs), 0.0)
     }
+
+    @Test
+    fun `a charge that arrives low is advised to go on and a comfortable one is not`() {
+        val session = session()
+        session.changeTarget(45.0)
+        val road = trip(100)
+        val advice = LeaveOption.advise(session, 35.0, road)!!
+        assertTrue(advice.option.leaveAt > 45)
+        assertTrue(advice.longer.minutes in 5..10)
+        assertEquals(road.leavingAt(45.0).arrival, advice.longer.planned.arrivalPercent, 1e-9)
+        session.changeTarget(55.0)
+        assertTrue(LeaveOption.advise(session, 35.0, road) != null)
+        val same = List(10) { RouteSegment(10.0, 110.0) }
+        val charger = RestOfTrip(same, emptyList(), kona, estimator, chargeThere = true)
+        assertNull("the car charges there", LeaveOption.advise(session, 35.0, charger))
+        session.changeTarget(80.0)
+        assertNull(LeaveOption.advise(session, 35.0, road))
+    }
+
+    @Test
+    fun `a target that does not arrive is not a plan to compare with`() {
+        val session = session()
+        session.changeTarget(40.0)
+        assertNull(LeaveOption.advise(session, 35.0, trip(200)))
+    }
+
+    @Test
+    fun `a slow post is not worth the wait`() {
+        val session = session(ChargerKind.AC, 7.4)
+        session.changeTarget(60.0)
+        assertNull(LeaveOption.advise(session, 55.0, trip(100)))
+    }
 }

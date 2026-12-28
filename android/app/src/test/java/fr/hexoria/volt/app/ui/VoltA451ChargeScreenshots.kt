@@ -86,6 +86,10 @@ class VoltA451ChargeScreenshots {
         RestOfTrip(route, listOf(StationOnRoute(station, 110.0, 0.0)), car, EnergyConsumptionEstimator(car))
     }
 
+    private val direct = VehicleProfile.PEUGEOT_E208_2020.let { car ->
+        RestOfTrip(List(11) { RouteSegment(10.0, 110.0) }, emptyList(), car, EnergyConsumptionEstimator(car))
+    }
+
     @After
     fun tearDown() {
         VoltRoadAhead.now = onRoute
@@ -132,7 +136,7 @@ class VoltA451ChargeScreenshots {
         val battery = scene.battery(now)
         VoltVehicle.use(battery?.let(::Fixed), VehicleProfile.PEUGEOT_E208_2020)
         scene.session?.let { VoltChargeStore.start(app, it(now)) }
-        VoltRoadAhead.now = { scene.road?.let { VoltRoadAhead.Seen(it, trip) } }
+        VoltRoadAhead.now = { scene.road?.let { VoltRoadAhead.Seen(it, if (it.toNextCharge) trip else direct) } }
         val controller = Robolectric.buildActivity(AppCompatActivity::class.java)
         controller.get().setTheme(R.style.MwmTheme)
         val activity = controller.setup().get()
@@ -191,6 +195,12 @@ class VoltA451ChargeScreenshots {
             battery = { now -> typed(52.0, now - 3 * MIN_MS) },
             session = { now -> session(38.0, now - 14 * MIN_MS) },
             road = RoadAhead(41.3, 3.2, toNextCharge = true),
+        ),
+        Scene(
+            "c11-en-cours-conseil",
+            battery = { now -> typed(52.0, now - 3 * MIN_MS) },
+            session = { now -> session(38.0, now - 14 * MIN_MS).apply { changeTarget(60.0) } },
+            road = RoadAhead(48.9, 3.8, toNextCharge = false),
         ),
     )
 

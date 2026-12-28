@@ -38,7 +38,7 @@ object VoltRoadAhead {
         }
         val prefs = VoltDestinationCharge.onRoute(VoltChargeTariffs.plannerPrefs(context))
         val trip = planned.filterNotNull().takeIf { it.size == planned.size }
-            ?.let { RestOfTrip(rest, it, profile, estimator, prefs) }
+            ?.let { RestOfTrip(rest, it, profile, estimator, prefs, VoltDestinationCharge.chargesThere()) }
         return Seen(road, trip)
     }
 

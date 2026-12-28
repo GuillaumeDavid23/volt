@@ -52,4 +52,9 @@
   <string name="volt_charge_note_reached">Recharge : objectif de %1$d %% atteint ?</string>
   <string name="volt_charge_note_text">Batterie : %1$s à %2$s. Touchez pour corriger.</string>
   <string name="volt_charge_note_more">+%1$d min</string>
+  <string name="volt_charge_advice_gain">Conseil : %1$s de plus et vous arrivez avec %2$d %% au lieu de %3$d %%.</string>
+  <string name="volt_charge_advice_safer">Une vraie marge si la route consomme plus que prévu.</string>
+  <string name="volt_charge_advice_stop">Conseil : %1$s de plus ici évitent une recharge, sans arriver plus tard.</string>
+  <string name="volt_charge_advice_yes">Prolonger jusqu\'à %1$d %%</string>
+  <string name="volt_charge_advice_no">Garder mon objectif</string>
 </resources>

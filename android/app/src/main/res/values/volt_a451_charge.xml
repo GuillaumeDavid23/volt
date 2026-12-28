@@ -52,4 +52,9 @@
   <string name="volt_charge_note_reached">Charging: %1$d %% target reached?</string>
   <string name="volt_charge_note_text">Battery: %1$s at %2$s. Tap to correct.</string>
   <string name="volt_charge_note_more">+%1$d min</string>
+  <string name="volt_charge_advice_gain">Advice: %1$s more and you arrive with %2$d %% instead of %3$d %%.</string>
+  <string name="volt_charge_advice_safer">A real margin if the road uses more than expected.</string>
+  <string name="volt_charge_advice_stop">Advice: %1$s more here avoid a charge, without arriving later.</string>
+  <string name="volt_charge_advice_yes">Charge up to %1$d %%</string>
+  <string name="volt_charge_advice_no">Keep my target</string>
 </resources>

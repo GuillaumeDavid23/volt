@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
 import androidx.annotation.MainThread
+import androidx.annotation.VisibleForTesting
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
@@ -84,11 +85,11 @@ object VoltEnRouteCharge {
 
     /** The arrival at the next planned stop from the level now; null without a stop ahead, or when nothing is known. */
     internal var nextStopArrival: ArrivalNow? = null
-        private set
+        @VisibleForTesting set
 
     /** Level at the destination after the planned charges, from the level now; null like [nextStopArrival]. */
     internal var arrivalAfterCharges: Double? = null
-        private set
+        @VisibleForTesting set
 
     /** The energy counted on for the way back, watched apart: never a breakdown. */
     private var returnWatch: ReturnWatch? = null
@@ -126,20 +127,28 @@ object VoltEnRouteCharge {
         listening = true
         val controller = RoutingController.get()
         controller.addNavigationStateListener { active -> if (!active) reset() }
-        controller.addRouteBuiltListener {
-            generation++
-            corridor = null
-            forgetArrivals()
-            search = null
-            // Its station was chosen for the route just left.
-            withdraw()
-        }
+        controller.addRouteBuiltListener { onRouteBuilt() }
+    }
+
+    /**
+     * Another route: everything is worked out again on it, at the next update. The arrivals shown stay until then: the
+     * figures of the preparation came back for a second at each new route.
+     */
+    @VisibleForTesting
+    internal fun onRouteBuilt() {
+        generation++
+        corridor = null
+        lastTickMs = 0
+        search = null
+        // Its station was chosen for the route just left.
+        withdraw()
     }
 
     private fun reset() {
         generation++
         corridor = null
-        forgetArrivals()
+        nextStopArrival = null
+        arrivalAfterCharges = null
         watch = null
         returnWatch = null
         search = null
@@ -159,11 +168,6 @@ object VoltEnRouteCharge {
             val charge = VoltNavTrip.plannedCharge(stop)
             if (km != null && charge != null) ChargeAhead(km, charge.departureSocPercent) else null
         }.takeIf { it.size == stops.size }
-
-    private fun forgetArrivals() {
-        nextStopArrival = null
-        arrivalAfterCharges = null
-    }
 
     /** The trip as it stands, or null when there is nothing to judge: not an electric trip, no level, charging. */
     private fun job(context: Context, info: RoutingInfo, prefs: PlannerPreferences, now: Long): Job? {

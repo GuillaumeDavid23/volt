@@ -21,6 +21,7 @@ memory resumed
 
 drive charge "${VOLT_PARK_M:-0}" || exit
 flow "charge started, followed and corrected" scenarios/charge-begin.yaml || exit
+drive charging
 drive walk 150
 kill_app
 flow "trip and charge resumed" scenarios/resume-fast.yaml && drive charging

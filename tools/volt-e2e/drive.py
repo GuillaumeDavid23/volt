@@ -324,10 +324,12 @@ class Drive:
             return say("FAIL", f"charge: the guidance stopped ({self.said.get('state')})")
         passed = [s["passed"] for s in self.said.get("stops", []) if metres((s["lat"], s["lon"]), stop) < 5]
         if passed != [True]:
-            return say("FAIL", f"charge: parked {before_m:.0f} m before the stop, it is not reached")
+            if not before_m:
+                return say("FAIL", "charge: parked at the stop, it is not reached")
+            say("INFO", f"charge: parked {before_m:.0f} m before the stop, still ahead until the charge is started")
         if len({line[0] for line in levels}) < 2:
             return say("FAIL", f"charge: the level now never moved on the way ({levels[0][0]})")
-        return say("PASS", f"charge: stop reached, parked {before_m:.0f} m before it")
+        return say("PASS", f"charge: arrived, parked {before_m:.0f} m before the stop")
 
     def walk(self, m):
         lat, lon = map(float, (GPS / "pos").read_text().split()[:2])

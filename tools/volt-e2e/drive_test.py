@@ -132,8 +132,13 @@ class DriveTest(unittest.TestCase):
         phone.charging = 1
         self.assertEqual([False, False], self.drive(phone, "walk 150", "charging"))
 
-    def test_a_car_parked_too_far_has_not_reached_its_charge(self):
-        self.assertEqual([False], self.drive(ElectricPhone(self.out), "charge 60"))
+    def test_a_car_parked_away_must_pass_its_stop_once_the_charge_is_started(self):
+        phone = ElectricPhone(self.out)
+        self.assertEqual([True], self.drive(phone, "charge 60"))
+        phone.charging = 1
+        self.assertEqual([False], self.drive(phone, "charging"))
+        phone.passed = True
+        self.assertEqual([True], self.drive(phone, "charging"))
 
     def test_levels_that_never_move_are_a_failure(self):
         phone = ElectricPhone(self.out, frozen=True)

@@ -145,6 +145,27 @@ class InTripEnergy(
         clearEdges()
     }
 
+    /** After [reset]: the trip goes on from what [memory] says of its beginning, as a window already closed. */
+    @Synchronized
+    fun resume(memory: TripMemory) {
+        closedObserved = memory.observedKwh
+        closedPredicted = memory.predictedKwh
+        fineSteps = memory.fineLevel
+        drivenBands = memory.bands.toDoubleArray()
+    }
+
+    /** What [resume] needs, [trip] being the latest estimate. */
+    @Synchronized
+    fun memory(target: TripTarget, trip: InTripEstimate, nowMs: Long): TripMemory = TripMemory(
+        target,
+        nowMs,
+        trip.ratio,
+        trip.observedKwh,
+        trip.predictedKwh,
+        fineSteps,
+        drivenByBand().toList(),
+    )
+
     private fun clearEdges() {
         sampledWithinSteps = false
         edgeSoc0 = Double.NaN

@@ -25,6 +25,8 @@ import fr.hexoria.volt.ev.energy.RefuelNeed
 import fr.hexoria.volt.ev.RouteAheadSource
 import fr.hexoria.volt.ev.energy.TripEnergyOutlook
 import fr.hexoria.volt.ev.energy.TripEnergyPlanner
+import fr.hexoria.volt.ev.energy.TripMemory
+import fr.hexoria.volt.ev.energy.TripTarget
 import fr.hexoria.volt.ev.garage.CatalogChoice
 import fr.hexoria.volt.ev.garage.CatalogSource
 import fr.hexoria.volt.ev.garage.DrivenStretches
@@ -45,6 +47,7 @@ import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.range.RangeEstimator
 import fr.hexoria.volt.ev.trip.ChargeSessions
 import fr.hexoria.volt.ev.trip.OpenSession
+import fr.hexoria.volt.ev.trip.TripKey
 import fr.hexoria.volt.ev.trip.TripSnapshot
 import fr.hexoria.volt.ev.ui.HomeVehicleSummary
 import java.io.File
@@ -90,6 +93,9 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     private var garage: Garage = GarageFile.read(file(GarageFile.FILE_NAME))
     private var corridor: RouteCorridor? = null
     private var navigating = false
+
+    /** Where the last route ends, as [TripKey.place]. */
+    private var destination: String? = null
     private var charging: PhoneCharging? = null
     private var resume: PhoneResume? = null
     private var charge: PhoneCharge? = null
@@ -117,6 +123,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
             corridor?.takeIf { navigating }?.segmentsAhead(remainingKm)
         }
         VoltVehicle.routeLengthKm = { corridor?.lengthKm }
+        rememberTrip()
         start()
     }
 
@@ -438,6 +445,20 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         restore(percent, f.getOrNull(1)?.toLongOrNull() ?: return, f.getOrNull(2)?.toLongOrNull())
     }
 
+    /** What the trip showed of the consumption outlives a change of stops, and VoltNav itself, as on Android. */
+    private fun rememberTrip() {
+        val memories = VoltVehicle.tripMemories
+        memories.last = TripMemory.decode(read(TRIP_ENERGY_FILE))
+        memories.target = { garage.selectedId?.let { TripTarget(it, destination) } }
+        var savedAtMs = 0L
+        memories.onChange = { memory ->
+            if (memory.atMs - savedAtMs !in 0..<ESTIMATE_SAVE_EVERY_MS) {
+                savedAtMs = memory.atMs
+                write(TRIP_ENERGY_FILE, memory.encode())
+            }
+        }
+    }
+
     private fun keepEstimate() {
         val now = clock()
         val id = garage.selectedId ?: return
@@ -552,12 +573,15 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
      */
     fun routeBuilt(flat: DoubleArray?) {
         corridor = flat?.let(RouteCorridor::fromFlat)
+        if (flat != null && corridor != null) {
+            destination = TripKey.place(flat[flat.size - POINT_FIELDS], flat[flat.size - POINT_FIELDS + 1])
+        }
         traffic?.routeBuilt(flat)
         assist?.routeBuilt()
         enRoute?.routeBuilt()
         enRouteFuel?.routeBuilt()
         if (navigating && corridor != null) tripNotes?.recalculated()
-        VoltVehicle.routeChanged()
+        VoltVehicle.routeChanged(clock())
         if (!navigating) VoltVehicle.setDeparture(clock())
         if (corridor == null) charging?.closed(navigating)
     }
@@ -660,6 +684,10 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     private fun write(name: String, text: String) = file(name).writeText(text)
 
     private companion object {
+        const val TRIP_ENERGY_FILE = "volt_trip_energy.txt"
+
+        /** Values of a route point in [routeBuilt]. */
+        const val POINT_FIELDS = 5
         const val LEVEL_FILE = "volt_level.txt"
         const val LEVELS_FILE = "volt_levels.txt"
         const val TANKS_FILE = "volt_tanks.txt"

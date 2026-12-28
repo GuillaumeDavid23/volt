@@ -31,14 +31,14 @@ object VoltDriveRoutes {
     private data class Key(val variants: List<RouteVariant>, val vehicle: GarageVehicle?, val soc: Int?)
 
     private var key: Key? = null
-    private var cards: List<TripSheet.RouteCard> = emptyList()
+    private var options: List<TripOption> = emptyList()
 
     /** The trip whose first route was already judged: after that only the driver changes it. */
     private var judged: String? = null
 
     internal fun resetForTests() {
         key = null
-        cards = emptyList()
+        options = emptyList()
         judged = null
     }
 
@@ -60,12 +60,14 @@ object VoltDriveRoutes {
         if (!applies(context)) return emptyList()
         val variants = VoltRouteAlternatives.offered()
         val asked = Key(variants, VoltGarage.selected(context), VoltVehicle.freshBattery()?.socPercent?.roundToInt())
-        if (asked == key) return cards
-        key = asked
-        val options = if (variants.size < 2) emptyList() else options(context, variants)
+        if (asked != key) {
+            key = asked
+            options = if (variants.size < 2) emptyList() else options(context, variants)
+        }
+        // Outside the key: the tolls come a moment after the routes.
+        val options = options.map { it.copy(tollPrice = VoltTolls.of(context, it)) }
         val shown = options.firstOrNull { it.active }
-        cards = shown?.let { TripSheet.cards(it, options, VoltRouteAlternatives.waysOf(variants)) }.orEmpty()
-        return cards
+        return shown?.let { TripSheet.cards(it, options, VoltRouteAlternatives.waysOf(variants)) }.orEmpty()
     }
 
     /** The driver's choice. */

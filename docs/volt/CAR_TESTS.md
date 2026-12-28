@@ -36,7 +36,7 @@ cd android && ./gradlew :libs:car:testDebugUnitTest
 
 ## 2. Voiture simulée
 
-`tools/volt-e2e/car.sh` installe l'app dans un émulateur Android Automotive, y met la carte de la Somme, cherche Abbeville depuis Amiens, démarre, passe en nuit, quitte la route, puis fait rouler la voiture seule (`AUTO_DRIVE`). Chaque étape donne une capture, les textes affichés et un résultat. Il ne faut ni téléphone ni compte Google.
+`tools/volt-e2e/car.sh` installe l'app dans un émulateur Android Automotive, y met la carte de la Somme, choisit une électrique à 62 % (`VoltScenarioReceiver`, version debug seulement), cherche Abbeville depuis Amiens, démarre, touche la carte, passe en nuit, quitte la route, corrige la batterie, la baisse, essaie une thermique, accepte une recharge proposée, puis fait rouler la voiture seule (`AUTO_DRIVE`). Chaque étape donne une capture, les textes affichés et un résultat. Il ne faut ni téléphone ni compte Google.
 
 **Ce n'est pas Android Auto.** Android Automotive tourne dans la voiture elle-même, Android Auto est projeté par le téléphone. Une réussite ici ne s'écrit jamais « validé sur Android Auto ».
 
@@ -59,6 +59,25 @@ Dans GitHub : `volt-car.yaml`, trois écrans (large, courant, petit), captures e
 ## 3. DHU
 
 `tools/volt-e2e/dhu/dhu.ps1` (Windows, PowerShell) ou `tools/volt-e2e/dhu.sh` (Linux). Écrans : `wide`, `standard`, `small`. L'écran large est une hypothèse, la définition exacte d'une voiture donnée n'est pas connue.
+
+### Captures à prendre pour l'arrivée et la batterie
+
+`.\dhu.ps1` avec `wide`, `standard`, puis `small`, l'app debug et un trajet public (Amiens vers Abbeville). Le niveau et la voiture se donnent sans quitter le guidage, avec les identifiants d'`ELECTRIC` et de `PETROL` dans `car.sh` :
+
+```bash
+adb shell "am broadcast -n fr.hexoria.volt.debug/fr.hexoria.volt.app.VoltScenarioReceiver --es car 'openev:peugeot/e_208/2024/e_208' --ei level 62"
+```
+
+1. Au repos, de jour puis de nuit : pastille à droite de la carte de Google, bas alignés, aucun chevauchement.
+2. Juste après un appui sur la carte : rien ne bouge, « 62 % » en haut à droite.
+3. « 62 % » touché, puis « +5 » : retour au guidage, pastille à jour.
+4. `--ei level 22`, puis `--ei level 14` : arrivée en jaune, en rouge, ou « Recharge nécessaire ».
+5. Recharge acceptée : deux lignes, la borne puis l'arrivée.
+6. Voiture thermique : la carte de Google seule.
+7. Musique à côté (vue partagée) : pas de pastille, « Arr. 48 % » à la suite des minutes.
+8. Près d'un embranchement avec image : la pastille ne passe pas sous elle.
+
+Pour chaque capture, noter la ligne `aa.area` du diagnostic.
 
 ### Téléphone sans fil
 

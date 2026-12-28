@@ -242,7 +242,7 @@
         "ev:toll/**",
         "app:VoltTolls*",
         "libs/map/volt_toll_booths*",
-        "tools/volt/toll_tariffs.py",
+        "tools/volt/tolls/**",
         "android/app/src/main/assets/volt/toll_*"
       ],
       "uses": [
@@ -411,7 +411,6 @@
         "android/libs/downloader/**",
         "android/app/src/main/assets/volt/data-keys/**",
         "tools/volt/packs/**",
-        "data/volt-tables/**",
         "tools/volt/maps_server/**",
         "tools/volt/independence/**"
       ],

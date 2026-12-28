@@ -7,6 +7,8 @@ import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.StationOnRoute
+import fr.hexoria.volt.ev.garage.Garage
+import fr.hexoria.volt.ev.garage.Powertrain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -58,5 +60,16 @@ class VoltScenarioReceiverTest {
         // The index of the unit is the one of the engine: metres, kilometres, feet, miles.
         val told = listOf(0, 1, 2, 3).map { VoltScenarioReceiver.metres(Distance(2.0, "2", it.toByte())) }
         assertEquals(listOf(2.0, 2000.0, 0.6096, 3218.688), told)
+    }
+
+    /** The two vehicles of tools/volt-e2e/car.sh: without them its captures would show no battery. */
+    @Test
+    fun theCarsOfTheScenarioAreInTheCatalogue() {
+        val catalog = VoltCatalog.get(RuntimeEnvironment.getApplication())
+        val electric = VoltScenarioReceiver.driving(Garage(), catalog, "openev:peugeot/e_208/2024/e_208")
+        assertEquals(Powertrain.ELECTRIC, electric.selected?.powertrain)
+        val petrol = VoltScenarioReceiver.driving(electric, catalog, "ademe:renault|clio|clio (91ch)|petrol|sp95_e10")
+        assertEquals(Powertrain.PETROL, petrol.selected?.powertrain)
+        assertEquals(null, VoltScenarioReceiver.driving(petrol, catalog, VoltScenarioReceiver.NO_CAR).selected)
     }
 }

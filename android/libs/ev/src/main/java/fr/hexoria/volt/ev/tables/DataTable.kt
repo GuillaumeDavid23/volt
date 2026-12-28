@@ -19,7 +19,7 @@ enum class DataTable(val id: String, val asset: String?, val format: Long) {
     CHARGE_TARIFFS("charge-tariffs", "charge_tariffs.tsv", 1),
     CHARGE_POINTS("charge-points", "charge_points.tsv", 1),
     CHARGER_FOOD("charger-food", "charger_food.tsv", 1),
-    TOLLS("tolls", TollTariffFile.FILE_NAME, 1),
+    TOLLS("tolls", TollTariffFile.FILE_NAME, TollTariffFile.VERSION.toLong()),
 
     /** [RemoteSettings]; nothing ships in the APK, whose own values are in the code. */
     SETTINGS("settings", null, RemoteSettings.SCHEMA),
@@ -37,7 +37,7 @@ enum class DataTable(val id: String, val asset: String?, val format: Long) {
 
         CHARGER_FOOD -> ChargerFood.parse(input.bufferedReader()).size
 
-        TOLLS -> TollTariffFile.parse(input.bufferedReader().readText()).sumOf { it.stations.size }
+        TOLLS -> TollTariffFile.parse(input.bufferedReader().readText())?.stations?.size ?: 0
 
         SETTINGS -> {
             RemoteSettings.parse(input.bufferedReader().readText())

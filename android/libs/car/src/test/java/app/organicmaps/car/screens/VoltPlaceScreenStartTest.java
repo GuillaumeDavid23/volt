@@ -45,6 +45,7 @@ import app.organicmaps.sdk.car.RoutingHelpers;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationListener;
+import app.organicmaps.sdk.routing.RouteMarkData;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.util.Config;
@@ -526,6 +527,12 @@ public class VoltPlaceScreenStartTest
     protected static RoutingInfo nativeGetRouteFollowingInfo()
     {
       return sInfo;
+    }
+
+    @Implementation
+    protected static RouteMarkData[] nativeGetRoutePoints()
+    {
+      return new RouteMarkData[0];
     }
 
     @Implementation

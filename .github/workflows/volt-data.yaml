@@ -1,16 +1,16 @@
 name: VoltNav data
 # Builds and checks a release of the national tables (docs/volt/REMOTE_UPDATES.md §5): prices, vehicles, tolls,
 # chargers, settings. No secret and no access to the server: the artifact is signed and published from the PC that holds
-# the data key. The history of the releases is the one of data/volt-tables/release.json.
+# the data key. The history of the releases is the one of tools/volt/packs/tables/release.json.
 on:
   workflow_dispatch:
   push:
     branches: [main, 'claude/voltnav-61-candidate']
-    paths: ['data/volt-tables/**']
+    paths: ['tools/volt/packs/tables/**']
   pull_request:
     branches: [main, 'claude/voltnav-61-candidate']
     paths:
-      - data/volt-tables/**
+      - tools/volt/packs/tables/**
       - tools/volt/packs/tables_release*
       - android/libs/ev/src/main/java/fr/hexoria/volt/ev/tables/**
       - .github/workflows/volt-data.yaml

@@ -3,7 +3,7 @@
 
 Usage: tables_release.py --out DIR [--previous manifest.json]
 
-Reads data/volt-tables/release.json (what to publish, for which share of the phones), data/volt-tables/settings.json
+Reads tools/volt/packs/tables/release.json (what to publish, for which share of the phones), tools/volt/packs/tables/settings.json
 and the tables of android/app/src/main/assets/volt. Writes DIR/manifest.json and DIR/tables/<file>, the layout that
 `publish.sh packs XV DIR` signs, sends and activates from the PC. Never touches a key nor the network.
 --previous is the manifest in service: a release that is not newer, or that changes a file under the same version, is
@@ -21,7 +21,7 @@ REPO = Path(__file__).resolve().parents[3]
 COUNTRY = "XV"  # ISO 3166 private use: TableManifest.COUNTRY
 BASE_URL = f"https://volt.hexoria.fr/packs/{COUNTRY}/"
 ASSETS = "android/app/src/main/assets/volt"
-SOURCE = "data/volt-tables"
+SOURCE = "tools/volt/packs/tables"
 MAX_BYTES = 16 * 1024 * 1024  # TableManifest.MAX_BYTES
 ISSUED = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 VERSION = re.compile(r"^\d{4}-\d{2}-\d{2}(\.\d)?$")
@@ -35,7 +35,9 @@ TABLES = {
     "charge-points": ("charge_points.tsv.gz", 1, "etalab-2.0", "QualiCharge (DGEC)"),
     "charger-food": ("charger_food.tsv.gz", 1, "odbl-1.0",
                      "© Overture Maps Foundation, INSEE (base Sirene), contributeurs OpenStreetMap"),
-    "tolls": ("toll_tariffs.json", 1, "etalab-2.0", "APRR, AREA (data.gouv.fr)"),
+    "tolls": ("toll_tariffs.json", 2, "etalab-2.0 AND odc-by-1.0 AND odbl-1.0",
+              "Prix : Sanef et SAPN, ASF, Escota et Cofiroute (tarifs publics 2026, source et date dans le fichier), "
+              "APRR et AREA (data.gouv.fr), Journal officiel. Gares : data.gouv.fr, contributeurs OpenStreetMap"),
     "settings": (None, 1, "Apache-2.0", "VoltNav"),
 }
 

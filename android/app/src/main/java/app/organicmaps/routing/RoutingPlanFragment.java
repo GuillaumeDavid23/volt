@@ -129,6 +129,8 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     fr.hexoria.volt.app.VoltTripPrep.addListener(mVoltTripListener);
     fr.hexoria.volt.app.VoltQuestionCard.install((androidx.appcompat.app.AppCompatActivity) requireActivity(),
                                                  getViewLifecycleOwner(), mFrame);
+    fr.hexoria.volt.app.VoltQuestionCard.install((androidx.appcompat.app.AppCompatActivity) requireActivity(),
+                                                 getViewLifecycleOwner(), mChartPanel);
     // A question comes and goes on its own: the peek follows the height it gives the panel.
     final View.OnLayoutChangeListener peekFollows = (v, l, t, r, b, ol, ot, or, ob) ->
     {

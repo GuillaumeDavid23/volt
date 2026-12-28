@@ -94,7 +94,7 @@ public class MapScreen extends BaseMapScreen
                                                       getCarContext(), getOrganicMapsContext(), getSurfaceRenderer())));
 
     final ActionStrip.Builder builder = new ActionStrip.Builder();
-    final Action batteryAction = VoltCarUi.createBatteryAction(this, getSurfaceRenderer(), null);
+    final Action batteryAction = VoltCarUi.createBatteryAction(this, getSurfaceRenderer(), /* guiding */ false);
     if (batteryAction != null)
       builder.addAction(batteryAction);
     builder.addAction(freeDriveScreenBuilder.build());

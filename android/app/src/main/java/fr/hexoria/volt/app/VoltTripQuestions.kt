@@ -77,16 +77,17 @@ object VoltTripQuestions {
     private fun trip(context: Context, driveS: Double): TripQuestions.Trip {
         val electric = VoltTripPrep.applies()
         val state = VoltTripPrep.state()
-        val canEat = electric && VoltMealBreak.food != null && VoltMealBreak.current(context) == null
+        val canEat = VoltMealBreak.food != null && VoltMealBreak.current(context) == null
         return TripQuestions.Trip(
             driveS = driveS,
             charges = (state as? PrepState.Ready)?.plan?.stops?.size ?: 0,
             levelMissing = if (electric) state is PrepState.NeedsBattery else VoltFuelLevel.isGaugeMissing(context),
-            working = VoltTripPrep.isWorking(),
+            // Another car has no plan to wait for, only the route of the time just chosen.
+            working = if (electric) VoltTripPrep.isWorking() else RoutingController.get().isBuilding,
             departureKnown = VoltDeparture.isPlanned,
             leaveMinute = PlannedDeparture.localTime(VoltDeparture.atMs(), ZoneId.systemDefault()).minute
                 .takeIf { canEat },
-            mealAsked = electric && VoltMealBreak.asked(context).isNotEmpty(),
+            mealAsked = VoltMealBreak.asked(context).isNotEmpty(),
             arrivalAsked = electric && VoltDestinationCharge.decides,
             arrivalPending = electric && !VoltDestinationCharge.judged,
             afterAsked = electric && VoltDestinationCharge.afterAsked,

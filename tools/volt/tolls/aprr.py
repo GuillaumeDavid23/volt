@@ -11,8 +11,8 @@ APRR / AREA PDF tariff grids by a private person. The extraction is checked, not
   look a price up in both directions; otherwise pairs are kept exactly as listed. Class prices must be ordered (5 <= 1 <= 2 <= 3 <= 4), and distances positive.
 - "Système Ouvert" rows are open barriers (or the way out to the open system): priced by the entry alone.
 
-Usage: toll_tariffs.py OUT.json NETWORK:VALID_FROM:FILE.csv [...]
-Example: toll_tariffs.py toll_tariffs.json APRR:2026-02-01:aprr-2026-02.csv AREA:2026-02-01:area-2026-02.csv
+Usage: aprr.py OUT.json NETWORK:VALID_FROM:FILE.csv [...]
+Example: aprr.py v/aprr.json APRR:2026-02-01:aprr-2026-02.csv AREA:2026-02-01:area-2026-02.csv
 """
 
 import csv
@@ -56,9 +56,9 @@ def repair(rows, clean):
             continue
         whole = entry + " " + exit_
         splits = [
-            (whole[:i], whole[i + 1:])
+            (whole[:i], whole[i + 1 :])
             for i, c in enumerate(whole)
-            if c == " " and whole[:i] in known and whole[i + 1:] in known
+            if c == " " and whole[:i] in known and whole[i + 1 :] in known
         ]
         if len(splits) != 1:
             sys.exit(f"cannot repair row {entry!r},{exit_!r}: {len(splits)} candidate splits")

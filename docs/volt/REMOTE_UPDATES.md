@@ -76,12 +76,12 @@ Les marges de sécurité de la batterie ne sont volontairement pas réglables à
 
 ## 5. Publier des données
 
-1. Mettre à jour les tables avec leurs outils (`vehicle_catalog.py`, `charge_tariffs.py`, `irve_pack.py`, `toll_tariffs.py`, `charger_food.py`) ou `data/volt-tables/settings.json`.
-2. Dans `data/volt-tables/release.json`, mettre une nouvelle date `issued_at` et la part de téléphones (`rollout`, par exemple 10, puis 50, puis 100). Une seconde version le même jour s'écrit `"versions": {"settings": "2026-12-28.1"}`.
+1. Mettre à jour les tables avec leurs outils (`vehicle_catalog.py`, `charge_tariffs.py`, `irve_pack.py`, `tolls/emit.py` ([TOLLS.md](TOLLS.md)), `charger_food.py`) ou `tools/volt/packs/tables/settings.json`.
+2. Dans `tools/volt/packs/tables/release.json`, mettre une nouvelle date `issued_at` et la part de téléphones (`rollout`, par exemple 10, puis 50, puis 100). Une seconde version le même jour s'écrit `"versions": {"settings": "2026-12-28.1"}`.
 3. Ouvrir une PR. Le workflow **VoltNav data** construit la publication, la fait lire par le code de l'app et garde les fichiers 90 jours.
 4. Sur le PC qui détient la clé, dans le dossier de l'artefact : `publish.sh packs XV <dossier>`. Le serveur vérifie la signature et chaque fichier avant de servir la publication, et garde les précédentes.
 
-Historique : `git log data/volt-tables/release.json` pour ce qui a été préparé, `state/events.jsonl` sur le serveur pour ce qui a été servi.
+Historique : `git log tools/volt/packs/tables/release.json` pour ce qui a été préparé, `state/events.jsonl` sur le serveur pour ce qui a été servi.
 
 ## 6. Mises à jour de l'application par Google Play
 
@@ -116,4 +116,4 @@ Conseil : garder la signature sur le PC tant que les publications sont rares.
 - `fr.hexoria.volt.ev.tables` : manifeste, stockage, vérification, réglages (tests JVM). `RemoteSettings` est partagé avec l'iPhone.
 - `fr.hexoria.volt.app.tables.VoltTables` : démarrage, tâche quotidienne, ouverture d'une table.
 - `fr.hexoria.volt.app.playupdate` : Google Play. `fr.hexoria.volt.app.updates` : écran Réglages > Mises à jour.
-- `tools/volt/packs/tables_release.py`, `data/volt-tables/`, `.github/workflows/volt-data.yaml`.
+- `tools/volt/packs/tables_release.py`, `tools/volt/packs/tables/`, `.github/workflows/volt-data.yaml`.

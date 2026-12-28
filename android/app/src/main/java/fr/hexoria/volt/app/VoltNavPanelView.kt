@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
 import app.organicmaps.R
+import app.organicmaps.sdk.car.renderer.ArrivalIcon
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import fr.hexoria.volt.app.testers.VoltTesterMarks
 import fr.hexoria.volt.app.ui.VoltEnergyStripView
@@ -305,6 +306,15 @@ object VoltNavPanelView {
         }
         root.text(R.id.volt_nav_trio_note, panel.trioNote)
         destColors(root, panel, R.id.volt_nav_cell_dest_value, null)
+        root.findViewById<ImageView>(R.id.volt_nav_cell_dest_icon).apply {
+            val color = if (panel.destLevel == VoltNavBattery.Level.NORMAL) {
+                R.color.volt_arrival
+            } else {
+                VoltNavBattery.look(panel.destLevel).icon
+            }
+            setImageDrawable(ArrivalIcon(context, panel.destPercent ?: 0.0))
+            ImageViewCompat.setImageTintList(this, ContextCompat.getColorStateList(context, color))
+        }
     }
 
     /** A trio cell is shown only with its figure; its label alone would be a promise without a value. */

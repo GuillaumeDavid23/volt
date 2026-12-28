@@ -3,6 +3,7 @@ package fr.hexoria.volt.app
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.tables.VoltTables
@@ -42,7 +43,7 @@ object VoltMealBreak {
     /** Null until read, or when it cannot be: nothing is then asked. */
     @Volatile
     internal var food: ChargerFood? = null
-        private set
+        @VisibleForTesting set
 
     private var store: SharedPreferences? = null
 
@@ -97,7 +98,8 @@ object VoltMealBreak {
             if (kinds.isNotEmpty()) putString(LAST, codes)
         }
         VoltMealPause.forget()
-        if (VoltTripPrep.applies()) VoltTripPrep.onInputsChanged() else VoltMealPause.look()
+        // Without a plan to make again, the listeners look for a place and show the answer.
+        if (VoltTripPrep.applies()) VoltTripPrep.onInputsChanged() else VoltTripPrep.notifyChanged()
     }
 
     /** The chain the driver would rather eat at, kept from one trip to the next; null for none. */

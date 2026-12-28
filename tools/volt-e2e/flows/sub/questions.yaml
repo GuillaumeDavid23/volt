@@ -34,7 +34,7 @@ env:
             visible:
               id: volt_battery_picker_value
           commands:
-            - runFlow: full.yaml
+            - runFlow: start-level.yaml
             - tapOn:
                 id: volt_quick_ok
                 optional: true

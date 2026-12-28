@@ -9,7 +9,7 @@
 #   the APK installed over it.
 #   VOLT_STORY=charge: the charging stop, played whole (charge-stop.sh). meal: leaves at 11:20, eats on the way.
 #   restart: stopped after a charge with the destination kept, then started again (restart.sh).
-#   energy: to the charger and ten minutes after it, at real speed (charge-energy.sh). VOLT_START=full: 100 % at the start.
+#   energy: to the charger and ten minutes after it, at real speed (charge-energy.sh). VOLT_START=100: 100 % at the start.
 #   toll: the routes and their tolls (toll.sh).
 #   VOLT_PHONE_DATA=<dir of phone_data.py>: the maps and packs of the destination are on the phone already; the first maps
 #   still come from our server. VOLT_FRESH=<map>: that map of the destination must have been downloaded by the app.
@@ -130,8 +130,7 @@ if [ -n "${VOLT_OLD_APK:-}" ]; then
 fi
 
 if [ "${VOLT_STORY:-}" = toll ]; then . "$DIR/toll.sh"; exit; fi
-EAT="" FULL=""
-[ "${VOLT_START:-}" = full ] && FULL=yes
+EAT=""
 if [ "${VOLT_STORY:-}" = meal ]; then
   adb root > /dev/null 2>&1; adb wait-for-device
   adb shell settings put global auto_time 0
@@ -141,7 +140,7 @@ if [ "${VOLT_STORY:-}" = meal ]; then
   adb shell date "$(adb shell date +%m%d | tr -d '\r')1120" > /dev/null
   EAT=yes
 fi
-flow "search, map downloaded on the way, route, start" trip/start.yaml DEST="$DEST" PICK="${VOLT_PICK:-A}" EAT="$EAT" FULL="$FULL" || exit
+flow "search, map downloaded on the way, route, start" trip/start.yaml DEST="$DEST" PICK="${VOLT_PICK:-A}" EAT="$EAT" START="${VOLT_START:-}" || exit
 downloaded() { grep -aqF "Registering downloaded file: $1 Map ; success: 1" "$VOLT_OUT/logcat.txt"; }
 if [ -n "${VOLT_FRESH:-}" ]; then
   if downloaded "$VOLT_FRESH"; then say "PASS map of the destination downloaded by the app: $VOLT_FRESH"

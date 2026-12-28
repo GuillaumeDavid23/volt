@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -153,6 +154,7 @@ public class VoltCarVehicleScreenTest
     VoltCarVehicle.set(null);
     VoltCarQuestion.setWords(null);
     DriverQuestions.board.withdraw("confirm-level");
+    DriverQuestions.board.withdraw("check-level");
     mHelpers.close();
     mLogger.close();
   }
@@ -311,6 +313,75 @@ public class VoltCarVehicleScreenTest
     assertEquals(Integer.valueOf(57), mPhone.battery().percent());
     // Back on the question page: nothing left to answer.
     assertEquals(0, rows().getItems().size());
+  }
+
+  /// « Correct » in the alert over the guidance: a short list, one tap, allowed on the move.
+  @Test
+  public void aLevelToCheckIsCorrectedInOneTapFromTheAlert()
+  {
+    final List<DriverAnswer> answers = askToCheck(54);
+    assertTrue(DriverQuestions.alert.timeLeftMs() > 0);
+    openCorrections();
+    assertTrue(DriverQuestions.board.isOpen("check-level"));
+    assertEquals(0, DriverQuestions.alert.timeLeftMs());
+    assertEquals(List.of("LESS_5", "LESS_2", "MORE_2", "MORE_5"), titles());
+    for (int i = 0; i < 4; i++)
+      assertFalse(Objects.requireNonNull(row(i).getOnClickDelegate()).isParkedOnly());
+
+    tap(1);
+    assertEquals(List.of(new DriverAnswer.Correct(-2)), answers);
+    assertEquals(1, mManager.getStackSize());
+  }
+
+  /// Each redraw with another text would count as one more screen for the host.
+  @Test
+  public void theCorrectionsStayStillThenCloseWithTheirQuestion()
+  {
+    askToCheck(54);
+    openCorrections();
+    final AppManager host = mock(AppManager.class);
+    mContext.overrideCarService(AppManager.class, host);
+    askToCheck(53);
+    verify(host, never()).invalidate();
+    assertEquals(2, mManager.getStackSize());
+    DriverQuestions.board.withdraw("check-level");
+    assertEquals(1, mManager.getStackSize());
+  }
+
+  @Test
+  public void theVehicleScreenOffersTheCorrectionsWithoutAnotherList()
+  {
+    final List<DriverAnswer> answers = askToCheck(54);
+    tap(0);
+    assertTrue(DriverQuestions.board.isOpen("check-level"));
+    assertEquals(List.of("CheckLevel", "YES", "LESS_5", "LESS_2", "MORE_2", "MORE_5"), titles());
+    tap(5);
+    assertEquals(List.of(new DriverAnswer.Correct(5)), answers);
+    assertEquals(1, mManager.getStackSize());
+  }
+
+  private List<DriverAnswer> askToCheck(int percent)
+  {
+    final List<DriverAnswer> answers = new ArrayList<>();
+    VoltCarQuestion.setWords(new VoltCarQuestionTest.English());
+    DriverQuestions.board.ask(new DriverQuestion.CheckLevel(percent), answer -> {
+      answers.add(answer);
+      return Unit.INSTANCE;
+    });
+    return answers;
+  }
+
+  private void openCorrections()
+  {
+    VoltCarVehicle.set(mPhone);
+    VoltCarVehicleScreen.askLevel((BaseMapScreen) mManager.getTop(), mock(Renderer.class),
+                                  new DriverQuestion.CheckLevel(54));
+    start(mManager.getTop());
+  }
+
+  private List<String> titles()
+  {
+    return rows().getItems().stream().map(item -> ((Row) item).getTitle().toString()).toList();
   }
 
   @Test

@@ -69,17 +69,32 @@ object VoltQuestionCard {
             it.text = detail
             it.visibility = if (detail == null) View.GONE else View.VISIBLE
         }
-        bindButtons(card.findViewById(R.id.volt_nav_question_buttons), question, onChoice)
+        val corrections = (question as? DriverQuestion.CheckLevel)?.corrections.orEmpty()
+        val choices = question.choices.filter { corrections.isEmpty() || it != DriverChoice.CORRECT }
+        bindButtons(card.findViewById(R.id.volt_nav_question_buttons), question, choices, onChoice)
+        // On the phone the corrections are one tap away; nothing to open first.
+        val row = card.findViewById<ViewGroup>(R.id.volt_nav_question_corrections)
+        row.isVisible = corrections.isNotEmpty()
+        bindButtons(row, question, corrections, onChoice)
     }
 
     private fun icon(question: DriverQuestion): Int = when (question) {
         is DriverQuestion.AddCharge, is DriverQuestion.ChargeThere -> R.drawable.ic_volt_set_charging
+
         is DriverQuestion.AddFuel, is DriverQuestion.FuelFilled -> R.drawable.ic_volt_a451_fuel
-        is DriverQuestion.ConfirmLevel, is DriverQuestion.LevelAfterCharge -> R.drawable.ic_volt_battery
+
+        is DriverQuestion.ConfirmLevel,
+        is DriverQuestion.CheckLevel,
+        is DriverQuestion.LevelAfterCharge,
+        -> R.drawable.ic_volt_battery
     }
 
-    private fun bindButtons(row: ViewGroup, question: DriverQuestion, onChoice: (DriverChoice) -> Unit) {
-        val choices = question.choices
+    private fun bindButtons(
+        row: ViewGroup,
+        question: DriverQuestion,
+        choices: List<DriverChoice>,
+        onChoice: (DriverChoice) -> Unit,
+    ) {
         val key = Triple(question.id, question.critical, choices)
         // The same buttons stay in place while the figures change: a tap is never lost.
         if (row.tag == key) return

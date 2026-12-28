@@ -66,4 +66,14 @@
     android:layout_marginTop="@dimen/volt_space_m"
     android:baselineAligned="false"
     android:orientation="horizontal" />
+
+  <!-- One-tap corrections of the level shown (VoltRoadLevel). -->
+  <LinearLayout
+    android:id="@+id/volt_nav_question_corrections"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:baselineAligned="false"
+    android:orientation="horizontal"
+    android:visibility="gone" />
 </LinearLayout>

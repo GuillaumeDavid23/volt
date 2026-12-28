@@ -137,6 +137,22 @@ class VoltLostLevelTest {
         assertNull(VoltNavTrip.summary(app, VoltGuidanceSignalTest.info(300.0))!!.next!!.plannedArrivalSocPercent)
     }
 
+    /** Emulator, 28/12: 0 % at the charger 145 km ahead, and still 12 % at the destination. */
+    @Test
+    fun aChargerOutOfReachPromisesNoArrival() {
+        read(lost = false)
+        VoltEnRouteCharge.arrivalAfterCharges = 12.0
+        try {
+            assertEquals("12\u00A0%", panel().socDest)
+            VoltEnRouteCharge.arrivalAfterCharges = -30.0
+            assertNull(panel().socDest)
+            assertEquals("Recharge nécessaire avant l'arrivée", panel().trioDestLabel)
+            assertNull("nor in the car", VoltCarTripPlan(app).arrivalAfterCharges())
+        } finally {
+            VoltEnRouteCharge.arrivalAfterCharges = null
+        }
+    }
+
     @Test
     fun itIsSaidOnThePanelWithAndWithoutAStop() {
         val activity = Robolectric.buildActivity(AppCompatActivity::class.java).setup().get()

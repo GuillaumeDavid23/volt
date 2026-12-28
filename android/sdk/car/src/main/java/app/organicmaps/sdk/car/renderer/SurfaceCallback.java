@@ -14,6 +14,7 @@ import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.util.log.DiagnosticSink;
 import app.organicmaps.sdk.util.log.Logger;
+import java.util.List;
 import java.util.Objects;
 
 final class SurfaceCallback extends SurfaceCallbackBase
@@ -47,6 +48,18 @@ final class SurfaceCallback extends SurfaceCallbackBase
   @Framework.SpeedLimitSignType
   private int mSpeedLimitSignType = Framework.SpeedLimitSignType.VIENNA;
   private boolean mAlertForced = false;
+  private int mSurfaceWidth;
+  private int mSurfaceHeight;
+  private int mSurfaceDpi;
+  // The host moved its cards over the badges once on this surface: the battery does not come and go with them.
+  private boolean mNoRoomForBadges;
+  @NonNull
+  private CardsPlace mCardsPlace = CardsPlace.UNKNOWN;
+  @NonNull
+  private List<TripBadge> mTripBadges = List.of();
+  private int mShownCoveredBottom = 0;
+  @Nullable
+  private Runnable mHostCardsListener;
 
   public SurfaceCallback(@NonNull CarContext carContext, @NonNull LifecycleOwner lifecycleOwner,
                          @NonNull LocationHelper locationHelper, @NonNull MapRenderingListener mapRenderingListener,
@@ -67,6 +80,13 @@ final class SurfaceCallback extends SurfaceCallbackBase
                          + " dpi " + surfaceContainer.getDpi()
                          + (mVirtualDisplay == null ? "" : " (reused display)"));
     DiagnosticSink.state("aa.surface", "available");
+
+    if (mSurfaceWidth != surfaceContainer.getWidth() || mSurfaceHeight != surfaceContainer.getHeight())
+      mNoRoomForBadges = false;
+    mSurfaceWidth = surfaceContainer.getWidth();
+    mSurfaceHeight = surfaceContainer.getHeight();
+    mSurfaceDpi = surfaceContainer.getDpi();
+    updateHostCards();
 
     if (mVirtualDisplay == null)
     {
@@ -92,6 +112,7 @@ final class SurfaceCallback extends SurfaceCallbackBase
   public void onVisibleAreaChanged(@NonNull Rect visibleArea)
   {
     super.onVisibleAreaChanged(visibleArea);
+    updateHostCards();
     if (mPresentation != null)
       mPresentation.setVisibleArea(visibleArea);
   }
@@ -160,6 +181,63 @@ final class SurfaceCallback extends SurfaceCallbackBase
       mPresentation.setAlertForced(alertForced);
   }
 
+  @NonNull
+  CardsPlace getCardsPlace()
+  {
+    return mCardsPlace;
+  }
+
+  void setTripBadges(@NonNull List<TripBadge> badges)
+  {
+    mTripBadges = badges;
+    showTripBadges();
+  }
+
+  void setHostCardsListener(@Nullable Runnable listener)
+  {
+    mHostCardsListener = listener;
+  }
+
+  // Only right of a column of cards: elsewhere there is no trip card at its left. At once when the host moves its
+  // cards.
+  private void showTripBadges()
+  {
+    final int covered = getCoveredBottom();
+    if (mPresentation != null)
+      mPresentation.setTripBadges(mCardsPlace == CardsPlace.LEFT_COLUMN ? mTripBadges : List.of());
+    if (covered != mShownCoveredBottom)
+    {
+      mShownCoveredBottom = covered;
+      showVisibleArea();
+    }
+  }
+
+  // The car stays above the badges.
+  @Override
+  protected int getCoveredBottom()
+  {
+    return mCardsPlace == CardsPlace.LEFT_COLUMN && !mTripBadges.isEmpty() ? TripBadgesView.coveredPx(mSurfaceDpi) : 0;
+  }
+
+  private void updateHostCards()
+  {
+    final CardsPlace old = mCardsPlace;
+    mCardsPlace = CardsPlace.of(mVisibleArea.left, mVisibleArea.top, mVisibleArea.right, mVisibleArea.bottom,
+                                mSurfaceWidth, mSurfaceHeight, mSurfaceDpi);
+    // Only with badges: the lists of the other screens are wider than the cards of the guidance.
+    mNoRoomForBadges |=
+        old == CardsPlace.LEFT_COLUMN && !mTripBadges.isEmpty() && mCardsPlace == CardsPlace.NARROW_COLUMN;
+    if (mNoRoomForBadges && mCardsPlace == CardsPlace.LEFT_COLUMN)
+      mCardsPlace = CardsPlace.NARROW_COLUMN;
+    DiagnosticSink.state(
+        "aa.area", mVisibleArea.toShortString() + " of " + mSurfaceWidth + "x" + mSurfaceHeight + " " + mCardsPlace);
+    if (old == mCardsPlace)
+      return;
+    showTripBadges();
+    if (mHostCardsListener != null)
+      mHostCardsListener.run();
+  }
+
   private void createPresentation()
   {
     if (mVirtualDisplay == null)
@@ -173,6 +251,7 @@ final class SurfaceCallback extends SurfaceCallbackBase
     mPresentation.setSpeedLimit(mSpeedLimit);
     mPresentation.setSpeedLimitSignType(mSpeedLimitSignType);
     mPresentation.setAlertForced(mAlertForced);
+    showTripBadges();
   }
 
   private void clearPresentation()

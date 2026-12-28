@@ -2,7 +2,6 @@ package fr.hexoria.volt.ev.cost
 
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.garage.Sourced
-import fr.hexoria.volt.ev.toll.TollEngine
 import fr.hexoria.volt.ev.toll.TollEstimate
 
 /**
@@ -63,7 +62,7 @@ data class RouteFacts(val distanceKm: Double, val totalTimeS: Double, val tolled
  * Cost of one route as the planning panel shows it: energy the trip uses, plus tolls. Built from what the app knows
  * without network: the route's length and time, its tolled length from the map, the energy model and the planned
  * charging stops. Tolls are never priced from the length alone: a tolled route without a matched tariff is
- * [TollEstimate.Unknown] (A3-6 is the matcher).
+ * [TollEstimate.Unknown].
  */
 object RouteCostQuote {
     /**
@@ -103,8 +102,7 @@ object RouteCostQuote {
         RouteCost(totalTimeS = route.totalTimeS, energy = energy, toll = toll(route.tolledKm))
 
     @JvmStatic
-    fun toll(tolledKm: Double?): TollEstimate =
-        TollEngine(emptyList()).estimate(tolledKm?.let { it > MIN_TOLLED_KM }, emptyList(), null, 0L)
+    fun toll(tolledKm: Double?): TollEstimate = TollEstimate.fromMap(tolledKm?.let { it > MIN_TOLLED_KM })
 
     /** Below this, a "tolled" length is a map artefact (a toll plaza approach), not a tolled stretch. */
     private const val MIN_TOLLED_KM = 0.2

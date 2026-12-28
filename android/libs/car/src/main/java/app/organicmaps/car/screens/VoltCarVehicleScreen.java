@@ -26,6 +26,8 @@ import app.organicmaps.car.util.VoltCarIcons;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
+import app.organicmaps.sdk.routing.RoutingController;
+import fr.hexoria.volt.ev.VoltVehicle;
 import fr.hexoria.volt.ev.ask.DriverAnswer;
 import fr.hexoria.volt.ev.ask.DriverChoice;
 import fr.hexoria.volt.ev.ask.DriverQuestion;
@@ -47,6 +49,7 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
     QUESTION,
     VEHICLES,
     CORRECTIONS,
+    QUICK,
     LEVEL
   }
 
@@ -142,6 +145,9 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
     case QUESTION -> list.setHeader(header(summaryTitle())).setSingleList(createQuestion());
     case VEHICLES -> list.setHeader(header(R.string.volt_car_vehicle_choose)).setSingleList(createVehicles());
     case CORRECTIONS -> list.setHeader(header(correctionsTitle())).setSingleList(createCorrections());
+    case QUICK ->
+      list.setHeader(header(getCarContext().getString(R.string.volt_car_battery_now, mLevel)))
+          .setSingleList(createQuick());
     case LEVEL -> list.setHeader(header(R.string.volt_car_battery_correct)).setSingleList(createLevel());
     }
     return new MapWithContentTemplate.Builder()
@@ -206,7 +212,9 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
         icon(R.drawable.ic_volt_car_battery).setTitle(getCarContext().getString(R.string.volt_car_battery));
     level.addText(battery.percent() == null ? battery.stateText()
                                             : percent(battery.percent()) + " · " + battery.stateText());
-    level.addText(VoltCarUi.rangeText(getCarContext()));
+    // « 100 % · to confirm » already says why there is no range.
+    if (battery.percent() == null || VoltVehicle.shown().getRangeKm() != null)
+      level.addText(VoltCarUi.rangeText(getCarContext()));
     if (!battery.measured())
       level.setBrowsable(true).setOnClickListener(whenParked(() -> open(Page.LEVEL, null)));
     return rows.addItem(level.build()).build();
@@ -310,6 +318,62 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
     return rows.build();
   }
 
+  /// The level the driver touched, corrected in one tap: nothing to type, so allowed on the move as [Page#CORRECTIONS].
+  /// It stays the one that was touched while the list is open.
+  @NonNull
+  private ItemList createQuick()
+  {
+    final ItemList.Builder rows = new ItemList.Builder();
+    final VoltCarQuestion.Words words = Objects.requireNonNull(VoltCarQuestion.words());
+    final DriverQuestion.CheckLevel level = new DriverQuestion.CheckLevel(mLevel);
+    for (DriverChoice correction : level.getCorrections())
+    {
+      final int corrected = (int) Math.round(level.levelOf(Objects.requireNonNull(correction.getAnswer())));
+      rows.addItem(new Row.Builder()
+                       .setTitle(words.button(level, correction))
+                       .addText(percent(corrected))
+                       .setOnClickListener(() -> enter(corrected))
+                       .build());
+    }
+    rows.addItem(row(R.string.volt_car_battery_other, R.drawable.ic_volt_car_battery, this::openOtherLevel)
+                     .setBrowsable(true)
+                     .build());
+    return rows
+        .addItem(icon(R.drawable.ic_volt_car_vehicle)
+                     .setTitle(getCarContext().getString(R.string.volt_car_vehicle_title))
+                     .setBrowsable(true)
+                     .setOnClickListener(this::openSummary)
+                     .build())
+        .build();
+  }
+
+  /// Back at the guidance once saved, not at the list for the older level.
+  private void openOtherLevel()
+  {
+    open(Page.LEVEL, null);
+    finish();
+  }
+
+  /// Away from the guidance the host still counts this list: a question could be one screen too many.
+  private void openSummary()
+  {
+    if (RoutingController.get().isNavigating())
+      open(Page.SUMMARY, null);
+    else
+      VoltCarSteps.fromHome(getScreenManager(),
+                            ()
+                                -> getScreenManager().push(new VoltCarVehicleScreen(
+                                    getCarContext(), getOrganicMapsContext(), getSurfaceRenderer(), mSource)));
+  }
+
+  private void enter(int level)
+  {
+    mSource.enterLevel(level);
+    // The same question, already answered.
+    DriverQuestions.board.withdraw(new DriverQuestion.CheckLevel(level).getId());
+    finish();
+  }
+
   @NonNull
   private ItemList createVehicles()
   {
@@ -363,6 +427,21 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
   private String percent(int level)
   {
     return getCarContext().getString(R.string.volt_car_battery_percent, level);
+  }
+
+  /// The battery of the action strip was touched: its corrections at once, unless there is nothing to correct (level
+  /// measured or unknown) or a question to answer first.
+  @NonNull
+  static VoltCarVehicleScreen fromBattery(@NonNull BaseMapScreen from, @NonNull Renderer renderer,
+                                          @NonNull VoltCarVehicle.Source source)
+  {
+    final DriverQuestion question = VoltCarQuestion.current();
+    final boolean asks = question != null && !(question instanceof DriverQuestion.CheckLevel);
+    final VoltCarVehicle.Battery battery = source.battery();
+    final boolean corrects = source.hasBattery() && !battery.measured() && battery.percent() != null && !asks
+                          && VoltCarQuestion.words() != null;
+    return new VoltCarVehicleScreen(from.getCarContext(), from.getOrganicMapsContext(), renderer, source,
+                                    corrects ? Page.QUICK : Page.SUMMARY, null);
   }
 
   /// Opens the level page for a question asked over the guidance, or the few corrections of a level to check.

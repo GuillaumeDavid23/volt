@@ -39,12 +39,12 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 | État | Demandes |
 | --- | --- |
-| Non commencé | 2 |
-| En développement | 22 |
-| Codé mais non intégré | 5 |
+| Non commencé | 1 |
+| En développement | 20 |
+| Codé mais non intégré | 3 |
 | Intégré | 0 |
 | Compilé | 43 |
-| Testé automatiquement | 147 |
+| Testé automatiquement | 152 |
 | Validé sur émulateur | 222 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
@@ -55,9 +55,9 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 | Suite | Demandes |
 | --- | --- |
-| développement | 26 |
-| essai émulateur | 86 |
-| essai téléphone | 223 |
+| développement | 19 |
+| essai émulateur | 92 |
+| essai téléphone | 224 |
 | essai voiture | 78 |
 | geste ou décision de Guillaume | 29 |
 | dépendance externe | 12 |
@@ -542,7 +542,7 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **14.6** Mettre en place un catalogue signé.
   - État : **Testé automatiquement** (partie serveur en service). Preuve : Ed25519 : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/packs/Ed25519.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/packs/DataPackManifest.kt`. Suite : essai téléphone. Modules : maps, delivery.
 - [ ] **14.7** Publier les cartes françaises actualisées.
-  - État : **En service**. Preuve : Cartes 261226 en service sur le serveur depuis le 27/12, avec les radars, contrôlées avant publication. Reste : Les voir dans l'application, sur une installation neuve. Suite : essai émulateur. Modules : maps.
+  - État : **En service**. Preuve : Cartes 261226 en service sur le serveur depuis le 27/12, avec les radars ; téléchargées sans compte sur une installation neuve, empreintes identiques (émulateur). Reste : Téléphone. Suite : essai téléphone. Modules : maps.
 - [x] **14.8** Gérer les packs de cartes.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/data/VoltDataManager.kt`, `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltNearbyMapsActivity.kt`. Suite : essai téléphone. Modules : maps.
 - [ ] **14.9** Permettre le choix des packs lors de l'inscription ou de l'invitation des testeurs.
@@ -1258,19 +1258,19 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 Ces idées avaient également été discutées, mais je ne les considère pas comme des obligations bloquantes pour la 6.1, faute d'engagement explicite sur cette version.
 
 - [ ] **33.1** Planifier des pauses repas sur les longs trajets.
-  - État : **Codé mais non intégré**. Preuve : Pause repas codée pour une voiture électrique et un trajet avec recharge, tests automatiques (PR 272). Reste : Trajet sans recharge et voiture thermique à coder, iPhone non fait ; rien vu sur émulateur. Suite : développement. Modules : trip.
+  - État : **Testé automatiquement**. Preuve : Pause repas intégrée pour une voiture électrique et un trajet avec recharge (PR 272). Reste : Trajet sans recharge et voiture thermique codés dans la PR 294, gardée hors de la livraison du matin faute d'essai sur émulateur ; iPhone non fait. Suite : essai émulateur. Modules : trip.
 - [ ] **33.2** Détecter les horaires habituels de déjeuner et de dîner.
-  - État : **En développement**. Preuve : Fenêtres fixes de déjeuner et de dîner (PR 272). Constat : Guillaume a validé le 27/12 des heures réglables par le conducteur. Reste : Réglage à coder. Suite : développement. Modules : trip.
+  - État : **Codé mais non intégré**. Preuve : Fenêtres fixes intégrées (PR 272), heures réglables par le conducteur codées (PR 294). Reste : À voir sur émulateur, puis à intégrer. Suite : essai émulateur. Modules : trip.
 - [ ] **33.3** Demander si l'utilisateur souhaite prévoir une pause.
-  - État : **En développement**. Preuve : Règle qui décide de poser la question codée (PR 272). Reste : Écran de la question, avec le chantier Navigation. Suite : développement. Modules : trip.
+  - État : **Testé automatiquement**. Preuve : Question « Manger pendant la recharge ? » parmi les questions rapides, une à la fois, avec « Passer » (PR 276, 305). Reste : La question du repas à voir sur émulateur ; celles de la batterie et du départ y ont été vues. Suite : essai émulateur. Modules : trip.
 - [ ] **33.4** Choisir entre fast-food, restaurant ou commerce alimentaire.
-  - État : **Codé mais non intégré**. Preuve : Restauration rapide, restaurant, boulangerie ou courses, à cumuler (PR 272). Reste : Rien vu sur émulateur. Suite : développement. Modules : trip.
+  - État : **Testé automatiquement**. Preuve : Restauration rapide, restaurant, boulangerie ou courses, à cumuler (PR 272). Reste : Rien vu sur émulateur. Suite : essai émulateur. Modules : trip.
 - [ ] **33.5** Permettre de sélectionner une enseigne précise, comme Burger King.
-  - État : **Non commencé**. Reste : Le type de lieu se choisit (33.4), pas l'enseigne. Guillaume a validé le 27/12 une préférence d'enseigne, avec un autre lieu quand aucun ne convient. À coder. Suite : développement. Modules : trip.
+  - État : **Codé mais non intégré**. Preuve : Enseigne préférée, avec un autre lieu quand aucun ne convient (PR 294). Reste : À voir sur émulateur, puis à intégrer. Suite : essai émulateur. Modules : trip.
 - [ ] **33.6** Combiner une pause repas avec une recharge.
-  - État : **Codé mais non intégré**. Preuve : Le repas se prend pendant une recharge, sans allonger le trajet de plus de 15 minutes hors repas (PR 272). Reste : Rien vu sur émulateur. Suite : développement. Modules : trip, charge.
+  - État : **Testé automatiquement**. Preuve : Le repas se prend pendant une recharge, sans allonger le trajet de plus de 15 minutes hors repas (PR 272). Reste : Rien vu sur émulateur. Suite : essai émulateur. Modules : trip, charge.
 - [ ] **33.7** Optimiser les pauses selon le temps total de trajet.
-  - État : **Codé mais non intégré**. Preuve : La durée de l'arrêt est la plus longue de la recharge ou du repas, jamais leur somme (PR 272). Reste : Rien vu sur émulateur. Suite : développement. Modules : trip.
+  - État : **Testé automatiquement**. Preuve : La durée de l'arrêt est la plus longue de la recharge ou du repas, jamais leur somme (PR 272). Reste : Rien vu sur émulateur. Suite : essai émulateur. Modules : trip.
 - [ ] **33.8** Approfondir les itinéraires touristiques et panoramiques.
   - État : **Reporté**. Justification : Le texte d'origine la place après la 6.1 ; l'étude 2.9 reste à faire dans la 6.1. Suite : après la 6.1. Nature : prévue pour plus tard, redondante avec 2.9. Modules : routing.
 - [ ] **33.9** Déployer les mises à jour différentielles des cartes.
@@ -1698,7 +1698,7 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 - [ ] **V1** Application pour la voiture seulement : plus rien pour le vélo ni la marche
   - Corrigé, à voir. Trace, style plein air, randonnée, vélo et métro retirés (PR 267 et 270), tests automatiques et démarrage sur émulateur. Les traces déjà sauvées restent lisibles et exportables. Reste : Écrans à voir sur émulateur puis sur le S26.
 - [ ] **V2** « Mes trajets » : enregistrer un vrai trajet en voiture et le rouvrir prêt à partir
-  - Corrigé, à voir. `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/SavedTrips.kt` garde départ, arrivée, étapes, bornes choisies, zones évitées et voiture ; liste à un geste depuis l'accueil et le menu. Testé automatiquement. Reste : Heure de départ à ajouter avec le chantier Navigation ; parcours complet à voir sur émulateur.
+  - Corrigé, à voir. `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/SavedTrips.kt` garde départ, arrivée, étapes, bornes choisies, zones évitées, voiture et heure de départ choisie (PR 295) ; liste à un geste depuis l'accueil et le menu. Testé automatiquement. Reste : Parcours complet à voir sur émulateur.
 - [ ] **V3** Aucun mot coupé dans les boutons de la fiche de lieu
   - Corrigé, à voir. `VoltPlaceActionBar` mesure les mots, testé de 320 à 480 dp et jusqu'à 200 %. Reste : À voir sur le S26.
 - [ ] **V4** « Mes véhicules » redessiné : carte de la voiture, autonomie, jauge, changement en un geste

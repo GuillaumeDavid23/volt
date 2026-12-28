@@ -8,6 +8,7 @@ kill_app() {
 }
 
 drive plan || exit
+drive cruise 4
 drive go 25 || exit
 drive leave || exit
 drive levels

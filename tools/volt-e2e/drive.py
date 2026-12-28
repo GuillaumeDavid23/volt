@@ -5,6 +5,7 @@
   drive.py exit       to the next motorway exit, then through it at real speed, with captures of the screen
   drive.py miss       to the next motorway exit, then straight on: a new route must come from where the car is
   drive.py plan [kept]     notes the charging stops ahead, there must be one; kept: they are those noted
+  drive.py cruise MIN MIN minutes at the speed the phone reads: the levels ahead must follow the level now
   drive.py levels [lower]  notes the battery levels said; lower: now and at the next stop went down since
   drive.py charging   the charge is still open, and its stop is behind
   drive.py leave      notes the way left, before the app is killed
@@ -35,6 +36,7 @@ GPS = Path(os.environ.get("VOLT_GPS_STATE")
 FAST_M, FAST_KT = 600, 70
 ROAD_MPS = 28  # about 100 km/h, on an exit or missing it
 TOWN_MPS = 12
+DRIFT_POINTS = 3  # what the level planned may move by on a way driven as planned
 WALK_MPS = 1.2
 MISSED_MPS = 12  # in heavy traffic: the straight line it is given must stay on a motorway that bends
 SLOW_BEFORE_EXIT_M = 1300
@@ -111,8 +113,14 @@ def problem(said, left_m):
 
 def percent(text):
     """The level in « ≈ 14 % », NaN without any: no comparison holds then."""
-    found = re.search(r"(\d+) ?%", text)
+    found = re.search(r"(\d+)\s?%", text)
     return int(found[1]) if found else math.nan
+
+
+def received_speed():
+    """Metres per second, as the phone got them: the unit the emulator gives to « geo fix » is not told."""
+    found = re.search(r"Location\[gps [^]]*? vel=([\d.]+)", adb("shell", "dumpsys", "location").decode(errors="replace"))
+    return float(found[1]) if found else 0.0
 
 
 def adb(*args, **kwargs):
@@ -372,6 +380,28 @@ class Drive:
         return say("FAIL" if stuck else "PASS", f"levels: {text}; before " + "/".join(before.values())
                    + (f", stuck: {', '.join(stuck)}" if stuck else ""))
 
+    def cruise(self, minutes):
+        """At the speed the phone reads, unlike go: the energy counted is then the one of the way driven."""
+        self.step(0, FAST_KT)
+        speed, seen, begun = received_speed(), [], time.time()
+        if not speed:
+            return say("FAIL", "cruise: the phone reads no speed")
+        last = begun
+        while last - begun < minutes * 60:
+            now = time.time()
+            by, last = speed * (now - last), now
+            if not self.step(by, FAST_KT):
+                return False
+            levels = [percent(str(self.said.get(k))) for k in ("now", "next", "dest")]
+            if not seen or seen[-1] != levels:
+                seen.append(levels)
+        text = (f"cruise: {minutes:g} min at {speed * 3.6:.0f} km/h, levels now, at the stop, at the end: "
+                + ", ".join("/".join(map(str, line)) for line in seen))
+        # What is planned follows the level now, so on the way as planned neither moves much.
+        drift = [max(line[i] for line in seen) - min(line[i] for line in seen) for i in (1, 2)]
+        steady = all(d <= DRIFT_POINTS for d in drift)  # false without a level: nan compares false
+        return say("PASS" if steady and seen[-1][0] < seen[0][0] else "FAIL", text)
+
     def charging(self):
         self.fix(self.route.place(self.m), 0)
         ahead = [s for s in self.said.get("stops", []) if not s["passed"]
@@ -423,6 +453,8 @@ def main(args):
         return drive.go(float(args[1]))
     if what == "charge":
         return drive.charge(float(args[1]) if len(args) > 1 else 0)
+    if what == "cruise":
+        return drive.cruise(float(args[1]))
     if what == "walk":
         return drive.walk(float(args[1]))
     if what in ("exit", "miss", "plan", "levels", "charging", "leave", "resumed", "arrive"):

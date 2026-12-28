@@ -51,8 +51,9 @@ class Phone:
 class ElectricPhone(Phone):
     """The same app with a charge planned at 4 km: its level falls by 1 % per 500 m, the stop is reached within 30 m."""
 
-    def __init__(self, folder, frozen=False, closes_at=math.inf):
+    def __init__(self, folder, frozen=False, closes_at=math.inf, ahead_falls=1):
         super().__init__(folder, reroutes=False)
+        self.ahead_falls = ahead_falls
         self.frozen, self.closes_at, self.passed, self.charging = frozen, closes_at, False, None
         self.stop = self.route.place(4000)
 
@@ -65,7 +66,8 @@ class ElectricPhone(Phone):
         if off > self.closes_at:
             self.charging = None
         level = 50 if self.frozen else 50 - int(self.route.nearest(self.places[-1])[0] / 500)
-        said |= {"now": f"≈ {level}\u00a0%", "next": f"≈ {level - 5}\u00a0%", "dest": "≈ 20\u00a0%",
+        there = 45 - self.ahead_falls * (50 - level)
+        said |= {"now": f"≈ {level}\u00a0%", "next": f"≈ {there}\u00a0%", "dest": "≈ 20\u00a0%",
                  "stops": [{"lat": self.stop[0], "lon": self.stop[1], "passed": self.passed}]}
         return json.dumps(said | ({"charging": self.charging} if self.charging else {}))
 
@@ -139,6 +141,25 @@ class DriveTest(unittest.TestCase):
         self.assertEqual([False], self.drive(phone, "charging"))
         phone.passed = True
         self.assertEqual([True], self.drive(phone, "charging"))
+
+    def test_levels_ahead_follow_a_car_at_its_real_speed(self):
+        clock = [0.0]
+
+        def sleep(seconds):
+            clock[0] += seconds
+
+        for frozen, falls, result in ((False, 0, True), (True, 0, False), (False, 2, False)):
+            phone = ElectricPhone(self.out, frozen=frozen, ahead_falls=falls)
+            (self.out / "pos").write_text("49.0 2.0\n")
+            with mock.patch.multiple(drive, OUT=self.out, GPS=self.out, ask=phone.ask, app_route=lambda p=phone: p.route,
+                                     received_speed=lambda: 36.0, say=self.say), \
+                    mock.patch("time.sleep", sleep), mock.patch("time.time", lambda: clock[0]):
+                self.assertEqual(result, drive.main(["cruise", "1"]), self.said())
+
+    def test_the_speed_the_phone_received(self):
+        said = b"  last location=Location[gps 49.8,2.2 hAcc=5.0 et=+1m2s alt=0.0 vel=36.01 bear=9.0 {Bundle[x]}]\n"
+        with mock.patch.object(drive, "adb", lambda *args: said):
+            self.assertEqual(36.01, drive.received_speed())
 
     def test_levels_that_never_move_are_a_failure(self):
         phone = ElectricPhone(self.out, frozen=True)

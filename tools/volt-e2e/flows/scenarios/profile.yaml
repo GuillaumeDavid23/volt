@@ -1,0 +1,20 @@
+# Subflow, from the home screen: the economic profile. fuel-end.yaml switches it off.
+appId: fr.hexoria.volt.debug
+---
+- tapOn:
+    id: menu_button
+- tapOn: Settings
+- tapOn: ^Navigation and voice$
+- scrollUntilVisible:
+    element: ^Advanced settings$
+- tapOn: ^Advanced settings$
+- tapOn: ^New route calculation$
+- tapOn: ^Routing profile$
+- tapOn: ^Economical.*
+- assertVisible: ^Economical.*
+- takeScreenshot: profile-economic
+- back
+- back
+- back
+- assertVisible:
+    id: volt_home_search

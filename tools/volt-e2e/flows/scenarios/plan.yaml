@@ -1,0 +1,32 @@
+# Subflow: Amiens - Abbeville from the home screen, up to the figures of the trip for a car that burns fuel.
+appId: fr.hexoria.volt.debug
+---
+- runFlow: ../sub/home.yaml
+- runFlow: ../sub/locate.yaml
+- runFlow:
+    file: ../sub/search.yaml
+    env:
+      QUERY: Abbeville
+- extendedWaitUntil:
+    visible: Abbeville
+    timeout: 20000
+- tapOn:
+    text: Abbeville
+    index: 1
+- tapOn: ^Route$
+- extendedWaitUntil:
+    visible:
+      id: start
+      enabled: true
+    timeout: 90000
+# The other routes may change the one shown.
+- extendedWaitUntil:
+    visible: ^(Compare the|No other).*
+    timeout: 60000
+- runFlow: ../sub/questions.yaml
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: volt_route_cost_text
+- copyTextFrom:
+    id: volt_route_cost_text

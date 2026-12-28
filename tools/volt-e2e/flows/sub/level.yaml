@@ -10,6 +10,7 @@ appId: fr.hexoria.volt.debug
     commands:
       - tapOn:
           id: volt_trip_ask_level
+      - runFlow: start-level.yaml
       - tapOn:
           id: volt_battery_picker_ok
 - runFlow: questions.yaml

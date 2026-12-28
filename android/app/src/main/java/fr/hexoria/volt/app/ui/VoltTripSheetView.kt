@@ -408,7 +408,7 @@ object VoltTripSheetView {
     }
 
     /** « 9 h 42 » in the headline size, then « 681 km · arr. 15:15 » smaller on the same line or the next. */
-    private fun total(ctx: Context, seconds: Long, km: Double, arrival: String?): CharSequence {
+    internal fun total(ctx: Context, seconds: Long, km: Double, arrival: String?): CharSequence {
         val text = SpannableStringBuilder(duration(ctx, seconds.toDouble()))
         val start = text.length
         val rest = arrival?.let { ctx.getString(R.string.volt_prep_km_arrival, TripDistance.number(km), it) }

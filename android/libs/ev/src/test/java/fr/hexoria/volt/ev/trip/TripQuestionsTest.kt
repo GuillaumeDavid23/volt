@@ -18,10 +18,11 @@ class TripQuestionsTest {
     private fun next(trip: Trip, vararg done: TripQuestion) = TripQuestions.next(trip, done.toSet())
 
     @Test
-    fun aTripIsLongFromTwoHoursOrWithACharge() {
+    fun aTripIsLongFromTwoHoursOrFromOneWithACharge() {
         assertFalse(TripQuestions.isLong(Trip(1.9 * h)))
         assertTrue(TripQuestions.isLong(Trip(2 * h)))
         assertTrue(TripQuestions.isLong(Trip(1 * h, charges = 1)))
+        assertFalse(TripQuestions.isLong(Trip(0.5 * h, charges = 1)))
     }
 
     @Test

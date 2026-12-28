@@ -2,7 +2,8 @@
 # Level 2, functional E2E: smoke --lifecycle, then the Maestro flows of tools/volt-e2e/flows.
 #   e2e.sh <apk> [--from <older apk>] [--part PART] [--keep] [flow.yaml ...]
 # --part runs a share of it, so that several emulators do the whole in parallel: flows-1/2, flows-2/2 (every other flow
-# in alphabetical order: a new one always has a place), routing, interruptions, voice. No part: everything.
+# in alphabetical order: a new one always has a place), routing, interruptions, voice. No part: all of these.
+# --part builtin: a trip said by the built-in voice, then slowed down on purpose (voice.sh).
 # --keep: while writing. No smoke test, the app keeps its data, and is installed only if the APK changed.
 # Not run on every commit: integration merges, release candidates and manual runs (docs/volt/E2E_TESTS.md).
 # Reports in $VOLT_OUT: the smoke files, maestro-junit.xml, maestro/ (screenshots, logs of failed flows).
@@ -31,7 +32,7 @@ else
       n=${PART#flows-}; of=${n#*/}; n=${n%/*}; share=()
       for i in "${!FLOWS[@]}"; do [ $((i % of + 1)) = "$n" ] && share+=("${FLOWS[$i]}"); done
       FLOWS=("${share[@]}"); WANT=flows ;;
-    "" | routing | interruptions | voice) ;;
+    "" | routing | interruptions | voice | builtin) ;;
     *) echo "Unknown part $PART"; exit 2 ;;
   esac
 fi
@@ -141,6 +142,12 @@ if [ "${VOLT_SKIP_VOICE:-0}" != 1 ] && want voice; then
   timeout --kill-after=15 900 "${MAESTRO[@]}" test --format junit --output "$VOLT_OUT/maestro-junit-voice.xml" \
     --test-output-dir "$VOLT_OUT/maestro-voice" "$DIR/flows/voice.yaml" || flows=1
   printf 'maestro-voice\t%s\t%s\n' "$(( $(date +%s) - t0 ))" "$([ $flows = 0 ] && echo pass || echo fail)" >> "$VOLT_OUT/timings.tsv"
+fi
+
+if want builtin; then
+  t0=$(date +%s); builtin=pass
+  "$DIR/voice.sh" || { flows=1; builtin=fail; }
+  printf 'builtin-voice\t%s\t%s\n' "$(( $(date +%s) - t0 ))" "$builtin" >> "$VOLT_OUT/timings.tsv"
 fi
 
 # A crash during the flows counts even if Maestro saw nothing.

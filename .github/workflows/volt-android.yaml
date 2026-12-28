@@ -19,11 +19,11 @@ on:
   # fixes for a published alpha (e.g. release/alpha-1): same rules as main.
   # The 6.1 candidate receives merges by push: the merged result is checked there, once per batch (concurrency below).
   push:
-    branches: [main, 'integration/**', 'release/**', 'claude/voltnav-61-candidate']
+    branches: [main, 'integration/**', 'release/**', 'claude/voltnav-*-candidate']
   # The Alpha 6 integration branch and the 6.1 Google Play candidate: every thread's pull request into them is checked,
   # with the native build whenever libs/, data/ or the build change (plan below). A frozen head is built by one manual run.
   pull_request:
-    branches: [main, 'integration/**', 'release/**', 'claude/project-thread-gm7j0x', 'claude/voltnav-61-candidate']
+    branches: [main, 'integration/**', 'release/**', 'claude/project-thread-gm7j0x', 'claude/voltnav-*-candidate']
     types: [opened, synchronize, reopened, ready_for_review]
 
 env:
@@ -33,7 +33,7 @@ env:
   # so without them every build resolved its plugins from the Gradle portal again, which fails at times.
   WRITE_CACHES: >-
     ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/')
-    || startsWith(github.ref, 'refs/heads/release/') || github.ref == 'refs/heads/claude/voltnav-61-candidate' }}
+    || startsWith(github.ref, 'refs/heads/release/') || (startsWith(github.ref, 'refs/heads/claude/voltnav-') && endsWith(github.ref, '-candidate')) }}
 
 # One group per event, so a manual run no longer cancels the build of a merge into main.
 # Pull requests cancel superseded runs; each pushed commit (main, integration/**) gets its own group and is always built.
@@ -757,6 +757,125 @@ jobs:
         with:
           name: VoltNav-e2e-${{ strategy.job-index }}-${{ github.sha }}
           path: e2e
+          retention-days: 14
+
+  # The app with VoltNav's own maps, as delivered, and a whole trip on a phone that never had it: first run, download,
+  # search, route, guidance to the arrival (tools/volt-e2e/trip.sh). After each merge into the candidate, or with the
+  # label "trip". The other trips above keep the public map of the Somme, pushed to the phone.
+  trip-apk:
+    name: APK for the whole trip (x86_64, VoltNav maps)
+    needs: plan
+    if: >-
+      needs.plan.outputs.checks == 'true' && ((github.event_name == 'push' && startsWith(github.ref, 'refs/heads/claude/'))
+      || inputs.e2e || contains(github.event.pull_request.labels.*.name, 'trip'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 200
+
+      # A change of the trip itself, of the tools or of the docs drives the app already built from the same sources.
+      - name: Sources of the app
+        id: sources
+        run: |
+          key=$(git rev-parse HEAD:android HEAD:libs HEAD:data HEAD:3party HEAD:cmake HEAD:CMakeLists.txt | sha256sum | cut -c1-32)
+          echo "key=trip-apk-$key" >> "$GITHUB_OUTPUT"
+
+      - name: App already built
+        id: built
+        uses: actions/cache@v6
+        with:
+          path: android/app/build/outputs/apk/google/debug
+          key: ${{ steps.sources.outputs.key }}
+
+      - if: steps.built.outputs.cache-hit != 'true'
+        run: sudo apt-get update -y && sudo apt-get install -y ninja-build
+
+      - name: Set up Gradle
+        if: steps.built.outputs.cache-hit != 'true'
+        uses: ./.github/actions/setup-gradle
+        with:
+          cache-read-only: ${{ env.WRITE_CACHES != 'true' }}
+          cache-build-outputs: true
+
+      - name: Submodules
+        if: steps.built.outputs.cache-hit != 'true'
+        run: git submodule update --depth 1 --init --recursive --jobs=20
+
+      - name: Configure ccache
+        if: steps.built.outputs.cache-hit != 'true'
+        uses: hendrikmuhs/ccache-action@v1.2.24
+        with:
+          # The address of the map server is a compile definition of every C++ file: nothing in common with the APK above.
+          key: volt-google-debug-x86_64-maps
+          save: ${{ env.WRITE_CACHES == 'true' }}
+
+      - name: Build for the emulator (x86_64, VoltNav maps)
+        if: steps.built.outputs.cache-hit != 'true'
+        working-directory: android
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+        run: ./gradlew -Px86_64 -Pvolt.fastEngine -Pvolt.mapsBaseUrl=https://volt.hexoria.fr/ assembleGoogleDebug
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: VoltNav-trip-apk-${{ github.sha }}
+          path: android/app/build/outputs/apk/google/debug/*.apk
+          retention-days: 3
+          compression-level: 1
+
+  trip:
+    name: Whole trip (${{ matrix.car }})
+    needs: [plan, trip-apk]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        car: [none, thermal, electric]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            tools/volt-e2e
+            tools/volt
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: VoltNav-trip-apk-${{ github.sha }}
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install the emulator and Maestro
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/volt-e2e/setup.sh
+
+      - name: Boot the emulator
+        run: tools/volt-e2e/emulator.sh start --cold
+
+      - name: Trip
+        env:
+          VOLT_OUT: ${{ github.workspace }}/trip
+        run: |
+          status=0
+          tools/volt-e2e/trip.sh apk/*.apk ${{ matrix.car }} || status=$?
+          { echo '### Whole trip: ${{ matrix.car }}'; echo '```'; cat trip/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+
+      - name: Upload screenshots, logs and reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: VoltNav-trip-${{ matrix.car }}-${{ github.sha }}
+          path: trip
           retention-days: 14
 
   # The only check to require on main: it passes when every job the change needs has passed.

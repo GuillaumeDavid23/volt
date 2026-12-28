@@ -202,18 +202,23 @@
         </LinearLayout>
       </FrameLayout>
 
-      <!-- The way to the other routes, also without opening the panel (VoltCompareLine). -->
-      <TextView
-        android:id="@+id/volt_trip_compare"
+      <!-- The way to the other routes without opening the panel, which shows them itself (VoltCompareLine). -->
+      <FrameLayout
+        android:id="@+id/volt_prep_compare_slot"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="?attr/selectableItemBackground"
-        android:gravity="center_vertical"
-        android:minHeight="@dimen/volt_touch_min"
-        android:textAppearance="@style/Volt.TextAppearance.Strong"
-        android:visibility="gone"
-        tools:text="Compare the 3 routes"
-        tools:visibility="visible" />
+        android:layout_height="wrap_content">
+        <TextView
+          android:id="@+id/volt_trip_compare"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:background="?attr/selectableItemBackground"
+          android:gravity="center_vertical"
+          android:minHeight="@dimen/volt_touch_min"
+          android:textAppearance="@style/Volt.TextAppearance.Strong"
+          android:visibility="gone"
+          tools:text="Compare the 3 routes"
+          tools:visibility="visible" />
+      </FrameLayout>
 
       <!-- A last charge the driver may skip: said here, chosen in the opened panel. -->
       <TextView

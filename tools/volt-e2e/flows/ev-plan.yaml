@@ -68,13 +68,26 @@ tags: [e2e, maps]
     index: 1
 - tapOn: ^Route$
 - extendedWaitUntil:
-    visible: To Abbeville.*
+    visible: (To Abbeville|Before you leave).*
     timeout: 60000
+# The questions of a trip with a charge open over the plan, sooner or later.
+- extendedWaitUntil:
+    visible:
+      id: volt_quick_skip
+    timeout: 30000
+    optional: true
+- runFlow: sub/questions.yaml
 - extendedWaitUntil:
     visible: (.|\n)*5[0-9].km(.|\n)*
     timeout: 30000
 # The size notice only opens for a known restriction: without restriction data it must stay silent.
 - assertNotVisible: "Vehicle size: no data"
+- extendedWaitUntil:
+    visible:
+      id: (.*:id/)?(volt_trip_arrival|volt_quick_skip)
+    timeout: 60000
+- waitForAnimationToEnd
+- runFlow: sub/questions.yaml
 # The folded sheet says how many stops, for how long, and which charge comes first.
 - extendedWaitUntil:
     visible:

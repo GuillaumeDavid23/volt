@@ -243,7 +243,7 @@
 "volt_trip_arrival_title" = "Arrival";
 "volt_trip_arrival_detail" = "arr. %1$@ · %2$ld %% on arrival";
 "volt_trip_stop_no_charge" = "Arrive %1$ld %% · no charge needed here";
-"volt_trip_stop_cost" = "≈ %1$@ at the charger (estimated price)";
+"volt_trip_stop_cost" = "≈ %1$@ (estimate)";
 "volt_trip_stop_cost_published" = "≈ %1$@ at the charger";
 "volt_trip_stop_cost_partial" = "≈ %1$@ at the charger + possible fees";
 "volt_trip_stop_details" = "Details";

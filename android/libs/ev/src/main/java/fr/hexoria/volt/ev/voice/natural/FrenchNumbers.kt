@@ -4,7 +4,8 @@ package fr.hexoria.volt.ev.voice.natural
  * Spells out the numbers of a French navigation phrase for VoltNav Natural. Pocket TTS was trained on spoken
  * text and does not read digits ("18 %" came out as "APSE" in the bench), while system voices do it themselves.
  * Covers what guidance and EV messages contain: integers with or without thousands separators, decimals with a
- * comma, ordinals (1er, 2e), road numbers (N118, A1). Anything else is left as is.
+ * comma, ordinals (1er, 2e), road numbers (A1, N 118 said "nationale", D 925 said
+ * "départementale": the letters alone are easily misheard). Anything else is left as is.
  */
 object FrenchNumbers {
     private const val MAX = 999_999_999L
@@ -13,14 +14,24 @@ object FrenchNumbers {
     private const val HUNDRED = 100
 
     private val GROUPED = Regex("(?<![\\d,])(\\d{1,3})((?: \\d{3})+)(?![\\d,])")
-    private val ROAD = Regex("\\b([ADNMEC])(\\d{1,4})\\b")
+    private val ROAD = Regex("\\b(?:([DN]) ?|([AMEC]))(\\d{1,4})\\b")
+    private val NAMED = Regex("(?i)\\b(nationale|départementale) (?=nationale |départementale )")
     private val ORDINAL = Regex("\\b(\\d+)\\s?(er|re|ère|e|ème)\\b")
     private val DECIMAL = Regex("(?<![\\d,])(\\d+),(\\d+)(?![\\d,])")
     private val INTEGER = Regex("\\d+")
 
     fun spell(text: String): String {
         var t = GROUPED.replace(text) { it.groupValues[1] + it.groupValues[2].replace(" ", "") }
-        t = ROAD.replace(t) { "${it.groupValues[1]} ${number(it.groupValues[2])}" }
+        t = ROAD.replace(t) {
+            val (named, letter, digits) = it.destructured
+            val road = when (named) {
+                "N" -> "nationale"
+                "D" -> "départementale"
+                else -> letter
+            }
+            "$road ${number(digits)}"
+        }
+        t = NAMED.replace(t, "")
         t = ORDINAL.replace(t) { ordinal(it.groupValues[1], it.groupValues[2]) }
         t = DECIMAL.replace(t) { "${number(it.groupValues[1])} virgule ${decimals(it.groupValues[2])}" }
         return INTEGER.replace(t) { number(it.value) }

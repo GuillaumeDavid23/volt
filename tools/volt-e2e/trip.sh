@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# trip.sh <apk> [none|thermal|electric]: a whole trip on a phone that never had the app, with the maps in service, without
+# OBD2: first run, permissions, car, first maps, destination in a map not there yet, route, start, motorway exit, network
+# lost and back, app left and killed then resumed, exit missed, new route, arrival. Memory, freezes and crashes on the way.
+#   The APK is a debug one built with -Pvolt.mapsBaseUrl=https://volt.hexoria.fr/ (x86_64 for the CI emulator).
+#   VOLT_FROM="lat lon", VOLT_DEST: another trip. VOLT_LANG: language of the app (fr-FR).
+# Reports in $VOLT_OUT: summary.txt, drive.tsv, memory.tsv, screenshots, logcat.txt. Exit 0 when everything passed.
+set -uo pipefail
+. "$(dirname "$0")/env.sh"
+DIR=$(cd "$(dirname "$0")" && pwd)
+APK="${1:?usage: trip.sh <apk> [none|thermal|electric]}"
+CAR="${2:-none}"
+case "$CAR" in
+  none) QUERY="" ;;
+  thermal) QUERY="renault clio 2026" ;;
+  electric) QUERY="kona electric" ;;
+  *) echo "Unknown car $CAR"; exit 2 ;;
+esac
+FROM="${VOLT_FROM:-49.8941 2.2957}" DEST="${VOLT_DEST:-Le Havre}"
+mkdir -p "$VOLT_OUT"; : > "$VOLT_OUT/summary.txt"
+printf 'moment\tpss_mb\n' > "$VOLT_OUT/memory.tsv"
+export VOLT_OUT VOLT_PKG
+MAESTRO=(maestro)
+[ -n "${ANDROID_SERIAL:-}" ] && MAESTRO+=(--device "$ANDROID_SERIAL")
+fail=0
+
+say() { echo "$*" | tee -a "$VOLT_OUT/summary.txt"; }
+flow() { # flow <what it checks> <file> [KEY=value ...]
+  local what=$1 file=$2 kv args=(); shift 2
+  for kv in "$@"; do args+=(-e "$kv"); done
+  local t0; t0=$(date +%s)
+  if timeout --kill-after=15 900 "${MAESTRO[@]}" test --test-output-dir "$VOLT_OUT/maestro" "${args[@]}" "$DIR/flows/$file" \
+      >> "$VOLT_OUT/maestro.log" 2>&1; then say "PASS $what ($(( $(date +%s) - t0 )) s)"
+  else
+    say "FAIL $what (maestro.log)"; fail=1
+    adb exec-out screencap -p > "$VOLT_OUT/failed-$(basename "$file" .yaml).png"
+    return 1
+  fi
+}
+drive() { python3 "$DIR/drive.py" "$@" || { fail=1; return 1; }; }
+memory() {
+  local mb; mb=$(adb shell dumpsys meminfo "$VOLT_PKG" | tr -d '\r' | awk '/TOTAL PSS:/ { printf "%d", $3 / 1024; exit }')
+  printf '%s\t%s\n' "$1" "$mb" >> "$VOLT_OUT/memory.tsv"
+}
+pid() { adb shell pidof "$VOLT_PKG" | tr -d '\r'; }
+open_app() { adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$VOLT_PKG/$VOLT_LAUNCHER" > /dev/null; }
+online() { # online <on|off>: waits until the phone really has a network, or none
+  local state=off
+  adb shell cmd connectivity airplane-mode "$([ "$1" = on ] && echo disable || echo enable)"
+  for _ in $(seq 1 60); do
+    adb shell dumpsys connectivity 2> /dev/null | grep -qE 'Active default network: [0-9]' && state=on || state=off
+    [ "$state" = "$1" ] && return
+    sleep 0.5
+  done
+  say "WARN the network is not $1 after 30 s"
+}
+finish() {
+  kill "$LOGCAT" 2> /dev/null; "$DIR/gps.sh" stop
+  adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1
+  adb logcat -d -b crash > "$VOLT_OUT/crash.txt"
+  if grep -q "$VOLT_PKG" "$VOLT_OUT/crash.txt"; then say "FAIL crash during the trip (crash.txt)"; fail=1; else say "PASS no crash"; fi
+  local anr late; anr=$(grep -c "ANR in $VOLT_PKG" "$VOLT_OUT/logcat.txt")
+  if [ "$anr" != 0 ]; then say "FAIL the app stopped answering $anr times"; fail=1; else say "PASS always answering"; fi
+  # More than a second without a frame. The CI emulator has no graphics card: a figure to compare, not a verdict.
+  late=$(grep -oE 'Choreographer: Skipped [0-9]+ frames' "$VOLT_OUT/logcat.txt" | awk '$3 >= 60 { n++; if ($3 > top) top = $3 } END { printf "%d, the longest %.1f s", n, top / 60 }')
+  say "INFO freezes over 1 s: $late"
+  say "INFO memory: $(awk 'NR > 1 { printf "%s %s MB, ", $1, $2 }' "$VOLT_OUT/memory.tsv" | sed 's/, $//')"
+  say "TRIP $CAR RESULT $([ "$fail" = 0 ] && echo PASS || echo FAIL)"
+  exit "$fail"
+}
+
+adb uninstall "$VOLT_PKG" > /dev/null 2>&1
+adb logcat -b all -c
+adb logcat -b main,system,crash -v threadtime > "$VOLT_OUT/logcat.txt" 2> /dev/null &
+LOGCAT=$!
+trap finish EXIT
+# Without -g: Android asks for the permissions as it does on a phone.
+timeout 300 adb install "$APK" > /dev/null || { say "FAIL install"; fail=1; exit; }
+adb shell cmd locale set-app-locales "$VOLT_PKG" --locales "${VOLT_LANG:-fr-FR}" > /dev/null
+"$DIR/gps.sh" start $FROM
+open_app
+flow "first run ($CAR)" trip/first-run.yaml QUERY="$QUERY" || exit
+memory first-run
+
+maps() { adb shell find "/sdcard/Android/data/$VOLT_PKG/files" -name "'*.mwm'" -size +1000k 2> /dev/null | tr -d '\r' | sort; }
+# The first maps, while the map is on screen: 34 MB at least.
+t0=$(date +%s)
+for _ in $(seq 1 100); do [ -n "$(maps)" ] && break; sleep 3; done
+if [ -n "$(maps)" ]; then say "PASS first maps downloaded: $(maps | xargs -n1 basename | tr '\n' ' ')($(( $(date +%s) - t0 )) s)"
+else say "FAIL no map downloaded after 5 min"; fail=1; fi
+
+flow "search, map downloaded on the way, route, start" trip/start.yaml DEST="$DEST" || exit
+memory guidance
+"$DIR/guidance_look.sh" || fail=1
+
+drive exit || exit
+memory exit
+online off
+drive go 15 && flow "guidance without a network" interruptions/position-back.yaml
+online on
+adb shell input keyevent KEYCODE_HOME
+drive go 5
+open_app
+flow "guidance back on the screen" interruptions/position-back.yaml
+
+# SIGKILL, as Android does when it needs memory: a force-stop would also cancel services and alarms.
+adb root > /dev/null 2>&1; adb wait-for-device
+killed=$(pid); adb shell kill -9 "$killed"
+for _ in $(seq 1 50); do [ "$(pid)" != "$killed" ] && break; sleep 0.2; done
+flow "the trip is resumed after the process was killed" interruptions/resume.yaml DEST="$DEST" || exit
+adb shell cmd uimode night yes
+drive go 10 && adb exec-out screencap -p > "$VOLT_OUT/night.png"
+adb shell cmd uimode night no
+drive miss || exit
+memory new-route
+drive arrive
+memory arrival
+flow "back to the map after the arrival" trip/after.yaml
+[ "$CAR" = none ] && flow "searches at the destination" trip/searches.yaml DEST="$DEST"

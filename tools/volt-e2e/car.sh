@@ -135,7 +135,7 @@ level() { scenario "--ei level $1" && sleep 12 && guided; }
 petrol() { scenario "--es car '$PETROL'" && sleep 12 && guided; }
 # A touch on the free part of the map brings the buttons of the host back.
 touch_map() { local w h; IFS=x read -r w h _ <<< "$VOLT_SCREEN"; adb shell input tap $((w * 6 / 10)) $((h / 2)); }
-touched() { touch_map; sleep 1; at 5 '62.?.?%$' > /dev/null; }
+touched() { touch_map; sleep 1; shot 04-guidance-buttons; at 5 '62.?.?%$' > /dev/null; }
 # A touch may also hide the buttons that a new screen has just shown: a second one then brings them back.
 battery_page() { touch_map; sleep 1; tap 3 '62.?.?%$' || { touch_map; sleep 1; tap 5 '62.?.?%$'; }; at 10 '^Batter(ie|y)' > /dev/null; }
 corrected() { tap 5 '^\+5' && sleep 5 && guided; }

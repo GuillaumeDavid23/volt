@@ -146,9 +146,9 @@ end_guidance() {
   adb shell input tap $((w - 50)) 124
   tap 10 '^Arrêter le guidage$' && tap 10 '^Terminer$' && home 20
 }
-# Offered once per trip by VoltNav, as soon as the level falls short of the destination: the alert stays a few seconds,
-# so the levels above have used it up. A new trip has its own.
-charge_added() { end_guidance && search && route && start_guidance && scenario "--ei level 36" && tap 30 '^Ajouter' && sleep 30 && guided; }
+# Offered once per trip, and the levels above have used it up: a new trip has its own. The car is parked, so only a
+# level that may not reach the destination is said (ChargeWatch: 30 s, against 2 min and 2 km under the reserve).
+charge_added() { end_guidance && search && route && start_guidance && scenario "--ei level 27" && tap 75 '^Ajouter' && sleep 30 && guided; }
 
 step 01-home open_car
 step 01-electric-car electric 62

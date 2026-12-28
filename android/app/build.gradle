@@ -258,6 +258,9 @@ android {
       debug.assets.srcDir '../../data/volt-france'
     // Google Play updates the google flavor only (docs/volt/REMOTE_UPDATES.md): the others get an empty StoreUpdates.
     ['web', 'fdroid', 'huawei'].each { flavor -> named(flavor) { kotlin.srcDir 'src/noPlay/java' } }
+    // The car screens in an Android Automotive emulator, tests only (docs/volt/CAR_TESTS.md).
+    if (project.hasProperty('volt.carEmulator'))
+      googleDebug.manifest.srcFile 'src/carEmulator/AndroidManifest.xml'
   }
 
   // Keep uncompressed only what truly benefits. .mwm, packed_polygons.bin (memory-mapped and seeked)
@@ -331,7 +334,8 @@ dependencies {
   implementation libs.androidx.annotation
   implementation libs.androidx.appcompat
   implementation libs.androidx.car.app
-  implementation libs.androidx.car.app.projected
+  // Volt: one car library or the other, see src/carEmulator.
+  implementation project.hasProperty('volt.carEmulator') ? libs.androidx.car.app.automotive : libs.androidx.car.app.projected
   implementation libs.androidx.constraintlayout
   implementation libs.androidx.fragment
   implementation libs.androidx.preference

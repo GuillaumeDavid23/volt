@@ -51,6 +51,18 @@ class VoltCarPreparationTest {
     }
 
     @Test
+    fun aTripClosedOnThePhoneIsToldToTheCar() {
+        val source = VoltCarPreparationSource(ApplicationProvider.getApplicationContext())
+        var told = 0
+        val listener = Runnable { told++ }
+        source.addListener(listener)
+        VoltCarPreparationSource.onClosedOnPhone()
+        source.removeListener(listener)
+        VoltCarPreparationSource.onClosedOnPhone()
+        assertEquals(1, told)
+    }
+
+    @Test
     fun anUnknownLevelIsAsked() {
         val asked = state(PrepState.NeedsBattery(2, null), canStart = false)
         assertTrue(asked.asksLevel())

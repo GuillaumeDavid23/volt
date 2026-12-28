@@ -268,6 +268,8 @@ struct RouteStats
   double m_zoneM = 0;
   double m_etaS = 0, m_distanceM = 0, m_tollM = 0, m_dirtyM = 0, m_minorM = 0, m_ascentM = 0, m_descentM = 0;
   double m_kwh = 0;
+  // ETA before the measured motorway speeds (volt_eta.hpp).
+  double m_cruiseEtaS = 0;
   int m_maneuvers = 0, m_sharpTurns = 0, m_pedestrianTurns = 0;
   std::map<std::string, double> m_byClass;
   // As the energy models see the route (volt::GetRouteEnergyProfile with the map reader).
@@ -343,12 +345,21 @@ RouteStats Analyze(Bench & bench, RouteBase const & route, [[maybe_unused]] Scen
   double prevDist = 0, prevTime = 0;
   bool haveAlt = route.HaveAltitudes();
   std::optional<double> prevAlt;
+  // The energy model sees the cruise time, as the app (volt_route_profile.cpp).
+  auto const cruiseTimeS = [](RouteSegment const & s)
+  {
+#ifndef VOLT_BASELINE
+    return s.GetTimeFromBeginningSec() - s.GetVoltEtaExtraSec();
+#else
+    return s.GetTimeFromBeginningSec();
+#endif
+  };
   for (auto const & s : segs)
   {
     double const len = s.GetDistFromBeginningMeters() - prevDist;
-    double const dt = s.GetTimeFromBeginningSec() - prevTime;
+    double const dt = cruiseTimeS(s) - prevTime;
     prevDist = s.GetDistFromBeginningMeters();
-    prevTime = s.GetTimeFromBeginningSec();
+    prevTime = cruiseTimeS(s);
 
     auto const cls = bench.GetClass(s.GetSegment());
     st.m_byClass[cls] += len;
@@ -395,6 +406,7 @@ RouteStats Analyze(Bench & bench, RouteBase const & route, [[maybe_unused]] Scen
   }
   st.m_distanceM = prevDist;
   st.m_etaS = route.GetTotalTimeSec();
+  st.m_cruiseEtaS = segs.empty() ? 0.0 : cruiseTimeS(segs.back());
   return st;
 }
 
@@ -420,10 +432,10 @@ std::string StatsJson(RouteStats const & st)
 {
   std::ostringstream o;
   o.precision(6);
-  o << "{\"zone_m\":" << st.m_zoneM << ",\"eta_s\":" << st.m_etaS << ",\"distance_m\":" << st.m_distanceM
-    << ",\"toll_m\":" << st.m_tollM << ",\"dirty_m\":" << st.m_dirtyM << ",\"minor_m\":" << st.m_minorM
-    << ",\"ascent_m\":" << st.m_ascentM << ",\"descent_m\":" << st.m_descentM << ",\"model_kwh\":" << st.m_kwh
-    << ",\"maneuvers\":" << st.m_maneuvers << ",\"sharp_turns\":" << st.m_sharpTurns
+  o << "{\"zone_m\":" << st.m_zoneM << ",\"eta_s\":" << st.m_etaS << ",\"cruise_eta_s\":" << st.m_cruiseEtaS
+    << ",\"distance_m\":" << st.m_distanceM << ",\"toll_m\":" << st.m_tollM << ",\"dirty_m\":" << st.m_dirtyM
+    << ",\"minor_m\":" << st.m_minorM << ",\"ascent_m\":" << st.m_ascentM << ",\"descent_m\":" << st.m_descentM
+    << ",\"model_kwh\":" << st.m_kwh << ",\"maneuvers\":" << st.m_maneuvers << ",\"sharp_turns\":" << st.m_sharpTurns
     << ",\"pedestrian_turns\":" << st.m_pedestrianTurns << ",\"by_class_m\":{";
   bool first = true;
   for (auto const & [cls, len] : st.m_byClass)

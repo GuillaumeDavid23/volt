@@ -4,7 +4,7 @@ package fr.hexoria.volt.ev
  * Battery level typed by the driver from the dashboard, the fallback when no adapter is available or trusted.
  * Tagged [DataOrigin.MANUAL]. Parked, an entry holds [BatteryState.MANUAL_MAX_AGE_MS]. While driving the battery
  * drains, so the entry holds only as long as it takes to use [DRIFT_BUDGET_PERCENT] of the battery ([setDriving]).
- * VoltNav then asks for a new value instead of quietly keeping the old one.
+ * The estimate that follows it ([SocEstimator]) then goes on from there.
  */
 class ManualVehicleDataProvider(private val clock: () -> Long = System::currentTimeMillis) :
     BaseVehicleDataProvider() {
@@ -70,8 +70,11 @@ class ManualVehicleDataProvider(private val clock: () -> Long = System::currentT
     )
 
     companion object {
-        /** Battery share a typed value may drift by before it is treated as stale. */
-        const val DRIFT_BUDGET_PERCENT = 5.0
+        /**
+         * Battery share a typed value may drift by before it is treated as stale and [SocEstimator] takes over. With
+         * 5 % the driver read « 90 % » for 20 km of motorway, then « 76 % » at once.
+         */
+        const val DRIFT_BUDGET_PERCENT = 1.0
 
         private const val MS_PER_HOUR = 3_600_000.0
 

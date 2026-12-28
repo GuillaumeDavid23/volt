@@ -83,6 +83,9 @@ data class ArrivalNow(
     val atStop: Boolean = false,
 )
 
+/** A planned charge [km] ahead, up to [toPercent]. */
+data class ChargeAhead(val km: Double, val toPercent: Double)
+
 /**
  * Decides when a trip being driven needs a charge, and when to say it. Two different things: stations are looked for
  * as soon as the arrival falls short ([Verdict.SEARCH], silent), and the driver is told once that lasts, or at once
@@ -260,6 +263,18 @@ class EnRouteChargePlanner(
         val share = if (total > 0) ((total - beyond) / total).coerceIn(0.0, 1.0) else 1.0
         val doubt = (destination.percent - destination.prudentPercent) * share
         return ArrivalNow(destination.atMs, km, level, level - doubt, atStop = true)
+    }
+
+    /**
+     * Level at the destination with the planned [charges] ahead, from the level now: each stop charges up to its
+     * planned level, or not at all when the car already has more. [destination] is the arrival without charging.
+     */
+    fun afterCharges(rest: List<RouteSegment>, charges: List<ChargeAhead>, destination: ArrivalNow): Double {
+        val gained = charges.sortedBy { it.km }.fold(0.0) { gained, stop ->
+            val arrival = at(rest, stop.km, destination).percent + gained
+            gained + (stop.toPercent - arrival).coerceAtLeast(0.0)
+        }
+        return destination.percent + gained
     }
 
     /** Distance to the last station the car reaches with a margin; null without any. */

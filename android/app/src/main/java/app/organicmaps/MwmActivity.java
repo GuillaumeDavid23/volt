@@ -1405,6 +1405,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   {
     // VoltNav: closing the planning ends a kept or resumed trip.
     fr.hexoria.volt.app.VoltTripResume.onPlanningClosed();
+    fr.hexoria.volt.app.VoltCarPreparationSource.onClosedOnPhone();
     fr.hexoria.volt.app.VoltPlanningCamera.onPlanningClosed();
     closeFloatingToolbarsAndPanels();
     mMapButtonsViewModel.setLayoutMode(MapButtonsController.LayoutMode.regular);

@@ -423,9 +423,18 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   private void start()
   {
     Config.acceptRoutingDisclaimer();
+    if (mPreparation.warning() && mPreparationSource != null)
+      mPreparationSource.onStartAnyway();
     mRoutingController.start();
-    if (!mRoutingController.isNavigating() && mPreparationSource != null && mPreparationSource.waitsForPosition())
-      CarToast.makeText(getCarContext(), R.string.volt_car_start_waiting, CarToast.LENGTH_LONG).show();
+    if (mRoutingController.isNavigating() || mPreparationSource == null)
+      return;
+    // The phone says why too, but nobody looks at it: the position is awaited, or the trip is worked out again for now.
+    CarToast
+        .makeText(
+            getCarContext(),
+            mPreparationSource.waitsForPosition() ? R.string.volt_car_start_waiting : R.string.volt_car_trip_changed,
+            CarToast.LENGTH_LONG)
+        .show();
   }
 
   private void retryRoute()

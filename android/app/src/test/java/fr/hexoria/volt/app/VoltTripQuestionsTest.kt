@@ -5,17 +5,30 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
+import fr.hexoria.volt.ev.ask.DriverQuestion
+import fr.hexoria.volt.ev.ask.DriverQuestions
+import fr.hexoria.volt.ev.charge.ChargerFood
+import fr.hexoria.volt.ev.charge.FoodPlace
+import fr.hexoria.volt.ev.charge.MealKind
+import fr.hexoria.volt.ev.refuel.LocalTime
+import fr.hexoria.volt.ev.trip.Meal
+import fr.hexoria.volt.ev.trip.MealPause
+import fr.hexoria.volt.ev.trip.MealStop
 import fr.hexoria.volt.ev.trip.TripQuestions.Trip
+import java.util.Calendar
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,6 +41,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 @Config(
@@ -40,6 +54,7 @@ class VoltTripQuestionsTest {
     private val controller = mock(RoutingController::class.java)
     private val info = mock(RoutingInfo::class.java)
     private val real = VoltTripQuestions.known
+    private val realChargers = VoltTripQuestions.chargers
     private lateinit var routing: MockedStatic<RoutingController>
     private lateinit var framework: MockedStatic<Framework>
     private var trip = Trip(4 * 3600.0)
@@ -62,6 +77,7 @@ class VoltTripQuestionsTest {
     fun tearDown() {
         VoltTripQuestions.forget()
         VoltTripQuestions.known = real
+        VoltTripQuestions.chargers = realChargers
         framework.close()
         routing.close()
     }
@@ -130,17 +146,114 @@ class VoltTripQuestionsTest {
     }
 
     @Test
+    fun withoutAChargerWhatFollowsIsAsked() {
+        trip = trip.copy(departureKnown = true, afterAsked = true)
+        prepared()
+        assertEquals("Que ferez-vous de la voiture sur place ?", question())
+        tap("Rouler sur place, puis rentrer")
+        assertNull(question())
+    }
+
+    @Test
+    fun aChargeMovedByTheAnswersIsSaid() {
+        trip = trip.copy(departureKnown = true, afterAsked = true)
+        VoltTripQuestions.chargers = { mapOf("a" to "Borne A") }
+        prepared()
+        trip = trip.copy(working = true)
+        tap("Rouler sur place, puis rentrer")
+        assertEquals("Préparation de votre trajet…", question())
+        VoltTripQuestions.chargers = { mapOf("b" to "Borne B") }
+        trip = trip.copy(working = false)
+        prepared()
+        assertEquals("La recharge prévue change", question())
+        val said = ShadowDialog.getLatestDialog().findViewById<TextView>(R.id.volt_quick_hint).text.toString()
+        assertEquals("Avec vos réponses, VoltNav prévoit : Borne B.\nAvant : Borne A.", said)
+        tap("Compris")
+        assertNull(question())
+    }
+
+    @Test
+    fun theSameChargeIsNotSaidAgain() {
+        trip = trip.copy(departureKnown = true, afterAsked = true)
+        VoltTripQuestions.chargers = { mapOf("a" to "Borne A") }
+        prepared()
+        tap("La laisser garée, puis rentrer")
+        assertNull(question())
+    }
+
+    @Test
     fun theMealIsAskedOnceThePlanIsReady() {
         trip = trip.copy(working = true, leaveMinute = 9 * 60)
         prepared()
         tap("Maintenant")
-        assertEquals("Préparation des recharges de votre trajet…", question())
+        assertEquals("Préparation de votre trajet…", question())
         trip = trip.copy(working = false, mealAsked = true)
         prepared()
-        assertEquals("Manger pendant la recharge ?", question())
+        assertEquals("Une pause repas en route ?", question())
         tap("Passer")
         assertNull(question())
     }
+
+    /** Petrol, seen on the emulator: only « Quand partez-vous ? » came, then nothing. */
+    @Test
+    fun aPetrolCarIsAskedAboutTheMealOnceItsRouteIsBuiltAgain() {
+        val food = VoltMealBreak.food
+        VoltMealBreak.food = ChargerFood.parse("".reader().buffered())
+        VoltTripQuestions.known = real
+        VoltDeparture.tellEngine = {}
+        ReflectionHelpers.setField(info, "totalTimeInSeconds", 9_000)
+        `when`(controller.isVehicleRouterType).thenReturn(true)
+        `when`(controller.cachedRoutingInfo).thenReturn(info)
+        `when`(controller.isBuilt).thenReturn(true)
+        try {
+            VoltDeparture.restore(tomorrowAt(4))
+            assertFalse("no electric car", VoltTripPrep.applies())
+            assertEquals("a trip in the night", emptyList<Meal>(), VoltMealBreak.asked(anchor.context))
+            VoltDeparture.restore(tomorrowAt(11))
+            `when`(controller.isBuilt).thenReturn(false)
+            `when`(controller.isBuilding).thenReturn(true)
+            prepared()
+            assertEquals("Préparation de votre trajet…", question())
+            `when`(controller.isBuilding).thenReturn(false)
+            `when`(controller.isBuilt).thenReturn(true)
+            prepared()
+            assertEquals("Une pause repas en route ?", question())
+            tap("Non merci")
+            assertNull(question())
+            assertEquals(emptySet<MealKind>(), VoltMealBreak.current(anchor.context))
+        } finally {
+            VoltDeparture.restore(null)
+            VoltDeparture.tellEngine = Framework::nativeSetVoltDeparture
+            VoltMealBreak.food = food
+        }
+    }
+
+    /** Its panel is not the electric one, where the card of the place to eat was hidden. */
+    @Test
+    fun aPetrolCarSeesThePlaceToEatInItsOwnPanel() {
+        val panel = anchor.let { screen.get().layoutInflater.inflate(R.layout.altitude_chart_panel, null) }
+        VoltQuestionCard.install(screen.get(), panel)
+        val card = panel.findViewById<View>(R.id.volt_nav_question)
+        assertFalse(card.isVisible)
+        val place = FoodPlace(MealKind.BAKERY, "Chez Paul", 60, 80, null)
+        val pause = MealPause(MealStop(Meal.LUNCH, place, true), 1.0, 2.0, 84.6, LocalTime(3, 760), 230.0)
+        val question = DriverQuestion.MealStop(pause, false)
+        DriverQuestions.board.ask(question) {}
+        try {
+            assertTrue(card.isVisible)
+            val title = card.findViewById<TextView>(R.id.volt_nav_question_title).text
+            assertEquals("S’arrêter manger à Chez Paul ?", title.toString().replace('\u00a0', ' '))
+        } finally {
+            DriverQuestions.board.withdraw(question.id)
+        }
+        assertFalse(card.isVisible)
+    }
+
+    private fun tomorrowAt(hour: Int): Long = Calendar.getInstance().apply {
+        add(Calendar.DAY_OF_YEAR, 1)
+        set(Calendar.HOUR_OF_DAY, hour)
+        set(Calendar.MINUTE, 20)
+    }.timeInMillis
 
     @Test
     fun closingTheSheetOrThePlanEndsTheQuestions() {

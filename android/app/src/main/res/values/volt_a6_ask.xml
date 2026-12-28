@@ -46,4 +46,11 @@
   <string name="volt_a6_unknown_fuel">VoltNav does not know the fuel stations outside France yet (%1$d km of this trip). Fill up before the border.</string>
     <string name="volt_ask_level_when_stopped">Enter the level once the car is stopped. VoltNav cannot tell yet whether you are stopped.</string>
     <string name="volt_a6_stops_partly_added">Only %1$d of %2$d stops could be added. Your route goes through them; check the arrival level.</string>
+  <string name="volt_a6_ask_check_level">Battery: about %1$d %%?</string>
+  <string name="volt_a6_level_right">That’s right</string>
+  <string name="volt_a6_level_correct">Change</string>
+  <string name="volt_a6_less_5">−5\u00a0%</string>
+  <string name="volt_a6_less_2">−2\u00a0%</string>
+  <string name="volt_a6_more_2">+2\u00a0%</string>
+  <string name="volt_a6_more_5">+5\u00a0%</string>
 </resources>

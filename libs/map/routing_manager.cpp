@@ -2038,12 +2038,39 @@ void RoutingManager::CheckLocationForRouting(location::GpsInfo const & info)
     // Volt: a plain rebuild would drop the stop being added.
     if (m_voltStop && BuildThroughVoltStop())
       return;
-    m_routingSession.RebuildRoute(mercator::FromLatLon(info.m_latitude, info.m_longitude),
-                                  [this](RoutesResult const & result, RouterResultCode code)
-    { OnRebuildRouteReady(result, code); }, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */,
-                                  RouterDelegate::kNoTimeout, SessionState::RouteRebuilding,
-                                  true /* adjustToPrevRoute */);
+    RebuildFrom(mercator::FromLatLon(info.m_latitude, info.m_longitude));
   }
+}
+
+void RoutingManager::RebuildFrom(m2::PointD const & position)
+{
+  m_routingSession.RebuildRoute(position, [this](RoutesResult const & result, RouterResultCode code)
+  { OnRebuildRouteReady(result, code); }, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */,
+                                RouterDelegate::kNoTimeout, SessionState::RouteRebuilding,
+                                true /* adjustToPrevRoute */);
+}
+
+std::optional<m2::PointD> RoutingManager::GetCarPosition() const
+{
+  // The mark only moves while the map is drawn: under the charging screen it stays where the map was left.
+  if (auto const fix = GetLatestGpsPosition())
+    return fix;
+  auto const & myPosition = m_bmManager->MyPositionMark();
+  if (!myPosition.HasPosition())
+    return std::nullopt;
+  return myPosition.GetPivot();
+}
+
+bool RoutingManager::PassVoltStop()
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ("PassVoltStop"));
+  auto const position = GetCarPosition();
+  if (!position || !m_routingSession.PassVoltStop())
+    return false;
+  // The present route still goes through the stop. This also replaces a calculation begun before.
+  if (!m_voltStop || !BuildThroughVoltStop())
+    RebuildFrom(*position);
+  return true;
 }
 
 bool RoutingManager::AddVoltStopWhileFollowing(RouteMarkData && stop, size_t position)
@@ -2060,14 +2087,14 @@ bool RoutingManager::AddVoltStopWhileFollowing(RouteMarkData && stop, size_t pos
 
 bool RoutingManager::BuildThroughVoltStop()
 {
-  auto const & myPosition = m_bmManager->MyPositionMark();
-  std::vector<m2::PointD> points = {myPosition.GetPivot()};
+  auto const position = GetCarPosition();
+  std::vector<m2::PointD> points = {position.value_or(m2::PointD::Zero())};
   for (auto const & p : GetRoutePoints())
     if (p.m_pointType != RouteMarkType::Start && !p.m_isPassed)
       points.push_back(p.m_position);
 
   // The stop goes after the position and before the destination.
-  if (!myPosition.HasPosition() || points.size() < 2 || points.size() >= RoutePointsLayout::kMaxRoutePointsCount)
+  if (!position || points.size() < 2 || points.size() >= RoutePointsLayout::kMaxRoutePointsCount)
   {
     m_voltStop.reset();
     return false;

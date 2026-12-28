@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app
 
 import android.content.Context
+import android.location.Location
 import android.os.Looper
 import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.Framework
@@ -10,6 +11,7 @@ import app.organicmaps.sdk.routing.ResultCodes
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.ui.VoltTripPanel
 import fr.hexoria.volt.ev.ChargePlan
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargingStation
@@ -19,12 +21,20 @@ import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.RoutePoint
 import fr.hexoria.volt.ev.StationOnRoute
+import fr.hexoria.volt.ev.VehicleProfile
+import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.ask.DriverNotice
 import fr.hexoria.volt.ev.ask.DriverQuestions
+import fr.hexoria.volt.ev.charge.ChargeSession
+import fr.hexoria.volt.ev.charge.ChargeStart
+import fr.hexoria.volt.ev.cost.ChargerKind
+import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.routing.RouteStop
 import fr.hexoria.volt.ev.trip.BatteryInput
 import fr.hexoria.volt.ev.trip.PrepState
+import fr.hexoria.volt.ev.trip.SavedStop
 import fr.hexoria.volt.ev.trip.TripKey
+import fr.hexoria.volt.ev.trip.TripSnapshot
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -132,6 +142,55 @@ class VoltTripRepairTest {
         return gen
     }
 
+    /**
+     * VoltNav killed during a charge, then resumed: the route starts at the charger. Planned with the level before
+     * plugging in, it went through that same charger again.
+     */
+    @Test
+    fun aTripPreparedDuringAChargeStartsWithTheLevelItLeavesWith() {
+        val finish = TripKey.place(FINISH, 5.0)
+        val now = System.currentTimeMillis()
+        VoltTripResume.useContextForTests(app)
+        VoltGarage.update(app) { it.put(GarageVehicle.fromProfile(VehicleProfile.PEUGEOT_E208_2020)) }
+        VoltVehicle.use(VoltSetup.manual, VehicleProfile.PEUGEOT_E208_2020)
+        VoltSetup.manual.restore(34.0, now - 10 * MIN)
+        val start = ChargeStart(34.0, 2.0, now - 10 * MIN)
+        val session = ChargeSession(VoltChargeStore.car(), ChargerKind.DC, 50.0, start, 69.0)
+        try {
+            assertEquals(34.0, used(finish), 0.01)
+            VoltChargeStore.start(app, session)
+            VoltChargeStore.forgetCacheForTests()
+            assertEquals("the target", 69.0, used(finish), 0.01)
+
+            VoltLevelQuestions.onFix(app, at(START, 0f), now)
+            `when`(app.locationHelper.savedLocation).thenReturn(at(START + 0.004, 1f))
+            assertEquals("at the restaurant", 69.0, used(finish), 0.01)
+            `when`(app.locationHelper.savedLocation).thenReturn(at(START + 0.1, 0f))
+            assertEquals("opened far from the charger", 34.0, used(finish), 0.01)
+            `when`(app.locationHelper.savedLocation).thenReturn(null)
+
+            VoltChargeStore.end(app, null)
+            VoltSetup.manual.restore(70.0, now)
+            assertEquals("what the driver confirmed", 70.0, used(finish), 0.01)
+        } finally {
+            `when`(app.locationHelper.savedLocation).thenReturn(null)
+            VoltChargeStore.end(app, null)
+            VoltLevelQuestions.reset(app)
+            VoltTripResume.useContextForTests(null)
+            VoltGarage.resetForTests()
+            VoltSetup.manual.clear()
+            VoltVehicle.use(null)
+        }
+    }
+
+    private fun used(finish: String) = (VoltTripPrep.batteryInput(finish) as BatteryInput.Use).socPercent
+
+    private fun at(lat: Double, speed: Float) = Location("test").also {
+        it.latitude = lat
+        it.longitude = 5.0
+        it.speed = speed
+    }
+
     /** « Remplacer » then a route the router refuses: the first charger is back, the others are not left out. */
     @Test
     fun aRefusedReplacementGivesTheFirstChargerBack() {
@@ -173,6 +232,8 @@ class VoltTripRepairTest {
     fun aClosedPlanningForgetsTheFullBatteryAndThePickedRoute() {
         set("assumeFullFor", TripKey.place(FINISH, 5.0))
         assertTrue(VoltTripPrep.isAssumingFull())
+        // The driver's own answer: the level alone, without « simulated » behind it.
+        assertEquals(VoltTripPanel.Departure(100.0), VoltTripPanel.departure(app))
         VoltTripPrep.forgetTrip()
         assertFalse(VoltTripPrep.isAssumingFull())
     }
@@ -192,6 +253,35 @@ class VoltTripRepairTest {
         listener.allValues.forEach { it.onRouteFailed(ResultCodes.ROUTE_NOT_FOUND) }
         shadowOf(Looper.getMainLooper()).idle()
         core.verify({ Framework.nativeSelectRouteVariant(anyInt()) }, org.mockito.Mockito.never())
+    }
+
+    /** The car drove on during the preparation: the route built again from it keeps the resumed trip's charge. */
+    @Test
+    fun aResumedChargeIsKeptByEveryRouteOfTheResume() {
+        val charger = SavedStop(47.5, 5.0, "Borne", chargeId = "x")
+        val saved = """{"version":4,"status":"DRIVING","destination":{"lat":48.0,"lon":5,"title":"","passed":false},
+            "stops":[],"routing":"car","lastActivity":1,"charging":false}"""
+        val trip = TripSnapshot.parse(saved)!!.copy(stops = listOf(charger))
+        points = listOf(points[0], mark(RouteMarkType.Intermediate, 47.5), points[1])
+        VoltAutoStops.restore(listOf(Triple(47.5, 5.0, "x")))
+        finalizing(plan(station("x", 47.5)))
+        val first = VoltTripPrep.prep.key!!
+        VoltTripPrep.resumeFrom(trip)
+        assertEquals(trip, VoltResumedStops.take(first))
+
+        val further = first.copy(start = "47.20,5.000", stationsVersion = "2")
+        assertEquals(trip, VoltResumedStops.take(further))
+        // The driver gives another level: planned anew.
+        assertEquals(null, VoltResumedStops.take(further.copy(socPercent = 60)))
+        // And that new plan is the trip's from then on.
+        assertEquals(null, VoltResumedStops.take(further))
+
+        VoltTripPrep.resumeFrom(trip)
+        VoltResumedStops.take(first)
+        VoltAutoStops.restore(listOf(Triple(47.5, 5.0, "other")))
+        assertEquals("another charger was chosen", null, VoltResumedStops.take(further))
+        VoltAutoStops.clear()
+        VoltTripPrep.forgetTrip()
     }
 
     /** A charger of an older trip that the driver put there is VoltNav's own stop in the next one. */
@@ -261,6 +351,7 @@ class VoltTripRepairTest {
     }
 
     private companion object {
+        const val MIN = 60_000L
         const val START = 47.0
         const val FINISH = 49.0
         val CORRIDOR = RouteCorridor(

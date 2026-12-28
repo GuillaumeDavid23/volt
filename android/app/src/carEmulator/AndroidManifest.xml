@@ -1,0 +1,36 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          xmlns:tools="http://schemas.android.com/tools">
+  <!-- Volt: the car screens in an Android Automotive emulator, without a phone (-Pvolt.carEmulator, docs/volt/CAR_TESTS.md).
+    Tests only: no delivered build has this manifest. -->
+  <uses-sdk tools:overrideLibrary="androidx.car.app.automotive" />
+  <uses-feature android:name="android.hardware.type.automotive" android:required="false" />
+  <uses-feature android:name="android.software.car.templates_host" android:required="false" />
+  <application>
+    <meta-data
+        android:name="com.android.automotive"
+        android:resource="@xml/automotive_app_desc" />
+    <meta-data
+        android:name="com.google.android.gms.car.application"
+        tools:node="remove" />
+    <activity
+        android:name="androidx.car.app.activity.CarAppActivity"
+        android:exported="true"
+        android:label="VoltNav Car"
+        android:launchMode="singleTask"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+        <category android:name="android.intent.category.APP_MAPS" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="androidx.car.app.action.NAVIGATE" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:scheme="geo" />
+      </intent-filter>
+      <meta-data
+          android:name="distractionOptimized"
+          android:value="true" />
+    </activity>
+  </application>
+</manifest>

@@ -34,6 +34,7 @@ env:
   # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
   FIX: 128a417f59c119a8705ddc213ef38a6afbc02021
+  RECEIVER: 55971ab1013efdde02611aff3cbf459abb90f8d9
 
 jobs:
   new:
@@ -55,14 +56,14 @@ jobs:
       - uses: actions/checkout@v6
         with:
           sparse-checkout: |
-            android/app/src/debug/java/fr/hexoria/volt/app
             tools/volt-e2e
 
-      # The receiver is the one of this branch: drive.py asks it what an older commit did not say yet.
+      # One receiver for all of them: drive.py asks it what an older commit did not say yet, and it calls nothing newer.
       - name: What to build
         id: what
         run: |
-          mkdir -p "$RUNNER_TEMP/receiver" && cp android/app/src/debug/java/fr/hexoria/volt/app/VoltScenarioReceiver.kt "$RUNNER_TEMP/receiver"
+          mkdir -p "$RUNNER_TEMP/receiver" && git fetch -q --depth=1 origin "$RECEIVER"
+          git show FETCH_HEAD:android/app/src/debug/java/fr/hexoria/volt/app/VoltScenarioReceiver.kt > "$RUNNER_TEMP/receiver/VoltScenarioReceiver.kt"
           read -r commit more <<< "${WANTED:-$FIX}"
           { echo "commit=$commit"; echo "more=$more"; } >> "$GITHUB_OUTPUT"
           echo "key=delivered-$commit${more:+-$(sha256sum <<< "$more" | cut -c1-16)}-$(sha256sum "$RUNNER_TEMP/receiver/VoltScenarioReceiver.kt" | cut -c1-16)" >> "$GITHUB_OUTPUT"

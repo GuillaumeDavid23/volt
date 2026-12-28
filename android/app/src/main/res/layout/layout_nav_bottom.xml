@@ -316,7 +316,7 @@
         android:layout_marginStart="@dimen/volt_space_xs"
         android:layout_weight="1"
         android:textAppearance="@style/Volt.TextAppearance.Label"
-        tools:text="manuel · ≈ 120 km de carburant" />
+        tools:text="manuel · 120 km de carburant" />
     </LinearLayout>
 
     <!-- Volt (Alpha 4.5): charging stops ahead. The trio now / next charging stop /
@@ -437,10 +437,12 @@
             android:gravity="center_vertical">
 
             <ImageView
+              android:id="@+id/volt_nav_cell_dest_icon"
               android:layout_width="@dimen/volt_nav_cell_icon"
               android:layout_height="@dimen/volt_nav_cell_icon"
               android:importantForAccessibility="no"
-              app:srcCompat="@drawable/ic_volt_flag_tile" />
+              app:srcCompat="@drawable/ic_volt_arrival_pin"
+              app:tint="@color/volt_arrival" />
 
             <TextView
               android:id="@+id/volt_nav_cell_dest_value"
@@ -560,7 +562,7 @@
           android:layout_marginStart="@dimen/volt_space_xs"
           android:layout_weight="1"
           android:textAppearance="@style/Volt.TextAppearance.Label"
-          tools:text="manuel · ≈ 120 km de carburant" />
+          tools:text="manuel · 120 km de carburant" />
       </LinearLayout>
 
       <!-- Volt (Alpha 4): next charging stop with every known figure. Hidden without a stop ahead. -->

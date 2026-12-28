@@ -3000,6 +3000,73 @@ UNIT_TEST(RoutingManager_SaveSelectedRoadRoutePreferences)
                         2.0, ());
 }
 
+// VoltNav: the charging screen covers the map, whose position mark no longer follows the car.
+UNIT_TEST(RoutingManager_StopPassedUnderAnotherScreenStartsAtTheCar)
+{
+  generator::tests_support::TestRawGenerator generator;
+  std::string const mwmName = "Switzerland_Zurich";
+  generator.BuildFB(GetPlatform().ReadPathForFile("test_data/osm/saved_route_preferences.osm"), mwmName);
+  generator.BuildFeatures(mwmName);
+  generator.BuildRouting(mwmName, "Switzerland");
+  generator.BuildCrossMwm(mwmName, "Switzerland");
+
+  AsyncBuildFixture fixture;
+  auto & framework = fixture.m_framework;
+  framework.DeregisterAllMaps();
+  auto const file = platform::LocalCountryFile::MakeTemporary(generator.GetMwmPath(mwmName));
+  TEST_EQUAL(framework.RegisterMap(file).second, MwmSet::RegResult::Success, ());
+  auto & manager = framework.GetRoutingManager();
+  routing::RoutingOptionSetter carOptions(0);
+  manager.SetRouter(routing::RouterType::Vehicle);
+
+  auto const point = [](RouteMarkType type, double lon)
+  {
+    RouteMarkData data;
+    data.m_pointType = type;
+    data.m_position = mercator::FromLatLon(47.35, lon);
+    return data;
+  };
+  manager.AddRoutePoint(point(RouteMarkType::Start, 8.52), false);
+  manager.AddRoutePoint(point(RouteMarkType::Finish, 8.62), false);
+  manager.AddRoutePoint(point(RouteMarkType::Intermediate, 8.57), false);
+  manager.BuildRoute();
+  fixture.WaitForBuildResult();
+  manager.FollowRoute();
+  TEST(manager.IsRoutingFollowing(), ());
+
+  auto const drive = [&](double lon)
+  {
+    location::GpsInfo fix;
+    fix.m_source = location::EUser;
+    fix.m_latitude = 47.35;
+    fix.m_longitude = lon;
+    fix.m_horizontalAccuracy = 5.0;
+    UpdateGps(fixture, fix);
+  };
+  auto const checkRouteStart = [&](double lon)
+  {
+    fixture.WaitForBuildResult();
+    auto const start = manager.RoutingSession().GetRoute()->GetPoly().Front();
+    TEST_LESS(mercator::DistanceOnEarth(start, mercator::FromLatLon(47.35, lon)), 5.0, (mercator::ToLatLon(start)));
+  };
+
+  // The last position drawn is 1.1 km before the stop, the car stands 50 m before it.
+  drive(8.555);
+  framework.GetBookmarkManager().MyPositionMark().SetUserPosition(mercator::FromLatLon(47.35, 8.555), true);
+  drive(8.5693);
+  TEST(manager.PassVoltStop(), ());
+  checkRouteStart(8.5693);
+
+  // The same for a stop added there.
+  TEST(manager.AddVoltStopWhileFollowing(point(RouteMarkType::Intermediate, 8.6), 0), ());
+  TEST(fixture.m_guiLoop.m_loop->PumpUntil(
+           [&] { return manager.GetVoltStopStatus() != RoutingManager::VoltStopStatus::Building; }, kAsyncBuildTimeout),
+       ());
+  TEST(manager.GetVoltStopStatus() == RoutingManager::VoltStopStatus::Added, ());
+  auto const start = manager.RoutingSession().GetRoute()->GetPoly().Front();
+  TEST_LESS(mercator::DistanceOnEarth(start, mercator::FromLatLon(47.35, 8.5693)), 5.0, (mercator::ToLatLon(start)));
+}
+
 // VoltNav: the app adds its charging stops while the other routes of the trip are computed.
 UNIT_TEST(RoutingManager_StopAddedKeepsTripVariants)
 {

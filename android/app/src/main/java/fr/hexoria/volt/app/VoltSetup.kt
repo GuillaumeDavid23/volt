@@ -637,7 +637,7 @@ object VoltSetup {
         saveManual(context)
     }
 
-    /** How long a typed level holds while driving: 5 % of the battery at the estimator's 90 km/h consumption. */
+    /** How long a typed level holds while driving: 1 % of the battery at the estimator's 90 km/h consumption. */
     private fun drivingBudgetMs(): Long? {
         val kwhPerKm = VoltVehicle.estimator.segmentKwh(RouteSegment(1.0, BUDGET_SPEED_KMH))
         return ManualVehicleDataProvider.drivingBudgetMs(

@@ -20,6 +20,7 @@ import androidx.lifecycle.Lifecycle.State;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
 import app.organicmaps.car.screens.PlaceScreen;
+import app.organicmaps.car.screens.VoltCarChargers;
 import app.organicmaps.car.screens.VoltCarPlaces;
 import app.organicmaps.car.util.VoltCarIcons;
 import app.organicmaps.sdk.OrganicMaps;
@@ -36,6 +37,7 @@ import fr.hexoria.volt.ev.places.PlaceShortcutProvider;
 import fr.hexoria.volt.ev.places.ShortcutKind;
 import fr.hexoria.volt.ev.search.CarSearchInput;
 import fr.hexoria.volt.ev.search.SpokenDestination;
+import java.util.Arrays;
 
 public class SearchScreen extends BaseMapScreen implements SearchTemplate.SearchCallback, SearchListener
 {
@@ -231,9 +233,11 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
     final ShortcutKind spoken = SpokenDestination.INSTANCE.shortcutIn(mInput.getText());
     if (spoken != null)
       builder.addItem(createSpokenPlace(spoken));
-    final int resultsSize = Math.min(results.length, spoken == null ? MAX_RESULTS_SIZE : MAX_RESULTS_SIZE - 1);
+    // Volt: the engine knows a result by its place in its own list, not in the shorter one shown.
+    final SearchResult[] shown = VoltCarChargers.visible(results);
+    final int resultsSize = Math.min(shown.length, spoken == null ? MAX_RESULTS_SIZE : MAX_RESULTS_SIZE - 1);
     for (int i = 0; i < resultsSize; i++)
-      builder.addItem(createResultItem(results[i], i));
+      builder.addItem(createResultItem(shown[i], Arrays.asList(results).indexOf(shown[i])));
     mResults = builder.build();
     mResultCount = results.length;
     refreshWhenQuiet();
@@ -249,7 +253,7 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
         return;
       cancelSearch();
       getScreenManager().push(new PlaceScreen.Builder(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer())
-                                  .setMapObject(VoltCarPlaces.toMapObject(place))
+                                  .setMapObject(VoltCarPlaces.toMapObject(getCarContext(), place))
                                   .build());
     });
   }
@@ -269,7 +273,10 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
       VoltCarIcons.setIcon(builder, getCarContext(), R.drawable.ic_volt_car_pin);
       if (!TextUtils.isEmpty(description))
         builder.addText(description);
-      if (!TextUtils.isEmpty(region))
+      final String slowNote = VoltCarChargers.slowNote(result);
+      if (slowNote != null)
+        builder.addText(slowNote);
+      else if (!TextUtils.isEmpty(region))
         builder.addText(region);
       builder.setOnClickListener(() -> {
         SearchRecents.add(title, getCarContext());

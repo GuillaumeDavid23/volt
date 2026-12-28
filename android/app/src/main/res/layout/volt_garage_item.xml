@@ -108,7 +108,7 @@
         android:textAppearance="@style/Volt.TextAppearance.Headline"
         android:textColor="@color/volt_on_surface"
         android:textSize="32sp"
-        tools:text="≈ 190 km" />
+        tools:text="190 km" />
 
       <TextView
         android:id="@+id/volt_garage_level"

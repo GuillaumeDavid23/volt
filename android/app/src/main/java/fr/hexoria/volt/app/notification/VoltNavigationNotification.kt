@@ -112,7 +112,7 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
 
     override fun onRouteFinished(context: Context) {
         DrivingAlertCenter.onRouteFinished(context)
-        VoltArrival.onRouteFinished()
+        VoltArrival.onRouteFinished(context)
     }
 
     override fun reset() {

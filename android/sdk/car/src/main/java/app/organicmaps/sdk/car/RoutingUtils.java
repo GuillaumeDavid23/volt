@@ -73,7 +73,8 @@ public final class RoutingUtils
 
     // TODO (AndrewShkrob): Use real distance and time estimates
     builder.addStep(createCurrentStep(context, info), createTravelEstimate(info.distToTurn, 0, distanceColor));
-    if (!TextUtils.isEmpty(info.nextStreet))
+    // Volt: as on the phone, only a turn is worth a second instruction: « straight on » repeats the street above.
+    if (!TextUtils.isEmpty(info.nextStreet) && info.hasNextNextTurn())
       builder.addStep(createNextStep(context, info), createTravelEstimate(Distance.EMPTY, 0, distanceColor));
     return builder.build();
   }
@@ -105,13 +106,26 @@ public final class RoutingUtils
     return builder.build();
   }
 
+  /// Volt: the host gives the next step one line and cuts it: « A 16 > Arras, Lille » becomes « A 16 Arras ». What
+  /// comes before the first direction keeps its place, the road shields are there.
+  @NonNull
+  static String firstDirection(@NonNull String street)
+  {
+    final int sign = street.startsWith("> ") ? 0 : street.indexOf(" > ") + 1;
+    if (!street.startsWith("> ", sign))
+      return street;
+    final String directions = street.substring(sign + 2);
+    final int next = directions.indexOf(", ");
+    return street.substring(0, sign) + (next > 0 ? directions.substring(0, next) : directions);
+  }
+
   @NonNull
   private static Step createNextStep(@NonNull final CarContext context, @NonNull RoutingInfo info)
   {
     final Step.Builder builder = new Step.Builder();
-    builder.setCue(RoadShieldUtils.createStreetTextWithShields(RoutingUtils::createRoadShieldSpan, info.nextNextStreet,
-                                                               info.nextNextStreetRoadShields, 40f,
-                                                               /* drawOutline */ false));
+    builder.setCue(RoadShieldUtils.createStreetTextWithShields(
+        RoutingUtils::createRoadShieldSpan, firstDirection(info.nextNextStreet), info.nextNextStreetRoadShields, 40f,
+        /* drawOutline */ false));
     builder.setManeuver(RoutingHelpers.createManeuver(context, info.nextCarDirection, 0));
 
     return builder.build();

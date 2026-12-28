@@ -50,7 +50,7 @@ class VoltTripSheetViewTest {
         // 7 h 25 of driving + 2 h 17 of charging.
         assertEquals("9 h 42  681 km · arr. 02:25", p.text(R.id.volt_trip_total))
         assertEquals("9 h 42", VoltTripSheetView.duration(ctx, o.totalS).replace('\u00A0', ' '))
-        assertEquals("≈ 38,40 € d'énergie consommée · péage, prix inconnu", p.text(R.id.volt_trip_energy))
+        assertEquals("environ 38,40 € d'énergie consommée · péage, prix inconnu", p.text(R.id.volt_trip_energy))
         assertTrue(p.text(R.id.volt_trip_prices).startsWith("Énergie consommée : "))
         assertEquals("Vers Royan", p.text(R.id.volt_trip_destination))
         // The folded panel: the charges and their time, then the strip with the level at arrival.
@@ -112,7 +112,8 @@ class VoltTripSheetViewTest {
         assertEquals("Par rapport à A", list.getChildAt(1).text(R.id.volt_trip_alt_vs))
         assertEquals(
             // 17 km out of 681 and 2 points at the arrival are no reason to choose: its own figures say them below.
-            listOf("+24 min", "−3,20 €", "1 recharge de plus"),
+            // The toll of A has no price yet: no difference in euros, which would count that toll as free.
+            listOf("+24 min", "1 recharge de plus"),
             list.getChildAt(1).pills(),
         )
         assertEquals("arr. 02:49 · 17 % à l'arrivée", list.getChildAt(1).text(R.id.volt_trip_alt_arrival))

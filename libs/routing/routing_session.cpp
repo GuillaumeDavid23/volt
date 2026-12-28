@@ -420,8 +420,8 @@ SessionState RoutingSession::OnLocationPositionChanged(GpsInfo const & info)
   auto const formerIter = m_route->GetCurrentIteratorTurn();
   bool const matched = m_route->MoveIterator(info);
 
-  // VoltNav (FB-029): arrival the router's own end-of-route matching misses (stopped or parked near the
-  // destination, destination passed off the route), instead of leaving guidance open or rebuilding a route to it.
+  // VoltNav (FB-029): arrival the router's own end-of-route matching misses (parked at the destination,
+  // or destination passed off the route), instead of leaving guidance open or rebuilding a route to it.
   if (IsVoltArrival(info, matched))
   {
     m_passedDistanceOnRouteMeters += m_route->GetCurrentDistanceFromBeginMeters();
@@ -679,6 +679,7 @@ bool RoutingSession::IsVoltArrival(location::GpsInfo const & info, bool matched)
   fix.m_speedMpS = info.HasSpeed() ? info.m_speed : -1.0;
   fix.m_timestampSec = info.m_timestamp;
   fix.m_remainingRouteM = m_route->GetCurrentDistanceToEndMeters();
+  fix.m_fromRouteM = mercator::DistanceOnEarth(m_route->GetCurrentIter().m_pt, fix.m_position);
   fix.m_onRoute = matched;
   auto const status = m_voltArrival.OnFix(fix, m_checkpoints.GetFinish());
   // Only a confirmed arrival ends guidance; a probable one is offered to the user (IsVoltArrivalProbable).
@@ -699,22 +700,36 @@ void RoutingSession::PassCheckpoints()
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   while (!m_checkpoints.IsFinished() && m_route->IsSubroutePassed(m_checkpoints.GetPassedIdx()))
-  {
-    m_route->PassNextSubroute();
-    // Keep the active RouteBase in m_lastResult in sync so a later RouteCall (e.g. drape engine
-    // reinit) doesn't re-render already-passed subroutes via InsertSingleRoute's
-    // route.GetCurrentSubrouteIdx() loop start.
-    if (m_lastResult)
-    {
-      CHECK(m_lastResult->IsValid(), ());
-      m_lastResult->GetActive().SetCurrentSubrouteIdx(m_route->GetCurrentSubrouteIdx());
-    }
+    PassCheckpoint();
+}
 
-    m_checkpoints.PassNextPoint();
-    LOG(LINFO, ("Pass checkpoint, ", m_checkpoints));
-    if (m_checkpointCallback)
-      m_checkpointCallback(m_checkpoints.GetPassedIdx());
+void RoutingSession::PassCheckpoint()
+{
+  m_route->PassNextSubroute();
+  // Keep the active RouteBase in m_lastResult in sync so a later RouteCall (e.g. drape engine
+  // reinit) doesn't re-render already-passed subroutes via InsertSingleRoute's
+  // route.GetCurrentSubrouteIdx() loop start.
+  if (m_lastResult)
+  {
+    CHECK(m_lastResult->IsValid(), ());
+    m_lastResult->GetActive().SetCurrentSubrouteIdx(m_route->GetCurrentSubrouteIdx());
   }
+
+  m_checkpoints.PassNextPoint();
+  LOG(LINFO, ("Pass checkpoint, ", m_checkpoints));
+  if (m_checkpointCallback)
+    m_checkpointCallback(m_checkpoints.GetPassedIdx());
+}
+
+bool RoutingSession::PassVoltStop()
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  if (!m_isFollowing || IsTrackRoute() || !IsRouteValid())
+    return false;
+  if (m_checkpoints.GetPassedIdx() + 1 >= m_checkpoints.GetNumSubroutes())
+    return false;
+  PassCheckpoint();
+  return true;
 }
 
 std::string RoutingSession::GenerateTrackApproachNotification()

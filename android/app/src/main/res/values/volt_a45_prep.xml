@@ -42,8 +42,8 @@
   <string name="volt_prep_charging">Charging</string>
   <string name="volt_prep_time_left">Time left</string>
   <string name="volt_prep_time_left_estimate">Time left · estimate</string>
-  <string name="volt_prep_time_min">≈ %1$d min</string>
-  <string name="volt_prep_time_hours">≈ %1$d h %2$02d</string>
+  <string name="volt_prep_time_min">%1$d min</string>
+  <string name="volt_prep_time_hours">%1$d h %2$02d</string>
   <string name="volt_prep_reached_measured">Target reached</string>
   <string name="volt_prep_reached_estimate">Target probably reached</string>
   <string name="volt_prep_level_now">Level now</string>
@@ -61,8 +61,17 @@
   <string name="volt_quick_departure_hint">Arrival, weather and opening hours follow it.</string>
   <string name="volt_quick_departure_now">Now</string>
   <string name="volt_quick_departure_later">Later</string>
-  <string name="volt_quick_meal">Eat while charging?</string>
-  <string name="volt_quick_meal_hint">Pick what suits you: VoltNav looks for a charger next to it.</string>
-  <string name="volt_quick_arrival_hint">VoltNav may spare you a charge on the way.</string>
-  <string name="volt_quick_wait">Preparing the charges of your trip…</string>
+  <string name="volt_quick_meal">A meal break on the way?</string>
+  <string name="volt_quick_meal_hint">Pick what suits you. VoltNav looks for food along the way, next to a charger if you charge.</string>
+  <string name="volt_quick_arrival_hint">VoltNav counts on it for the charge on the way and for the way back.</string>
+  <string name="volt_quick_after">What will you do with the car there?</string>
+  <string name="volt_quick_after_hint">VoltNav keeps enough battery for what follows. For drives there it counts 40 km by default, which you can change in “Details”.</string>
+  <string name="volt_quick_after_drives">Drive around, then go back</string>
+  <string name="volt_quick_after_parked">Leave it parked, then go back</string>
+  <string name="volt_quick_after_stays">No drive back</string>
+  <string name="volt_quick_changed">The planned charge changes</string>
+  <string name="volt_quick_changed_text">With your answers, VoltNav plans: %1$s.\nBefore: %2$s.</string>
+  <string name="volt_quick_changed_ok">Got it</string>
+  <string name="volt_quick_changed_none">no charge</string>
+  <string name="volt_quick_wait">Preparing your trip…</string>
 </resources>

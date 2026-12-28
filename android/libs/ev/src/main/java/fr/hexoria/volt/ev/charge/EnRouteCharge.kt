@@ -83,6 +83,9 @@ data class ArrivalNow(
     val atStop: Boolean = false,
 )
 
+/** A planned charge [km] ahead, up to [toPercent]. */
+data class ChargeAhead(val km: Double, val toPercent: Double)
+
 /**
  * Decides when a trip being driven needs a charge, and when to say it. Two different things: stations are looked for
  * as soon as the arrival falls short ([Verdict.SEARCH], silent), and the driver is told once that lasts, or at once
@@ -262,9 +265,21 @@ class EnRouteChargePlanner(
         return ArrivalNow(destination.atMs, km, level, level - doubt, atStop = true)
     }
 
+    /**
+     * Level at the destination with the planned [charges] ahead, from the level now: each stop charges up to its
+     * planned level, or not at all when the car already has more. [destination] is the arrival without charging.
+     */
+    fun afterCharges(rest: List<RouteSegment>, charges: List<ChargeAhead>, destination: ArrivalNow): Double {
+        val gained = charges.sortedBy { it.km }.fold(0.0) { gained, stop ->
+            val arrival = at(rest, stop.km, destination).percent + gained
+            gained + (stop.toPercent - arrival).coerceAtLeast(0.0)
+        }
+        return destination.percent + gained
+    }
+
     /** Distance to the last station the car reaches with a margin; null without any. */
     fun lastStationKm(r: Request): Double? =
-        openThen(r, usable(r, MIN_KW)).filter { reachable(r, it) }.maxOfOrNull { it.routeKm }
+        openThen(r, usable(r, MIN_KW)).filter { reachable(r, it) }.let(::withoutSlow).maxOfOrNull { it.routeKm }
 
     fun propose(r: Request, need: ChargeNeed, now: ArrivalNow): ChargeProposal {
         val plan = plan(r)
@@ -283,7 +298,8 @@ class EnRouteChargePlanner(
 
     /**
      * A stop that brings the arrival comfortably above the reserve when the battery allows it (stopping for three
-     * points is not worth it), else just to it; slower chargers only when no fast one makes the trip possible.
+     * points is not worth it), else just to it; slower chargers only when no fast one makes the trip possible, and
+     * those the driver hides ([SlowChargers]) last of all.
      */
     private fun plan(r: Request): ChargePlan? {
         val planner = EVRoutePlanner(profile, estimator)
@@ -292,21 +308,31 @@ class EnRouteChargePlanner(
             strictArrivalReserve = true,
         )
         val stations = (r.planned + usable(r, 0.0)).distinctBy { it.station.id }
+        val wanted = if (prefs.choice.hideSlow) stations.filterNot { SlowChargers.isSlow(it.station) } else stations
         val start = startPercent(r)
         val comfortable = pinned.copy(arrivalMinSocPercent = prefs.arrivalMinSocPercent + COMFORT_POINTS)
         return sequenceOf(
-            comfortable,
-            pinned,
-            pinned.copy(minStationPowerKw = SLOW_KW),
-            pinned.copy(minStationPowerKw = MIN_KW),
-        ).map { planner.plan(r.rest, start, stations, it) }.firstOrNull { it.feasible && !it.pinnedDropped }
+            comfortable to wanted,
+            pinned to wanted,
+            pinned.copy(minStationPowerKw = SLOW_KW) to wanted,
+            pinned.copy(minStationPowerKw = MIN_KW) to wanted,
+            pinned.copy(minStationPowerKw = MIN_KW) to stations,
+        ).take(if (prefs.choice.hideSlow) TRIES + 1 else TRIES)
+            .map { (wish, among) -> planner.plan(r.rest, start, among, wish) }
+            .firstOrNull { it.feasible && !it.pinnedDropped }
     }
 
     /** The most powerful other station within reach, near the first or a little further. */
     private fun backup(r: Request, chosen: StationOnRoute): StationOnRoute? = openThen(r, usable(r, SLOW_KW))
         .filter { it.station.id != chosen.station.id && it.routeKm >= chosen.routeKm - BACKUP_BEFORE_KM }
         .filter { ChargeReplanner.isAt(it.station.lat, it.station.lon, chosen).not() && reachable(r, it) }
+        .let(::withoutSlow)
         .minByOrNull { it.routeKm + it.detourKm + if (it.farSide || it.accessToConfirm) BACKUP_DOUBT_KM else 0.0 }
+
+    /** [stations] without the slow ones the driver hides, unless there is nothing else. */
+    private fun withoutSlow(stations: List<StationOnRoute>): List<StationOnRoute> =
+        stations.takeIf { prefs.choice.hideSlow }?.filterNot { SlowChargers.isSlow(it.station) }
+            ?.ifEmpty { null } ?: stations
 
     private fun reachable(r: Request, s: StationOnRoute): Boolean {
         val detour = estimator.segmentKwh(RouteSegment(s.detourKm / 2, prefs.detourSpeedKmh)).takeIf { s.detourKm > 0 }
@@ -345,6 +371,7 @@ class EnRouteChargePlanner(
         const val COMFORT_POINTS = 8.0
         const val SLOW_KW = 20.0
         const val MIN_KW = 7.0
+        private const val TRIES = 4
         private const val BACKUP_BEFORE_KM = 3.0
         private const val BACKUP_DOUBT_KM = 10.0
         private const val FULL = 100.0

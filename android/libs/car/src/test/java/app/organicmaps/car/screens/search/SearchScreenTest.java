@@ -56,11 +56,16 @@ public class SearchScreenTest
   private SearchScreen mScreen;
   private ScreenController mController;
 
-  @Before
-  public void openSearch()
+  public static void resetEngine()
   {
     sSearches.clear();
     sStarts = true;
+  }
+
+  @Before
+  public void openSearch()
+  {
+    resetEngine();
     mLogger = mockStatic(Logger.class);
     open("");
   }
@@ -268,6 +273,12 @@ public class SearchScreenTest
     assertEquals("Chartres", firstRow());
   }
 
+  /// Of the last search, for the tests of whole trips.
+  public static long timestamp()
+  {
+    return sTimestamp;
+  }
+
   private SearchTemplate template()
   {
     return (SearchTemplate) mScreen.onGetTemplate();
@@ -289,7 +300,7 @@ public class SearchScreenTest
   }
 
   /// A suggestion row: a place row needs the native formatting.
-  private static SearchResult result(String name)
+  public static SearchResult result(String name)
   {
     return new SearchResult(name, name, 0, 0, new int[] {}, new int[] {});
   }

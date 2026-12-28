@@ -22,10 +22,14 @@ import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
+import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.Config;
 
 public class SettingsScreen extends BaseMapScreen
 {
+  /// Volt: the result when the driver wants to stop the guidance; the guidance screen asks for a confirmation.
+  public static final String STOP_GUIDANCE = "volt_stop_guidance";
+
   private interface PrefsGetter
   {
     boolean get();
@@ -65,20 +69,37 @@ public class SettingsScreen extends BaseMapScreen
   private ListTemplate createSettingsListTemplate()
   {
     final ItemList.Builder builder = new ItemList.Builder();
-    // Volt: the host may allow no more than 6 rows, so the road events take the place of the transliteration.
+    // Volt: the host may allow no more than 6 rows, so what matters on the road takes the place of the transliteration,
+    // then of the 3D buildings.
     final boolean events = VoltCarRoadEvents.hasEvents();
+    final boolean guidance = RoutingController.get().isNavigating();
+    if (guidance)
+      builder.addItem(createStopItem());
     if (events)
       builder.addItem(createRoadEventsItem());
     builder.addItem(createThemeItem());
     builder.addItem(createRoutingOptionsItem());
-    builder.addItem(create3dBuildingsItem());
+    if (!events || !guidance)
+      builder.addItem(create3dBuildingsItem());
     builder.addItem(createSharedPrefsToggle(R.string.volt_car_big_font, R.drawable.ic_volt_car_text,
                                             Config::isLargeFontsSize, Config::setLargeFontsSize));
-    if (!events)
+    if (!events && !guidance)
       builder.addItem(createSharedPrefsToggle(R.string.transliteration_title, R.drawable.ic_volt_car_letters,
                                               Config::isTransliteration, Config::setTransliteration));
     builder.addItem(createHelpItem());
     return new ListTemplate.Builder().setHeader(createHeader()).setSingleList(builder.build()).build();
+  }
+
+  @NonNull
+  private Item createStopItem()
+  {
+    return VoltCarIcons.setIcon(new Row.Builder(), getCarContext(), R.drawable.ic_close)
+        .setTitle(getCarContext().getString(R.string.volt_car_stop_guidance))
+        .setOnClickListener(() -> {
+          setResult(STOP_GUIDANCE);
+          finish();
+        })
+        .build();
   }
 
   @NonNull

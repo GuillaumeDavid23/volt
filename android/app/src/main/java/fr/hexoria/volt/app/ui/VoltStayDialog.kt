@@ -16,8 +16,12 @@ import kotlin.math.roundToInt
 /** The charge at the destination and the way back: the line of the trip sheet, and what the driver can say of them. */
 object VoltStayDialog {
     private const val MIN_PER_H = 60.0
+    private val WITHOUT_CHARGER = setOf(OnSiteCharge.NO, OnSiteCharge.UNKNOWN)
 
-    /** « À destination : recharge possible · ≈ 80 % au départ » ; how the way back is planned. */
+    /**
+     * « À destination : recharge possible · 80 % au départ » ; how the way back is planned, and without a charger the
+     * public one to charge at before it.
+     */
     fun line(ctx: Context, shown: VoltDestinationCharge.Shown): String {
         val site = when (shown.stay.charge) {
             OnSiteCharge.YES -> R.string.volt_stay_yes
@@ -32,8 +36,16 @@ object VoltStayDialog {
             Return.TO_CHECK -> R.string.volt_stay_back_check
             Return.NONE -> null
         }?.let(ctx::getString)
-        return listOfNotNull(ctx.getString(site), leaving, back).joinToString(" · ")
+        val around = shown.stay.aroundKm?.takeIf { it > 0 }?.let { ctx.getString(R.string.volt_stay_around, it) }
+        val drives = shown.stay.returnPlanned || around != null
+        val nearest = if (drives) nearest(ctx, shown) else null
+        return listOfNotNull(ctx.getString(site), leaving, around, back, nearest).joinToString(" · ")
     }
+
+    /** Where to charge before leaving, when the way back is not covered and nothing charges the car on site. */
+    private fun nearest(ctx: Context, shown: VoltDestinationCharge.Shown): String? = shown.nearest
+        ?.takeIf { shown.advice.back != Return.COVERED && shown.stay.charge in WITHOUT_CHARGER }
+        ?.let { ctx.getString(R.string.volt_stay_nearest, it.name, it.km.roundToInt().coerceAtLeast(1)) }
 
     fun show(ctx: Context, stay: DestinationStay) {
         val form = VoltForm.column(ctx)
@@ -48,6 +60,7 @@ object VoltStayDialog {
             stay.charge,
         )
         val back = VoltForm.toggle(form, ctx.getString(R.string.volt_stay_return), stay.returnPlanned)
+        val around = number(form, R.string.volt_stay_around_km, stay.aroundKm?.toDouble())
         val hours = number(form, R.string.volt_stay_hours, stay.minutes?.div(MIN_PER_H))
         val kw = number(form, R.string.volt_stay_kw, stay.kw)
         val builder = MaterialAlertDialogBuilder(ctx)
@@ -60,6 +73,7 @@ object VoltStayDialog {
                         kw = kw.positive(),
                         minutes = hours.positive()?.let { (it * MIN_PER_H).roundToInt() },
                         returnPlanned = back.isChecked,
+                        aroundKm = VoltForm.value(around)?.takeIf { it >= 0 }?.roundToInt(),
                     ),
                 )
             }

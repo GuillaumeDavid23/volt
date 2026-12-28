@@ -58,8 +58,8 @@ class TelemetryContractTest {
     @Test
     fun manualEntryHoldsLessWhileDriving() {
         val budget = ManualVehicleDataProvider.drivingBudgetMs(46.0, 13.0)!!
-        // 5 % of 46 kWh at 13 kW: about 10.6 min.
-        assertEquals(10.6, budget / 60_000.0, 0.1)
+        // 1 % of 46 kWh at 13 kW: about 2 min.
+        assertEquals(2.1, budget / 60_000.0, 0.1)
         assertNull(ManualVehicleDataProvider.drivingBudgetMs(46.0, 0.0))
         assertEquals(BatteryState.MANUAL_MAX_AGE_MS, ManualVehicleDataProvider.drivingBudgetMs(46.0, 0.1))
 

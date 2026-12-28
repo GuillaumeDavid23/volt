@@ -9,6 +9,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.DrawableRes
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import app.organicmaps.R
@@ -19,6 +20,7 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import fr.hexoria.volt.ev.charge.MealKind
+import fr.hexoria.volt.ev.trip.DestinationStay
 import fr.hexoria.volt.ev.trip.OnSiteCharge
 import kotlin.math.roundToInt
 
@@ -37,7 +39,12 @@ internal class VoltTripQuestionSheet(private val context: Context, private val a
 
         data class Arrival(val place: String) : Shown
 
+        data object After : Shown
+
         data object Wait : Shown
+
+        /** The answers moved the charge: names of the chargers planned [now] and [before] them. */
+        data class Changed(val now: List<String>, val before: List<String>) : Shown
     }
 
     interface Answers {
@@ -54,6 +61,9 @@ internal class VoltTripQuestionSheet(private val context: Context, private val a
 
         fun arrival(charge: OnSiteCharge) = Unit
 
+        /** @param aroundKm counted for the drives there, before the way back if the car [returns]. */
+        fun after(returns: Boolean, aroundKm: Int) = Unit
+
         /** The question on screen, or the wait, is passed. */
         fun skip() = Unit
 
@@ -64,6 +74,7 @@ internal class VoltTripQuestionSheet(private val context: Context, private val a
     val dialog = BottomSheetDialog(context)
     val view: View = LayoutInflater.from(context).inflate(R.layout.volt_trip_question, null)
     private val body = view.findViewById<LinearLayout>(R.id.volt_quick_body)
+    private val skip = view.findViewById<View>(R.id.volt_quick_skip)
     private val ok = view.findViewById<Button>(R.id.volt_quick_ok)
     private var shown: Shown? = null
 
@@ -73,7 +84,7 @@ internal class VoltTripQuestionSheet(private val context: Context, private val a
         dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         dialog.behavior.skipCollapsed = true
         dialog.setOnCancelListener { answers.closed() }
-        view.findViewById<View>(R.id.volt_quick_skip).setOnClickListener { answers.skip() }
+        skip.setOnClickListener { answers.skip() }
     }
 
     fun show(next: Shown) {
@@ -81,6 +92,7 @@ internal class VoltTripQuestionSheet(private val context: Context, private val a
         shown = next
         body.removeAllViews()
         ok.isVisible = false
+        skip.isInvisible = next is Shown.Changed
         when (next) {
             is Shown.Battery -> battery(next.preset)
 
@@ -91,6 +103,10 @@ internal class VoltTripQuestionSheet(private val context: Context, private val a
             is Shown.Meal -> meal(next.last)
 
             is Shown.Arrival -> arrival(next.place)
+
+            Shown.After -> after()
+
+            is Shown.Changed -> changed(next)
 
             Shown.Wait -> {
                 titled(R.drawable.ic_volt_set_charging, context.getString(R.string.volt_quick_wait), null)
@@ -108,7 +124,8 @@ internal class VoltTripQuestionSheet(private val context: Context, private val a
         }
     }
 
-    private fun confirm(answer: () -> Unit) {
+    private fun confirm(text: Int = R.string.volt_battery_picker_ok, answer: () -> Unit) {
+        ok.setText(text)
         ok.isVisible = true
         ok.setOnClickListener { answer() }
     }
@@ -169,6 +186,27 @@ internal class VoltTripQuestionSheet(private val context: Context, private val a
         )
     }
 
+    private fun after() {
+        titled(R.drawable.ic_volt_route, context.getString(R.string.volt_quick_after), R.string.volt_quick_after_hint)
+        buttons(
+            R.string.volt_quick_after_drives to { answers.after(returns = true, DestinationStay.AROUND_KM) },
+            R.string.volt_quick_after_parked to { answers.after(returns = true, aroundKm = 0) },
+            R.string.volt_quick_after_stays to { answers.after(returns = false, aroundKm = 0) },
+            stacked = true,
+        )
+    }
+
+    private fun changed(charge: Shown.Changed) {
+        fun names(all: List<String>) =
+            all.joinToString().ifEmpty { context.getString(R.string.volt_quick_changed_none) }
+        titled(R.drawable.ic_volt_set_charging, context.getString(R.string.volt_quick_changed), null)
+        view.findViewById<TextView>(R.id.volt_quick_hint).apply {
+            isVisible = true
+            text = context.getString(R.string.volt_quick_changed_text, names(charge.now), names(charge.before))
+        }
+        confirm(R.string.volt_quick_changed_ok, answers::skip)
+    }
+
     private fun chips(texts: List<String>, multiple: Boolean, each: (Chip, Int) -> Unit) = ChipGroup(context).apply {
         isSingleSelection = !multiple
         texts.forEachIndexed { i, text ->
@@ -178,10 +216,10 @@ internal class VoltTripQuestionSheet(private val context: Context, private val a
         }
     }
 
-    /** Answers of the same size, as on the question card: none looks already chosen. */
-    private fun buttons(vararg all: Pair<Int, () -> Unit>) {
-        val row = VoltAdaptiveRow(context, null).apply {
-            orientation = LinearLayout.HORIZONTAL
+    /** Answers of the same size, as on the question card: none looks already chosen. Sentences are [stacked]. */
+    private fun buttons(vararg all: Pair<Int, () -> Unit>, stacked: Boolean = false) {
+        val row = (if (stacked) LinearLayout(context) else VoltAdaptiveRow(context, null)).apply {
+            orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
             isBaselineAligned = false
         }
         val gap = context.resources.getDimensionPixelSize(R.dimen.volt_space_s)
@@ -190,7 +228,15 @@ internal class VoltTripQuestionSheet(private val context: Context, private val a
             val button = inflater.inflate(R.layout.volt_question_other, row, false) as MaterialButton
             button.setText(text)
             button.setOnClickListener { answer() }
-            if (i > 0) button.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = gap }
+            button.updateLayoutParams<LinearLayout.LayoutParams> {
+                if (stacked) width = ViewGroup.LayoutParams.MATCH_PARENT
+                if (stacked) weight = 0f
+                if (i > 0 && stacked) {
+                    topMargin = gap
+                } else if (i > 0) {
+                    marginStart = gap
+                }
+            }
             row.addView(button)
         }
         val size = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)

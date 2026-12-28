@@ -1,16 +1,23 @@
 package fr.hexoria.volt.app
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
+import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.ev.ChargePlan
 import fr.hexoria.volt.ev.PackedAsset
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.charge.ChargerFood
+import fr.hexoria.volt.ev.charge.MealBrands
 import fr.hexoria.volt.ev.charge.MealKind
 import fr.hexoria.volt.ev.trip.Meal
 import fr.hexoria.volt.ev.trip.MealBreak
+import fr.hexoria.volt.ev.trip.MealPauses
+import fr.hexoria.volt.ev.trip.MealTimes
+import fr.hexoria.volt.ev.trip.MealWish
 import fr.hexoria.volt.ev.trip.TripSnapshot
 import java.util.concurrent.Executors
 
@@ -24,6 +31,8 @@ object VoltMealBreak {
     private const val ASSET = "volt/charger_food.tsv"
     private const val PREFS = "volt_meal"
     private const val LAST = "last"
+    private const val BRAND = "brand"
+    private const val TIMES = "times"
     private const val ANSWER = "answer"
 
     /** Older, it was said for another trip to the same place. */
@@ -32,11 +41,15 @@ object VoltMealBreak {
     /** Null until read, or when it cannot be: nothing is then asked. */
     @Volatile
     internal var food: ChargerFood? = null
-        private set
+        @VisibleForTesting set
+
+    private var store: SharedPreferences? = null
 
     @JvmStatic
     fun init(context: Context) {
         val app = context.applicationContext
+        open(app)
+        VoltMealPause.init(app)
         val worker = Executors.newSingleThreadExecutor()
         worker.execute {
             runCatching { PackedAsset.reader(ASSET, app.assets::open).use { ChargerFood.parse(it) } }
@@ -49,7 +62,15 @@ object VoltMealBreak {
         worker.shutdown()
     }
 
-    /** The meals to ask about: the trip on screen has a charge and runs over them. Empty once answered. */
+    /** The settings alone, without the places nor the listeners. */
+    internal fun open(context: Context) {
+        store = prefs(context)
+    }
+
+    /**
+     * The meals to ask about, whatever the car runs on: the trip on screen runs over them, and has a charge or is long
+     * enough for a stop. Empty once answered.
+     */
     @JvmStatic
     fun asked(context: Context): List<Meal> = if (current(context) == null) meals(context) else emptyList()
 
@@ -61,7 +82,10 @@ object VoltMealBreak {
     @JvmStatic
     fun last(context: Context): Set<MealKind> = decode(prefs(context).getString(LAST, null).orEmpty())
 
-    /** The driver wants to eat something of [kinds], or nothing on this trip when empty. The trip is planned again. */
+    /**
+     * The driver wants to eat something of [kinds], or nothing on this trip when empty. The trip is planned again, or
+     * a place to stop is proposed when no charge can be the meal ([VoltMealPause]).
+     */
     @JvmStatic
     fun answer(context: Context, kinds: Set<MealKind>) {
         val finish = VoltTripPrep.finishKey() ?: return
@@ -70,17 +94,53 @@ object VoltMealBreak {
             putString(ANSWER, "$finish|$codes|${System.currentTimeMillis()}")
             if (kinds.isNotEmpty()) putString(LAST, codes)
         }
-        VoltTripPrep.onInputsChanged()
+        VoltMealPause.forget()
+        // Without a plan to make again, the listeners look for a place and show the answer.
+        if (VoltTripPrep.applies()) VoltTripPrep.onInputsChanged() else VoltTripPrep.notifyChanged()
     }
 
-    internal fun kinds(context: Context, finish: String): Set<MealKind> = said(context, finish).orEmpty()
+    /** The chain the driver would rather eat at, kept from one trip to the next; null for none. */
+    var brand: String?
+        get() = store?.getString(BRAND, null)
+        set(value) {
+            store?.edit { putString(BRAND, value) }
+        }
+
+    /** When the driver usually eats. */
+    var times: MealTimes
+        get() {
+            val (lunch, dinner) = store?.getString(TIMES, null)?.split('|')?.mapNotNull { it.toIntOrNull() }
+                ?.takeIf { it.size == 2 } ?: return MealTimes()
+            return MealTimes(lunch, dinner)
+        }
+        set(value) {
+            store?.edit { putString(TIMES, "${value.lunch}|${value.dinner}") }
+        }
+
+    /** What the plan of the trip to [finish] takes into account. */
+    internal fun wish(context: Context, finish: String): MealWish {
+        val kinds = said(context, finish).orEmpty()
+        return MealWish(kinds, brand?.takeIf { b -> kinds.any { b in MealBrands.of(it) } }, times)
+    }
 
     /** The trip on screen runs over these, whatever was answered. */
     internal fun meals(context: Context): List<Meal> {
-        val option = VoltTripPrep.options.active?.takeIf { VoltTripPrep.applies() && it.feasible && it.stopCount > 0 }
-        if (option == null || food == null) return emptyList()
+        val seconds = tripSeconds() ?: return emptyList()
+        if (food == null) return emptyList()
         val departure = VoltChargeTariffs.plannerPrefs(context).departure ?: return emptyList()
-        return MealBreak.meals(departure.minute, option.totalS)
+        return MealBreak.meals(departure.minute, seconds, times)
+    }
+
+    /** Null while the trip is not known, or when it is too short to stop and eat. */
+    private fun tripSeconds(): Double? {
+        val controller = RoutingController.get()
+        if (!controller.isPlanning || !controller.isVehicleRouterType) return null
+        if (!VoltTripPrep.applies()) {
+            return controller.cachedRoutingInfo?.totalTimeInSeconds?.toDouble()
+                ?.takeIf { controller.isBuilt && it >= MealPauses.MIN_DRIVE_S }
+        }
+        val option = VoltTripPrep.options.active?.takeIf { it.feasible } ?: return null
+        return option.totalS.takeIf { option.stopCount > 0 || option.driveS >= MealPauses.MIN_DRIVE_S }
     }
 
     /** The meal of a trip taken up again, unless the driver has charged on it already, and may have eaten. */
@@ -93,6 +153,9 @@ object VoltMealBreak {
         if (snapshot.stops.any { it.passed && it.chargeId != null }) return plan
         return plan.copy(stops = MealBreak.during(plan.stops, corridor.segments, prefs))
     }
+
+    /** Whether a meal was ever asked for or refused: without it, nothing to look up at each change of the trip. */
+    internal fun answered(context: Context): Boolean = prefs(context).contains(ANSWER)
 
     private fun said(context: Context, finish: String): Set<MealKind>? {
         val (at, codes, ms) = prefs(context).getString(ANSWER, null)?.split('|')?.takeIf { it.size == 3 } ?: return null

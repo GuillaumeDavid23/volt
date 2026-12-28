@@ -11,6 +11,7 @@ import fr.hexoria.volt.app.ui.VoltTripSheetView
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.cost.RouteVariant
+import fr.hexoria.volt.ev.toll.TollEstimate
 import fr.hexoria.volt.ev.trip.PrepState
 import fr.hexoria.volt.ev.trip.TripDistance
 import fr.hexoria.volt.ev.trip.TripOption
@@ -20,15 +21,25 @@ import kotlin.math.roundToInt
 
 /** The phone's trip preparation for the car: the same rule for Start, in words short enough for its screen. */
 class VoltCarPreparationSource(private val context: Context) : VoltCarPreparation.Source {
-    private val listeners = mutableMapOf<Runnable, () -> Unit>()
-
     override fun state(): VoltCarPreparation.State = state(
         context,
         VoltTripPrep.state(),
         VoltTripPrep.canStart(),
-        VoltTripPrep.isAssumingFull(),
         VoltRouteChoice.notKept != null,
     ).let { withUnknown(it, unknownChargers()) }.let { withArrival(it, VoltArrivalShift.text(context)) }
+        .let {
+            if (VoltResumeStart.mayLeaveAnyway() ||
+                outOfReach()
+            ) {
+                anyway(it, VoltResumeStart.missing(context))
+            } else {
+                it
+            }
+        }
+
+    /** A resumed trip out of reach keeps its charges on the route: « no charge planned » would be wrong. */
+    private fun outOfReach() = VoltTripPrep.state() is PrepState.Unreachable && VoltResumedStops.checking &&
+        VoltAutoStops.ahead().isNotEmpty()
 
     private fun unknownChargers(): String? = when (val s = VoltTripPrep.state()) {
         is PrepState.Ready -> s.plan?.let { VoltUnknownArea.inCar(context, it.stops.size) }
@@ -39,7 +50,9 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
     override fun trip(): VoltCarPreparation.Trip? {
         if (!VoltTripPrep.applies()) return VoltCarPreparation.Trip(plainRoutes(), emptyList())
         if (!VoltTripPrep.canStart()) return null
-        val sheet = TripSheet.of(VoltTripPrep.options, null, emptyList(), VoltRouteAlternatives.ways)
+        val sheet = TripSheet.of(VoltTripPrep.options, null, emptyList(), VoltRouteAlternatives.ways) {
+            VoltTolls.of(context, it)
+        }
         return sheet?.let { trip(context, it) }
     }
 
@@ -68,6 +81,8 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
 
     override fun waitsForPosition(): Boolean = VoltTripResume.waitsForPosition()
 
+    override fun onStartAnyway() = VoltResumeStart.leaveAnyway()
+
     override fun onPlanningClosed() = VoltTripResume.onPlanningClosed()
 
     override fun addListener(listener: Runnable) {
@@ -81,20 +96,25 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
     }
 
     companion object {
+        private val listeners = mutableMapOf<Runnable, () -> Unit>()
+
+        /** The driver left the trip on the phone: the preparation, which has none any more, does not tell it. */
+        @JvmStatic
+        fun onClosedOnPhone() = listeners.keys.toList().forEach(Runnable::run)
+
         /** All the work in progress is one text: the car is redrawn for a result, not for each step. */
         @VisibleForTesting
         internal fun state(
             context: Context,
             state: PrepState,
             canStart: Boolean,
-            assumedFull: Boolean,
             notKept: Boolean = false,
         ): VoltCarPreparation.State {
             val text = when (state) {
                 is PrepState.Idle -> if (canStart) null else context.getString(R.string.volt_car_prep_busy)
                 is PrepState.NeedsBattery -> context.getString(R.string.volt_car_prep_level)
                 is PrepState.Unreachable -> context.getString(unreachable(state.reason))
-                is PrepState.Ready -> ready(context, state, assumedFull, notKept)
+                is PrepState.Ready -> ready(context, state, notKept)
                 else -> context.getString(R.string.volt_car_prep_busy)
             }
             return VoltCarPreparation.State(
@@ -105,6 +125,11 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
                 text,
             )
         }
+
+        /** A trip taken up that never gets ready: Start is there, with what is not checked. */
+        @VisibleForTesting
+        internal fun anyway(state: VoltCarPreparation.State, missing: String) =
+            VoltCarPreparation.State(state.generation(), true, state.asksLevel(), true, missing)
 
         /** Chargers VoltNav does not have abroad: before the charges, or a cut row would only say the good news. */
         @VisibleForTesting
@@ -134,7 +159,7 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
             else -> R.string.volt_car_prep_unreachable
         }
 
-        private fun ready(context: Context, state: PrepState.Ready, assumedFull: Boolean, notKept: Boolean): String? {
+        private fun ready(context: Context, state: PrepState.Ready, notKept: Boolean): String? {
             val plan = state.plan ?: return null
             val stops = plan.stops.size
             val charges = when (stops) {
@@ -148,7 +173,6 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
                 charges,
                 context.getString(R.string.volt_car_prep_arrival, percent(arrival)),
                 context.getString(R.string.volt_car_prep_tight).takeIf { tight },
-                context.getString(R.string.volt_car_prep_assumed_full).takeIf { assumedFull },
             ).joinToString(SEPARATOR)
         }
 
@@ -173,8 +197,9 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
                     VoltRouteCards.way(context, card)
                         ?.replaceFirstChar { if (card.tag == null) it else it.lowercaseChar() },
                     // « Sans péage » once is enough.
-                    VoltRouteCards.tollCard(context, o.toll).takeIf { card.tag !in VoltRouteCards.TOLL_TAGS },
-                    (o.energyCost as? Money.Known)?.let { VoltRouteCards.cost(context, it) },
+                    VoltRouteCards.tollCard(context, o.toll, o.tollPrice)
+                        .takeIf { card.tag !in VoltRouteCards.TOLL_TAGS || o.tollPrice is TollEstimate.Priced },
+                    (o.energyCost as? Money.Known)?.let { VoltRouteCards.energy(context, o) },
                 ).joinToString(SEPARATOR),
                 if (warning) "⚠ $energy" else listOfNotNull(energy, arrival).joinToString(SEPARATOR),
                 o.id == shown.id,
@@ -211,7 +236,7 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
                     title(context, v.facts.totalTimeS, v.facts.distanceKm),
                     listOfNotNull(
                         VoltRouteCards.tollCard(context, v.toll),
-                        (cost(i) as? Money.Known)?.let { VoltRouteCards.cost(context, it) },
+                        (cost(i) as? Money.Known)?.let { VoltRouteCards.energy(context, it, v.toll) },
                     ).joinToString(SEPARATOR),
                     null,
                     v.active,

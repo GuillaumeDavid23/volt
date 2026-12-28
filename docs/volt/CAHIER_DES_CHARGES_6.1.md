@@ -39,12 +39,12 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 | État | Demandes |
 | --- | --- |
-| Non commencé | 2 |
-| En développement | 22 |
-| Codé mais non intégré | 5 |
+| Non commencé | 1 |
+| En développement | 20 |
+| Codé mais non intégré | 3 |
 | Intégré | 0 |
 | Compilé | 43 |
-| Testé automatiquement | 147 |
+| Testé automatiquement | 152 |
 | Validé sur émulateur | 222 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
@@ -55,9 +55,9 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 | Suite | Demandes |
 | --- | --- |
-| développement | 26 |
-| essai émulateur | 86 |
-| essai téléphone | 223 |
+| développement | 19 |
+| essai émulateur | 92 |
+| essai téléphone | 224 |
 | essai voiture | 78 |
 | geste ou décision de Guillaume | 29 |
 | dépendance externe | 12 |
@@ -81,7 +81,7 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [ ] **1.2** Réduire significativement le temps de calcul des itinéraires.
   - État : **Compilé**. Constat : L'app montre la première route tout de suite et ajoute les variantes ensuite. Au banc, première route en 1,3 à 5,2 s, comme avant ; toutes les variantes en 4 à 21 s. Plus long autour de Paris : première route en 7 s et toutes en 26 s sur Beauvais-Évry. Reste : La première route n'est pas plus rapide ; à mesurer sur le S26. Suite : essai téléphone. Modules : routing.
 - [ ] **1.3** Accélérer le recalcul en cas de changement de route.
-  - État : **Validé sur émulateur**. Preuve : Recalcul après sortie de route vu sur émulateur ; `libs/routing/routing_session.cpp`. Reste : Vitesse du recalcul jamais mesurée. Suite : essai téléphone. Modules : routing.
+  - État : **Validé sur émulateur**. Preuve : Recalcul après sortie de route vu sur émulateur ; `libs/routing/routing_session.cpp`. À savoir : Après une sortie manquée, nouvel itinéraire 57 s (électrique) et 77 s (thermique) plus tard, sur un émulateur sans carte graphique (version livrée 30519988, émulateur, run 52222779569). Reste : Vitesse à mesurer sur téléphone. Suite : essai téléphone. Modules : routing.
 - [ ] **1.4** Proposer des itinéraires plus naturels et cohérents.
   - État : **Testé automatiquement** (mesuré au banc). Constat : Banc : pas de demi-tour inutile sur les 4 trajets de référence. Reste : Juger sur route. Suite : essai voiture. Modules : routing.
 - [ ] **1.5** Privilégier les axes routiers principaux.
@@ -114,7 +114,7 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 ## 2. Itinéraires alternatifs
 
 - [x] **2.1** Proposer jusqu'à trois itinéraires réellement différents.
-  - État : **Validé sur émulateur**. Preuve : Trois routes au plus, la première montrée tout de suite ; comparaison des trois vue sur émulateur, hybride rechargeable compris, et retrouvée après un calcul annulé (candidate c155733c). À savoir : Un trajet repris avec des bornes déjà en route n'a pas d'alternatives. Sur émulateur, les autres routes arrivent après environ une minute. Suite : essai téléphone. Modules : routing, trip.
+  - État : **Validé sur émulateur**. Preuve : Trois routes au plus, la première montrée tout de suite ; comparaison des trois vue sur émulateur, hybride rechargeable compris, et retrouvée après un calcul annulé (candidate c155733c) ; autre itinéraire choisi puis suivi sur 10 km, en thermique (version livrée 30519988, émulateur, run 52222779569). À savoir : Un trajet repris avec des bornes déjà en route n'a pas d'alternatives. Sur émulateur, les autres routes arrivent après environ une minute. Suite : essai téléphone. Modules : routing, trip.
 - [x] **2.2** Proposer deux itinéraires sans péage lorsque cela est pertinent.
   - État : **Validé sur émulateur**. Preuve : Route sans péage proposée avec son écart de durée, vue sur émulateur (candidate 052d7cbb). Au banc sur ordinateur, 13 trajets avant et après, dont 10 calculables : alternatives sans péage sur 8 trajets au lieu de 3, première route inchangée. Suite : essai téléphone. Modules : routing, trip.
 - [ ] **2.3** Proposer un itinéraire avec péage s'il présente un avantage.
@@ -124,7 +124,7 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [x] **2.5** Afficher la durée, la distance, la consommation et le pourcentage de batterie à l'arrivée pour chaque proposition.
   - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripOption.kt`, `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltRouteSummary.kt` : durée, distance, énergie et batterie à l'arrivée. Suite : essai téléphone. Modules : routing, trip.
 - [ ] **2.6** Comparer le coût énergétique et les éventuels péages.
-  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/cost/RouteComparison.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/toll/TollEngine.kt`. Reste : Péages chiffrés seulement pour APRR et AREA, « prix inconnu » ailleurs. Suite : dépendance externe. Modules : routing, trip, cost.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/cost/RouteComparison.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/toll/TollPricer.kt`. Reste : Péages chiffrés sur les grilles 2026 des principales sociétés (`TOLLS.md`), « prix inconnu » pour les tarifs absents. Suite : essai émulateur. Modules : routing, trip, cost.
 - [ ] **2.7** Proposer un itinéraire économique.
   - État : **Testé automatiquement**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltEconomyRoute.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/routing/EconomyChoice.kt`. Suite du travail et tests intégrés (PR 202). Reste : Essence, diesel et hybrides seulement ; jamais vu à l'écran. Suite : essai émulateur. Modules : routing, trip, energy.
 - [x] **2.8** Proposer un itinéraire rapide.
@@ -542,7 +542,7 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **14.6** Mettre en place un catalogue signé.
   - État : **Testé automatiquement** (partie serveur en service). Preuve : Ed25519 : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/packs/Ed25519.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/packs/DataPackManifest.kt`. Suite : essai téléphone. Modules : maps, delivery.
 - [ ] **14.7** Publier les cartes françaises actualisées.
-  - État : **En service**. Preuve : Cartes 261226 en service sur le serveur depuis le 27/12, avec les radars, contrôlées avant publication. Reste : Les voir dans l'application, sur une installation neuve. Suite : essai émulateur. Modules : maps.
+  - État : **En service**. Preuve : Cartes 261226 en service sur le serveur depuis le 27/12, avec les radars ; téléchargées sans compte sur une installation neuve, empreintes identiques (émulateur) ; cartes 261226 téléchargées sur une installation neuve (version livrée 30519988, émulateur, run 52222779569). Reste : Téléphone. Suite : essai téléphone. Modules : maps.
 - [x] **14.8** Gérer les packs de cartes.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/data/VoltDataManager.kt`, `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltNearbyMapsActivity.kt`. Suite : essai téléphone. Modules : maps.
 - [ ] **14.9** Permettre le choix des packs lors de l'inscription ou de l'invitation des testeurs.
@@ -763,9 +763,9 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 C'est un chantier critique identifié dans les contre-expertises de la 6 et de la 6.1.
 
 - [x] **20.1** Restaurer correctement un trajet interrompu.
-  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltTripResume.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripKeeper.kt`. Suite : essai téléphone. Modules : trip.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltTripResume.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripKeeper.kt` ; trajet repris puis mené à l'arrivée, en thermique et en électrique sans OBD2 (version livrée 30519988, émulateur, run 52222779569). Suite : essai téléphone. Modules : trip.
 - [x] **20.2** Restaurer correctement un trajet après fermeture de l'application.
-  - État : **Validé sur émulateur**. Preuve : Deux arrêts forcés, GPS absent. Suite : essai téléphone. Modules : trip.
+  - État : **Validé sur émulateur**. Preuve : Deux arrêts forcés, GPS absent ; application tuée en plein guidage, trajet repris (version livrée 30519988, émulateur, run 52222779569). Suite : essai téléphone. Modules : trip.
 - [x] **20.3** Restaurer correctement un trajet après redémarrage du téléphone.
   - État : **Validé sur émulateur**. Preuve : Émulateur redémarré en plein guidage, trajet proposé et repris (candidate 95114c52). Suite : essai téléphone. Modules : trip.
 - [x] **20.4** Associer chaque reprise au bon itinéraire.
@@ -932,7 +932,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [ ] **25.13** Gérer l'ouverture depuis un lien d'invitation.
   - État : **Validé sur émulateur** (partie serveur en service). Constat : Lien et code prérempli vus sur émulateur. Reste : Depuis Google Play : attend l'empreinte de signature. Suite : dépendance externe. Modules : testers, ui.
 - [x] **25.14** Gérer les utilisateurs ayant déjà installé une ancienne version.
-  - État : **Validé sur émulateur**. Preuve : Mise à niveau Alpha 5 → 6.1 sans perte. Suite : essai téléphone. Modules : testers, ui.
+  - État : **Validé sur émulateur**. Preuve : Mise à niveau Alpha 5 → 6.1 sans perte ; mise à jour depuis 30519892, cartes gardées (version livrée 30519988, émulateur, run 52222779569). Suite : essai téléphone. Modules : testers, ui.
 - [ ] **25.15** Corriger le problème de l'écran d'inscription qui ne s'était pas affiché sur ton téléphone.
   - État : **Validé sur émulateur**. Preuve : L'écran ne s'ouvrait que dans la version Google Play ; corrigé (`71add8a4`). Reste : Preuve sur le S26 de Guillaume. Suite : essai téléphone. Modules : testers, ui.
 - [x] **25.16** Éviter de recommencer l'inscription à chaque mise à jour.
@@ -1258,19 +1258,19 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 Ces idées avaient également été discutées, mais je ne les considère pas comme des obligations bloquantes pour la 6.1, faute d'engagement explicite sur cette version.
 
 - [ ] **33.1** Planifier des pauses repas sur les longs trajets.
-  - État : **Codé mais non intégré**. Preuve : Pause repas codée pour une voiture électrique et un trajet avec recharge, tests automatiques (PR 272). Reste : Trajet sans recharge et voiture thermique à coder, iPhone non fait ; rien vu sur émulateur. Suite : développement. Modules : trip.
+  - État : **Testé automatiquement**. Preuve : Pause repas intégrée pour une voiture électrique et un trajet avec recharge (PR 272). Reste : Trajet sans recharge et voiture thermique codés dans la PR 294, gardée hors de la livraison du matin faute d'essai sur émulateur ; iPhone non fait. Suite : essai émulateur. Modules : trip.
 - [ ] **33.2** Détecter les horaires habituels de déjeuner et de dîner.
-  - État : **En développement**. Preuve : Fenêtres fixes de déjeuner et de dîner (PR 272). Constat : Guillaume a validé le 27/12 des heures réglables par le conducteur. Reste : Réglage à coder. Suite : développement. Modules : trip.
+  - État : **Codé mais non intégré**. Preuve : Fenêtres fixes intégrées (PR 272), heures réglables par le conducteur codées (PR 294). Reste : À voir sur émulateur, puis à intégrer. Suite : essai émulateur. Modules : trip.
 - [ ] **33.3** Demander si l'utilisateur souhaite prévoir une pause.
-  - État : **En développement**. Preuve : Règle qui décide de poser la question codée (PR 272). Reste : Écran de la question, avec le chantier Navigation. Suite : développement. Modules : trip.
+  - État : **Testé automatiquement**. Preuve : Question « Manger pendant la recharge ? » parmi les questions rapides, une à la fois, avec « Passer » (PR 276, 305). Reste : La question du repas à voir sur émulateur ; celles de la batterie et du départ y ont été vues. Suite : essai émulateur. Modules : trip.
 - [ ] **33.4** Choisir entre fast-food, restaurant ou commerce alimentaire.
-  - État : **Codé mais non intégré**. Preuve : Restauration rapide, restaurant, boulangerie ou courses, à cumuler (PR 272). Reste : Rien vu sur émulateur. Suite : développement. Modules : trip.
+  - État : **Testé automatiquement**. Preuve : Restauration rapide, restaurant, boulangerie ou courses, à cumuler (PR 272). Reste : Rien vu sur émulateur. Suite : essai émulateur. Modules : trip.
 - [ ] **33.5** Permettre de sélectionner une enseigne précise, comme Burger King.
-  - État : **Non commencé**. Reste : Le type de lieu se choisit (33.4), pas l'enseigne. Guillaume a validé le 27/12 une préférence d'enseigne, avec un autre lieu quand aucun ne convient. À coder. Suite : développement. Modules : trip.
+  - État : **Codé mais non intégré**. Preuve : Enseigne préférée, avec un autre lieu quand aucun ne convient (PR 294). Reste : À voir sur émulateur, puis à intégrer. Suite : essai émulateur. Modules : trip.
 - [ ] **33.6** Combiner une pause repas avec une recharge.
-  - État : **Codé mais non intégré**. Preuve : Le repas se prend pendant une recharge, sans allonger le trajet de plus de 15 minutes hors repas (PR 272). Reste : Rien vu sur émulateur. Suite : développement. Modules : trip, charge.
+  - État : **Testé automatiquement**. Preuve : Le repas se prend pendant une recharge, sans allonger le trajet de plus de 15 minutes hors repas (PR 272). Reste : Rien vu sur émulateur. Suite : essai émulateur. Modules : trip, charge.
 - [ ] **33.7** Optimiser les pauses selon le temps total de trajet.
-  - État : **Codé mais non intégré**. Preuve : La durée de l'arrêt est la plus longue de la recharge ou du repas, jamais leur somme (PR 272). Reste : Rien vu sur émulateur. Suite : développement. Modules : trip.
+  - État : **Testé automatiquement**. Preuve : La durée de l'arrêt est la plus longue de la recharge ou du repas, jamais leur somme (PR 272). Reste : Rien vu sur émulateur. Suite : essai émulateur. Modules : trip.
 - [ ] **33.8** Approfondir les itinéraires touristiques et panoramiques.
   - État : **Reporté**. Justification : Le texte d'origine la place après la 6.1 ; l'étude 2.9 reste à faire dans la 6.1. Suite : après la 6.1. Nature : prévue pour plus tard, redondante avec 2.9. Modules : routing.
 - [ ] **33.9** Déployer les mises à jour différentielles des cartes.
@@ -1698,7 +1698,7 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 - [ ] **V1** Application pour la voiture seulement : plus rien pour le vélo ni la marche
   - Corrigé, à voir. Trace, style plein air, randonnée, vélo et métro retirés (PR 267 et 270), tests automatiques et démarrage sur émulateur. Les traces déjà sauvées restent lisibles et exportables. Reste : Écrans à voir sur émulateur puis sur le S26.
 - [ ] **V2** « Mes trajets » : enregistrer un vrai trajet en voiture et le rouvrir prêt à partir
-  - Corrigé, à voir. `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/SavedTrips.kt` garde départ, arrivée, étapes, bornes choisies, zones évitées et voiture ; liste à un geste depuis l'accueil et le menu. Testé automatiquement. Reste : Heure de départ à ajouter avec le chantier Navigation ; parcours complet à voir sur émulateur.
+  - Corrigé, à voir. `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/SavedTrips.kt` garde départ, arrivée, étapes, bornes choisies, zones évitées, voiture et heure de départ choisie (PR 295) ; liste à un geste depuis l'accueil et le menu. Testé automatiquement. Reste : Parcours complet à voir sur émulateur.
 - [ ] **V3** Aucun mot coupé dans les boutons de la fiche de lieu
   - Corrigé, à voir. `VoltPlaceActionBar` mesure les mots, testé de 320 à 480 dp et jusqu'à 200 %. Reste : À voir sur le S26.
 - [ ] **V4** « Mes véhicules » redessiné : carte de la voiture, autonomie, jauge, changement en un geste

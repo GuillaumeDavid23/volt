@@ -18,6 +18,13 @@ public final class VoltCarTripSource
     /// @return null when the plan gives nothing usable, the router's figures are then kept.
     @Nullable
     NavTripSummary summary(@NonNull RoutingInfo info);
+
+    /// @return the level at the destination after the charges ahead, worked out from the level now, or null.
+    @Nullable
+    default Double arrivalAfterCharges()
+    {
+      return null;
+    }
   }
 
   @Nullable
@@ -38,6 +45,13 @@ public final class VoltCarTripSource
     if (summary == null)
       return info.totalTimeInSeconds;
     return (int) Math.min(Integer.MAX_VALUE, summary.getTimes().getTotalSeconds());
+  }
+
+  @Nullable
+  static Double arrivalAfterCharges()
+  {
+    final Source source = sSource;
+    return source == null ? null : source.arrivalAfterCharges();
   }
 
   /// The next charging stop of the guidance under way, null without one.

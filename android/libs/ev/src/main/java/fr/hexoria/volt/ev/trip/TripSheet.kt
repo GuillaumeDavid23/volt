@@ -3,6 +3,7 @@ package fr.hexoria.volt.ev.trip
 import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.routing.TollInfo
+import fr.hexoria.volt.ev.toll.TollEstimate
 
 /**
  * What the route preparation sheet shows, read only from [TripOptions] so the summary, the route cards and the
@@ -20,6 +21,8 @@ data class TripSheet(val shown: TripOption, val routes: List<RouteCard>, val ste
      * One route of the comparison. [vsShown] is null for the shown route itself, for every route while the shown
      * one is not checked yet (comparisons only on checked totals), and for a route not [TripOption.comparable].
      * [roads] are the ones the route is recognised by, [motorway] its share of motorway when it differs.
+     * [trade]: what the toll brings, on a tolled route against the fastest toll-free one, and on that one against the
+     * fastest tolled one.
      */
     data class RouteCard(
         val option: TripOption,
@@ -27,6 +30,7 @@ data class TripSheet(val shown: TripOption, val routes: List<RouteCard>, val ste
         val vsShown: TripComparison?,
         val roads: List<String> = emptyList(),
         val motorway: RouteWay.Motorway? = null,
+        val trade: TollTrade? = null,
     )
 
     /** One step of the timeline, departure first and destination last. */
@@ -60,16 +64,19 @@ data class TripSheet(val shown: TripOption, val routes: List<RouteCard>, val ste
         /**
          * The sheet for the current request, or null while no route of [options] is shown. [points] are the route's
          * intermediate points not yet passed; a charge of the shown option is matched to its point by station id, so
-         * the driver's stops keep their place among the charges. [ways] tell which way each route goes, by variant.
+         * the driver's stops keep their place among the charges. [ways] tell which way each route goes, by variant,
+         * and [tollOf] what its tolls cost.
          */
         fun of(
             options: TripOptions,
             departureSocPercent: Double?,
             points: List<RoutePoint>,
             ways: List<RouteWay> = emptyList(),
+            tollOf: (TripOption) -> TollEstimate? = { null },
         ): TripSheet? {
-            val shown = options.active ?: return null
             val current = options.all.filter { it.id.generation == options.generation }
+                .map { it.copy(tollPrice = tollOf(it)) }
+            val shown = options.active?.let { a -> current.firstOrNull { it.id == a.id } ?: a } ?: return null
             return TripSheet(shown, cards(shown, current, ways), steps(shown, departureSocPercent, points))
         }
 
@@ -79,6 +86,9 @@ data class TripSheet(val shown: TripOption, val routes: List<RouteCard>, val ste
             if (all.size < 2) return emptyList()
             // Tags and trade-offs only between routes keeping the reserves: a route arriving under it is no saving.
             val tags = tags(all.filter { it.comparable })
+            val fastest = all.filter { it.comparable }.sortedBy { it.totalS }
+            val free = fastest.firstOrNull { it.toll == TollInfo.None }
+            val tolled = fastest.firstOrNull { it.toll is TollInfo.Tolled }
             val routes = all.sortedBy { it.variant }
             val named = routes.map { ways.getOrNull(it.variant)?.roads.orEmpty() }
             return routes.mapIndexed { i, o ->
@@ -87,7 +97,9 @@ data class TripSheet(val shown: TripOption, val routes: List<RouteCard>, val ste
                 val motorway = RouteWay.motorway(ways.getOrNull(o.variant), o.distanceKm, others)
                 // Two cards naming the same roads tell nothing apart.
                 val roads = named[i].takeIf { mine -> named.count { it == mine } == 1 }.orEmpty()
-                RouteCard(o, tags[o.id], vs, roads, motorway)
+                val pair = if (o.id == free?.id) tolled to free else o.takeIf { it.comparable } to free
+                val trade = pair.let { (t, f) -> if (t != null && f != null) TollTrade.of(t, f) else null }
+                RouteCard(o, tags[o.id], vs, roads, motorway, trade)
             }
         }
 
@@ -116,9 +128,9 @@ data class TripSheet(val shown: TripOption, val routes: List<RouteCard>, val ste
             } else if (tolled) {
                 give(Tag.NO_TOLL, tollFree.singleOrNull())
             }
-            val priced = feasible.filter { it.energyCost is Money.Known }
-            if (priced.size == feasible.size) {
-                give(Tag.CHEAPEST, uniqueMin(priced) { (it.energyCost as Money.Known).eur / MEANINGFUL_EUR })
+            // Tolls included: a route whose toll is unknown leaves nobody the cheapest.
+            if (feasible.all { it.totalCost is Money.Known }) {
+                give(Tag.CHEAPEST, uniqueMin(feasible) { (it.totalCost as Money.Known).eur / MEANINGFUL_EUR })
             }
             give(Tag.FEWEST_STOPS, uniqueMin(feasible) { it.stopCount.toDouble() })
             if (tolled && tollFree.isNotEmpty()) {

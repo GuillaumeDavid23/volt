@@ -23,6 +23,7 @@
 #include "routing/traffic_stash.hpp"
 #include "routing/transit_world_graph.hpp"
 #include "routing/vehicle_mask.hpp"
+#include "routing/volt_eta.hpp"
 
 #include "routing_common/bicycle_model.hpp"
 #include "routing_common/car_model.hpp"
@@ -2440,6 +2441,10 @@ RouterResultCode IndexRouter::RedressRoute(std::vector<Segment> const & segments
     if (!segment.IsRealSegment())
       starter.ConvertToReal(segment);
   }
+
+  // VoltNav: motorway ETA at the measured speeds (volt_eta.hpp); the route was chosen on unchanged weights.
+  if (m_vehicleType == VehicleType::Car)
+    volt::ApplyMeasuredMotorwaySpeeds(route.GetRouteSegments(), std::time(nullptr));
 
   std::vector<platform::CountryFile> speedCamProhibited;
   FillSpeedCamProhibitedMwms(segments, speedCamProhibited);

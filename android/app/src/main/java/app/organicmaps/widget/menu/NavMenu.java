@@ -170,7 +170,7 @@ public class NavMenu implements DefaultLifecycleObserver
   /** Volt (FB-029): the user confirms a probable arrival; the destination stays on the map as after an arrival. */
   private void onEndAtDestinationClicked()
   {
-    fr.hexoria.volt.app.VoltArrival.INSTANCE.onRouteFinished();
+    fr.hexoria.volt.app.VoltArrival.INSTANCE.onRouteFinished(mActivity);
     mNavMenuListener.onStopClicked();
   }
 

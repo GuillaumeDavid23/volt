@@ -32,8 +32,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = VoltAppStartTest.NoCoreApplication::class, qualifiers = "fr")
 class VoltCarPreparationTest {
-    private fun state(state: PrepState, canStart: Boolean, full: Boolean = false) =
-        VoltCarPreparationSource.state(ApplicationProvider.getApplicationContext(), state, canStart, full)
+    private fun state(state: PrepState, canStart: Boolean) =
+        VoltCarPreparationSource.state(ApplicationProvider.getApplicationContext(), state, canStart)
 
     private val direct = ChargePlan(true, emptyList(), 40.0, 3600.0, 0.0)
 
@@ -51,6 +51,18 @@ class VoltCarPreparationTest {
     }
 
     @Test
+    fun aTripClosedOnThePhoneIsToldToTheCar() {
+        val source = VoltCarPreparationSource(ApplicationProvider.getApplicationContext())
+        var told = 0
+        val listener = Runnable { told++ }
+        source.addListener(listener)
+        VoltCarPreparationSource.onClosedOnPhone()
+        source.removeListener(listener)
+        VoltCarPreparationSource.onClosedOnPhone()
+        assertEquals(1, told)
+    }
+
+    @Test
     fun anUnknownLevelIsAsked() {
         val asked = state(PrepState.NeedsBattery(2, null), canStart = false)
         assertTrue(asked.asksLevel())
@@ -62,10 +74,10 @@ class VoltCarPreparationTest {
         val ready = state(PrepState.Ready(7, direct, null), canStart = true)
         assertEquals(7, ready.generation())
         assertFalse(ready.warning())
-        assertEquals("Aucune recharge nécessaire · arrivée ≈ 40 %", ready.text())
+        assertEquals("Aucune recharge nécessaire · arrivée 40\u00A0%", ready.text())
         assertEquals(
-            "Aucune recharge nécessaire · arrivée ≈ 40 % · ⚠ marges serrées · batterie supposée pleine",
-            state(PrepState.Ready(7, direct.copy(lowFirstLeg = true), null), canStart = true, full = true).text(),
+            "Aucune recharge nécessaire · arrivée 40\u00A0% · ⚠ marges serrées",
+            state(PrepState.Ready(7, direct.copy(lowFirstLeg = true), null), canStart = true).text(),
         )
     }
 
@@ -74,7 +86,7 @@ class VoltCarPreparationTest {
         val end = "Arrivée au plus près, à 180 m : rue fermée en ce moment."
         val ready = state(PrepState.Ready(7, direct, null), canStart = true)
         val told = VoltCarPreparationSource.withArrival(ready, end)
-        assertEquals("Aucune recharge nécessaire · arrivée ≈ 40 % · $end", told.text())
+        assertEquals("Aucune recharge nécessaire · arrivée 40\u00A0% · $end", told.text())
         assertEquals(7, told.generation())
         assertTrue(told.canStart())
         // Without a battery to follow there is nothing else to say.
@@ -90,7 +102,7 @@ class VoltCarPreparationTest {
         val unknown = "⚠ Bornes inconnues hors de France (60 km)"
         val ready = state(PrepState.Ready(7, direct, null), canStart = true)
         val told = VoltCarPreparationSource.withUnknown(ready, unknown)
-        assertEquals("$unknown · Aucune recharge nécessaire · arrivée ≈ 40 %", told.text())
+        assertEquals("$unknown · Aucune recharge nécessaire · arrivée 40\u00A0%", told.text())
         assertTrue(told.canStart())
         assertEquals(ready, VoltCarPreparationSource.withUnknown(ready, null))
         val out = state(PrepState.Unreachable(3, PrepState.Reason.entries.first()), canStart = true)
@@ -117,7 +129,7 @@ class VoltCarPreparationTest {
     fun aRouteThatCouldNotBeKeptIsToldFirst() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val text = VoltCarPreparationSource
-            .state(context, PrepState.Ready(7, direct, null), canStart = true, assumedFull = false, notKept = true)
+            .state(context, PrepState.Ready(7, direct, null), canStart = true, notKept = true)
             .text()!!
         assertTrue(text, text.startsWith("⚠ itinéraire choisi non retenu · "))
     }
@@ -157,8 +169,8 @@ class VoltCarPreparationTest {
         assertTrue(shown.shown())
         // The charging time is in the duration: 46 min of road and 18 min of charge.
         assertEquals("1 h 04 · 61 km", plain(shown.title()))
-        assertEquals("Par A 16 · avec péage · ≈ 3,20 €", plain(shown.road()))
-        assertEquals("1 recharge · arrivée ≈ 18 %", plain(shown.energy()!!))
+        assertEquals("Par A 16 · avec péage · environ 3,20 € d'énergie", plain(shown.road()))
+        assertEquals("1 recharge · arrivée 18 %", plain(shown.energy()!!))
         assertFalse(shown.warning())
         assertTrue(other.warning())
         assertEquals("⚠ arrivée 6 %, sous votre réserve de 10 %", plain(other.energy()!!))
@@ -174,7 +186,7 @@ class VoltCarPreparationTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val routes = VoltCarPreparationSource
             .plainRoutes(context, variants) { if (it == 0) Money.of(8.1, Provenance.ESTIMATED) else null }
-        assertEquals(listOf("avec péage · ≈ 8,10 €", "sans péage"), routes.map { plain(it.road()) })
+        assertEquals(listOf("avec péage · environ 8,10 € d'énergie", "sans péage"), routes.map { plain(it.road()) })
         assertEquals(listOf(true, false), routes.map { it.shown() })
         assertTrue(routes.all { it.energy() == null })
         assertTrue(VoltCarPreparationSource.plainRoutes(context, variants.take(1)) { null }.isEmpty())

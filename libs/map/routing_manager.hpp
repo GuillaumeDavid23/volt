@@ -430,11 +430,16 @@ public:
   bool AddVoltStopWhileFollowing(RouteMarkData && stop, size_t position);
   VoltStopStatus GetVoltStopStatus() const { return m_voltStopStatus; }
 
+  /// Volt (6.1.1): the car stands at the next stop without having reached its very point: the route goes on from
+  /// the car to what follows. \returns false when no stop is ahead on a followed route. GUI thread.
+  bool PassVoltStop();
+
 private:
   struct FollowSession;
 
   void SetRouterImpl(routing::RouterType type);
   bool BuildThroughVoltStop();
+  void RebuildFrom(m2::PointD const & position);
   void OnVoltStopRouteReady(routing::RoutesResult const & result, routing::RouterResultCode code);
 
   FollowTrackResult CheckFollowedTrackEditable(bool allowFollowing = false) const;
@@ -448,6 +453,7 @@ private:
   void HideTrackRouteMark(size_t checkpointIndex);
   void BuildFollowedTrackPreview(std::vector<m2::PointD> checkpoints, std::optional<m2::PointD> const & position);
   std::optional<m2::PointD> GetLatestGpsPosition() const;
+  std::optional<m2::PointD> GetCarPosition() const;
 
   struct RoadInfo
   {

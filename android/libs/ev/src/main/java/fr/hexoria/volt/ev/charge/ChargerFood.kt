@@ -2,6 +2,10 @@ package fr.hexoria.volt.ev.charge
 
 import fr.hexoria.volt.ev.refuel.LocalTime
 import java.io.BufferedReader
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 /** What a driver may want to eat, with the time it takes: an order of magnitude, VoltNav's choice. */
 enum class MealKind(val code: String, val minutes: Int) {
@@ -11,13 +15,49 @@ enum class MealKind(val code: String, val minutes: Int) {
     GROCERY("G", 15),
 }
 
-/** A place to eat [metres] away from a charger in a straight line. [hours] are declared ones, null when unknown. */
-data class FoodPlace(val kind: MealKind, val name: String, val metres: Int, val hours: String?) {
+/** The chains a driver may prefer, most frequent first. A place of one bears that name exactly (charger_food.py). */
+object MealBrands {
+    @JvmStatic
+    fun of(kind: MealKind): List<String> = when (kind) {
+        MealKind.FAST_FOOD ->
+            listOf("McDonald's", "Burger King", "KFC", "Quick", "Subway", "O'Tacos", "Columbus Café")
+
+        MealKind.RESTAURANT -> listOf("Buffalo Grill", "Courtepaille", "Flunch", "Domino's Pizza", "Pizza Hut")
+
+        MealKind.BAKERY -> listOf("Marie Blachère", "Ange", "Paul")
+
+        MealKind.GROCERY -> listOf(
+            "Lidl",
+            "Carrefour",
+            "Intermarché",
+            "Aldi",
+            "E.Leclerc",
+            "Magasins U",
+            "Grand Frais",
+            "Biocoop",
+            "Auchan",
+        )
+    }
+}
+
+/**
+ * A place to eat, [northM] and [eastM] metres away from its charger. [hours] are declared ones, null when unknown.
+ */
+data class FoodPlace(val kind: MealKind, val name: String, val northM: Int, val eastM: Int, val hours: String?) {
+    /** In a straight line. */
+    val metres: Int get() = hypot(northM.toDouble(), eastM.toDouble()).roundToInt()
+
+    /** Where it is, from its charger at [lat], [lon]. */
+    fun position(lat: Double, lon: Double): Pair<Double, Double> =
+        lat + northM / M_PER_DEGREE to lon + eastM / (M_PER_DEGREE * cos(lat * PI / HALF_TURN))
+
     /** Open when the car gets there and for a while after; null when nothing tells. */
     fun isOpen(at: LocalTime): Boolean? = ChargerHours.isOpen(hours, at, ORDERING_S)
 
     private companion object {
         const val ORDERING_S = 15 * 60.0
+        const val M_PER_DEGREE = 111_195.0
+        const val HALF_TURN = 180.0
     }
 }
 
@@ -31,11 +71,12 @@ class ChargerFood private constructor(private val rows: Map<String, String>) {
     private fun place(text: String): FoodPlace? {
         val f = text.split('|').takeIf { it.size == FIELDS } ?: return null
         val kind = MealKind.entries.firstOrNull { it.code == f[0] } ?: return null
-        return FoodPlace(kind, f[2], f[1].toIntOrNull() ?: return null, f[3].ifEmpty { null })
+        val north = f[1].toIntOrNull() ?: return null
+        return FoodPlace(kind, f[3], north, f[2].toIntOrNull() ?: return null, f[4].ifEmpty { null })
     }
 
     companion object {
-        private const val FIELDS = 4
+        private const val FIELDS = 5
         val EMPTY = ChargerFood(emptyMap())
 
         fun parse(reader: BufferedReader): ChargerFood {

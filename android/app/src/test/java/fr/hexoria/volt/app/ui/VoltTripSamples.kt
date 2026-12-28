@@ -122,7 +122,7 @@ object VoltTripSamples {
 
     /** [royanInput] with the dinner at the first charge: an hour at a restaurant instead of 45 minutes of charge. */
     fun mealInput(ctx: Context): VoltTripSheetView.Input {
-        val dinner = MealStop(Meal.DINNER, FoodPlace(MealKind.RESTAURANT, "Le Relais du Marais", 124, null), false)
+        val dinner = MealStop(Meal.DINNER, FoodPlace(MealKind.RESTAURANT, "Le Relais du Marais", 100, 73, null), false)
         val first = royanStops.first()
         val stops = listOf(first.copy(charge = MealBreak.eatingAt(first.charge, dinner))) + royanStops.drop(1)
         return input(
@@ -204,11 +204,11 @@ object VoltTripSamples {
         destination = destination,
         nowMs = at1643(),
         departureNote = "OBD2 · il y a 1 min",
-        tollDetail = "péage sur 412 km, prix inconnu (hors APRR/AREA)".takeIf {
+        tollDetail = "péage sur 412 km, prix inconnu".takeIf {
             options.active!!.toll is TollInfo.Tolled
         },
         carMaxKw = 100,
-        stopCost = { "≈ 13,80 € (estimé)" },
+        stopCost = { "13,80 € (estimé)" },
         availability = { "disponibilité inconnue" },
     )
 }

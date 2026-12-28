@@ -12,6 +12,8 @@ import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
 import app.organicmaps.sdk.util.Distance
 import fr.hexoria.volt.ev.ChargeStop
+import fr.hexoria.volt.ev.garage.Garage
+import fr.hexoria.volt.ev.garage.VehicleCatalog
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
@@ -22,7 +24,10 @@ import org.json.JSONObject
  * `--es ask guidance` answers what the guidance says now (JSON in the result of the broadcast); `--es ask route` writes
  * the points of the route in files/[ROUTE_FILE], one « lat lon » per line, for tools/volt-e2e/drive.py to drive along.
  *
- * Without `ask`, « slow repair »: the first charger planned after the
+ * `--es car <id>` drives this vehicle of the catalogue ([NO_CAR] for none) and `--ei level 62` types the level of its
+ * battery: what the screens of the car say of a battery cannot be seen without them (tools/volt-e2e/car.sh).
+ *
+ * Without any of them, « slow repair »: the first charger planned after the
  * broadcast is put at sea, so the engine really refuses the route through it, and every planning after that takes
  * [EXTRA_DELAY] ms more. It ends with the process or with `--ez off true`.
  *
@@ -34,6 +39,9 @@ class VoltScenarioReceiver : BroadcastReceiver() {
         when (intent.getStringExtra(EXTRA_ASK)) {
             ASK_GUIDANCE -> return setResultData(guidance(context).toString())
             ASK_ROUTE -> return setResultData(writeRoute(context).toString())
+        }
+        if (intent.hasExtra(EXTRA_CAR) || intent.hasExtra(EXTRA_LEVEL)) {
+            return setResultData(drive(context, intent.getStringExtra(EXTRA_CAR), intent.getIntExtra(EXTRA_LEVEL, -1)))
         }
         VoltTripPrep.stopObject = VoltStopObjects::of
         VoltTripPrep.beforePlanning = {}
@@ -51,6 +59,13 @@ class VoltScenarioReceiver : BroadcastReceiver() {
             }
         }
         Log.i(TAG, "scenario slow repair: delay $delayMs ms, all=${scenario.all}")
+    }
+
+    /** The powertrain now driven, « none » without a vehicle. */
+    private fun drive(context: Context, id: String?, level: Int): String {
+        if (id != null) VoltGarage.update(context) { driving(it, VoltCatalog.get(context), id) }
+        if (level in 0..FULL) VoltSetup.enterManual(context, level.toDouble())
+        return VoltGarage.selected(context)?.powertrain?.name ?: NO_CAR
     }
 
     private fun guidance(context: Context): JSONObject {
@@ -109,6 +124,10 @@ class VoltScenarioReceiver : BroadcastReceiver() {
         const val ASK_GUIDANCE = "guidance"
         const val ASK_ROUTE = "route"
         const val ROUTE_FILE = "volt_scenario_route.txt"
+        const val EXTRA_CAR = "car"
+        const val EXTRA_LEVEL = "level"
+        const val NO_CAR = "none"
+        const val FULL = 100
         const val EXTRA_DELAY = "delay"
         const val EXTRA_ALL = "all"
         const val EXTRA_OFF = "off"
@@ -116,6 +135,12 @@ class VoltScenarioReceiver : BroadcastReceiver() {
         const val SEA_LAT = 47.0
         const val SEA_LON = -8.0
         const val SPREAD = 10
+
+        /** The garage with this vehicle of the catalogue selected; without any selected for another [id]. */
+        fun driving(garage: Garage, catalog: VehicleCatalog, id: String): Garage {
+            val entry = catalog.entries.firstOrNull { it.id == id } ?: return garage.copy(selectedId = null)
+            return garage.put(VehicleCatalog.toVehicle(entry, id)).select(id)
+        }
 
         fun describe(info: RoutingInfo, json: JSONObject): JSONObject = json
             .put("left_m", metres(info.distToTarget))

@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -44,6 +45,7 @@ import app.organicmaps.sdk.car.RoutingHelpers;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationListener;
+import app.organicmaps.sdk.routing.RouteMarkData;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.util.Config;
@@ -346,12 +348,34 @@ public class VoltPlaceScreenStartTest
     mPreparation.mWaits = true;
     press(R.string.p2p_start);
     verify(mRouting).start();
-    assertEquals(List.of(mContext.getString(R.string.volt_car_start_waiting)),
-                 ((TestAppManager) mContext.getCarService(AppManager.class))
-                     .getToastsShown()
-                     .stream()
-                     .map(Object::toString)
-                     .toList());
+    assertEquals(List.of(mContext.getString(R.string.volt_car_start_waiting)), toasts());
+  }
+
+  /// A trip prepared for later is worked out again for now first: the phone alone said it.
+  @Test
+  public void aStartThatHasToWaitForANewRouteIsTold()
+  {
+    mPreparation.mState = READY;
+    press(R.string.p2p_start);
+    assertEquals(List.of(mContext.getString(R.string.volt_car_trip_changed)), toasts());
+  }
+
+  @Test
+  public void aStartThatWorksSaysNothing()
+  {
+    mPreparation.mState = READY;
+    doAnswer(call -> when(mRouting.isNavigating()).thenReturn(true)).when(mRouting).start();
+    press(R.string.p2p_start);
+    assertEquals(List.of(), toasts());
+  }
+
+  private List<String> toasts()
+  {
+    return ((TestAppManager) mContext.getCarService(AppManager.class))
+        .getToastsShown()
+        .stream()
+        .map(Object::toString)
+        .toList();
   }
 
   /// As on the phone and during the guidance.
@@ -503,6 +527,12 @@ public class VoltPlaceScreenStartTest
     protected static RoutingInfo nativeGetRouteFollowingInfo()
     {
       return sInfo;
+    }
+
+    @Implementation
+    protected static RouteMarkData[] nativeGetRoutePoints()
+    {
+      return new RouteMarkData[0];
     }
 
     @Implementation

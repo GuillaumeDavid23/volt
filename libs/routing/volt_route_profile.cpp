@@ -141,7 +141,8 @@ std::vector<RouteProfilePoint> GetRouteEnergyProfile(Route const & route, RoadIn
     if (roadInfo && s.GetSegment().IsRealSegment())
       road = roadInfo(s.GetRoadNameInfo().m_mwmId);
     points.push_back({mercator::ToLatLon(s.GetJunction().GetPoint()), s.GetDistFromBeginningMeters(),
-                      s.GetTimeFromBeginningSec(), ToAltitude(s.GetJunction().GetAltitude()), road});
+                      s.GetTimeFromBeginningSec() - s.GetVoltEtaExtraSec(), ToAltitude(s.GetJunction().GetAltitude()),
+                      road});
   }
   return points;
 }

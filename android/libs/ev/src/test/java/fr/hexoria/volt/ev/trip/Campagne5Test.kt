@@ -235,4 +235,30 @@ class Campagne5Test {
             }
         }
     }
+
+    /** Taken up a few minutes after a level was typed: what was driven since counts, as an estimate. */
+    @Test
+    fun aTripTakenUpCountsTheWayDrivenSinceTheLevelWasTyped() {
+        val typedAt = 1_000_000L
+        val now = typedAt + 6 * 60_000
+        val typed = BatteryState(53.0, typedAt, DataOrigin.MANUAL, source = TelemetrySource.MANUAL)
+        fun estimate(soc: Double, from: Long, until: Long? = null) = BatteryState(
+            soc,
+            now,
+            DataOrigin.ESTIMATED,
+            source = TelemetrySource.ESTIMATE,
+            validUntilMs = until,
+            uncertaintyPoints = 3.0,
+            sourceAtMs = from,
+        )
+        val driven = estimate(48.0, typedAt)
+        assertEquals(driven, ResumeLevel.sinceTyped(typed, driven, now))
+        assertEquals("parked", typed, ResumeLevel.sinceTyped(typed, estimate(52.8, typedAt), now))
+        assertEquals("from an older level", typed, ResumeLevel.sinceTyped(typed, estimate(40.0, typedAt - 1), now))
+        assertEquals("lost", typed, ResumeLevel.sinceTyped(typed, estimate(48.0, typedAt, until = typedAt), now))
+        assertEquals(typed, ResumeLevel.sinceTyped(typed, null, now))
+        assertEquals(null, ResumeLevel.sinceTyped(null, driven, now))
+        val measured = typed.copy(origin = DataOrigin.MEASURED, source = TelemetrySource.OBD2)
+        assertEquals(measured, ResumeLevel.sinceTyped(measured, driven, now))
+    }
 }

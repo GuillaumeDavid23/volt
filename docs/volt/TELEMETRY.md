@@ -32,7 +32,7 @@ Une estimation construite sur un niveau mesuré reste une estimation : afficher 
 | Source | Calculs | Validité | Remarque |
 |---|---|---|---|
 | `OBD2` | oui, **si la valeur est autorisée** (voir plus bas) | 2 min | |
-| `MANUAL` | oui | 30 min à l'arrêt ; en roulant (navigation, ou vitesse GPS > 15 km/h sur 3 points, arrêt après 3 min immobile), le temps de consommer 5 % de la batterie (≈ 10 min pour une e-208 à 90 km/h) | Jamais rallongée : ni après un trajet, ni au redémarrage (heure et fin de validité sauvegardées) ; effacée au changement de véhicule |
+| `MANUAL` | oui | 30 min à l'arrêt ; en roulant (navigation, ou vitesse GPS > 15 km/h sur 3 points, arrêt après 3 min immobile), le temps de consommer 1 % de la batterie (≈ 2 min pour une e-208 à 90 km/h), puis l'estimation prend la suite | Jamais rallongée : ni après un trajet, ni au redémarrage (heure et fin de validité sauvegardées) ; effacée au changement de véhicule |
 | `SIMULATOR` | oui (essais), toujours étiquetée « SIM » | 2 min | |
 | `ESTIMATE` | oui, tant que l'incertitude reste ≤ 8 points sans GPS, ≤ 15 points quand la conduite est suivie par GPS | jusqu'à 6 h, en pratique fin par incertitude | `SocEstimator` : dernier niveau fiable moins l'énergie de la distance GPS parcourue depuis, avec ou sans navigation ; recalé à chaque mesure ou saisie ; « ≈ » |
 | `CAR_HOST` | **non** | 2 min | Données batterie d'Android Auto (PR #7) : diagnostic seulement tant que non comparées au tableau de bord |

@@ -113,7 +113,7 @@
       android:layout_height="wrap_content"
       android:layout_marginTop="@dimen/volt_space_xs"
       android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
-      tools:text="Péage sur 412 km, prix inconnu (hors APRR/AREA) · prix indicatifs" />
+      tools:text="Péage sur 412 km, prix inconnu · prix indicatifs" />
 
     <com.google.android.material.button.MaterialButton
       android:id="@+id/volt_trip_set_prices"

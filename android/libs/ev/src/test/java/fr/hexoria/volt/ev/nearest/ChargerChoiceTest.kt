@@ -5,6 +5,7 @@ import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.GridStationIndex
 import fr.hexoria.volt.ev.VehicleProfile
+import fr.hexoria.volt.ev.charge.SlowChargers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -50,6 +51,41 @@ class ChargerChoiceTest {
         )
         assertEquals(setOf("good"), found.ids())
         assertEquals(true, found.withinReach)
+    }
+
+    @Test
+    fun `hidden slow chargers leave the list and 22 kW stays`() {
+        val stations = arrayOf(station("7", 1.0, kw = 7.4), ac("22", 2.0), station("fast", 9.0))
+        assertEquals(setOf("7", "22", "fast"), around(full, *stations).ids())
+        val found = around(full.copy(hideSlow = true), *stations)
+        assertEquals(setOf("22", "fast"), found.ids())
+        assertEquals(false, found.slowBack)
+        val unknown = around(full.copy(percent = null, hideSlow = true), *stations)
+        assertEquals("level not known", setOf("22", "fast"), unknown.ids())
+    }
+
+    @Test
+    fun `hidden slow chargers come back when no faster one is within reach`() {
+        val low = full.copy(percent = 12.0, hideSlow = true)
+        val stations = arrayOf(station("7", 5.0, kw = 7.4), station("fast", 40.0))
+        val found = around(low, *stations)
+        assertEquals(setOf("7"), found.ids())
+        assertTrue(found.slowBack)
+        val index = GridStationIndex(stations.toList())
+        assertTrue(ChargerChoice.needsSlow(index, LAT, LON, low))
+        assertEquals(false, ChargerChoice.needsSlow(index, LAT, LON, low.copy(percent = 90.0)))
+        assertEquals(false, ChargerChoice.needsSlow(index, LAT, LON, low.copy(percent = null)))
+        val near = GridStationIndex(listOf(stations[0], station("fast", 6.0)))
+        assertEquals(false, ChargerChoice.needsSlow(near, LAT, LON, low))
+    }
+
+    @Test
+    fun `a charger of the map is slow only when all that is known there is`() {
+        val index = GridStationIndex(listOf(station("7", 0.0, kw = 7.4), station("11", 1.0, kw = 11.0), ac("22", 1.02)))
+        assertTrue(SlowChargers.isSlowPlace(index, LAT, LON))
+        assertEquals(false, SlowChargers.isSlowPlace(index, LAT + 1.0 / KM_PER_DEGREE, LON))
+        assertEquals("nothing known", false, SlowChargers.isSlowPlace(index, LAT + 5.0 / KM_PER_DEGREE, LON))
+        assertEquals("power unknown", false, SlowChargers.isSlow(station("0", 0.0, kw = 0.0)))
     }
 
     @Test

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt: the battery at the destination, or at the next charge when nothing is known after it. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    tools:ignore="SpUsage">
+
+  <ImageView
+      android:id="@+id/volt_trip_badge_icon"
+      android:layout_width="40dp"
+      android:layout_height="40dp"
+      android:layout_marginRight="8dp"
+      android:importantForAccessibility="no" />
+
+  <LinearLayout
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/volt_trip_badge_value"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textSize="28dp" />
+
+    <TextView
+        android:id="@+id/volt_trip_badge_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textSize="18dp" />
+  </LinearLayout>
+</LinearLayout>

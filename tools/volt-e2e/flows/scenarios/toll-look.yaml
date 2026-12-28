@@ -1,0 +1,21 @@
+# The cards of the routes, from the first to the last one, as they are on the screen.
+appId: fr.hexoria.volt.debug
+name: Tolls on the cards
+tags: [reroute]
+---
+- waitForAnimationToEnd
+- assertNotVisible: (?s).*([^0-9,.]|^)0(,00)?\s€.*
+- takeScreenshot: ${NAME + '-1'}
+- swipe:
+    from:
+      id: volt_trip_alt_title
+      index: 0
+    direction: UP
+- waitForAnimationToEnd
+- assertNotVisible: (?s).*([^0-9,.]|^)0(,00)?\s€.*
+- takeScreenshot: ${NAME + '-2'}
+- swipe:
+    start: 50%, 85%
+    end: 50%, 45%
+- waitForAnimationToEnd
+- takeScreenshot: ${NAME + '-3'}

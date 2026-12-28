@@ -29,7 +29,7 @@ env:
   VOLT_PKG: fr.hexoria.volt
   # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
-  FIX: 82990d2485973b9847fdfa0e7c62b4e9624a7e72
+  FIX: 5cc1c8b215e4411974dd3537f01fbd3b17ffc3c9
 
 jobs:
   new:
@@ -240,18 +240,25 @@ jobs:
     steps: *drive
 
   charge:
-    name: Delivered app, update then trip with a charge (parked ${{ matrix.park }} m away)
+    name: Delivered app, update then ${{ matrix.name }}
     needs: [new, previous]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        park: [0, 50]
+        include:
+          - { name: a charge parked at the charger, report: charge-0, story: charge, park: 0 }
+          - { name: a charge parked 50 m away, report: charge-50, story: charge, park: 50 }
+          - { name: tolls of the A29, report: toll-a29, story: toll, from: 50.1055 1.8358, dest: Le Havre, toll: '(?s).*péage 9,50.*' }
+          - { name: a tunnel without a price, report: toll-tunnel, story: toll, from: 43.2965 5.3698, dest: Toulon, toll: '(?s).*péage.*' }
     env:
       CAR: electric
-      VOLT_STORY: charge
+      VOLT_STORY: ${{ matrix.story }}
       VOLT_PARK_M: ${{ matrix.park }}
+      VOLT_FROM: ${{ matrix.from }}
+      VOLT_DEST: ${{ matrix.dest }}
+      VOLT_TOLL: ${{ matrix.toll }}
       VOLT_OLD_APK: apk/old.apk
-      REPORT: charge-${{ matrix.park }}
+      REPORT: ${{ matrix.report }}
     steps: *drive

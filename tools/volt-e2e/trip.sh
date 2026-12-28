@@ -8,6 +8,7 @@
 #   VOLT_PICK=B: guidance on the second route of the comparison, 10 km only. VOLT_OLD_APK: first run in that version, then
 #   the APK installed over it.
 #   VOLT_STORY=charge: the charging stop, played whole (charge-stop.sh). meal: leaves at 11:20, eats on the way.
+#   toll: the routes and their tolls (toll.sh).
 #   VOLT_FROM="lat lon", VOLT_DEST: another trip. VOLT_LANG: language of the app (fr-FR).
 # Reports in $VOLT_OUT: summary.txt, drive.tsv, memory.tsv, screenshots, logcat.txt. Exit 0 when everything passed.
 set -uo pipefail
@@ -104,6 +105,7 @@ if [ -n "${VOLT_OLD_APK:-}" ]; then
   open_app
 fi
 
+if [ "${VOLT_STORY:-}" = toll ]; then . "$DIR/toll.sh"; exit; fi
 EAT=
 if [ "${VOLT_STORY:-}" = meal ]; then
   adb root > /dev/null 2>&1; adb wait-for-device

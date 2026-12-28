@@ -59,6 +59,9 @@ data class NavTripSummary @JvmOverloads constructor(
         return copy(next = next.copy(plannedArrivalSocPercent = same.percent.coerceIn(0.0, FULL)))
     }
 
+    /** Without the level at the next stop: the one now is lost on the road, and the plan's is of another moment. */
+    fun withoutLevel(): NavTripSummary = copy(next = next?.copy(plannedArrivalSocPercent = null))
+
     /**
      * Without a planned arrival at the next stop that the level now ([socPercent]) makes impossible: the car left with
      * less than planned and the plan was not made again. The distance is still told.

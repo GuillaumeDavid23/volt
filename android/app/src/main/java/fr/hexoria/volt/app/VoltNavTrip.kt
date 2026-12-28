@@ -38,7 +38,13 @@ import kotlin.math.roundToLong
  */
 object VoltNavTrip {
     /** Destination battery: an estimate from the live level, or the plan's figure when charging stops are ahead. */
-    data class Destination(val socPercent: Double?, val planned: Boolean, val level: VoltNavBattery.Level)
+    data class Destination(
+        val socPercent: Double?,
+        val planned: Boolean,
+        val level: VoltNavBattery.Level,
+        /** Nobody can tell the level there: said as such, not as a charge needed. */
+        val unknown: Boolean = false,
+    )
 
     /** Everything the panel shows, already worded. Null fields are hidden, never replaced by a guess. */
     data class Panel(
@@ -101,11 +107,10 @@ object VoltNavTrip {
         val charging = VoltChargeStore.active(context)?.progressAt(nowMs)?.remainingMin
             ?.takeIf { it.isFinite() }?.let { (it * SECONDS_PER_MIN).roundToLong() }
         val summary = NavTripSummary.compute(nowMs, info.totalTimeInSeconds.toLong(), remainingKm, stops, charging)
-        return if (levelLost(context, summary.stopsAhead, nowMs)) {
-            summary.withoutLevel()
-        } else {
-            summary.following(VoltEnRouteCharge.nextStopArrival)
-        }
+        val live = VoltEnRouteCharge.nextStopArrival
+        val unplaced = VoltEnRouteCharge.stopUnplaced && live == null
+        val unknown = unplaced || levelLost(context, summary.stopsAhead, nowMs)
+        return if (unknown) summary.withoutLevel() else summary.following(live)
     }
 
     /** What the panel and the notification say of the level, for Android Auto ([Panel.levelLost]). */
@@ -259,7 +264,7 @@ object VoltNavTrip {
 
     private fun trioDestLabel(context: Context, dest: Destination?, name: String?): String? {
         if (dest == null) return null
-        if (dest.socPercent == null) return context.getString(R.string.volt_nav_dest_insufficient)
+        if (dest.socPercent == null) return context.getString(withoutFigure(dest))
         return NavDisplay.shorten(name, NavDisplay.DEST_MAX_CHARS)
             ?.let { context.getString(R.string.volt_a451_nav_dest_at, it) }
             ?: context.getString(R.string.volt_nav_trio_dest_unnamed)
@@ -278,7 +283,7 @@ object VoltNavTrip {
     }
 
     private fun destCellLabel(context: Context, dest: Destination, name: String?): String {
-        if (dest.socPercent == null) return context.getString(R.string.volt_nav_dest_insufficient)
+        if (dest.socPercent == null) return context.getString(withoutFigure(dest))
         val shortName = NavDisplay.shorten(name, NavDisplay.DEST_MAX_CHARS)
         val where = shortName?.let { context.getString(R.string.volt_nav_trio_dest, it) }
             ?: context.getString(R.string.volt_nav_trio_dest_unnamed)
@@ -301,9 +306,12 @@ object VoltNavTrip {
             context.getString(R.string.volt_nav_next_charge, duration(context, seconds))
     }
 
+    private fun withoutFigure(dest: Destination): Int =
+        if (dest.unknown) R.string.volt_finhome_state_unknown else R.string.volt_nav_dest_insufficient
+
     private fun destLabel(context: Context, dest: Destination): String = context.getString(
         when {
-            dest.socPercent == null -> R.string.volt_nav_dest_insufficient
+            dest.socPercent == null -> withoutFigure(dest)
             dest.planned -> R.string.volt_nav_dest_planned
             else -> R.string.volt_nav_dest_estimated
         },
@@ -374,6 +382,9 @@ object VoltNavTrip {
         if (summary.stopsAhead > 0) {
             // With charging ahead the destination level depends on the charges: only the plan knows it.
             // Worked out again from the level now while it can be; the plan's own figure never moved on the road.
+            if (VoltEnRouteCharge.stopUnplaced) {
+                return Destination(null, planned = true, VoltNavBattery.Level.NORMAL, unknown = true)
+            }
             val planned = VoltEnRouteCharge.arrivalAfterCharges ?: VoltEnRouteCharge.plannedArrivalPercent
                 ?: VoltTripPrep.options.active?.takeIf { it.checked }?.arrivalSocPercent
                 ?: VoltTripPrep.lastCheck?.arrivalSocPercent ?: VoltTripPrep.lastPlan?.arrivalSocPercent

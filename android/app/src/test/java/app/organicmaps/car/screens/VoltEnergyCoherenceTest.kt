@@ -31,6 +31,7 @@ import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.TelemetrySource
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.charge.ChargeNeed
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import java.time.Duration
 import org.junit.After
@@ -110,8 +111,7 @@ class VoltEnergyCoherenceTest {
         VoltCarTripSource.set(null)
         VoltCarVehicle.set(null)
         VoltAutoStops.clear()
-        VoltEnRouteCharge.nextStopArrival = null
-        VoltEnRouteCharge.arrivalAfterCharges = null
+        VoltEnRouteCharge.reset()
         VoltVehicle.setNavigating(false)
         VoltVehicle.use(null)
         VoltGarage.resetForTests()
@@ -199,6 +199,39 @@ class VoltEnergyCoherenceTest {
         look(0.0)
         assertTrue("Recharge" !in badges())
     }
+
+    /**
+     * Seen on the simulated car: the road leaves for the charger and comes back by the same way, its distance could
+     * not be told, and VoltNav counted no stop at all: a second charge asked, and the plan's figures ahead.
+     */
+    @Test
+    fun aChargerThatCannotBePlacedIsStillAStop() {
+        core.`when`<DoubleArray> { Framework.nativeGetRouteEnergyProfile() }.thenReturn(passingThreeTimes())
+        VoltEnRouteCharge.onRouteBuilt()
+        battery.read(95.0, DataOrigin.ESTIMATED)
+        repeat(20) { look(0.0) }
+        val (phone, notification, car) = look(0.0)
+        assertEquals(Said("95", null, null), phone)
+        assertEquals(phone, notification)
+        assertEquals(phone, car)
+        assertEquals("no second charge looked for", ChargeNeed.NONE, VoltEnRouteCharge.need)
+        assertEquals("Niveau inconnu", VoltNavTrip.panel(app, info(0.0))!!.trioDestLabel)
+
+        battery.read(15.0, DataOrigin.ESTIMATED)
+        repeat(20) { look(0.0) }
+        assertEquals("not reached even at the nearest", ChargeNeed.BREAKDOWN, VoltEnRouteCharge.need)
+
+        core.`when`<DoubleArray> { Framework.nativeGetRouteEnergyProfile() }.thenReturn(profile())
+        VoltEnRouteCharge.onRouteBuilt()
+        battery.read(90.0, DataOrigin.ESTIMATED)
+        assertTrue("known again on the next route", look(0.0).first.let { it.charger != null && it.end != null })
+    }
+
+    /** Up to km 160, down to km 140, up again: three passes at the charger, 10 km apart. */
+    private fun passingThreeTimes() = (0..ROUTE_KM.toInt()).flatMap {
+        val north = if (it <= 160) it else maxOf(320 - it, 140) + maxOf(it - 180, 0)
+        listOf(lat(north.toDouble()), 2.0, it * 1000.0, it / KMH * 3600, 50.0)
+    }.toDoubleArray()
 
     private fun badges() = VoltCarTrip().show(TestCarContext.createCarContext(app), info(0.0), CardsPlace.LEFT_COLUMN)
         .badges().map { it.text() }

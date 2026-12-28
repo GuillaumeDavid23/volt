@@ -1,15 +1,15 @@
 toll_tariffs.json
 
 Prix, par source (chaque table du fichier porte le nom, l'adresse et la date d'effet de la sienne) :
-- Sanef et SAPN, grilles des tarifs 2026, autoroutes.sanef.com. Document public, repris avec source et date.
-- ASF, Escota et Cofiroute, guides des tarifs 2026, vinci-autoroutes.com. Document public, repris avec source et date.
+- Sanef et SAPN, grilles des tarifs 2026, autoroutes.sanef.com. Sans licence de réutilisation ; source et date citées.
+- ASF, Escota et Cofiroute, guides des tarifs 2026, vinci-autoroutes.com. Sans licence de réutilisation ; source et date citées.
 - APRR et AREA, « Tarifs autoroutes APRR », https://www.data.gouv.fr/datasets/tarifs-autoroutes-aprr
   Licence Ouverte / Open Licence 2.0 (Etalab). Extraction des grilles officielles par un particulier.
 - Journal officiel, JORFTEXT000053417592 et JORFTEXT000053916305. Licence Ouverte 2.0.
 
 Position des gares :
 - Gares de péage du réseau routier national, data.gouv.fr, Open Data Commons Attribution (ODC-By) ; portiques à flux
-  libre, data.gouv.fr.
+  libre, https://www.data.gouv.fr/datasets/autoroutes-et-peages-en-flux-libre, Licence Ouverte 2.0.
 - Cabines de péage : © les contributeurs d'OpenStreetMap, Open Database License (ODbL) 1.0.
 
 Fabriqué par tools/volt/tolls/ (méthode et contrôles : docs/volt/TOLLS.md). Ces prix sont indicatifs : seuls ceux

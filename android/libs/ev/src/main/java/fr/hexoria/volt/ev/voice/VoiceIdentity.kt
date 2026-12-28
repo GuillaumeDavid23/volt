@@ -4,7 +4,7 @@ package fr.hexoria.volt.ev.voice
 enum class VoiceEngine { SYSTEM, PIPER, KOKORO }
 
 /** Grapheme-to-phoneme front end: pronunciation fixes only apply to the one they were written for. */
-enum class Phonemizer { ESPEAK_NG, SYSTEM_ENGINE }
+enum class Phonemizer { ESPEAK_NG, SYSTEM_ENGINE, POCKET_TTS }
 
 /**
  * A downloadable voice model. Nothing here is bundled in the APK: packs are fetched on demand, then

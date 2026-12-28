@@ -6,8 +6,6 @@ import android.os.Looper
 import android.util.Log
 import androidx.annotation.MainThread
 import app.organicmaps.sdk.Framework
-import app.organicmaps.sdk.routing.RouteMarkType
-import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.energy.RefuelNeed
 import fr.hexoria.volt.ev.energy.TripEnergyOutlook
@@ -109,12 +107,9 @@ internal object VoltFuelPlan {
 
     /** Puts [stops] on the route, with one rebuild at the end. */
     fun add(context: Context, stops: List<RefuelChoice>) {
-        val marks = stops.map { VoltFuelStops.mark(context, it) }
-        for (m in marks.dropLast(1)) {
-            if (!Framework.nativeCouldAddIntermediatePoint()) break
-            Framework.nativeAddRoutePoint(m.title, m.subtitle, RouteMarkType.Intermediate, false, m.lat, m.lon, true)
-        }
-        marks.lastOrNull()?.let { RoutingController.get().addStop(it) }
+        val corridor = Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) }
+        val placed = stops.map { VoltStopOrder.Placed(VoltFuelStops.mark(context, it), it.stop.kmAhead) }
+        VoltStopOrder.addAndBuild(context, placed, corridor)
     }
 
     private const val TAG = "VoltFuelPlan"

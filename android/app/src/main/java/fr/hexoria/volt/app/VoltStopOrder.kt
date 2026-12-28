@@ -1,9 +1,13 @@
 package fr.hexoria.volt.app
 
+import android.content.Context
+import android.widget.Toast
+import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
+import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.RouteCorridor
 
@@ -14,6 +18,16 @@ import fr.hexoria.volt.ev.RouteCorridor
  */
 internal object VoltStopOrder {
     class Placed(val point: MapObject, val routeKm: Double)
+
+    /** Adds [stops] the driver chose, then builds the route once. False when it is full, said on screen. */
+    fun addAndBuild(context: Context, stops: List<Placed>, corridor: RouteCorridor?): Boolean {
+        val added = add(stops, corridor)
+        if (added < stops.size) {
+            Toast.makeText(context, R.string.routing_max_stops_reached, Toast.LENGTH_LONG).show()
+        }
+        if (added > 0) RoutingController.get().checkAndBuildRoute()
+        return added == stops.size
+    }
 
     /** The charges of a plan; without [corridor], in the plan's order after the stops already there. */
     fun addCharges(charges: List<Pair<ChargeStop, MapObject>>, corridor: RouteCorridor?): Int = if (corridor == null) {

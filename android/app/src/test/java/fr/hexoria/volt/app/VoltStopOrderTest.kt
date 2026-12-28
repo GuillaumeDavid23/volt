@@ -154,6 +154,14 @@ class VoltStopOrderTest {
     }
 
     @Test
+    fun theFuelComesBeforeTheMealFurtherOn() {
+        has("Chez Paul", 85)
+        VoltStopOrder.addAndBuild(context, listOf(charge("fuel 1", 60), charge("fuel 2", 190)), road)
+        assertEquals(listOf("fuel 1", "Chez Paul", "fuel 2"), names())
+        verify(controller).checkAndBuildRoute()
+    }
+
+    @Test
     fun aMealTakenOffTheRouteIsNoLongerAnnounced() {
         VoltMealPause.add(context, pause(85), road)
         points.removeAt(1)

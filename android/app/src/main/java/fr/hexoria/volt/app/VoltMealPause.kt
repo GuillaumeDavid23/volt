@@ -3,8 +3,6 @@ package fr.hexoria.volt.app
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import android.widget.Toast
-import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.routing.RoutingController
@@ -117,12 +115,8 @@ object VoltMealPause {
         val place = pause.stop.place
         val kind = context.getString(VoltMealText.name(place.kind))
         val point = MapObject.createMapObject(MapObject.POI, place.name, kind, pause.lat, pause.lon)
-        if (VoltStopOrder.add(listOf(VoltStopOrder.Placed(point, pause.routeKm)), corridor) == 0) {
-            Toast.makeText(context, R.string.routing_max_stops_reached, Toast.LENGTH_LONG).show()
-            return
-        }
-        kept = pause
-        RoutingController.get().checkAndBuildRoute()
+        val placed = listOf(VoltStopOrder.Placed(point, pause.routeKm))
+        if (VoltStopOrder.addAndBuild(context, placed, corridor)) kept = pause
     }
 
     private fun withdraw() = DriverQuestions.board.withdraw(QUESTION_ID)

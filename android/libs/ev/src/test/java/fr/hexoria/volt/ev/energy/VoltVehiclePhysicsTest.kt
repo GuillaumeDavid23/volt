@@ -8,6 +8,7 @@ import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.DataTrust
 import fr.hexoria.volt.ev.RouteAheadSource
 import fr.hexoria.volt.ev.RouteCorridor
+import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.TelemetrySource
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.energy.EnergyFixtures.E208
@@ -146,6 +147,42 @@ class VoltVehiclePhysicsTest {
             assertEquals(before, VoltVehicle.arrivalSocPercent(route.lengthKm, 920.0, 0L)!!, 1e-6)
             VoltVehicle.setNavigating(false, 0L)
         }
+    }
+
+    private class Moving : BaseVehicleDataProvider() {
+        override fun start() = Unit
+
+        override fun stop() = Unit
+
+        fun read(reading: BatteryState) = publish(ConnectionState.CONNECTED, reading)
+    }
+
+    /**
+     * Seen on the emulator after a charge: the rest of the trip checked at 18 % on arrival, 12 % in guidance seconds
+     * later, as only the guidance counted that the car had used more than planned.
+     */
+    @Test
+    fun aTripPlannedAgainWhileDrivingCountsWhatTheRoadShowed() {
+        start(typed(80.0))
+        val car = Moving()
+        VoltVehicle.use(car, E208)
+        VoltVehicle.setNavigating(true, 0L)
+        val planned = VoltVehicle.planningEstimator(0L)
+        val road = RouteSegment(200.0, 110.0)
+        val points = VoltVehicle.capacity(0L).kwhPerPoint
+        fun arrival(leftKm: Double, soc: Double, atMs: Long): Double {
+            car.read(obd(soc, outside = null).copy(timestampMs = atMs))
+            return VoltVehicle.arrivalSocPercent(leftKm, leftKm / 110 * 3600, atMs)!!
+        }
+        val used = planned.segmentKwh(road.copy(lengthKm = 10.0)) / points * 1.3
+        var shown = 0.0
+        for (i in 0..8) shown = arrival(200.0 - 10 * i, 90 - used * i, i * 330_000L)
+        val now = 8 * 330_000L
+        assertTrue("${VoltVehicle.inTripRatio()}", VoltVehicle.inTripRatio() > 1.1)
+        val again = VoltVehicle.planningEstimator(now).segmentKwh(road.copy(lengthKm = 120.0)) / points
+        assertEquals(shown, 90 - used * 8 - again, 1.5)
+        VoltVehicle.setNavigating(false, now)
+        assertEquals("a new preparation", 1.0, VoltVehicle.inTripRatio(), 0.0)
     }
 
     @Test

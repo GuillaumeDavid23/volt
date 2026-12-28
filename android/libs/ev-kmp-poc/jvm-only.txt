@@ -42,3 +42,7 @@ fr/hexoria/volt/ev/voice/natural/NaturalPack.kt
 fr/hexoria/volt/ev/voice/natural/NaturalPacks.kt
 fr/hexoria/volt/ev/voice/natural/SafeTensors.kt
 fr/hexoria/volt/ev/voice/natural/UnigramTokenizer.kt
+fr/hexoria/volt/ev/tables/DataTable.kt
+fr/hexoria/volt/ev/tables/TableManifest.kt
+fr/hexoria/volt/ev/tables/TableStore.kt
+fr/hexoria/volt/ev/tables/TableUpdate.kt

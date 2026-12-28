@@ -1,0 +1,27 @@
+# The arrival is no longer sure: VoltNav asks over the guidance, which goes on; « no » is not asked again.
+appId: fr.hexoria.volt.debug
+name: A charge proposed on the way, refused
+tags: [reroute]
+---
+- extendedWaitUntil:
+    visible:
+      id: volt_nav_question_title
+      text: .*(Charge advised|may not last).*
+    timeout: 120000
+- assertVisible:
+    id: nav_bottom_frame
+- takeScreenshot: charge-proposed
+- tapOn: ^Continue$
+- extendedWaitUntil:
+    notVisible:
+      id: volt_nav_question_title
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: volt_nav_question_title
+    timeout: 60000
+    optional: true
+- assertNotVisible:
+    id: volt_nav_question_title
+- assertVisible:
+    id: nav_bottom_frame

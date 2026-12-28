@@ -8,6 +8,8 @@ import fr.hexoria.volt.ev.charge.PassingTimes
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.refuel.LocalTime
+import fr.hexoria.volt.ev.tables.RemoteNumber
+import fr.hexoria.volt.ev.tables.RemoteSettings
 import fr.hexoria.volt.ev.trip.Meal
 import fr.hexoria.volt.ev.trip.MealBreak
 import fr.hexoria.volt.ev.trip.MealStop
@@ -42,12 +44,12 @@ data class PlannerPreferences(
     /** Day of departure, 1 Monday to 7 Sunday; with the minute, the hours of the chargers are read when passing. */
     val departureWeekday: Int? = null,
     /** Plug-in, payment, walking back to the car: real time, counted in the trip duration. */
-    val stopOverheadS: Double = 5 * 60.0,
+    val stopOverheadS: Double = RemoteSettings.current.number(RemoteNumber.STOP_OVERHEAD_S),
     /**
      * Perceived cost of one more stop, used to choose between plans but never added to the trip duration: a driver
      * prefers four stops to five even when five are about ten minutes faster (Rural start to Royan, e-208: +11 min).
      */
-    val extraStopPenaltyS: Double = 20 * 60.0,
+    val extraStopPenaltyS: Double = RemoteSettings.current.number(RemoteNumber.EXTRA_STOP_PENALTY_S),
     val detourSpeedKmh: Double = 50.0,
     /**
      * Chargers the driver chose to replace one of the plan's (« Remplacer »): a driver's choice, so every later plan
@@ -200,6 +202,9 @@ data class TopUpChoice(
     companion object {
         /** Just before arriving, a last charge adding fewer points than this is for the reserve only. */
         const val MAX_POINTS = 5.0
+
+        /** What a stop made for safety only adds: five to ten minutes on a fast charger. */
+        const val SAFETY_POINTS = 10.0
 
         /** Further back the reserve rules (D5), but nobody stops for a point or two: below this it is no charge. */
         const val MAX_POINTS_FAR = PlanCheck.MIN_USEFUL_POINTS
@@ -694,7 +699,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             if (last == null || topUp == null) return plan
             val from = last.arrivalSocPercent
             if (last.departureSocPercent - from >= TopUpChoice.MAX_POINTS) return plan
-            val to = minOf(from + SAFETY_POINTS, maxOf(prefs.maxChargeSocPercent, last.departureSocPercent))
+            val to = minOf(from + TopUpChoice.SAFETY_POINTS, maxOf(prefs.maxChargeSocPercent, last.departureSocPercent))
             val seconds = chargeSeconds(last.stationOnRoute, from.toInt(), to.toInt())
             val stop = last.copy(
                 departureSocPercent = to,
@@ -759,9 +764,6 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
 
         /** Further back: above this the stop is a real charge, whose use nobody wonders about. */
         const val TOP_UP_FAR_MAX_POINTS = 15.0
-
-        /** What a stop made for safety only adds: five to ten minutes on a fast charger. */
-        const val SAFETY_POINTS = 10.0
 
         const val S_PER_HOUR = 3600.0
 

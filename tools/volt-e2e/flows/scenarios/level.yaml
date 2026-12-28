@@ -1,0 +1,13 @@
+# The level is corrected from the guidance panel, DROP points down, the car standing still.
+appId: fr.hexoria.volt.debug
+name: Battery level corrected in the guidance
+tags: [reroute]
+---
+- tapOn:
+    id: (.*:id/)?(volt_nav_battery|volt_nav_cell_now)
+- runFlow: picker.yaml
+- extendedWaitUntil:
+    visible:
+      id: nav_bottom_frame
+    timeout: 10000
+- takeScreenshot: level-corrected

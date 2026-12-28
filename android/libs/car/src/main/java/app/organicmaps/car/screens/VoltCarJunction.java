@@ -42,7 +42,7 @@ final class VoltCarJunction
   /// Null when the guidance has nothing sure to show.
   void update(@Nullable RoutingInfo info)
   {
-    final JunctionView view = info == null ? null : info.junctionView;
+    final JunctionView view = VoltJunctions.of(info);
     if (view == null)
     {
       mShape = null;

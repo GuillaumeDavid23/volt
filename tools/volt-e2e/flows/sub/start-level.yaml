@@ -1,0 +1,29 @@
+# Subflow: a level is asked; START=<n> sets it at n %, point by point (Maestro does not find the slider).
+appId: fr.hexoria.volt.debug
+env:
+  START: ${START || ""}
+---
+- runFlow:
+    when:
+      true: ${START != ""}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: volt_battery_picker_value
+          timeout: 10000
+      - copyTextFrom:
+          id: volt_battery_picker_value
+      - evalScript: ${output.start = parseInt(maestro.copiedText)}
+      - repeat:
+          while:
+            true: ${output.start != parseInt(START)}
+          times: 95
+          commands:
+            - tapOn:
+                id: "${output.start > parseInt(START) ? 'volt_battery_picker_minus' : 'volt_battery_picker_plus'}"
+                waitToSettleTimeoutMs: 50
+            - copyTextFrom:
+                id: volt_battery_picker_value
+            - evalScript: ${output.start = parseInt(maestro.copiedText)}
+      - assertTrue: ${output.start == parseInt(START)}
+      - takeScreenshot: level-at-the-start

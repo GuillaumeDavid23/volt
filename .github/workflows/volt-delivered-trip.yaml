@@ -9,6 +9,7 @@ name: VoltNav delivered app
 # "delivered-toll", the tolls of the routes (toll.sh); "delivered-new", a new phone, then a charge ended with less than at
 # the start, then a car that uses more than planned and changes its stops; "delivered-low", the battery alone: from 20 % at the speed of the road, from 100 % much faster,
 # a charger without a charge, a charge added on the way, the update;
+# "delivered-replan", the stops changed after a charge, the arrival under the reserve, the update during a trip;
 # "delivered-freeze", a candidate frozen before its delivery: the battery, the charges, a new phone, the update.
 # Not covered: arm64, the bundle split by Google Play, its signature.
 on:
@@ -36,7 +37,7 @@ env:
   VOLT_PKG: fr.hexoria.volt
   # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
-  FIX: 494e0d9b645dfc4aa8207d48a15f6b209f908d19
+  FIX: 91fccb4884e5ebc5f99b3efae516e22a8ae96685
   # Maps of the destinations, with their search packs: on the phone from the start, kept from one run to the next
   # (tools/volt-e2e/phone_data.py), but for the jobs with VOLT_FRESH, where the app downloads them all from our server.
   PHONE_MAPS: France_Upper Normandy,France_Lower Normandy_Calvados
@@ -56,6 +57,7 @@ jobs:
       || contains(github.event.pull_request.labels.*.name, 'delivered-battery')
       || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
       || contains(github.event.pull_request.labels.*.name, 'delivered-low')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-replan')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -177,6 +179,7 @@ jobs:
       || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
       || contains(github.event.pull_request.labels.*.name, 'delivered-meal')
       || contains(github.event.pull_request.labels.*.name, 'delivered-low')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-replan')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -333,7 +336,6 @@ jobs:
           - { name: new phone with the maps of our server, report: new-phone, fresh: France_Upper Normandy }
           - { name: charge ended with less than at the start, report: less, story: restart, dest: Caen, start: 100 }
           - { name: a car that uses more and keeps its route, report: kept, story: restart, dest: Caen, start: 100, more: 8 }
-          - { name: a car that uses more and changes its stops, report: thirsty, story: thirsty, dest: Caen, start: 100 }
     env:
       CAR: electric
       VOLT_STORY: ${{ matrix.story }}
@@ -341,6 +343,31 @@ jobs:
       VOLT_START: ${{ matrix.start }}
       VOLT_FRESH: ${{ matrix.fresh }}
       VOLT_MORE: ${{ matrix.more }}
+      REPORT: ${{ matrix.report }}
+    steps: *drive
+
+  replanned:
+    name: Delivered app, ${{ matrix.name }}
+    needs: new
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'delivered-new')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-replan')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: a car that uses more and changes its stops, report: thirsty, story: thirsty }
+          - { name: a car that arrives under its reserve, report: under, story: restart, more: 8, arrive: 12 }
+    env:
+      CAR: electric
+      VOLT_STORY: ${{ matrix.story }}
+      VOLT_DEST: Caen
+      VOLT_START: 100
+      VOLT_MORE: ${{ matrix.more }}
+      VOLT_ARRIVE: ${{ matrix.arrive }}
       REPORT: ${{ matrix.report }}
     steps: *drive
 
@@ -388,7 +415,7 @@ jobs:
     steps: *drive
 
   battery-update:
-    name: Battery fix, installed over the previous one${{ matrix.during && ' during a trip' }}
+    name: Battery fix, installed over the previous one
     needs: [new, previous]
     if: >-
       contains(github.event.pull_request.labels.*.name, 'delivered-battery')
@@ -396,21 +423,31 @@ jobs:
       || contains(github.event.pull_request.labels.*.name, 'delivered-low')
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { report: battery-update, pick: B, fresh: France_Upper Normandy }
-          - { report: update-way, during: true, story: update, dest: Caen, start: 100 }
     env:
       CAR: electric
       VOLT_OLD_APK: apk/old.apk
-      VOLT_PICK: ${{ matrix.pick }}
-      VOLT_STORY: ${{ matrix.story }}
-      VOLT_DEST: ${{ matrix.dest }}
-      VOLT_START: ${{ matrix.start }}
-      VOLT_FRESH: ${{ matrix.fresh }}
-      REPORT: ${{ matrix.report }}
+      VOLT_PICK: B
+      VOLT_FRESH: France_Upper Normandy
+      REPORT: battery-update
+    steps: *drive
+
+  update-way:
+    name: Battery fix, installed over the previous one during a trip
+    needs: [new, previous]
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'delivered-battery')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-low')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-replan')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CAR: electric
+      VOLT_OLD_APK: apk/old.apk
+      VOLT_STORY: update
+      VOLT_DEST: Caen
+      VOLT_START: 100
+      REPORT: update-way
     steps: *drive
 
   energy:

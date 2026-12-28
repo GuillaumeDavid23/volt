@@ -277,6 +277,7 @@ object VoltSetup {
     private fun installRouteAhead() {
         if (routeAheadInstalled) return
         routeAheadInstalled = true
+        appContext?.let(VoltTripMemory::install)
         RoutingController.get().addRouteBuiltListener {
             routeGeneration++
             VoltVehicle.routeChanged() // the in-trip correction never compares two routes
@@ -390,7 +391,10 @@ object VoltSetup {
 
     /** Records a battery level read on the dashboard. Shown as "manual" with its age, stale after 30 min. */
     fun enterManual(context: Context, socPercent: Double) {
-        if (VoltChargeStore.active(context) != null || VoltLevelQuestions.awaitingCharge) estimate.charged()
+        if (VoltChargeStore.active(context) != null || VoltLevelQuestions.awaitingCharge) {
+            estimate.charged()
+            VoltVehicle.tripEnergy.afterCharge()
+        }
         manual.enter(socPercent)
         saveManual(context)
         obdLog.event("manual battery level entered: ${socPercent.toInt()} %")
@@ -407,6 +411,7 @@ object VoltSetup {
     internal fun resumeEstimate(context: Context, level: BatteryState) {
         manual.clear()
         saveManual(context)
+        VoltVehicle.tripEnergy.afterCharge()
         estimate.resume(level)
         if (VoltVehicle.provider == null) start(context)
         VoltTripResume.onTripChanged()

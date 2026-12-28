@@ -69,11 +69,12 @@ object VoltChargeOffer {
     /** `Framework.nativeVoltPassStop`, replaced by JVM tests. */
     internal var passStop: () -> Boolean = { Framework.nativeVoltPassStop() }
 
-    /** The charging stop the car has reached and not left yet, null on the road. */
+    /** The charging stop the car has reached and not left yet, null on the road and when it drives past. */
     internal fun reachedStop(context: Context): RouteMarkData? {
         val here = MwmApplication.from(context).locationHelper.savedLocation ?: return null
         val points = VoltTripResume.routePoints()
-        return passedStop(points, here) ?: nextStop(points, here, PARKED_M)?.takeIf { here.speed < STANDING_MPS }
+        val passed = passedStop(points, here)?.takeIf { here.speed < DRIVING_ON_MPS }
+        return passed ?: nextStop(points, here, PARKED_M)?.takeIf { here.speed < STANDING_MPS }
     }
 
     private fun passedStop(points: Array<RouteMarkData>, here: Location) = points.lastOrNull {
@@ -133,6 +134,9 @@ object VoltChargeOffer {
     /** A stop not passed yet: near enough that the car is in its car park, not on the road before it. */
     private const val PARKED_M = 100
     private const val STANDING_MPS = 2f
+
+    /** Nobody stops at a charger at 30 km/h: the car drives past it, or leaves it. */
+    private const val DRIVING_ON_MPS = 8.4f
 
     /** A charge at the stop where the car stands was recorded: nothing more to offer there. */
     private var recorded = false

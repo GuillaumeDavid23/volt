@@ -150,9 +150,12 @@ class PhoneEnRoute internal constructor(
         val driven = route.lengthKm - remainingKm
         val excluded = charging.excluded + failed
         val along = charging.marked(now)
-        val nextStopKm = map.points().filter { !it.passed && charging.isCharge(it) }
-            .firstNotNullOfOrNull { route.kmAhead(it.latitude, it.longitude, remainingKm) }
+        val stop = map.points().firstOrNull { !it.passed && charging.isCharge(it) }
             ?: return Job(route, driven, rest, planner, destination, excluded, along)
+        // A stop the route passes more than once is still a stop: judged at the first pass, it is not reached before.
+        val nextStopKm = route.kmAhead(stop.latitude, stop.longitude, remainingKm)
+            ?: route.kmOfStops(listOf(stop.latitude to stop.longitude))?.first()?.minus(driven)?.takeIf { it > 0 }
+            ?: return null
         // With a charge planned ahead, the only question is whether the car reaches it: the rest is planned from there.
         val leg = EnRouteChargePlanner.until(rest, nextStopKm)
         val toReach = prefs.copy(arrivalMinSocPercent = prefs.stationMinSocPercent)

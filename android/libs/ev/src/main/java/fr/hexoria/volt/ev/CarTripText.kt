@@ -3,7 +3,7 @@ package fr.hexoria.volt.ev
 /**
  * The Volt text next to the arrival time in Android Auto, before localisation. Null means show nothing: no fresh
  * battery reading, so no estimate. Every variant comes in a long and a short form for small screens, and every
- * battery figure is an estimate ("≈"), tagged with where the starting battery level came from.
+ * battery figure is a forecast on arrival, tagged with where the starting battery level came from.
  */
 sealed interface CarTripText {
     val origin: OriginTag

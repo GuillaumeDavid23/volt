@@ -205,7 +205,7 @@
 "volt_weather_source_cached" = "Weather: MET Norway forecast kept on the phone, several hours old";
 "volt_weather_source_seasonal" = "Weather: seasonal average, no forecast or measurement (less accurate estimate)";
 "volt_weather_source_offline" = "%1$@ · online weather off";
-"volt_car_prep_arrival" = "arrival ≈ %1$ld %%";
+"volt_car_prep_arrival" = "arrival %1$ld %%";
 "volt_nav_battery_charging_planned" = "%1$@Charging stop planned on the way";
 "volt_nav_duration_charge" = "incl. %1$@ of charging";
 "volt_value_unknown" = "–";

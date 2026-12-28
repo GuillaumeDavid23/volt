@@ -74,9 +74,9 @@ class VoltCarPreparationTest {
         val ready = state(PrepState.Ready(7, direct, null), canStart = true)
         assertEquals(7, ready.generation())
         assertFalse(ready.warning())
-        assertEquals("Aucune recharge nécessaire · arrivée ≈ 40 %", ready.text())
+        assertEquals("Aucune recharge nécessaire · arrivée 40 %", ready.text())
         assertEquals(
-            "Aucune recharge nécessaire · arrivée ≈ 40 % · ⚠ marges serrées",
+            "Aucune recharge nécessaire · arrivée 40 % · ⚠ marges serrées",
             state(PrepState.Ready(7, direct.copy(lowFirstLeg = true), null), canStart = true).text(),
         )
     }
@@ -86,7 +86,7 @@ class VoltCarPreparationTest {
         val end = "Arrivée au plus près, à 180 m : rue fermée en ce moment."
         val ready = state(PrepState.Ready(7, direct, null), canStart = true)
         val told = VoltCarPreparationSource.withArrival(ready, end)
-        assertEquals("Aucune recharge nécessaire · arrivée ≈ 40 % · $end", told.text())
+        assertEquals("Aucune recharge nécessaire · arrivée 40 % · $end", told.text())
         assertEquals(7, told.generation())
         assertTrue(told.canStart())
         // Without a battery to follow there is nothing else to say.
@@ -102,7 +102,7 @@ class VoltCarPreparationTest {
         val unknown = "⚠ Bornes inconnues hors de France (60 km)"
         val ready = state(PrepState.Ready(7, direct, null), canStart = true)
         val told = VoltCarPreparationSource.withUnknown(ready, unknown)
-        assertEquals("$unknown · Aucune recharge nécessaire · arrivée ≈ 40 %", told.text())
+        assertEquals("$unknown · Aucune recharge nécessaire · arrivée 40 %", told.text())
         assertTrue(told.canStart())
         assertEquals(ready, VoltCarPreparationSource.withUnknown(ready, null))
         val out = state(PrepState.Unreachable(3, PrepState.Reason.entries.first()), canStart = true)
@@ -170,7 +170,7 @@ class VoltCarPreparationTest {
         // The charging time is in the duration: 46 min of road and 18 min of charge.
         assertEquals("1 h 04 · 61 km", plain(shown.title()))
         assertEquals("Par A 16 · avec péage · ≈ 3,20 €", plain(shown.road()))
-        assertEquals("1 recharge · arrivée ≈ 18 %", plain(shown.energy()!!))
+        assertEquals("1 recharge · arrivée 18 %", plain(shown.energy()!!))
         assertFalse(shown.warning())
         assertTrue(other.warning())
         assertEquals("⚠ arrivée 6 %, sous votre réserve de 10 %", plain(other.energy()!!))

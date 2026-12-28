@@ -562,7 +562,7 @@ object VoltVehicle {
     }
 
     /**
-     * Short label for small screens: "62 %", "62 % → ≈ 18 %", "62 % → ⚠ ≈ 8 %" (low), "62 % → ⚠ ≈ −12 %"
+     * Short label for small screens: "62 %", "62 % → 18 %", "62 % → ⚠ 8 %" (low), "62 % → ⚠ −12 %"
      * (battery runs out) or "62 % → ⚡" (charging planned). Simulated data gets a "SIM" tag, a stale reading is
      * shown with "?" and no arrival, so it can never pass for a live measure.
      */
@@ -578,8 +578,7 @@ object VoltVehicle {
         val now = "${battery.socPercent.roundToInt()} %" + if (t.usable) "" else " ?"
         val tag = when (battery.origin) {
             DataOrigin.SIMULATED -> "SIM "
-            DataOrigin.MANUAL -> "✎ "
-            DataOrigin.ESTIMATED -> "≈ "
+            DataOrigin.MANUAL, DataOrigin.ESTIMATED -> "✎ "
             else -> ""
         }
         val arrival = t.arrival
@@ -588,8 +587,8 @@ object VoltVehicle {
     }
 
     /**
-     * Android Auto name (PR #7) of [shortLabelOf] (PR #9): one implementation, so the "≈" tag of an estimated level
-     * is never lost on the car screen.
+     * Android Auto name (PR #7) of [shortLabelOf] (PR #9): one implementation, so the "✎" tag of a level that is
+     * not measured is never lost on the car screen.
      */
     @JvmStatic
     fun shortLabel(telemetry: VehicleTelemetry): String? = shortLabelOf(telemetry)
@@ -597,12 +596,12 @@ object VoltVehicle {
     private fun arrivalSuffix(arrival: ArrivalEstimate): String = when (arrival) {
         is ArrivalEstimate.ChargingPlanned -> " → ⚡"
 
-        // "≈": the arrival level is always an estimate, even from a measured starting level.
-        is ArrivalEstimate.Ok -> " → ≈ ${percent(arrival.socPercent)}"
+        // After the arrow: the level on arrival, always a forecast.
+        is ArrivalEstimate.Ok -> " → ${percent(arrival.socPercent)}"
 
-        is ArrivalEstimate.Low -> " → ⚠ ≈ ${percent(arrival.socPercent)}"
+        is ArrivalEstimate.Low -> " → ⚠ ${percent(arrival.socPercent)}"
 
-        is ArrivalEstimate.Insufficient -> " → ⚠ ≈ ${percent(arrival.socPercent)}"
+        is ArrivalEstimate.Insufficient -> " → ⚠ ${percent(arrival.socPercent)}"
     }
 
     /** Whole percent with a real minus sign, so a deficit never reads as 0 %. */

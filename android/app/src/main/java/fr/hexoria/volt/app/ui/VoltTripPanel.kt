@@ -145,7 +145,8 @@ object VoltTripPanel {
         }
         val choice = (state as? PrepState.Ready)?.plan?.topUp ?: return null
         val shown = sheet?.shown?.takeIf { it.checked && it.id.generation == state.generation }
-        return choice.copy(extraS = VoltTopUp.extraS(choice, finish, shown?.totalS, shown?.stopCount ?: 0))
+        val withoutMealS = shown?.let { it.totalS - it.mealS }
+        return choice.copy(extraS = VoltTopUp.extraS(choice, finish, withoutMealS, shown?.stopCount ?: 0))
     }
 
     internal data class Departure(val socPercent: Double?, val note: String? = null, val origin: String? = null)

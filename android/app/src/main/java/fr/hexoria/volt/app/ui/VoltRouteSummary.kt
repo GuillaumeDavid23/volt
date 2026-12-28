@@ -14,6 +14,7 @@ import fr.hexoria.volt.app.VoltBatteryUi
 import fr.hexoria.volt.app.VoltDeparture
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
+import fr.hexoria.volt.app.VoltMealStay
 import fr.hexoria.volt.app.VoltNavBattery
 import fr.hexoria.volt.app.VoltTripQuestions
 import fr.hexoria.volt.app.traffic.VoltRouteClosures
@@ -66,7 +67,7 @@ object VoltRouteSummary {
         total.isVisible = km != null
         if (info == null || km == null) return
         val ctx = root.context
-        val seconds = info.totalTimeInSeconds.toLong()
+        val seconds = info.totalTimeInSeconds.toLong() + VoltMealStay.seconds()
         val arrival = VoltTripSheetView.clock(ctx, VoltDeparture.atMs() + seconds * MS_PER_S)
         total.text = VoltTripSheetView.total(ctx, seconds, km, arrival)
         line.isVisible = false

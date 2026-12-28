@@ -45,6 +45,7 @@ object VoltMealPause {
 
     internal fun init(context: Context) {
         app = context
+        VoltMealStay.init(context)
         VoltTripPrep.addListener { look() }
         RoutingController.get().addRouteBuiltListener { main.post { look() } }
         RoutingController.get().addNavigationStateListener { active ->
@@ -121,7 +122,9 @@ object VoltMealPause {
         val kind = context.getString(VoltMealText.name(place.kind))
         val point = MapObject.createMapObject(MapObject.POI, place.name, kind, pause.lat, pause.lon)
         val placed = listOf(VoltStopOrder.Placed(point, pause.routeKm))
-        if (VoltStopOrder.addAndBuild(context, placed, corridor)) kept = pause
+        if (!VoltStopOrder.addAndBuild(context, placed, corridor)) return
+        kept = pause
+        VoltMealStay.keep(pause)
     }
 
     private fun withdraw() = DriverQuestions.board.withdraw(QUESTION_ID)

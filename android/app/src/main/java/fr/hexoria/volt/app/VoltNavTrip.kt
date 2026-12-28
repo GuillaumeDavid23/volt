@@ -108,6 +108,10 @@ object VoltNavTrip {
         val charging = VoltChargeStore.active(context)?.progressAt(nowMs)?.remainingMin
             ?.takeIf { it.isFinite() }?.let { (it * SECONDS_PER_MIN).roundToLong() }
         val summary = NavTripSummary.compute(nowMs, info.totalTimeInSeconds.toLong(), remainingKm, stops, charging)
+            .let { s ->
+                val meal = VoltMealStay.ahead(nowMs) ?: return@let s
+                s.eating(meal.seconds, meal.point?.let { p -> remainingKm?.let { kmTo(p, it) } } ?: 0.0)
+            }
         val live = VoltEnRouteCharge.nextStopArrival
         val unclear = VoltEnRouteCharge.aheadUnknown && live == null
         val unknown = unclear || levelLost(context, summary.stopsAhead, nowMs)

@@ -364,6 +364,9 @@ public abstract class CarAppSessionBase
       mScreenManager.popToRoot();
       mScreenManager.push(placeScreen);
     }
+    // Volt: the trip these screens show was closed on the phone.
+    else if (hasRouteScreenInStack())
+      mScreenManager.popToRoot();
   }
 
   private boolean hasNavigationScreenInStack()

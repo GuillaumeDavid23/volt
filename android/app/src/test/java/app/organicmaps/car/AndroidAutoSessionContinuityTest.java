@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
@@ -18,6 +19,7 @@ import android.app.Application;
 import android.content.Intent;
 import android.os.Looper;
 import androidx.annotation.NonNull;
+import androidx.car.app.AppManager;
 import androidx.car.app.HandshakeInfo;
 import androidx.car.app.OnDoneCallback;
 import androidx.car.app.Screen;
@@ -25,12 +27,16 @@ import androidx.car.app.ScreenManager;
 import androidx.car.app.SessionInfo;
 import androidx.car.app.model.Action;
 import androidx.car.app.model.MessageTemplate;
+import androidx.car.app.model.Template;
 import androidx.car.app.testing.SessionController;
+import androidx.car.app.testing.TestAppManager;
 import androidx.car.app.testing.TestCarContext;
 import androidx.car.app.versioning.CarAppApiLevels;
 import androidx.lifecycle.Lifecycle;
 import app.organicmaps.R;
 import app.organicmaps.car.screens.MapPlaceholderScreen;
+import app.organicmaps.car.screens.MapScreen;
+import app.organicmaps.car.screens.NavigationScreen;
 import app.organicmaps.car.screens.PlaceScreen;
 import app.organicmaps.car.screens.VoltCarPreparation;
 import app.organicmaps.car.screens.download.DownloaderHelpers;
@@ -61,6 +67,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.robolectric.RobolectricTestRunner;
@@ -244,6 +251,130 @@ public class AndroidAutoSessionContinuityTest
     openInTheCar();
     assertEquals(mContext.getString(app.organicmaps.car.R.string.volt_car_guidance_resume),
                  button().getTitle().toString());
+  }
+
+  /// The phone keeps the map: its trip is being brought back, then may start, or could not be checked.
+  @Test
+  public void aTripBeingBroughtBackHasNoStartInTheCarUntilItIsDone()
+  {
+    when(mPreparation.state()).thenReturn(new VoltCarPreparation.State(0, false, false, false, "Checking"));
+    openInTheCar();
+    giveTheMapTo(DisplayType.Device);
+    assertEquals(mContext.getString(R.string.car_continue_in_the_car), button().getTitle().toString());
+
+    final int shown = redraws();
+    when(mPreparation.state()).thenReturn(READY);
+    preparationChanged();
+    assertEquals(shown + 1, redraws());
+    assertEquals(mContext.getString(app.organicmaps.car.R.string.volt_car_prepared_start),
+                 button().getTitle().toString());
+
+    // Not verified: the car shows it and lets the driver decide there.
+    when(mPreparation.state()).thenReturn(new VoltCarPreparation.State(5, true, false, true, "Not checked"));
+    preparationChanged();
+    press(R.string.car_continue_in_the_car);
+    assertEquals(PlaceScreen.class, top().getClass());
+    verify(mRouting, never()).start();
+  }
+
+  @Test
+  public void theButtonFollowsTheGuidanceOfThePhone()
+  {
+    mPhoneVisible = true;
+    openInTheCar();
+    button();
+    final int shown = redraws();
+    when(mRouting.isPlanning()).thenReturn(false);
+    when(mRouting.isNavigating()).thenReturn(true);
+    navigationChanged(true);
+    assertEquals(shown + 1, redraws());
+    assertEquals(mContext.getString(app.organicmaps.car.R.string.volt_car_guidance_resume),
+                 button().getTitle().toString());
+
+    when(mRouting.isNavigating()).thenReturn(false);
+    navigationChanged(false);
+    assertEquals(shown + 2, redraws());
+    assertEquals(mContext.getString(R.string.car_continue_in_the_car), button().getTitle().toString());
+  }
+
+  @Test
+  public void aTripClosedOnThePhoneIsNotShownInTheCarAgain()
+  {
+    openInTheCar();
+    assertEquals(PlaceScreen.class, top().getClass());
+    giveTheMapTo(DisplayType.Device);
+    assertTrue(top() instanceof MapPlaceholderScreen);
+
+    when(mRouting.isPlanning()).thenReturn(false);
+    when(mRouting.isBuilt()).thenReturn(false);
+    when(mRouting.getEndPoint()).thenReturn(null);
+    giveTheMapTo(DisplayType.Car);
+    assertEquals(MapScreen.class, top().getClass());
+  }
+
+  @Test
+  public void aTripStillPreparedComesBackToTheCar()
+  {
+    openInTheCar();
+    giveTheMapTo(DisplayType.Device);
+    giveTheMapTo(DisplayType.Car);
+    assertEquals(PlaceScreen.class, top().getClass());
+    verify(mRouting, never()).cancel();
+  }
+
+  /// The host is told that the guidance is over when its screen ends.
+  @Test
+  public void aGuidanceEndedOnThePhoneLeavesTheCarToo()
+  {
+    openInTheCar();
+    final Screen guidance = new Screen(mContext) {
+      @NonNull
+      @Override
+      public Template onGetTemplate()
+      {
+        return new MessageTemplate.Builder("Guidance").build();
+      }
+    };
+    guidance.setMarker(NavigationScreen.MARKER);
+    mContext.getCarService(ScreenManager.class).push(guidance);
+    // The car's own guidance screen ends by itself, with its message.
+    navigationChanged(false);
+    assertEquals(guidance, top());
+
+    giveTheMapTo(DisplayType.Device);
+    navigationChanged(true);
+    assertTrue(guidance.getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.CREATED));
+    navigationChanged(false);
+    assertEquals(Lifecycle.State.DESTROYED, guidance.getLifecycle().getCurrentState());
+    assertTrue(top() instanceof MapPlaceholderScreen);
+  }
+
+  private void giveTheMapTo(DisplayType display)
+  {
+    mDisplay.changeDisplay(display);
+    shadowOf(Looper.getMainLooper()).idle();
+  }
+
+  private void preparationChanged()
+  {
+    final ArgumentCaptor<Runnable> listeners = ArgumentCaptor.forClass(Runnable.class);
+    verify(mPreparation, atLeastOnce()).addListener(listeners.capture());
+    listeners.getAllValues().forEach(Runnable::run);
+  }
+
+  private void navigationChanged(boolean active)
+  {
+    final ArgumentCaptor<RoutingController.NavigationStateListener> listeners =
+        ArgumentCaptor.forClass(RoutingController.NavigationStateListener.class);
+    verify(mRouting, atLeastOnce()).addNavigationStateListener(listeners.capture());
+    listeners.getAllValues().forEach(listener -> listener.onNavigationStateChanged(active));
+    shadowOf(Looper.getMainLooper()).idle();
+  }
+
+  /// The host asks for a new template at each invalidate().
+  private int redraws()
+  {
+    return ((TestAppManager) mContext.getCarService(AppManager.class)).getTemplatesReturned().size();
   }
 
   @Implements(OrganicMaps.class)

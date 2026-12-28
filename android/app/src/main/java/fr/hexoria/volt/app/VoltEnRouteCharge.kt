@@ -114,12 +114,14 @@ object VoltEnRouteCharge {
         val app = context.applicationContext
         voice.flush(now, speedMps(app), DriverAnnouncements::submit)
         VoltStopAdder.tick(app, now)
-        if (VoltStopAdder.busy) return
+        if (VoltStopAdder.busy) return VoltRoadLevel.withdraw()
         val prefs = VoltDestinationCharge.whileDriving(VoltChargeTariffs.plannerPrefs(app))
         val job = job(app, info, prefs, now)
         nextStopArrival = job?.arrival?.takeIf { it.atStop }
         arrivalAfterCharges = job?.afterCharges
         if (job == null) withdraw() else decide(app, job, prefs, now)
+        val reserve = if (job?.arrival?.atStop == true) prefs.stationMinSocPercent else prefs.arrivalMinSocPercent
+        VoltRoadLevel.onNavigationUpdate(app, info, job?.arrival, reserve)
     }
 
     private fun listen() {
@@ -159,6 +161,7 @@ object VoltEnRouteCharge {
         plannedArrivalPercent = null
         voice.clear()
         withdraw()
+        VoltRoadLevel.withdraw()
     }
 
     /** Null when one is not known, by its place or its target: the level after them all is not known either. */

@@ -20,13 +20,10 @@ import kotlin.math.roundToInt
 
 /** The phone's trip preparation for the car: the same rule for Start, in words short enough for its screen. */
 class VoltCarPreparationSource(private val context: Context) : VoltCarPreparation.Source {
-    private val listeners = mutableMapOf<Runnable, () -> Unit>()
-
     override fun state(): VoltCarPreparation.State = state(
         context,
         VoltTripPrep.state(),
         VoltTripPrep.canStart(),
-        VoltTripPrep.isAssumingFull(),
         VoltRouteChoice.notKept != null,
     ).let { withUnknown(it, unknownChargers()) }.let { withArrival(it, VoltArrivalShift.text(context)) }
         .let {
@@ -96,20 +93,25 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
     }
 
     companion object {
+        private val listeners = mutableMapOf<Runnable, () -> Unit>()
+
+        /** The driver left the trip on the phone: the preparation, which has none any more, does not tell it. */
+        @JvmStatic
+        fun onClosedOnPhone() = listeners.keys.toList().forEach(Runnable::run)
+
         /** All the work in progress is one text: the car is redrawn for a result, not for each step. */
         @VisibleForTesting
         internal fun state(
             context: Context,
             state: PrepState,
             canStart: Boolean,
-            assumedFull: Boolean,
             notKept: Boolean = false,
         ): VoltCarPreparation.State {
             val text = when (state) {
                 is PrepState.Idle -> if (canStart) null else context.getString(R.string.volt_car_prep_busy)
                 is PrepState.NeedsBattery -> context.getString(R.string.volt_car_prep_level)
                 is PrepState.Unreachable -> context.getString(unreachable(state.reason))
-                is PrepState.Ready -> ready(context, state, assumedFull, notKept)
+                is PrepState.Ready -> ready(context, state, notKept)
                 else -> context.getString(R.string.volt_car_prep_busy)
             }
             return VoltCarPreparation.State(
@@ -154,7 +156,7 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
             else -> R.string.volt_car_prep_unreachable
         }
 
-        private fun ready(context: Context, state: PrepState.Ready, assumedFull: Boolean, notKept: Boolean): String? {
+        private fun ready(context: Context, state: PrepState.Ready, notKept: Boolean): String? {
             val plan = state.plan ?: return null
             val stops = plan.stops.size
             val charges = when (stops) {
@@ -168,7 +170,6 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
                 charges,
                 context.getString(R.string.volt_car_prep_arrival, percent(arrival)),
                 context.getString(R.string.volt_car_prep_tight).takeIf { tight },
-                context.getString(R.string.volt_car_prep_assumed_full).takeIf { assumedFull },
             ).joinToString(SEPARATOR)
         }
 

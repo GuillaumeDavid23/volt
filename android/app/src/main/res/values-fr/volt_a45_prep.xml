@@ -64,6 +64,11 @@
   <string name="volt_quick_departure_later">Plus tard</string>
   <string name="volt_quick_meal">Une pause repas en route ?</string>
   <string name="volt_quick_meal_hint">Choisissez ce qui vous va. VoltNav cherche où manger sur la route, près d\'une borne si vous rechargez.</string>
-  <string name="volt_quick_arrival_hint">VoltNav peut vous éviter une recharge en route.</string>
+  <string name="volt_quick_arrival_hint">VoltNav en tient compte pour la recharge en route et pour le retour.</string>
+  <string name="volt_quick_after">Et ensuite, avec la voiture ?</string>
+  <string name="volt_quick_after_hint">Sans recharge sur place, votre niveau à l’arrivée en dépend.</string>
+  <string name="volt_quick_after_drives">Je m’en sers sur place, puis je rentre</string>
+  <string name="volt_quick_after_parked">Elle reste garée, puis je rentre</string>
+  <string name="volt_quick_after_stays">Pas de retour prévu</string>
   <string name="volt_quick_wait">Préparation des recharges de votre trajet…</string>
 </resources>

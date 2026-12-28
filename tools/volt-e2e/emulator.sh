@@ -3,6 +3,7 @@
 # Starts the VoltNav AVD once and leaves it running between tests. The first start boots cold and
 # saves a "clean" snapshot (booted, animations off, nothing installed); later starts load it in a few
 # seconds and never write it back, so every session starts from the same state. --cold ignores it.
+# VOLT_DEVICE, VOLT_SCREEN, VOLT_MEMORY: another kind of device, see car.sh.
 # VOLT_GPU: auto (default: the PC's GPU when WSL exposes one, else SwiftShader), host, swiftshader.
 #   host: OpenGL ES on the real GPU (RTX through Mesa D3D12 on WSL2), guest Vulkan off.
 #   swiftshader: CPU rendering, the app picks Vulkan: keep it to cover the Vulkan renderer (CI uses it).
@@ -50,9 +51,16 @@ case "${1:-start}" in
     # -p pins the AVD folder; some avdmanager versions (CI runners) write the .ini elsewhere: write it
     # next to the folder where the emulator looks (ANDROID_AVD_HOME).
     mkdir -p "$ANDROID_AVD_HOME"
-    echo no | avdmanager create avd --force -n "$VOLT_AVD" -k "$VOLT_IMAGE" -d pixel_8 -p "$ANDROID_AVD_HOME/$VOLT_AVD.avd"
+    echo no | avdmanager create avd --force -n "$VOLT_AVD" -k "$VOLT_IMAGE" -d "${VOLT_DEVICE:-pixel_8}" -p "$ANDROID_AVD_HOME/$VOLT_AVD.avd"
     [ -f "$ANDROID_AVD_HOME/$VOLT_AVD.ini" ] || printf 'avd.ini.encoding=UTF-8\npath=%s\npath.rel=avd/%s.avd\n' \
       "$ANDROID_AVD_HOME/$VOLT_AVD.avd" "$VOLT_AVD" > "$ANDROID_AVD_HOME/$VOLT_AVD.ini"
+    # VOLT_SCREEN: another size than the device's, "width x height x density", such as the screen of a car.
+    if [ -n "${VOLT_SCREEN:-}" ]; then
+      IFS=x read -r w h dpi <<< "$VOLT_SCREEN"
+      ini="$ANDROID_AVD_HOME/$VOLT_AVD.avd/config.ini"
+      sed -i '/^hw\.lcd\.\(width\|height\|density\) *=/d; /^skin\./d; /^showDeviceFrame/d' "$ini"
+      printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\n' "$w" "$h" "$dpi" >> "$ini"
+    fi
     emulator -list-avds | grep -qx "$VOLT_AVD" || { echo "AVD $VOLT_AVD not visible to the emulator"; exit 1; }
     echo "AVD $VOLT_AVD ready in $ANDROID_AVD_HOME"
     ;;
@@ -66,7 +74,7 @@ case "${1:-start}" in
     snap="clean-$gpu"   # a snapshot only loads with the GPU mode it was taken with
     # VOLT_WAV=<file>: what the speaker of the phone plays is written there.
     audio=-no-audio; [ -n "${VOLT_WAV:-}" ] && audio=
-    opts=(-avd "$VOLT_AVD" $window $audio -no-boot-anim -memory 2048 -cores "${VOLT_CORES:-3}" -no-snapshot-save ${VOLT_PORT:+-port "$VOLT_PORT"})
+    opts=(-avd "$VOLT_AVD" $window $audio -no-boot-anim -memory "${VOLT_MEMORY:-2048}" -cores "${VOLT_CORES:-3}" -no-snapshot-save ${VOLT_PORT:+-port "$VOLT_PORT"})
     env=(); [ -n "${VOLT_WAV:-}" ] && env=(QEMU_AUDIO_DRV=wav QEMU_WAV_PATH="$VOLT_WAV" QEMU_AUDIO_DAC_FIXED_FREQ=44100)
     if [ "$gpu" = host ]; then
       opts+=(-gpu host -feature -Vulkan)

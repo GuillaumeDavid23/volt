@@ -56,6 +56,27 @@ sealed interface DriverQuestion {
         override val choices = listOf(DriverChoice.YES, DriverChoice.ENTER_LEVEL)
     }
 
+    /**
+     * « Batterie : environ 54 % ? » on a long road ([fr.hexoria.volt.ev.trip.RoadLevelCheck]): [DriverAnswer.Yes], or
+     * one tap for the points to add or take off. Nothing to type, so it is asked on the move.
+     */
+    data class CheckLevel(val percent: Int) : DriverQuestion {
+        override val id = "check-level"
+        override val rank = 4
+        override val choices = listOf(DriverChoice.YES, DriverChoice.CORRECT)
+
+        /** What [DriverChoice.CORRECT] offers, shown at once where there is room for it. */
+        val corrections =
+            listOf(DriverChoice.LESS_5, DriverChoice.LESS_2, DriverChoice.MORE_2, DriverChoice.MORE_5)
+
+        /** The level the driver gives with [answer], null when it is no answer to this question. */
+        fun levelOf(answer: DriverAnswer): Double? = when (answer) {
+            is DriverAnswer.Yes -> percent.toDouble()
+            is DriverAnswer.Correct -> (percent + answer.points).coerceIn(0, 100).toDouble()
+            else -> null
+        }
+    }
+
     /** After a probable charge, no measure: [DriverAnswer.Level], or [DriverAnswer.No] (not charged). */
     data class LevelAfterCharge(val beforePercent: Int) : DriverQuestion {
         override val id = "level-after-charge"
@@ -81,7 +102,8 @@ sealed interface DriverQuestion {
 
 /**
  * One button of a question. [answer] is what a tap answers; null for [ENTER_LEVEL], where the screen first asks for
- * the level then answers [DriverAnswer.Level]. [whileDriving] false: offered only when the car stands still.
+ * the level then answers [DriverAnswer.Level], and for [CORRECT], where it first shows the corrections to choose from
+ * ([DriverQuestion.CheckLevel.corrections]). [whileDriving] false: offered only when the car stands still.
  */
 enum class DriverChoice(val answer: DriverAnswer?, val whileDriving: Boolean) {
     ADD_STOP(DriverAnswer.Yes, true),
@@ -91,6 +113,11 @@ enum class DriverChoice(val answer: DriverAnswer?, val whileDriving: Boolean) {
     ANOTHER(DriverAnswer.Another, true),
     DO_NOT_KNOW(DriverAnswer.Unknown, true),
     ENTER_LEVEL(null, false),
+    CORRECT(null, true),
+    LESS_5(DriverAnswer.Correct(-5), true),
+    LESS_2(DriverAnswer.Correct(-2), true),
+    MORE_2(DriverAnswer.Correct(2), true),
+    MORE_5(DriverAnswer.Correct(5), true),
 }
 
 sealed interface DriverAnswer {
@@ -102,6 +129,9 @@ sealed interface DriverAnswer {
 
     /** Something else of the same kind. */
     data object Another : DriverAnswer
+
+    /** The level shown is wrong by [points]. */
+    data class Correct(val points: Int) : DriverAnswer
 
     /** A battery level the driver gives. */
     data class Level(val percent: Double) : DriverAnswer
@@ -119,6 +149,7 @@ class DriverQuestionBoard {
 
     private val waiting = LinkedHashMap<String, Waiting>()
     private val answers = HashMap<String, Int>()
+    private var opened: String? = null
     private val listeners = LinkedHashSet<() -> Unit>()
     private val noticeListeners = LinkedHashSet<(DriverNotice) -> Unit>()
 
@@ -144,11 +175,19 @@ class DriverQuestionBoard {
     /** The driver answered the question [id]; false when it no longer waits (answered elsewhere, out of date). */
     fun answer(id: String, answer: DriverAnswer): Boolean {
         val asked = waiting.remove(id) ?: return false
+        if (opened == id) opened = null
         answers[id] = answers(id) + 1
         changed()
         asked.onAnswer(answer)
         return true
     }
+
+    /** The driver opened the choices of the question [id] ([DriverChoice.CORRECT]): leave the time to pick one. */
+    fun open(id: String) {
+        if (id in waiting) opened = id
+    }
+
+    fun isOpen(id: String): Boolean = opened == id
 
     /** How many times the driver answered the question [id]: asked again after that, it is a new one. */
     fun answers(id: String): Int = answers[id] ?: 0
@@ -157,6 +196,7 @@ class DriverQuestionBoard {
 
     /** The question [id] makes no sense any more. */
     fun withdraw(id: String) {
+        if (opened == id) opened = null
         if (waiting.remove(id) != null) changed()
     }
 

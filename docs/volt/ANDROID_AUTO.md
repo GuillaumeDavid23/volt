@@ -100,6 +100,7 @@ Questions au conducteur : la voiture affiche la question en attente du tableau c
 - Une seule alerte par question (`QuestionAlert`, `libs/ev`, prévu aussi pour CarPlay) : ni de nouveaux chiffres, ni un itinéraire recalculé, ni une reconnexion ne la ramènent. Elle revient si le conducteur a répondu et que la logique énergie repose la question, si elle devient critique, ou après 10 minutes sans objet.
 - Critique (`DriverQuestion.critical` : le véhicule risque de ne pas arriver) : triangle rouge. Un conseil n'a pas de signe.
 - Ajout de l'arrêt : la voiture annonce « ajout en cours », puis « arrêt ajouté » ou « arrêt non ajouté, l'itinéraire continue ».
+- Niveau à vérifier sur longue route : « C'est bon » ou « Corriger », qui ouvre quatre lignes (−5, −2, +2, +5) utilisables en roulant. La liste ne se redessine pas et se ferme avec sa question. Dans l'écran Véhicule et batterie, les corrections sont déjà sous la question.
 - Ensuite : la question reste en haut de l'écran Véhicule et batterie, avec toutes ses réponses. Hors guidage, c'est son seul emplacement.
 - Une réponse donnée sur un écran la retire de l'autre, page ouverte comprise. Entrer un niveau exige l'arrêt.
 - Posée aujourd'hui : la recharge en route. La confirmation du niveau, le niveau après une recharge et la charge à destination sont prêtes à l'affichage, le fil énergie ne les pose pas encore.
@@ -147,10 +148,13 @@ Le téléphone et la voiture partagent le même trajet en mémoire : destination
 | VoltNav visible sur le téléphone, trajet prêt | « Démarrer le trajet préparé » |
 | VoltNav visible sur le téléphone, guidage en cours | « Reprendre la navigation » |
 | VoltNav visible sur le téléphone, trajet incomplet (batterie, itinéraire, portée) ou absent | « Afficher dans la voiture », puis « Trajet » dit ce qui manque |
+| Trajet repris, recharges pas encore vérifiées | Aucun « Démarrer » : la voiture suit `VoltTripPrep.canStart()`, comme le téléphone |
+| Trajet fermé ou guidage terminé sur le téléphone pendant que la voiture attend | Le bouton change aussitôt ; la voiture revient à la carte, sans l'ancien trajet, et l'écran de guidage est fermé |
+| « Démarrer » refusé (position attendue, départ prévu plus tard) | La voiture le dit : le message du téléphone n'est vu de personne |
 
 Un trajet préparé ne démarre jamais seul. Au débranchement, le téléphone reprend la carte avec le même trajet. Si Android a fermé VoltNav entre-temps, le trajet est recalculé : l'itinéraire choisi à la main peut redevenir le principal, et un niveau de batterie saisi depuis plus de 30 minutes est redemandé.
 
-Preuve : tests sur ordinateur (`AndroidAutoSessionContinuityTest`, `DisplayManagerTest`). À voir dans Android Auto : préparer un trajet, verrouiller le téléphone, brancher ; débrancher en guidage, rebrancher ; refaire les deux avec VoltNav ouvert sur le téléphone.
+Preuve : tests sur ordinateur (`AndroidAutoSessionContinuityTest`, `DisplayManagerTest`). À voir dans Android Auto : préparer un trajet, verrouiller le téléphone, brancher ; débrancher en guidage, rebrancher ; refaire les deux avec VoltNav ouvert sur le téléphone. Guidage repris sur le téléphone (« Continuer »), puis arrêté là : la voiture ne doit plus annoncer de guidage, ni dans son lanceur ni au tableau de bord.
 
 ### Protocole d'essai
 

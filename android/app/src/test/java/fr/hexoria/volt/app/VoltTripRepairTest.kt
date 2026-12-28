@@ -10,6 +10,7 @@ import app.organicmaps.sdk.routing.ResultCodes
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.ui.VoltTripPanel
 import fr.hexoria.volt.ev.ChargePlan
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargingStation
@@ -175,6 +176,8 @@ class VoltTripRepairTest {
     fun aClosedPlanningForgetsTheFullBatteryAndThePickedRoute() {
         set("assumeFullFor", TripKey.place(FINISH, 5.0))
         assertTrue(VoltTripPrep.isAssumingFull())
+        // The driver's own answer: the level alone, without « simulated » behind it.
+        assertEquals(VoltTripPanel.Departure(100.0), VoltTripPanel.departure(app))
         VoltTripPrep.forgetTrip()
         assertFalse(VoltTripPrep.isAssumingFull())
     }

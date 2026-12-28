@@ -163,6 +163,7 @@ object GarageFile {
         c.maxDetourMin?.let { append(",\"maxDetourMin\":").append(it) }
         c.arrivalReservePercent?.let { append(",\"arrivalReservePercent\":").append(it) }
         if (c.strictReserve) append(",\"strictReserve\":true")
+        if (c.hideSlow) append(",\"hideSlow\":true")
         append('}')
     }
 
@@ -250,6 +251,7 @@ object GarageFile {
             maxDetourMin = positive(m["maxDetourMin"]),
             arrivalReservePercent = positive(m["arrivalReservePercent"]),
             strictReserve = m["strictReserve"] == true,
+            hideSlow = m["hideSlow"] == true,
         )
     }
 

@@ -186,9 +186,9 @@ class VoltA45Fin2DialogsScreenshots {
         val list = a.layoutInflater.inflate(R.layout.volt_nearest_list, null) as LinearLayout
         val access = a.getString(R.string.volt_nearest_access_unconfirmed)
         val rows = listOf(
-            Triple("Ionity Mâcon", "≈ 2,1 km · jusqu’à 350 kW · $access", null),
-            Triple("Electra Tournus", "≈ 4,8 km · jusqu’à 150 kW · $access", null),
-            Triple("Freshmile", "≈ 9 km · jusqu’à 22 kW · $access", R.string.volt_nearest_out_of_reach),
+            Triple("Ionity Mâcon", "2,1 km · jusqu’à 350 kW · $access", null),
+            Triple("Electra Tournus", "4,8 km · jusqu’à 150 kW · $access", null),
+            Triple("Freshmile", "9 km · jusqu’à 22 kW · $access", R.string.volt_nearest_out_of_reach),
         )
         rows.forEach { (name, detail, warning) ->
             val row = a.layoutInflater.inflate(R.layout.volt_nearest_row, list, false)

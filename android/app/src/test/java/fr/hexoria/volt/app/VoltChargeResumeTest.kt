@@ -7,10 +7,13 @@ import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.ev.ArrivalEstimate
+import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
+import fr.hexoria.volt.ev.charge.RoadAhead
 import fr.hexoria.volt.ev.cost.ChargerKind
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.trip.SavedStop
@@ -172,6 +175,38 @@ class VoltChargeResumeTest {
         assertNull(VoltChargeStore.active(app))
         assertEquals(TripSnapshot.Status.DRIVING, saved().status)
     }
+
+    /** The guidance kept the level typed before plugging in, and called the arrival short, all along the charge. */
+    @Test
+    fun theGuidanceShowsTheChargeAndNotTheLevelBeforeIt() {
+        val road = VoltRoadAhead.now
+        VoltRoadAhead.now = { RoadAhead(30.0, 5.0, toNextCharge = false) }
+        VoltVehicle.charging = { VoltChargeShown.now(app, it) }
+        try {
+            VoltSetup.manual.restore(20.0, System.currentTimeMillis() - 10 * MIN)
+            assertEquals(20.0, VoltVehicle.shown().battery!!.socPercent, 0.01)
+            charge()
+            fixes(1, 0f)
+            val now = System.currentTimeMillis()
+            val shown = VoltVehicle.shown(100.0, 3600.0, nowMs = now)
+            val estimated = VoltChargeStore.active(app)!!.progressAt(now).socPercent
+            assertTrue("$estimated", estimated > 21.0)
+            assertEquals(estimated, shown.battery!!.socPercent, 0.01)
+            assertEquals("said to be an estimate", DataOrigin.ESTIMATED, shown.origin)
+            assertEquals("leaving at 80 %", ArrivalEstimate.Ok(50.0, false), shown.arrival)
+            assertEquals("a charge ahead", ArrivalEstimate.ChargingPlanned(false), shown(stopsAhead = true).arrival)
+            assertNull("no route", VoltVehicle.shown().arrival)
+            assertEquals("what is recorded stays", 20.0, VoltVehicle.snapshot().battery!!.socPercent, 0.01)
+
+            VoltChargeStore.end(app, null)
+            assertEquals(20.0, VoltVehicle.shown().battery!!.socPercent, 0.01)
+        } finally {
+            VoltRoadAhead.now = road
+            VoltVehicle.charging = null
+        }
+    }
+
+    private fun shown(stopsAhead: Boolean) = VoltVehicle.shown(100.0, 3600.0, stopsAhead)
 
     /** A trip through a charger whose point is [meters] north of where the car parks. */
     private fun chargerAhead(meters: Double) {

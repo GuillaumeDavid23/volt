@@ -125,7 +125,10 @@ class VoltRouteCardsTest {
         val p = panel(input(under), actions)
         val card = p.card(1)
         // An estimate says so where its charges are; energy, distance and toll follow on the same line.
-        assertEquals("sans recharge (estimation) · ≈ 2,00 € · 52 km · sans péage", card.text(R.id.volt_trip_alt_text))
+        assertEquals(
+            "sans recharge (estimation) · environ 2,00 € · 52 km · sans péage",
+            card.text(R.id.volt_trip_alt_text),
+        )
         assertEquals("arrivée 13 %, sous votre réserve de 15 %", card.text(R.id.volt_prep_alt_verdict))
         // Neither « Le plus rapide » nor a saving against the shown route.
         assertEquals("Autre itinéraire", card.text(R.id.volt_trip_alt_tag))
@@ -194,15 +197,16 @@ class VoltRouteCardsTest {
         }
         assertEquals(
             listOf(
-                "sans recharge · ≈ 2,00 € · 74 km · péage 9,50 € · total ≈ 11,50 €\n" +
+                "sans recharge · environ 2,00 € · 74 km · péage 9,50 € · total d’environ 11,50 €\n" +
                     "19 min gagnées pour 9,50 € de plus, soit 0,50 € par minute",
-                "sans recharge (estimation) · ≈ 2,00 € · 61 km · sans péage\n9,50 € économisés pour 19 min de plus",
+                "sans recharge (estimation) · environ 2,00 € · 61 km · sans péage\n" +
+                    "9,50 € économisés pour 19 min de plus",
             ),
             texts(toll),
         )
         // Never 0 €: an unknown toll is said, without any total nor trade, and the energy is named.
         assertEquals(
-            "sans recharge · ≈ 2,00 € d'énergie · 74 km · péage, prix inconnu",
+            "sans recharge · environ 2,00 € d'énergie · 74 km · péage, prix inconnu",
             texts(toll.copy(tollPrice = TollEstimate.Unknown("x"))).first(),
         )
     }

@@ -32,6 +32,7 @@ object VoltNearestChargers {
             VoltVehicle.planningProfile(),
             VoltVehicle.freshBattery()?.socPercent,
             VoltVehicle.estimator.segmentKwh(RouteSegment(1.0, SPEED_KMH)),
+            hideSlow = VoltGarage.selected(context)?.chargeChoice?.hideSlow == true,
         )
     }
 

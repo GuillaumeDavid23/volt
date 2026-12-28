@@ -410,6 +410,43 @@ object VoltVehicle {
         )
     }
 
+    /** A charge in progress that nothing reads on the car: the level now and the arrival once it is over. */
+    class Charging(val now: BatteryState, val arrival: ArrivalEstimate?)
+
+    /** The charge in progress at a time, told by the app; null without one. */
+    @JvmStatic
+    @Volatile
+    var charging: ((Long) -> Charging?)? = null
+
+    /**
+     * [snapshot] for the screens of the guidance. During a charge the last level given is the one from before plugging
+     * in: they show the estimate of the charge instead, unless the car or its simulator tells the level. Shown only:
+     * what records or learns keeps [snapshot]. Main thread.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun shown(
+        remainingKm: Double? = null,
+        remainingS: Double? = null,
+        chargingStopsAhead: Boolean = false,
+        nowMs: Long = System.currentTimeMillis(),
+    ): VehicleTelemetry {
+        val read = snapshot(remainingKm, remainingS, chargingStopsAhead, nowMs)
+        if (read.origin == DataOrigin.MEASURED || read.origin == DataOrigin.SIMULATED) return read
+        val charge = charging?.invoke(nowMs) ?: return read
+        return read.copy(
+            status = TelemetryStatus.ESTIMATED,
+            battery = charge.now,
+            usable = true,
+            arrival = when {
+                remainingKm == null -> null
+                chargingStopsAhead -> ArrivalEstimate.ChargingPlanned(simulated = false)
+                else -> charge.arrival
+            },
+            range = Model(profile, estimator, consumptionLearned, nowMs).range(charge.now),
+        )
+    }
+
     /**
      * Estimated SoC at arrival for the remaining part of a route, or null without fresh battery data or with
      * inputs that are not usable numbers. The result is negative when the battery runs out before arrival.

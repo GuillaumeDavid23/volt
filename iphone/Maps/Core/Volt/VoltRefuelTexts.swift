@@ -11,7 +11,7 @@ extension VoltTexts {
     VoltString("volt_fuel_station_in", name(stop), VoltString("volt_assist_km", "\(stop.km)"))
   }
 
-  /// « Plein conseillé : TotalEnergies, Ville dans 42 km · ≈ 6 € d’économie sur 40 l, détour payé »
+  /// « Plein conseillé : TotalEnergies, Ville dans 42 km · environ 6 € d’économie sur 40 l, détour payé »
   static func advised(_ stop: PhoneRefuelStop) -> String {
     join([
       VoltString("volt_fuel_advised", place(stop)),

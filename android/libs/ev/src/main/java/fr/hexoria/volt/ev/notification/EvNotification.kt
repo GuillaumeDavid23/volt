@@ -53,7 +53,7 @@ enum class EvValueLabel {
     /** Read from the car just now: shown as is. */
     MEASURED,
 
-    /** Computed by Volt: prefixed with "≈" or "estimated". */
+    /** Computed by Volt: said « environ » or « estimé ». */
     ESTIMATED,
 
     /** Debug builds only: prefixed with "[SIMULATION]". */

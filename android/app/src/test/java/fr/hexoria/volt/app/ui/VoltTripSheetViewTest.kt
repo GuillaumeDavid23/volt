@@ -50,7 +50,7 @@ class VoltTripSheetViewTest {
         // 7 h 25 of driving + 2 h 17 of charging.
         assertEquals("9 h 42  681 km · arr. 02:25", p.text(R.id.volt_trip_total))
         assertEquals("9 h 42", VoltTripSheetView.duration(ctx, o.totalS).replace('\u00A0', ' '))
-        assertEquals("≈ 38,40 € d'énergie consommée · péage, prix inconnu", p.text(R.id.volt_trip_energy))
+        assertEquals("environ 38,40 € d'énergie consommée · péage, prix inconnu", p.text(R.id.volt_trip_energy))
         assertTrue(p.text(R.id.volt_trip_prices).startsWith("Énergie consommée : "))
         assertEquals("Vers Royan", p.text(R.id.volt_trip_destination))
         // The folded panel: the charges and their time, then the strip with the level at arrival.

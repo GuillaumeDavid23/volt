@@ -46,6 +46,7 @@ object VoltRouteSummary {
         VoltRouteCost.bind(anchor, carPlanning && !panel)
         VoltRouteClosures.bind(anchor, carPlanning)
         bindDepartureTime(anchor, carPlanning && !panel)
+        bindMeal(anchor, carPlanning && !panel)
         bindTotal(anchor.rootView, anchor, info?.takeIf { carPlanning && !panel })
         if (carPlanning) VoltTripQuestions.onTrip(anchor, info)
         if (panel) {
@@ -76,6 +77,15 @@ object VoltRouteSummary {
         val chip = anchor.rootView.findViewById<TextView>(R.id.volt_departure_plain) ?: return
         chip.isVisible = shown
         if (shown) VoltDepartureSheet.bindChip(chip, VoltDeparture.plannedMs)
+    }
+
+    /** The meal of a car without the trip sheet, which has its own line. */
+    private fun bindMeal(anchor: View, shown: Boolean) {
+        val chip = anchor.rootView.findViewById<TextView>(R.id.volt_meal_plain) ?: return
+        val line = if (shown) VoltMealText.line(chip.context) else null
+        chip.isVisible = line != null
+        chip.text = line
+        chip.setOnClickListener { VoltMealText.edit(it.context) }
     }
 
     /** The arrival line of a trip without the trip sheet, or what is missing to have it. */

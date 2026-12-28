@@ -99,14 +99,14 @@
     android:textColor="@color/volt_on_surface"
     tools:text="arr. 02:49 · 17 % à l'arrivée" />
 
-  <!-- « 4 recharges · 3 h 02 de charge · ≈ 35,20 € · 664 km · sans péage ». -->
+  <!-- « 4 recharges · 3 h 02 de charge · 35,20 € · 664 km · sans péage ». -->
   <TextView
     android:id="@+id/volt_trip_alt_text"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginTop="@dimen/volt_space_xxs"
     android:textAppearance="@style/Volt.TextAppearance.Label"
-    tools:text="4 recharges · 3 h 02 de charge · ≈ 35,20 € · 664 km · sans péage" />
+    tools:text="4 recharges · 3 h 02 de charge · 35,20 € · 664 km · sans péage" />
 
   <!-- Energy verdict: under the reserve, not kept, not reachable. -->
   <TextView

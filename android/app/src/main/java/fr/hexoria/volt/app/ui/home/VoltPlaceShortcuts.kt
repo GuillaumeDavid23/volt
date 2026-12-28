@@ -38,7 +38,7 @@ object VoltPlaceShortcuts {
     }
 
     /**
-     * Approximate distance (a straight line) from the last known position, marked « ≈ », or the place name when the
+     * Approximate distance (a straight line) from the last known position, or the place name when the
      * position is unknown. Never a driving time or distance: the home sheet has not computed any route.
      */
     fun subtitle(context: Context, place: PlaceShortcut?): String {
@@ -71,13 +71,15 @@ object VoltPlaceShortcuts {
     /** Route from the current position; from another screen, the map opens first. */
     fun routeTo(activity: Activity, place: PlaceShortcut) {
         if (activity is MwmActivity) {
-            activity.startLocationToPoint(
-                MapObject.createMapObject(MapObject.API_POINT, place.name, "", place.lat, place.lon),
-            )
+            activity.startLocationToPoint(destination(activity, place))
         } else {
             activity.startActivity(mapIntent(activity).putExtra(EXTRA_ROUTE_TO, place.kind.key))
         }
     }
+
+    /** Named « Domicile » or « Travail »: the name kept is an address, or a date when there was none. */
+    internal fun destination(context: Context, place: PlaceShortcut): MapObject =
+        MapObject.createMapObject(MapObject.API_POINT, title(context, place.kind), "", place.lat, place.lon)
 
     /** Requests of My places to the map. Returns true when the intent was one of them. */
     @JvmStatic

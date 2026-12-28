@@ -234,7 +234,7 @@ object VoltRouteCost {
         return kwh
     }
 
-    /** « ≈ 4,10 € d'énergie · péage sur 85 km, prix inconnu ». */
+    /** « environ 4,10 € d'énergie · péage sur 85 km, prix inconnu ». */
     private fun describe(ctx: Context, cost: RouteCost, facts: RouteFacts): String {
         val energy = when (val e = cost.energy) {
             is Money.Known -> ctx.getString(R.string.volt_cost_energy, euros(ctx, e.eur))
@@ -246,7 +246,7 @@ object VoltRouteCost {
         return VoltRouteCards.items(listOfNotNull(energy, tollPrice(ctx, toll), total))
     }
 
-    /** « péage 9,50 € », or « péage ≈ 18,90 € selon l'heure » when the operator changes it at some hours. */
+    /** « péage 9,50 € », or « péage d’environ 18,90 € selon l'heure » when the operator changes it at some hours. */
     internal fun tollPrice(ctx: Context, toll: TollEstimate.Priced): String = ctx.getString(
         if (toll.variesWithHour) R.string.volt_toll_varies else R.string.volt_toll_priced,
         euros(ctx, toll.eur),

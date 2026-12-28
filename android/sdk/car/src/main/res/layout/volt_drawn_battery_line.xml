@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt: one of two batteries, on one line. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    tools:ignore="SpUsage">
+
+  <ImageView
+      android:id="@+id/volt_trip_battery_icon"
+      android:layout_width="26dp"
+      android:layout_height="26dp"
+      android:layout_marginRight="8dp"
+      android:importantForAccessibility="no" />
+
+  <TextView
+      android:id="@+id/volt_trip_battery_value"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:fontFamily="sans-serif-medium"
+      android:includeFontPadding="false"
+      android:maxLines="1"
+      android:textSize="21dp" />
+
+  <TextView
+      android:id="@+id/volt_trip_battery_label"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginLeft="8dp"
+      android:includeFontPadding="false"
+      android:maxLines="1"
+      android:textSize="16dp" />
+</LinearLayout>

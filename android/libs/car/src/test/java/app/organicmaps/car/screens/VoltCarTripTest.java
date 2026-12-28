@@ -5,6 +5,7 @@ import static fr.hexoria.volt.ev.CarTripText.OriginTag.NOT_MEASURED;
 import static fr.hexoria.volt.ev.CarTripText.OriginTag.SIMULATED;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -12,9 +13,10 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import androidx.car.app.model.CarColor;
 import androidx.car.app.model.Distance;
+import androidx.car.app.model.ForegroundCarColorSpan;
 import androidx.car.app.navigation.model.TravelEstimate;
 import androidx.car.app.testing.TestCarContext;
-import app.organicmaps.car.R;
+import androidx.core.graphics.drawable.IconCompat;
 import app.organicmaps.sdk.car.renderer.CardsPlace;
 import app.organicmaps.sdk.car.renderer.DrawnTrip;
 import app.organicmaps.sdk.car.renderer.TripBadge;
@@ -25,6 +27,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -45,17 +48,17 @@ public class VoltCarTripTest
 
   private VoltCarTripLine line(CarTripText text)
   {
-    return VoltCarTrip.toLine(mContext, text, null);
+    return VoltCarTrip.toLine(mContext, text, null, null);
   }
 
   private TripBadge badge(CarTripText text)
   {
-    return VoltCarTrip.toBadge(mContext, text, mCar.isDarkMode());
+    return VoltCarTrip.toBadges(mContext, text, null, null, mCar.isDarkMode()).get(0);
   }
 
   private VoltCarTrip.Shown shown(CarTripText text, double remainingKm, CardsPlace place)
   {
-    return VoltCarTrip.show(mCar, text, remainingKm, null, place);
+    return VoltCarTrip.show(mCar, text, remainingKm, null, null, place);
   }
 
   private static List<String> variants(VoltCarTripLine line)
@@ -67,22 +70,43 @@ public class VoltCarTripTest
     return texts;
   }
 
-  @Test
-  public void theBatteryIconFollowsTheLevel()
+  private static List<CarColor> colors(VoltCarTripLine line)
   {
-    assertEquals(R.drawable.ic_volt_car_battery_quarter, line(arrival(18, true, MEASURED)).icon());
-    assertEquals(R.drawable.ic_volt_car_battery_half, line(arrival(30, true, MEASURED)).icon());
-    assertEquals(R.drawable.ic_volt_car_battery_three_quarters, line(arrival(64, true, MEASURED)).icon());
-    assertEquals(R.drawable.ic_volt_car_battery_full, line(arrival(85, true, MEASURED)).icon());
+    return line.text().getSpans().stream().map(s -> ((ForegroundCarColorSpan) s.getCarSpan()).getColor()).toList();
+  }
+
+  /// Google's trip card: Guillaume's icon and the level in its color, the host's own color for the words.
+  @Test
+  public void theLineOfTheHostSaysTheArrivalInItsColor()
+  {
+    final Map<CarTripText, CarColor> cases =
+        Map.of(arrival(48, false, MEASURED), CarColor.GREEN, arrival(12, true, MEASURED), CarColor.YELLOW,
+               arrival(3, true, MEASURED), CarColor.RED);
+    cases.forEach((text, color) -> {
+      final VoltCarTripLine line = line(text);
+      final String level = badge(text).text();
+      assertEquals(List.of(level + " à l'arrivée", "📍 " + level), variants(line));
+      assertEquals(List.of(color), colors(line));
+      assertEquals(color, line.icon().getTint());
+      assertEquals(IconCompat.TYPE_BITMAP, line.icon().getIcon().getType());
+    });
   }
 
   @Test
-  public void aTightArrivalIsYellowAndAShortfallIsRed()
+  public void theLineOfTheHostTellsTheChargerFromTheDestination()
   {
-    final VoltCarTripLine low = line(arrival(8, true, MEASURED));
-    assertEquals(List.of("Arrivée juste : 8 %", "Arrivée 8 %"), variants(low));
-    assertEquals(CarColor.YELLOW, low.tint());
+    final NextStop next = new NextStop("Lidl", 85.0, null, 15.4, 1800L);
+    final CarTripText.ChargingStop stop = new CarTripText.ChargingStop(85L, MEASURED);
+    final VoltCarTripLine line = VoltCarTrip.toLine(mContext, stop, next, 12.0);
+    assertEquals(List.of("15 % à la borne · 12 % à l'arrivée", "⚡ 15 % · 📍 12 %"), variants(line));
+    assertEquals(List.of(CarColor.GREEN, CarColor.YELLOW), colors(line));
+    // The words name the places: one icon would only fit one of them.
+    assertNull(line.icon());
+  }
 
+  @Test
+  public void aShortfallIsRed()
+  {
     final VoltCarTripLine shortfall = line(new CarTripText.Shortfall(-12.0, MEASURED));
     assertEquals(List.of("Recharge nécessaire pour arriver", "Recharge nécessaire"), variants(shortfall));
     assertEquals(CarColor.RED, shortfall.tint());
@@ -92,7 +116,7 @@ public class VoltCarTripTest
   public void aChargingStopIsNamedWhenThereIsRoom()
   {
     final NextStop next = new NextStop("Lidl", 155.4, null, 15.2, 1800L);
-    final VoltCarTripLine line = VoltCarTrip.toLine(mContext, new CarTripText.ChargingStop(155L, MEASURED), next);
+    final VoltCarTripLine line = VoltCarTrip.toLine(mContext, new CarTripText.ChargingStop(155L, MEASURED), next, null);
     assertEquals(
         List.of("Recharge\u00A0: Lidl · 155\u00A0km · 15 % prévus", "Recharge dans 155 km", "Recharge : 155 km"),
         variants(line));
@@ -102,8 +126,8 @@ public class VoltCarTripTest
   @Test
   public void theOriginOfTheLevelIsTaggedInEveryForm()
   {
-    assertEquals(List.of("SIM Arrivée juste : 8 %", "SIM Arrivée 8 %"), variants(line(arrival(8, true, SIMULATED))));
-    assertEquals(List.of("✎ Arrivée juste : 8 %", "✎ Arrivée 8 %"), variants(line(arrival(8, true, NOT_MEASURED))));
+    assertEquals(List.of("SIM 8 % à l'arrivée", "📍 SIM 8 %"), variants(line(arrival(8, true, SIMULATED))));
+    assertEquals(List.of("✎ 8 % à l'arrivée", "📍 ✎ 8 %"), variants(line(arrival(8, true, NOT_MEASURED))));
     assertEquals("SIM 48 %", badge(arrival(48, false, SIMULATED)).text());
     assertEquals("✎ 48 %", badge(arrival(48, false, NOT_MEASURED)).text());
     assertEquals("✎ 85\u00A0km", badge(new CarTripText.ChargingStop(85L, NOT_MEASURED)).text());
@@ -127,17 +151,52 @@ public class VoltCarTripTest
   @Test
   public void theDrawnTripSaysTheHourTheTimeAndDistanceLeftAndTheBattery()
   {
-    final TripBadge battery = badge(arrival(48, false, MEASURED));
-    final DrawnTrip trip = VoltCarTrip.draw(mCar, 32 * 60 + 10, "24 km", battery);
+    final List<TripBadge> batteries = List.of(badge(arrival(48, false, MEASURED)));
+    final DrawnTrip trip = VoltCarTrip.draw(mCar, 32 * 60 + 10, "24 km", null, batteries);
     assertEquals("32\u00A0min · 24 km", trip.left());
     assertTrue(trip.arrival(), trip.arrival().matches("\\d{1,2}:\\d{2}.*"));
-    assertEquals(battery, trip.battery());
-    assertEquals("À l'arrivée", trip.batteryLabel());
-    // 85 km with the words of the arrival would be a lie.
-    final TripBadge stop = badge(new CarTripText.ChargingStop(85L, MEASURED));
-    assertEquals("Prochaine recharge", VoltCarTrip.draw(mCar, 60, "24 km", stop).batteryLabel());
-    assertEquals("1\u00A0h\u00A005 · 90 km", VoltCarTrip.draw(mCar, 65 * 60, "90 km", null).left());
-    assertEquals("1\u00A0min · 90 m", VoltCarTrip.draw(mCar, 5, "90 m", null).left());
+    assertEquals(batteries, trip.batteries());
+    assertNull(trip.notice());
+    assertEquals("À l'arrivée", batteries.get(0).label());
+    assertEquals("1\u00A0h\u00A005 · 90 km", VoltCarTrip.draw(mCar, 65 * 60, "90 km", null, List.of()).left());
+    assertEquals("1\u00A0min · 90 m", VoltCarTrip.draw(mCar, 5, "90 m", null, List.of()).left());
+  }
+
+  /// The card stays where it is: what the host would say on its own is a line above the hour.
+  @Test
+  public void aWarningIsANoticeOnTheDrawnTrip()
+  {
+    final VoltCarTripLine shortfall = line(new CarTripText.Shortfall(-12.0, MEASURED));
+    final DrawnTrip.Notice red = VoltCarTrip.draw(mCar, 60, "24 km", shortfall, List.of()).notice();
+    assertEquals("Recharge nécessaire", red.text());
+    final DrawnTrip.Notice yellow =
+        VoltCarTrip.draw(mCar, 60, "24 km", line(arrival(8, true, MEASURED)), List.of()).notice();
+    assertNotEquals(red.color(), yellow.color());
+  }
+
+  @Test
+  public void theNextChargerAndTheDestinationAreNeverMixedUp()
+  {
+    final CarTripText.ChargingStop stop = new CarTripText.ChargingStop(85L, MEASURED);
+    final NextStop next = new NextStop("Lidl", 85.0, null, 15.4, 1800L);
+    final List<TripBadge> both = VoltCarTrip.toBadges(mContext, stop, next, 42.0, true);
+    assertEquals(List.of(TripBadge.Kind.CHARGING_STOP, TripBadge.Kind.ARRIVAL),
+                 both.stream().map(TripBadge::kind).toList());
+    assertEquals(List.of("15 %", "42 %"), both.stream().map(TripBadge::text).toList());
+    assertEquals(List.of("Borne, 85\u00A0km", "À l'arrivée"), both.stream().map(TripBadge::label).toList());
+    assertEquals(42, both.get(1).levelPercent());
+
+    // A level nobody worked out is not shown, its distance is.
+    final List<TripBadge> unknown =
+        VoltCarTrip.toBadges(mContext, stop, new NextStop("Lidl", 85.0, null, null, null), null, true);
+    assertEquals(1, unknown.size());
+    assertEquals("85\u00A0km", unknown.get(0).text());
+    assertEquals("Prochaine borne", unknown.get(0).label());
+
+    // As on a direct trip: a tight arrival after the charges is not green.
+    assertNotEquals(both.get(1).iconColor(), VoltCarTrip.toBadges(mContext, stop, next, 12.0, true).get(1).iconColor());
+    assertEquals(List.of("⚡ 15 % · 📍 42 %", "⚡ 85\u00A0km"),
+                 variants(VoltCarTrip.show(mCar, stop, 120, next, 42.0, CardsPlace.BARS).line()));
   }
 
   @Test
@@ -145,9 +204,12 @@ public class VoltCarTripTest
   {
     for (boolean dark : new boolean[] {true, false})
     {
-      final int normal = VoltCarTrip.toBadge(mContext, arrival(48, false, MEASURED), dark).iconColor();
-      final int tight = VoltCarTrip.toBadge(mContext, arrival(12, true, MEASURED), dark).iconColor();
-      final int critical = VoltCarTrip.toBadge(mContext, arrival(3, true, MEASURED), dark).iconColor();
+      final int normal =
+          VoltCarTrip.toBadges(mContext, arrival(48, false, MEASURED), null, null, dark).get(0).iconColor();
+      final int tight =
+          VoltCarTrip.toBadges(mContext, arrival(12, true, MEASURED), null, null, dark).get(0).iconColor();
+      final int critical =
+          VoltCarTrip.toBadges(mContext, arrival(3, true, MEASURED), null, null, dark).get(0).iconColor();
       assertEquals(3, new HashSet<>(List.of(normal, tight, critical)).size());
     }
   }
@@ -161,7 +223,7 @@ public class VoltCarTripTest
     {
       final VoltCarTrip.Shown shown = shown(t, 12, CardsPlace.LEFT_COLUMN);
       assertNull(shown.line());
-      assertEquals(badge(t), shown.badge());
+      assertEquals(List.of(badge(t)), shown.badges());
     }
     assertEquals("48 %", badge(arrival(48.2, false, MEASURED)).text());
     assertEquals(48, badge(arrival(48.2, false, MEASURED)).levelPercent());
@@ -169,7 +231,7 @@ public class VoltCarTripTest
     assertEquals("Recharge prévue", badge(new CarTripText.ChargingStop(null, MEASURED)).text());
 
     final VoltCarTrip.Shown shortfall = shown(new CarTripText.Shortfall(-1, MEASURED), 12, CardsPlace.LEFT_COLUMN);
-    assertNull(shortfall.badge());
+    assertEquals(List.of(), shortfall.badges());
     assertEquals(CarColor.RED, shortfall.line().tint());
   }
 
@@ -179,16 +241,18 @@ public class VoltCarTripTest
     assertEquals(List.of("📍 48 %"), variants(shown(arrival(48, false, MEASURED), 12, CardsPlace.BARS).line()));
     assertEquals(List.of("⚡ 85\u00A0km"),
                  variants(shown(new CarTripText.ChargingStop(85L, MEASURED), 12, CardsPlace.BARS).line()));
-    assertNull(shown(arrival(48, false, MEASURED), 12, CardsPlace.BARS).badge());
+    assertEquals(List.of(), shown(arrival(48, false, MEASURED), 12, CardsPlace.BARS).badges());
   }
 
-  /// Without the place of the cards, a normal arrival stays in the action strip.
+  /// Without our own card, or without the place of the cards: a row of the host's.
   @Test
-  public void anUnknownScreenOnlyGetsWhatMatters()
+  public void otherwiseTheBatteryIsOnTheCardOfTheHost()
   {
     for (CardsPlace place : new CardsPlace[] {CardsPlace.UNKNOWN, null})
     {
-      assertEquals(VoltCarTrip.Shown.NOTHING, shown(arrival(51, false, MEASURED), 12, place));
+      final VoltCarTrip.Shown shown = shown(arrival(51, false, MEASURED), 12, place);
+      assertEquals(List.of("51 % à l'arrivée", "📍 51 %"), variants(shown.line()));
+      assertEquals(List.of(), shown.badges());
       assertEquals(CarColor.YELLOW, shown(arrival(8, true, MEASURED), 12, place).line().tint());
       assertEquals(CarColor.GREEN, shown(new CarTripText.ChargingStop(85L, MEASURED), 12, place).line().tint());
     }
@@ -216,7 +280,7 @@ public class VoltCarTripTest
       final TravelEstimate estimate =
           new TravelEstimate.Builder(Distance.create(20, Distance.UNIT_KILOMETERS), ZonedDateTime.now())
               .setTripText(line.text())
-              .setTripIcon(line.carIcon(mCar))
+              .setTripIcon(line.icon())
               .build();
       assertEquals(line.tint(), estimate.getTripIcon().getTint());
     }

@@ -8,10 +8,11 @@ import androidx.core.content.ContextCompat;
 import app.organicmaps.sdk.car.R;
 import java.util.Objects;
 
-/// Volt: what the drawn trip says of the battery.
+/// Volt: what the drawn trip says of the battery at one place.
+/// @param label which place it is.
 /// @param levelPercent fills the gauge; ignored for a charging stop.
-public record TripBadge(@NonNull Kind kind, int levelPercent, @NonNull String text, @ColorInt int iconColor,
-                        @ColorInt int textColor)
+public record TripBadge(@NonNull Kind kind, int levelPercent, @NonNull String text, @NonNull String label,
+                        @ColorInt int iconColor, @ColorInt int textColor)
 {
   public enum Kind
   {

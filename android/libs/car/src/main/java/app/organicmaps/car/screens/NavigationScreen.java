@@ -29,6 +29,7 @@ import app.organicmaps.car.screens.settings.SettingsScreen;
 import app.organicmaps.car.util.Colors;
 import app.organicmaps.car.util.ThemeUtils;
 import app.organicmaps.car.util.UiHelpers;
+import app.organicmaps.car.util.VoltCarIcons;
 import app.organicmaps.routing.NavigationService;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.OrganicMaps;
@@ -93,6 +94,10 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   private final VoltCarTrip mVoltTrip = new VoltCarTrip();
   @NonNull
   private VoltCarTrip.Shown mVoltShown = VoltCarTrip.Shown.NOTHING;
+  /// Off, as Google asks: its car quality guideline NF-2 wants the hour of arrival on the host's card. On, VoltNav
+  /// draws the whole card itself: an experiment, never for an open test nor a public release.
+  @VisibleForTesting
+  static boolean sDrawsTrip = false;
   private boolean mTripDrawn;
   private final VoltCarSpeedAssist mVoltSpeedAssist = new VoltCarSpeedAssist();
   private final VoltCarQuestion mVoltQuestion;
@@ -321,8 +326,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     final ActionStrip.Builder builder = new ActionStrip.Builder();
     // Volt: Android Auto draws a Stop on its trip card (onStopNavigation), so ours comes only without that card. It is
     // also the first row of the settings.
-    final Action batteryAction = VoltCarUi.createBatteryAction(this, getSurfaceRenderer(), mLastRoutingInfo,
-                                                               !isArrivalByTheMinutes(getSurfaceRenderer()));
+    final Action batteryAction = VoltCarUi.createBatteryAction(this, getSurfaceRenderer(), /* guiding */ true);
     if (batteryAction != null)
       builder.addAction(batteryAction);
     else if (mIsDebug)
@@ -473,27 +477,27 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     updateTrip(/* location */ null);
   }
 
-  /// The level on arrival is by the time left, on the host's card or on ours, and not in the action strip.
-  private static boolean isArrivalByTheMinutes(@NonNull Renderer renderer)
+  /// Where the host's cards are, for the words about the battery: without our card, they go on a row of the host's.
+  @NonNull
+  private CardsPlace getCardsPlace()
   {
-    final CardsPlace place = renderer.getCardsPlace();
-    return place == CardsPlace.LEFT_COLUMN || place == CardsPlace.BARS;
+    final CardsPlace place = getSurfaceRenderer().getCardsPlace();
+    return place == CardsPlace.LEFT_COLUMN && !sDrawsTrip ? CardsPlace.UNKNOWN : place;
   }
 
-  // Not over the map of another screen, nor from a position that is no longer known. The host's card stays when it has
-  // something to say, and with the image of a fork, that takes the place of ours.
+  // Not over the map of another screen. The image of a fork takes the place of our card: the host then has its own.
   private void updateTripDrawing()
   {
-    final Renderer renderer = getSurfaceRenderer();
     final RoutingInfo info = mLastRoutingInfo;
     final boolean visible =
-        mHostNavigationActive && !mPositionLost && getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED);
+        mHostNavigationActive && getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED);
     mTripDrawn = visible && info != null && info.distToTarget != null && info.distToTarget.isValid()
-              && !mTrip.isLoading() && renderer.getCardsPlace() == CardsPlace.LEFT_COLUMN && tripLine() == null
-              && mVoltJunction.getImage() == null;
-    renderer.setDrawnTrip(mTripDrawn ? VoltCarTrip.draw(getCarContext(), VoltCarTripSource.destinationSeconds(info),
-                                                        info.distToTarget.toString(getCarContext()), mVoltShown.badge())
-                                     : null);
+              && !mTrip.isLoading() && getCardsPlace() == CardsPlace.LEFT_COLUMN && mVoltJunction.getImage() == null;
+    getSurfaceRenderer().setDrawnTrip(
+        mTripDrawn ? VoltCarTrip.draw(getCarContext(), VoltCarTripSource.destinationSeconds(info),
+                                      info.distToTarget.toString(getCarContext()), tripLine(),
+                                      mPositionLost ? List.of() : mVoltShown.badges())
+                   : null);
   }
 
   /// @return the line next to the arrival time: a lost position, then a danger zone being crossed, then the battery.
@@ -501,8 +505,8 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   private VoltCarTripLine tripLine()
   {
     if (mPositionLost)
-      return VoltCarTripLine.of(R.drawable.ic_volt_warning, CarColor.YELLOW, null,
-                                getCarContext().getString(R.string.volt_car_position_lost));
+      return VoltCarTripLine.of(VoltCarIcons.tinted(getCarContext(), R.drawable.ic_volt_warning, CarColor.YELLOW),
+                                CarColor.YELLOW, getCarContext().getString(R.string.volt_car_position_lost));
     final VoltCarTripLine zone = VoltCarSpeedAssist.tripLine(getCarContext());
     return zone != null ? zone : mVoltShown.line();
   }
@@ -515,12 +519,11 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     final RoutingInfo info = Framework.nativeGetRouteFollowingInfo();
     mLastRoutingInfo = info;
     // Volt: arrival and remaining time count the planned charging, like the phone panel and notification.
-    mVoltShown = mVoltTrip.show(getCarContext(), info, getSurfaceRenderer().getCardsPlace());
+    mVoltShown = mVoltTrip.show(getCarContext(), info, getCardsPlace());
     final VoltCarTripLine line = tripLine();
-    mTrip =
-        RoutingUtils.createTrip(getCarContext(), info, RoutingController.get().getEndPoint(), Colors.DISTANCE,
-                                line == null ? null : line.text(), line == null ? null : line.carIcon(getCarContext()),
-                                info == null ? 0 : VoltCarTripSource.destinationSeconds(info));
+    mTrip = RoutingUtils.createTrip(getCarContext(), info, RoutingController.get().getEndPoint(), Colors.DISTANCE,
+                                    line == null ? null : line.text(), line == null ? null : line.icon(),
+                                    info == null ? 0 : VoltCarTripSource.destinationSeconds(info));
     // Volt: an alert replaces the one on screen, and a question matters more.
     if (!mVoltQuestion.isVisible())
     {

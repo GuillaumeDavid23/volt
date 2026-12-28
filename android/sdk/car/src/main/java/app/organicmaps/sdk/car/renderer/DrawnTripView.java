@@ -25,6 +25,7 @@ public final class DrawnTripView extends LinearLayout
   public DrawnTripView(@NonNull Context context, @Nullable AttributeSet attrs)
   {
     super(context, attrs);
+    setOrientation(VERTICAL);
     LayoutInflater.from(context).inflate(R.layout.volt_drawn_trip, this, true);
     this.<TextView>findViewById(R.id.volt_trip_arrival).setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
     setVisibility(GONE);
@@ -44,24 +45,37 @@ public final class DrawnTripView extends LinearLayout
     card.setCornerRadius(16 * getResources().getDisplayMetrics().density);
     card.setColor(trip.dark() ? CARD_DARK : CARD_LIGHT);
     setBackground(card);
-    setText(R.id.volt_trip_arrival, trip.arrival(), main);
-    setText(R.id.volt_trip_left, trip.left(), second);
+    final DrawnTrip.Notice notice = trip.notice();
+    findViewById(R.id.volt_trip_notice).setVisibility(notice == null ? View.GONE : View.VISIBLE);
+    if (notice != null)
+      setText(this, R.id.volt_trip_notice, notice.text(), notice.color());
+    setText(this, R.id.volt_trip_arrival, trip.arrival(), main);
+    setText(this, R.id.volt_trip_left, trip.left(), second);
 
-    final TripBadge battery = trip.battery();
-    findViewById(R.id.volt_trip_battery).setVisibility(battery == null ? View.GONE : View.VISIBLE);
+    final LinearLayout batteries = findViewById(R.id.volt_trip_batteries);
+    batteries.removeAllViews();
+    final int visibility = trip.batteries().isEmpty() ? View.GONE : View.VISIBLE;
+    batteries.setVisibility(visibility);
     final View divider = findViewById(R.id.volt_trip_divider);
-    divider.setVisibility(battery == null ? View.GONE : View.VISIBLE);
+    divider.setVisibility(visibility);
     divider.setBackgroundColor(second & 0x00FFFFFF | 0x59000000);
-    if (battery == null)
-      return;
-    this.<ImageView>findViewById(R.id.volt_trip_battery_icon).setImageDrawable(battery.icon(getContext()));
-    setText(R.id.volt_trip_battery_value, battery.text(), battery.textColor());
-    setText(R.id.volt_trip_battery_label, trip.batteryLabel(), second);
+    // Two places take one line each: the card keeps its height.
+    final boolean alone = trip.batteries().size() == 1;
+    for (TripBadge battery : trip.batteries())
+    {
+      final View row = LayoutInflater.from(getContext())
+                           .inflate(alone ? R.layout.volt_drawn_battery : R.layout.volt_drawn_battery_line, batteries,
+                                    /* attachToRoot */ false);
+      row.<ImageView>findViewById(R.id.volt_trip_battery_icon).setImageDrawable(battery.icon(getContext()));
+      setText(row, R.id.volt_trip_battery_value, battery.text(), battery.textColor());
+      setText(row, R.id.volt_trip_battery_label, battery.label(), second);
+      batteries.addView(row);
+    }
   }
 
-  private void setText(int id, @NonNull String value, int color)
+  private static void setText(@NonNull View parent, int id, @NonNull String value, int color)
   {
-    final TextView text = findViewById(id);
+    final TextView text = parent.findViewById(id);
     text.setText(value);
     text.setTextColor(color);
   }

@@ -1,15 +1,18 @@
 package app.organicmaps.car.screens;
 
 import android.content.Context;
+import android.text.TextUtils;
 import android.text.format.DateFormat;
-import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.car.app.CarContext;
 import androidx.car.app.model.CarColor;
+import androidx.car.app.model.CarIcon;
 import app.organicmaps.car.R;
+import app.organicmaps.car.util.VoltCarIcons;
 import app.organicmaps.sdk.Framework;
+import app.organicmaps.sdk.car.renderer.ArrivalIcon;
 import app.organicmaps.sdk.car.renderer.CardsPlace;
 import app.organicmaps.sdk.car.renderer.DrawnTrip;
 import app.organicmaps.sdk.car.renderer.TripBadge;
@@ -17,6 +20,7 @@ import app.organicmaps.sdk.routing.RouteMarkData;
 import app.organicmaps.sdk.routing.RouteMarkType;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
+import fr.hexoria.volt.ev.ArrivalEstimate;
 import fr.hexoria.volt.ev.CarTripText;
 import fr.hexoria.volt.ev.ChargingStopMarks;
 import fr.hexoria.volt.ev.RouteCorridor;
@@ -52,10 +56,11 @@ final class VoltCarTrip
       RoutingController.get().addRouteBuiltListener(sRouteGeneration::incrementAndGet);
   }
 
-  /// What to show about the battery, in one place at most: on the host's trip card, or beside it.
-  record Shown(@Nullable VoltCarTripLine line, @Nullable TripBadge badge)
+  /// What to show about the battery, in one place at most: on the host's trip card, or on ours.
+  /// @param badges in the order of the road.
+  record Shown(@Nullable VoltCarTripLine line, @NonNull List<TripBadge> badges)
   {
-    static final Shown NOTHING = new Shown(null, null);
+    static final Shown NOTHING = new Shown(null, List.of());
   }
 
   /// Nothing without fresh battery data, so nothing estimated is ever shown as current.
@@ -74,74 +79,166 @@ final class VoltCarTrip
         CarTripText.fromTelemetry(telemetry, () -> nextStop == null ? null : kmTo(nextStop, remainingKm));
     if (text == null)
       return Shown.NOTHING;
-    return show(context, text, remainingKm, nextStop == null ? null : VoltCarTripSource.nextStop(info), place);
+    return show(context, text, remainingKm, nextStop == null ? null : VoltCarTripSource.nextStop(info),
+                VoltCarTripSource.arrivalAfterCharges(), place);
   }
 
-  /// On the full screen the host gives its line a whole large row: only a battery that runs out is worth it, VoltNav
-  /// draws the rest. On a shared screen the line continues the minutes. At the door, the level on arrival is the
-  /// one the driver already sees in the action strip.
+  /// At the door, the level on arrival is the one the driver already sees in the action strip.
+  /// @param place LEFT_COLUMN when VoltNav draws the trip card: the batteries go there, except one that runs out. On a
+  /// shared screen the host's line continues the minutes: it only has room for a figure. Else the host's card has a
+  /// row for the line.
   @VisibleForTesting
   @NonNull
   static Shown show(@NonNull CarContext context, @NonNull CarTripText text, double remainingKm, @Nullable NextStop next,
-                    @Nullable CardsPlace place)
+                    @Nullable Double afterCharges, @Nullable CardsPlace place)
   {
     if (text instanceof CarTripText.Arrival && remainingKm < ARRIVAL_USEFUL_KM)
       return Shown.NOTHING;
     if (!(text instanceof CarTripText.Shortfall))
     {
       if (place == CardsPlace.LEFT_COLUMN)
-        return new Shown(null, toBadge(context, text, context.isDarkMode()));
+        return new Shown(null, toBadges(context, text, next, afterCharges, context.isDarkMode()));
       if (place == CardsPlace.BARS)
-        return new Shown(toShortLine(context, text), null);
-      if (text instanceof CarTripText.Arrival arrival && !arrival.getLow())
-        return Shown.NOTHING;
+        return new Shown(toShortLine(context, text, next, afterCharges), List.of());
     }
-    return new Shown(toLine(context, text, next), null);
+    return new Shown(toLine(context, text, next, afterCharges), List.of());
   }
 
-  /// Beside the time left: "48 %" with the place and its gauge, or "85 km" with a bolt.
+  /// "48 %" with the place and its gauge. With a charge ahead, its level and the one at the destination, each with its
+  /// own words and icon.
+  /// @param afterCharges level at the destination after the charges ahead, null when nothing is known of it.
   @VisibleForTesting
   @NonNull
-  static TripBadge toBadge(@NonNull Context context, @NonNull CarTripText text, boolean dark)
+  static List<TripBadge> toBadges(@NonNull Context context, @NonNull CarTripText text, @Nullable NextStop next,
+                                  @Nullable Double afterCharges, boolean dark)
   {
-    final int neutral = dark ? 0xFFFFFFFF : 0xFF12181F;
-    final int green = dark ? 0xFF34D399 : 0xFF007D66;
     if (text instanceof CarTripText.Arrival arrival)
-    {
-      final double level = arrival.getSocPercent();
-      final int yellow = dark ? 0xFFFFC83D : 0xFF8A5A00;
-      final int red = dark ? 0xFFFF7B72 : 0xFFC62828;
-      final int alert = level < CRITICAL_PERCENT ? red : yellow;
-      return new TripBadge(TripBadge.Kind.ARRIVAL, (int) Math.round(level), figure(context, text),
-                           arrival.getLow() ? alert : green, arrival.getLow() ? alert : neutral);
-    }
-    return new TripBadge(TripBadge.Kind.CHARGING_STOP, 0, figure(context, text), green, neutral);
+      return List.of(arrivalBadge(context, arrival, dark));
+    final List<TripBadge> badges = new ArrayList<>();
+    final CarTripText.ChargingStop stop = (CarTripText.ChargingStop) text;
+    final Double level = levelAt(next);
+    final String value = level == null ? figure(context, stop) : tag(stop) + VoltVehicle.percent(level);
+    final String label = level == null || stop.getKm() == null
+                           ? context.getString(R.string.volt_car_at_charger)
+                           : context.getString(R.string.volt_car_charger_in, stop.getKm());
+    final boolean critical = level != null && level < CRITICAL_PERCENT;
+    badges.add(new TripBadge(TripBadge.Kind.CHARGING_STOP, 0, value, label, critical ? red(dark) : green(dark),
+                             critical ? red(dark) : neutral(dark)));
+    if (afterCharges != null)
+      badges.add(arrivalBadge(context, afterCharges(stop, afterCharges), dark));
+    return badges;
   }
 
-  /// In place of the host's card: the hour of arrival, the time and distance left, and the battery.
+  @NonNull
+  private static TripBadge arrivalBadge(@NonNull Context context, @NonNull CarTripText.Arrival arrival, boolean dark)
+  {
+    final double level = arrival.getSocPercent();
+    final int alert = level < CRITICAL_PERCENT ? red(dark) : dark ? 0xFFFFC83D : 0xFF8A5A00;
+    return new TripBadge(TripBadge.Kind.ARRIVAL, (int) Math.round(level), figure(context, arrival),
+                         context.getString(R.string.volt_car_on_arrival), arrival.getLow() ? alert : green(dark),
+                         arrival.getLow() ? alert : neutral(dark));
+  }
+
+  @NonNull
+  private static CarTripText.Arrival afterCharges(@NonNull CarTripText.ChargingStop stop, double level)
+  {
+    return new CarTripText.Arrival(level, level < ArrivalEstimate.Companion.getLOW_ARRIVAL_SOC_PERCENT(),
+                                   stop.getOrigin());
+  }
+
+  @Nullable
+  private static Double levelAt(@Nullable NextStop next)
+  {
+    return next == null ? null : next.getPlannedArrivalSocPercent();
+  }
+
+  private static int neutral(boolean dark)
+  {
+    return dark ? 0xFFFFFFFF : 0xFF12181F;
+  }
+
+  private static int green(boolean dark)
+  {
+    return dark ? 0xFF34D399 : 0xFF007D66;
+  }
+
+  private static int red(boolean dark)
+  {
+    return dark ? 0xFFFF7B72 : 0xFFC62828;
+  }
+
+  /// In place of the host's card: the hour of arrival, the time and distance left, and the batteries.
+  /// @param line what the host would say on its own card.
   @VisibleForTesting
   @NonNull
-  static DrawnTrip draw(@NonNull CarContext context, int seconds, @NonNull String distance, @Nullable TripBadge battery)
+  static DrawnTrip draw(@NonNull CarContext context, int seconds, @NonNull String distance,
+                        @Nullable VoltCarTripLine line, @NonNull List<TripBadge> batteries)
   {
+    final boolean dark = context.isDarkMode();
     final long minutes = Math.max(1, Math.round(seconds / 60.0));
     final String remaining = minutes < 60 ? context.getString(R.string.volt_car_minutes, minutes)
                                           : context.getString(R.string.volt_car_hours, minutes / 60, minutes % 60);
     final Date arrival = new Date(System.currentTimeMillis() + seconds * 1000L);
-    final boolean charging = battery != null && battery.kind() == TripBadge.Kind.CHARGING_STOP;
-    return new DrawnTrip(DateFormat.getTimeFormat(context).format(arrival), remaining + " · " + distance, battery,
-                         context.getString(charging ? R.string.volt_car_next_charge : R.string.volt_car_on_arrival),
-                         context.isDarkMode());
+    final DrawnTrip.Notice notice =
+        line == null ? null
+                     : new DrawnTrip.Notice(line.shortest(), CarColor.RED.equals(line.tint()) ? red(dark)
+                                                             : dark                           ? 0xFFFFC83D
+                                                                                              : 0xFF8A5A00);
+    return new DrawnTrip(notice, DateFormat.getTimeFormat(context).format(arrival), remaining + " · " + distance,
+                         batteries, dark);
   }
 
   /// The host draws no icon of ours there: a place and a bolt it can write.
   @NonNull
-  private static VoltCarTripLine toShortLine(@NonNull Context context, @NonNull CarTripText text)
+  private static VoltCarTripLine toShortLine(@NonNull Context context, @NonNull CarTripText text,
+                                             @Nullable NextStop next, @Nullable Double afterCharges)
   {
     if (text instanceof CarTripText.Arrival arrival)
-      return VoltCarTripLine.of(batteryIcon(arrival.getSocPercent()),
-                                arrival.getLow() ? CarColor.YELLOW : CarColor.GREEN,
-                                arrival.getLow() ? CarColor.YELLOW : null, "📍 " + figure(context, text));
-    return VoltCarTripLine.of(R.drawable.ic_volt_car_bolt, CarColor.GREEN, null, "⚡ " + figure(context, text));
+      return VoltCarTripLine.of(arrivalIcon(context, arrival), color(arrival),
+                                TextUtils.concat("📍 ", colored(context, arrival)));
+    final CarTripText.ChargingStop stop = (CarTripText.ChargingStop) text;
+    final List<CharSequence> variants = new ArrayList<>();
+    final Double level = levelAt(next);
+    if (level != null && afterCharges != null)
+      variants.add(bothSigns(context, stop, level, afterCharges));
+    variants.add("⚡ " + figure(context, stop));
+    return VoltCarTripLine.of(null, CarColor.GREEN, variants.toArray(new CharSequence[0]));
+  }
+
+  /// "⚡ 15 % · 📍 42 %"
+  @NonNull
+  private static CharSequence bothSigns(@NonNull Context context, @NonNull CarTripText.ChargingStop stop, double level,
+                                        double afterCharges)
+  {
+    return TextUtils.concat("⚡ ", colored(context, atStop(stop, level)), " · 📍 ",
+                            colored(context, afterCharges(stop, afterCharges)));
+  }
+
+  @NonNull
+  private static CharSequence colored(@NonNull Context context, @NonNull CarTripText.Arrival arrival)
+  {
+    return VoltCarTripLine.colored(figure(context, arrival), color(arrival));
+  }
+
+  @NonNull
+  private static CarColor color(@NonNull CarTripText.Arrival arrival)
+  {
+    if (arrival.getSocPercent() < CRITICAL_PERCENT)
+      return CarColor.RED;
+    return arrival.getLow() ? CarColor.YELLOW : CarColor.GREEN;
+  }
+
+  @NonNull
+  private static CarIcon arrivalIcon(@NonNull Context context, @NonNull CarTripText.Arrival arrival)
+  {
+    return VoltCarIcons.tinted(new ArrivalIcon(context, arrival.getSocPercent()), color(arrival));
+  }
+
+  /// A charger is reached with little battery on purpose: only a critical level is told apart.
+  @NonNull
+  private static CarTripText.Arrival atStop(@NonNull CarTripText.ChargingStop stop, double level)
+  {
+    return new CarTripText.Arrival(level, /* low */ false, stop.getOrigin());
   }
 
   @NonNull
@@ -167,27 +264,40 @@ final class VoltCarTrip
     };
   }
 
+  /// The row of the host's trip card.
   /// @param next the phone's view of the next charging stop: with it, the long text is the same step line as the
   /// phone panel and notification (name, distance, planned level).
+  /// @param afterCharges with the level at the stop too, the line says both, each with its place.
   @VisibleForTesting
   @NonNull
-  static VoltCarTripLine toLine(@NonNull Context context, @NonNull CarTripText text, @Nullable NextStop next)
+  static VoltCarTripLine toLine(@NonNull Context context, @NonNull CarTripText text, @Nullable NextStop next,
+                                @Nullable Double afterCharges)
   {
-    final String tag = tag(text);
     if (text instanceof CarTripText.Arrival arrival)
     {
-      final String soc = VoltVehicle.percent(arrival.getSocPercent());
-      final int icon = batteryIcon(arrival.getSocPercent());
-      return VoltCarTripLine.of(icon, CarColor.YELLOW, CarColor.YELLOW,
-                                tag + context.getString(R.string.volt_car_arrival_low, soc),
-                                tag + context.getString(R.string.volt_car_arrival_short, soc));
+      final CharSequence figure = colored(context, arrival);
+      return VoltCarTripLine.of(arrivalIcon(context, arrival), color(arrival),
+                                TextUtils.concat(figure, " ", context.getString(R.string.volt_car_line_arrival)),
+                                TextUtils.concat("📍 ", figure));
     }
+    final String tag = tag(text);
     if (text instanceof CarTripText.Shortfall)
-      return VoltCarTripLine.of(R.drawable.ic_volt_car_battery_quarter, CarColor.RED, CarColor.RED,
-                                tag + context.getString(R.string.volt_car_arrival_insufficient),
-                                tag + context.getString(R.string.volt_car_arrival_insufficient_short));
+      return VoltCarTripLine.of(
+          VoltCarIcons.tinted(context, R.drawable.ic_volt_car_battery_quarter, CarColor.RED), CarColor.RED,
+          VoltCarTripLine.colored(tag + context.getString(R.string.volt_car_arrival_insufficient), CarColor.RED),
+          VoltCarTripLine.colored(tag + context.getString(R.string.volt_car_arrival_insufficient_short), CarColor.RED));
 
-    final Long km = ((CarTripText.ChargingStop) text).getKm();
+    final CarTripText.ChargingStop stop = (CarTripText.ChargingStop) text;
+    final Double level = levelAt(next);
+    if (level != null && afterCharges != null)
+      return VoltCarTripLine.of(null, CarColor.GREEN,
+                                TextUtils.concat(colored(context, atStop(stop, level)), " ",
+                                                 context.getString(R.string.volt_car_line_charger), " · ",
+                                                 colored(context, afterCharges(stop, afterCharges)), " ",
+                                                 context.getString(R.string.volt_car_line_arrival)),
+                                bothSigns(context, stop, level, afterCharges));
+
+    final Long km = stop.getKm();
     final List<String> variants = new ArrayList<>();
     if (next != null)
       variants.add(
@@ -200,17 +310,8 @@ final class VoltCarTrip
       variants.add(tag + context.getString(R.string.volt_car_next_charging_stop, km));
       variants.add(tag + context.getString(R.string.volt_car_next_charging_stop_short, km));
     }
-    return VoltCarTripLine.of(R.drawable.ic_volt_car_bolt, CarColor.GREEN, null, variants.toArray(new String[0]));
-  }
-
-  @DrawableRes
-  private static int batteryIcon(double socPercent)
-  {
-    if (socPercent < 30)
-      return R.drawable.ic_volt_car_battery_quarter;
-    if (socPercent < 60)
-      return R.drawable.ic_volt_car_battery_half;
-    return socPercent < 85 ? R.drawable.ic_volt_car_battery_three_quarters : R.drawable.ic_volt_car_battery_full;
+    return VoltCarTripLine.of(VoltCarIcons.tinted(context, R.drawable.ic_volt_car_bolt, CarColor.GREEN), CarColor.GREEN,
+                              variants.toArray(new CharSequence[0]));
   }
 
   /// Step line words for Android Auto; the order is NavDisplay's.

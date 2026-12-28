@@ -11,6 +11,7 @@ import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.CarText;
 import androidx.core.graphics.drawable.IconCompat;
 import app.organicmaps.car.R;
+import app.organicmaps.car.util.VoltCarIcons;
 import fr.hexoria.volt.ev.radar.SpeedAssistBoard;
 import fr.hexoria.volt.ev.radar.SpeedAssistState;
 import java.util.Locale;
@@ -56,8 +57,8 @@ final class VoltCarSpeedAssist
     if (remaining == null)
       return null;
     final String d = distance(remaining);
-    return VoltCarTripLine.of(R.drawable.ic_volt_warning, CarColor.YELLOW, null,
-                              context.getString(R.string.volt_car_danger_zone_remaining, d),
+    return VoltCarTripLine.of(VoltCarIcons.tinted(context, R.drawable.ic_volt_warning, CarColor.YELLOW),
+                              CarColor.YELLOW, context.getString(R.string.volt_car_danger_zone_remaining, d),
                               context.getString(R.string.volt_car_danger_zone));
   }
 

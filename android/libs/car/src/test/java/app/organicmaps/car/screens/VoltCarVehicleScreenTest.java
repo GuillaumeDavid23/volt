@@ -234,8 +234,8 @@ public class VoltCarVehicleScreenTest
     assertEquals(List.of("fuel"), energyCategories());
     final BaseMapScreen screen = (BaseMapScreen) mManager.getTop();
     final String title = mContext.getString(R.string.volt_car_vehicle);
-    assertEquals(title, VoltCarUi.createBatteryAction(screen, mock(Renderer.class), null, false).getTitle().toString());
-    assertNull(VoltCarUi.createBatteryAction(screen, mock(Renderer.class), mock(RoutingInfo.class), true));
+    assertEquals(title, VoltCarUi.createBatteryAction(screen, mock(Renderer.class), false).getTitle().toString());
+    assertNull(VoltCarUi.createBatteryAction(screen, mock(Renderer.class), true));
   }
 
   /// « Later » at the first start: the car may be of any kind.
@@ -251,8 +251,8 @@ public class VoltCarVehicleScreenTest
     assertEquals(List.of("charging", "fuel"), energyCategories());
     final BaseMapScreen screen = (BaseMapScreen) mManager.getTop();
     assertEquals(mContext.getString(R.string.volt_car_vehicle),
-                 VoltCarUi.createBatteryAction(screen, mock(Renderer.class), null, false).getTitle().toString());
-    assertNull(VoltCarUi.createBatteryAction(screen, mock(Renderer.class), mock(RoutingInfo.class), true));
+                 VoltCarUi.createBatteryAction(screen, mock(Renderer.class), false).getTitle().toString());
+    assertNull(VoltCarUi.createBatteryAction(screen, mock(Renderer.class), true));
   }
 
   private List<String> energyCategories()
@@ -358,6 +358,58 @@ public class VoltCarVehicleScreenTest
     tap(5);
     assertEquals(List.of(new DriverAnswer.Correct(5)), answers);
     assertEquals(1, mManager.getStackSize());
+  }
+
+  /// The battery of the action strip: one tap opens the corrections, a second one corrects, also on the move.
+  @Test
+  public void theTouchedBatteryIsCorrectedInTwoTaps()
+  {
+    VoltCarQuestion.setWords(new VoltCarQuestionTest.English());
+    askToCheck(61);
+    touchBattery();
+    assertEquals(List.of("LESS_5", "LESS_2", "MORE_2", "MORE_5"), titles().subList(0, 4));
+    assertEquals("57\u00A0%", row(0).getTexts().get(0).toString());
+    for (int i = 0; i < 4; i++)
+      assertFalse(Objects.requireNonNull(row(i).getOnClickDelegate()).isParkedOnly());
+    assertTrue(Objects.requireNonNull(row(4).getOnClickDelegate()).isParkedOnly());
+    tap(2);
+    assertEquals(Integer.valueOf(64), mPhone.battery().percent());
+    assertEquals(1, mManager.getStackSize());
+    // The driver just said it: not asked again.
+    assertNull(VoltCarQuestion.current());
+  }
+
+  @Test
+  public void anotherLevelIsEnteredThenTheDriverIsBackWhereTheyWere()
+  {
+    VoltCarQuestion.setWords(new VoltCarQuestionTest.English());
+    touchBattery();
+    tap(4);
+    tap(1);
+    tap(0);
+    assertEquals(Integer.valueOf(67), mPhone.battery().percent());
+    assertEquals(1, mManager.getStackSize());
+  }
+
+  @Test
+  public void aMeasuredOrUnknownLevelOpensTheVehicle()
+  {
+    VoltCarQuestion.setWords(new VoltCarQuestionTest.English());
+    for (Integer percent : new Integer[] {48, null})
+    {
+      mPhone.mBattery = new VoltCarVehicle.Battery(percent, "state", percent != null);
+      touchBattery();
+      assertEquals(mContext.getString(R.string.volt_car_vehicle), titles().get(0));
+      mManager.pop();
+    }
+  }
+
+  private void touchBattery()
+  {
+    final BaseMapScreen from = (BaseMapScreen) mManager.getTop();
+    final VoltCarVehicleScreen screen = VoltCarVehicleScreen.fromBattery(from, mock(Renderer.class), mPhone);
+    start(screen);
+    mManager.push(screen);
   }
 
   private List<DriverAnswer> askToCheck(int percent)

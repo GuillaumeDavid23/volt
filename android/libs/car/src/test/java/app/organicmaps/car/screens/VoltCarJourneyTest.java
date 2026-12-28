@@ -1,6 +1,7 @@
 package app.organicmaps.car.screens;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -54,6 +55,7 @@ import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.car.RoutingHelpers;
 import app.organicmaps.sdk.car.RoutingUtils;
 import app.organicmaps.sdk.car.renderer.CardsPlace;
+import app.organicmaps.sdk.car.renderer.DrawnTrip;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationListener;
@@ -206,6 +208,7 @@ public class VoltCarJourneyTest
   @After
   public void close()
   {
+    NavigationScreen.sDrawsTrip = false;
     mContext.getLifecycleOwner().mRegistry.setCurrentState(androidx.lifecycle.Lifecycle.State.DESTROYED);
     mStatics.forEach(MockedStatic::close);
   }
@@ -317,7 +320,15 @@ public class VoltCarJourneyTest
     final ArgumentCaptor<Runnable> cards = ArgumentCaptor.forClass(Runnable.class);
     verify(mRenderer, atLeastOnce()).setHostCardsListener(cards.capture());
 
+    // What Google reviews: its own card, whatever the screen.
+    assertFalse(NavigationScreen.sDrawsTrip);
     when(mRenderer.getCardsPlace()).thenReturn(CardsPlace.LEFT_COLUMN);
+    cards.getValue().run();
+    assertNotNull(((NavigationTemplate) mHost.look()).getDestinationTravelEstimate());
+    assertEquals(0, crosses());
+    verify(mRenderer, never()).setDrawnTrip(notNull());
+
+    NavigationScreen.sDrawsTrip = true;
     cards.getValue().run();
     assertNull(((NavigationTemplate) mHost.look()).getDestinationTravelEstimate());
     assertEquals(1, crosses());
@@ -330,10 +341,13 @@ public class VoltCarJourneyTest
     assertEquals(0, crosses());
     verify(mRenderer).setDrawnTrip(null);
 
-    // A lost position is said on the card of the host.
+    // A lost position is said on our card, which stays where it is.
     when(mRenderer.getCardsPlace()).thenReturn(CardsPlace.LEFT_COLUMN);
+    final ArgumentCaptor<DrawnTrip> drawn = ArgumentCaptor.forClass(DrawnTrip.class);
     guidancePosition().onLocationUpdateTimeout();
-    assertNotNull(((NavigationTemplate) mHost.look()).getDestinationTravelEstimate());
+    assertNull(((NavigationTemplate) mHost.look()).getDestinationTravelEstimate());
+    verify(mRenderer, atLeastOnce()).setDrawnTrip(drawn.capture());
+    assertEquals(mContext.getString(R.string.volt_car_position_lost), drawn.getValue().notice().text());
 
     // Nothing stays over the map of another screen.
     guidancePosition().onLocationUpdated(new Location("gps"));

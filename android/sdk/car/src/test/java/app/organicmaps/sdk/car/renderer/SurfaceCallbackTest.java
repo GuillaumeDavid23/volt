@@ -26,6 +26,7 @@ import app.organicmaps.sdk.MapRenderingListener;
 import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.util.log.Logger;
+import java.util.List;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -225,7 +226,7 @@ public class SurfaceCallbackTest
   @Test
   public void theDrawnTripIsReplayedAndThePlaceOfTheCardsIsTold()
   {
-    final DrawnTrip trip = new DrawnTrip("10:52", "32 min · 24 km", null, "", true);
+    final DrawnTrip trip = new DrawnTrip(null, "10:52", "32 min · 24 km", List.of(), true);
     final Runnable listener = mock(Runnable.class);
     when(mSurface.getWidth()).thenReturn(960);
     when(mSurface.getHeight()).thenReturn(480);

@@ -3,7 +3,7 @@ name: VoltNav delivered app
 # the public debug key and driven by tools/volt-e2e/trip.sh. Before a delivery: by hand, or with the label "delivered" on
 # a pull request, which plays everything on the commit named by FIX, over the last version delivered. The scenario receiver of the debug build is
 # added: it gives the route to drive along. The label "delivered-fix" plays the check of a small fix only: the update, then
-# an electric trip taken up after the app was killed, with its charge (charge-stop.sh). Not covered: arm64, the bundle split by Google Play, its signature.
+# an electric trip taken up after the app was killed, with its charge (charge-stop.sh); "delivered-meal", the stop to eat. Not covered: arm64, the bundle split by Google Play, its signature.
 on:
   workflow_dispatch:
     inputs:
@@ -29,7 +29,7 @@ env:
   VOLT_PKG: fr.hexoria.volt
   # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
-  FIX: 128a417f59c119a8705ddc213ef38a6afbc02021
+  FIX: 97547c17af0625aa2b8621dbf59993aeef6fa5af
 
 jobs:
   new:
@@ -37,6 +37,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'delivered')
       || contains(github.event.pull_request.labels.*.name, 'delivered-fix')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-meal')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -154,6 +155,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'delivered')
       || contains(github.event.pull_request.labels.*.name, 'delivered-fix')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-meal')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -174,7 +176,6 @@ jobs:
           - { name: new phone and other route, car: thermal, pick: B }
           - { name: whole electric trip, car: electric, pick: A }
           - { name: whole thermal trip, car: thermal, pick: A }
-          - { name: stop to eat without a charge, car: thermal, pick: A, story: meal, dest: Caen }
     env:
       CAR: ${{ matrix.car }}
       VOLT_PICK: ${{ matrix.pick }}
@@ -226,6 +227,21 @@ jobs:
           path: trip
           retention-days: 14
 
+  meal:
+    name: Delivered app, stop to eat without a charge
+    needs: new
+    if: >-
+      github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'delivered')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-meal')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CAR: thermal
+      VOLT_STORY: meal
+      VOLT_DEST: Caen
+      REPORT: thermal-meal
+    steps: *drive
+
   update:
     name: Delivered app, installed over the previous one
     needs: [new, previous]
@@ -242,6 +258,9 @@ jobs:
   charge:
     name: Delivered app, update then ${{ matrix.name }}
     needs: [new, previous]
+    if: >-
+      github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'delivered')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-fix')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:

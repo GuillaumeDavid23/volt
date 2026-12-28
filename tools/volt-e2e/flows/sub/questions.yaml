@@ -11,6 +11,11 @@ env:
         id: volt_quick_skip
     times: 8
     commands:
+      # The trip is worked out again after an answer: passing this wait would pass the questions left too.
+      - extendedWaitUntil:
+          notVisible: ^(Préparation des recharges de votre trajet…|
+  |Preparing the charges of your trip…|Préparation de votre trajet…|Preparing your trip…)$
+          timeout: 60000
       - runFlow:
           when:
             true: ${EAT == "yes"}

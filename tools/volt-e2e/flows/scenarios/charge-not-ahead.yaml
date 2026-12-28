@@ -1,8 +1,15 @@
-# The trip taken up during a charge: the charger where the car stands is not a stop ahead any more.
+# During a charge, also taken up after the app was killed: the charger where the car stands is not a stop ahead any more.
 appId: fr.hexoria.volt.debug
 name: Charger behind the car
 tags: [reroute]
 ---
+- runFlow:
+    when:
+      notVisible:
+        id: volt_charge_main
+    commands:
+      - tapOn:
+          id: volt_nav_charge_follow
 - extendedWaitUntil:
     visible: ^(Batterie à l.arrivée|Battery on arrival|Batterie à la prochaine recharge|Battery at the next charge).*
     timeout: 60000

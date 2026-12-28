@@ -118,6 +118,9 @@ class VoltChargeFragment : Fragment() {
     /** The level on arriving asked for while one charge cannot give it, to say so. */
     private var wantedArrival: Int? = null
 
+    /** The sliders, asked for with « Régler autrement » while the departures are shown. */
+    private var tuning = false
+
     /** Start of the charge whose advice was answered: it is given once. */
     private var advisedMs: Long? = null
 
@@ -159,6 +162,10 @@ class VoltChargeFragment : Fragment() {
         view.findViewById<Button>(R.id.volt_prep_charge_update).setOnClickListener { updateLevel() }
         view.findViewById<Button>(R.id.volt_charge_pause).setOnClickListener {
             VoltChargeStore.active(ctx)?.let { VoltChargeStore.pause(ctx, it, paused = it.pausedMs == null) }
+            render()
+        }
+        view.findViewById<Button>(R.id.volt_charge_tune).setOnClickListener {
+            tuning = true
             render()
         }
         view.findViewById<Button>(R.id.volt_charge_cancel).setOnClickListener {
@@ -625,6 +632,7 @@ class VoltChargeFragment : Fragment() {
     private fun showLeave(v: View, session: ChargeSession?, level: Double?) {
         val rest = trip.takeIf { session != null && level != null }
         v.findViewById<View>(R.id.volt_charge_leave_card).isVisible = rest != null
+        foldSliders(v, rest != null && !tuning)
         if (rest == null || session == null || level == null) return
         showAdvice(v, session, LeaveOption.advise(session, level, rest).takeIf { advisedMs != session.startMs })
         val options = LeaveOption.of(session, level, rest)
@@ -647,6 +655,13 @@ class VoltChargeFragment : Fragment() {
             row.setOnClickListener { aim(option.leaveAt) }
             row.isClickable = option.minutes > 0 && option.leaveAt >= MIN_TARGET
         }
+    }
+
+    private fun foldSliders(v: View, folded: Boolean) {
+        v.findViewById<View>(R.id.volt_charge_tune).isVisible = folded
+        v.findViewById<View>(R.id.volt_charge_target_row).isVisible = !folded
+        v.findViewById<View>(R.id.volt_charge_target).isVisible = !folded
+        if (folded) v.findViewById<View>(R.id.volt_charge_arrival_card).isVisible = false
     }
 
     /** « 10 min de plus et vous arrivez avec 33 % au lieu de 15 % »: only an advice, the target stays until touched. */

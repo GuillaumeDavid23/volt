@@ -200,6 +200,80 @@
           tools:text="50 kW · 11,7 kWh tirés · depuis 14 min" />
       </LinearLayout>
 
+      <!-- « Quand repartir ? »: a few departures and what each one gives; touching one sets the target. -->
+      <LinearLayout
+        android:id="@+id/volt_charge_leave_card"
+        style="@style/Volt.Card"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <TextView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:text="@string/volt_charge_leave_title"
+          android:textAppearance="@style/Volt.TextAppearance.Title" />
+
+        <LinearLayout
+          android:id="@+id/volt_charge_advice"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_s"
+          android:orientation="vertical"
+          android:visibility="gone"
+          tools:visibility="visible">
+
+          <TextView
+            android:id="@+id/volt_charge_advice_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/Volt.TextAppearance.Body"
+            tools:text="Conseil : 10 min de plus et vous arrivez avec 33 % au lieu de 15 %." />
+
+          <com.google.android.material.button.MaterialButton
+            android:id="@+id/volt_charge_advice_yes"
+            style="@style/Volt.Button.Tonal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/volt_space_s"
+            tools:text="Prolonger jusqu'à 72 %" />
+
+          <com.google.android.material.button.MaterialButton
+            android:id="@+id/volt_charge_advice_no"
+            style="@style/Volt.Button.Text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/volt_charge_advice_no" />
+        </LinearLayout>
+
+        <LinearLayout
+          android:id="@+id/volt_charge_leave_rows"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_s"
+          android:orientation="vertical" />
+
+        <TextView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_s"
+          android:text="@string/volt_charge_leave_note"
+          android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+      </LinearLayout>
+
+      <!-- The two sliders set the same target as the departures above: kept folded while those are shown. -->
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_charge_tune"
+        style="@style/Volt.Button.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:minHeight="48dp"
+        android:text="@string/volt_charge_tune"
+        android:visibility="gone"
+        tools:visibility="visible" />
+
       <!-- Level wanted on arriving: it sets the target of the charge, and says what the target gives. -->
       <LinearLayout
         android:id="@+id/volt_charge_arrival_card"
@@ -267,68 +341,6 @@
           tools:text="Estimation, à ± 4 points près sur la route." />
       </LinearLayout>
 
-      <!-- « Quand repartir ? »: a few departures and what each one gives; touching one sets the target. -->
-      <LinearLayout
-        android:id="@+id/volt_charge_leave_card"
-        style="@style/Volt.Card"
-        android:layout_marginTop="@dimen/volt_space_l"
-        android:visibility="gone"
-        tools:visibility="visible">
-
-        <TextView
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:text="@string/volt_charge_leave_title"
-          android:textAppearance="@style/Volt.TextAppearance.Title" />
-
-        <LinearLayout
-          android:id="@+id/volt_charge_advice"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:layout_marginTop="@dimen/volt_space_s"
-          android:orientation="vertical"
-          android:visibility="gone"
-          tools:visibility="visible">
-
-          <TextView
-            android:id="@+id/volt_charge_advice_text"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textAppearance="@style/Volt.TextAppearance.Body"
-            tools:text="Conseil : 10 min de plus et vous arrivez avec 33 % au lieu de 15 %." />
-
-          <com.google.android.material.button.MaterialButton
-            android:id="@+id/volt_charge_advice_yes"
-            style="@style/Volt.Button.Tonal"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/volt_space_s"
-            tools:text="Prolonger jusqu'à 72 %" />
-
-          <com.google.android.material.button.MaterialButton
-            android:id="@+id/volt_charge_advice_no"
-            style="@style/Volt.Button.Text"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="@string/volt_charge_advice_no" />
-        </LinearLayout>
-
-        <LinearLayout
-          android:id="@+id/volt_charge_leave_rows"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:layout_marginTop="@dimen/volt_space_s"
-          android:orientation="vertical" />
-
-        <TextView
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:layout_marginTop="@dimen/volt_space_s"
-          android:text="@string/volt_charge_leave_note"
-          android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
-      </LinearLayout>
-
       <LinearLayout
         style="@style/Volt.Card"
         android:layout_marginTop="@dimen/volt_space_l">
@@ -346,6 +358,7 @@
           android:contentDescription="@string/volt_a451_charge_station_power" />
 
         <LinearLayout
+          android:id="@+id/volt_charge_target_row"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:layout_marginTop="@dimen/volt_space_l"

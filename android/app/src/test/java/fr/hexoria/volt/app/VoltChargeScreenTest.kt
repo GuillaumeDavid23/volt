@@ -194,6 +194,13 @@ class VoltChargeScreenTest {
         assertTrue(text(rows.getChildAt(1), R.id.volt_leave_when).startsWith("Dans 5 min, à "))
         val then = text(rows.getChildAt(rows.childCount - 1), R.id.volt_leave_then)
         assertTrue(then, then.startsWith("Arrivée vers ") && then.endsWith("sans autre recharge"))
+        // One way to set the target at a time: the sliders come when asked for.
+        assertFalse(v.findViewById<View>(R.id.volt_charge_target).isShown)
+        assertFalse(v.findViewById<View>(R.id.volt_charge_arrival_card).isShown)
+        v.findViewById<View>(R.id.volt_charge_tune).performClick()
+        assertTrue(v.findViewById<View>(R.id.volt_charge_target).isShown)
+        assertTrue(v.findViewById<View>(R.id.volt_charge_arrival_card).isShown)
+        assertFalse(v.findViewById<View>(R.id.volt_charge_tune).isShown)
         rows.getChildAt(2).performClick()
         val level = text(rows.getChildAt(2), R.id.volt_leave_level)
         assertEquals(level, text(v, R.id.volt_prep_charge_target))
@@ -236,6 +243,7 @@ class VoltChargeScreenTest {
     fun withoutARouteNothingIsSaidOfTheArrival() {
         val v = screen(null, session = true)
         assertFalse(v.findViewById<View>(R.id.volt_charge_arrival_card).isShown)
+        assertTrue("no departure to choose", v.findViewById<View>(R.id.volt_charge_target).isShown)
     }
 
     @Test
@@ -361,7 +369,7 @@ class VoltChargeScreenTest {
         return container
     }
 
-    private fun text(v: View, id: Int): String = v.findViewById<TextView>(id).text.toString()
+    private fun text(v: View, id: Int): String = v.findViewById<TextView>(id).text.toString().replace('\u00a0', ' ')
 
     private fun typed(soc: Double): BatteryState =
         ManualVehicleDataProvider().apply { restore(soc, System.currentTimeMillis() - 15 * 60_000L) }.lastBattery!!

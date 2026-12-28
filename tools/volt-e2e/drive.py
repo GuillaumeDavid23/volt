@@ -9,7 +9,7 @@
   drive.py charging   the charge is still open, and its stop is behind
   drive.py leave      notes the way left, before the app is killed
   drive.py resumed    the way left is the one noted, once the trip is resumed
-  drive.py charge [M] to the next charging stop, then parked M metres beside it, with the battery levels said on the way
+  drive.py charge [M] to the next charging stop, then parked M metres before it, with the battery levels said on the way
   drive.py walk M     the phone carried M metres away on foot and back, the car staying at its charger
   drive.py arrive     to the destination, the last kilometre at real speed: the guidance must end by itself
 
@@ -296,7 +296,7 @@ class Drive:
         shot("missed-exit-not-guided")
         return say("FAIL", f"missed exit: not guided on the new route, {wrong or 'no next turn'}")
 
-    def charge(self, beside_m=0):
+    def charge(self, before_m=0):
         stops = [s for s in guidance().get("stops", []) if not s["passed"]]
         if not stops:
             return say("FAIL", "charge: no charging stop ahead on the route")
@@ -304,6 +304,7 @@ class Drive:
         at, off = self.route.nearest(stop)
         if off > 300:
             return say("FAIL", f"charge: the route goes no closer than {off:.0f} m to the stop")
+        at -= before_m
         levels = []
         while self.m < at:
             left = at - self.m
@@ -316,20 +317,17 @@ class Drive:
                 levels.append(now)
         say("INFO", "charge: levels now, at the stop, at the end: "
                     + ", ".join("/".join(str(v).replace("\xa0", "") for v in line) for line in levels))
-        # A car park is beside the road, not on it.
-        here = self.route.place(at)
-        lat = here[0] + beside_m / 111_320
         for _ in range(5):
-            self.fix((lat, here[1]), 0)
+            self.fix(self.route.place(at), 0)
         shot("charge-arrived")
         if self.said.get("state") != "navigating":
             return say("FAIL", f"charge: the guidance stopped ({self.said.get('state')})")
         passed = [s["passed"] for s in self.said.get("stops", []) if metres((s["lat"], s["lon"]), stop) < 5]
         if passed != [True]:
-            return say("FAIL", f"charge: parked {beside_m:.0f} m beside the stop, it is not reached")
+            return say("FAIL", f"charge: parked {before_m:.0f} m before the stop, it is not reached")
         if len({line[0] for line in levels}) < 2:
             return say("FAIL", f"charge: the level now never moved on the way ({levels[0][0]})")
-        return say("PASS", f"charge: stop reached, parked {beside_m:.0f} m beside it")
+        return say("PASS", f"charge: stop reached, parked {before_m:.0f} m before it")
 
     def walk(self, m):
         lat, lon = map(float, (GPS / "pos").read_text().split()[:2])

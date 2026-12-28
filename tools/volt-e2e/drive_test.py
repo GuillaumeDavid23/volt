@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """python3 tools/volt-e2e/drive_test.py"""
 
+import json
+import math
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -44,6 +46,28 @@ class Phone:
         name = "ExitHighwayToRight" if turn > 0 else "ReachedYourDestination"
         return (f'{{"state":"navigating","left_m":{left},"left_s":60,"turn":"{name}",'
                 f'"turn_m":{turn if turn > 0 else left},"junction":true,"lanes":3}}')
+
+
+class ElectricPhone(Phone):
+    """The same app with a charge planned at 4 km: its level falls by 1 % per 500 m, the stop is reached within 30 m."""
+
+    def __init__(self, folder, frozen=False, closes_at=math.inf):
+        super().__init__(folder, reroutes=False)
+        self.frozen, self.closes_at, self.passed, self.charging = frozen, closes_at, False, None
+        self.stop = self.route.place(4000)
+
+    def ask(self, what):
+        said = json.loads(super().ask(what))
+        if what == "route" or said["state"] != "navigating":
+            return json.dumps(said)
+        off = drive.metres(self.places[-1], self.stop)
+        self.passed = self.passed or off < 30
+        if off > self.closes_at:
+            self.charging = None
+        level = 50 if self.frozen else 50 - int(self.route.nearest(self.places[-1])[0] / 500)
+        said |= {"now": f"≈ {level}\u00a0%", "next": f"≈ {level - 5}\u00a0%", "dest": "≈ 20\u00a0%",
+                 "stops": [{"lat": self.stop[0], "lon": self.stop[1], "passed": self.passed}]}
+        return json.dumps(said | ({"charging": self.charging} if self.charging else {}))
 
 
 class DriveTest(unittest.TestCase):
@@ -94,6 +118,33 @@ class DriveTest(unittest.TestCase):
     def test_the_whole_route_said_as_left_after_a_missed_exit_is_a_failure(self):
         self.assertEqual([False], self.drive(Phone(self.out, whole_route_left=True), "miss"))
         self.assertIn("km left said", self.said())
+
+    def test_a_charge_reached_then_a_walk_around(self):
+        phone = ElectricPhone(self.out)
+        self.assertEqual([True] * 5, self.drive(phone, "plan", "levels", "go 1", "levels lower", "charge 0"))
+        phone.charging = 1
+        self.assertEqual([True, True], self.drive(phone, "walk 150", "charging"))
+        self.assertEqual([False], self.drive(phone, "plan"))
+
+    def test_a_charge_closed_by_a_walk_is_a_failure(self):
+        phone = ElectricPhone(self.out, closes_at=100)
+        self.drive(phone, "charge 0")
+        phone.charging = 1
+        self.assertEqual([False, False], self.drive(phone, "walk 150", "charging"))
+
+    def test_a_car_parked_too_far_has_not_reached_its_charge(self):
+        self.assertEqual([False], self.drive(ElectricPhone(self.out), "charge 60"))
+
+    def test_levels_that_never_move_are_a_failure(self):
+        phone = ElectricPhone(self.out, frozen=True)
+        self.assertEqual([True, True, False, False], self.drive(phone, "levels", "go 1", "levels lower", "charge 0"))
+        self.assertIn("stuck: now, next", self.said())
+
+    def test_a_charge_lost_after_the_app_was_killed_is_a_failure(self):
+        phone = ElectricPhone(self.out)
+        self.assertEqual([True, True], self.drive(phone, "plan", "plan kept"))
+        phone.passed = True
+        self.assertEqual([False], self.drive(phone, "plan kept"))
 
     def test_no_new_route_is_a_failure(self):
         self.assertEqual([False], self.drive(Phone(self.out, reroutes=False), "miss"))

@@ -29,16 +29,22 @@ tags: [reroute]
     timeout: 60000
     optional: true
 - takeScreenshot: charge-rest-of-the-trip
-# UNDER=yes: no charger is proposed, and the reserve that is not kept is said.
+# UNDER=yes: the chargers around decide. Either one is proposed, by its name, or the reserve that is not kept is said.
 - runFlow:
     when:
       true: ${typeof UNDER !== 'undefined' && UNDER == 'yes'}
     commands:
-      - assertVisible:
-          id: android:id/message
-          text: (?s).*(sous votre réserve|under your).*
       - assertNotVisible:
-          id: android:id/button2
+          id: android:id/message
+          text: (?s).*(propose|suggests) ?:? *[.].*
+      - runFlow:
+          when:
+            notVisible:
+              id: android:id/button2
+          commands:
+            - assertVisible:
+                id: android:id/message
+                text: (?s).*(sous votre réserve|under your).*
 # KEEP=yes: a level too low is known, and the route is kept all the same.
 - runFlow:
     when:

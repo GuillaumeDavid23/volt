@@ -1,0 +1,88 @@
+---
+// Guide: what works without a network. Figures come from maps.json (generated catalogue), release.json (planned
+// territories) and features.json (offline flags); privacy statements from content/legal/confidentialite.md §4 and §6.
+import Guide from '../components/v5/Guide.astro';
+import maps from '../content/data/maps.json';
+import release from '../content/data/release.json';
+
+const cur = release.current;
+// Same units as the home page: decimal, one place over 1 Go.
+const size = (b: number) => (b >= 1e9 ? `${(b / 1e9).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go` : `${Math.round(b / 1e6)} Mo`);
+const sorted = [...maps.regions].sort((a, b) => a.bytes - b.bytes);
+const small = sorted[0];
+const big = sorted[sorted.length - 1];
+if (!small || !big) throw new Error('maps.json sans région');
+const total = size(maps.bytes);
+const planned = release.maps.planned.join(' et ');
+
+const faq = [
+  { q: 'Faut-il une connexion pendant le trajet ?', a: 'Non. Une fois les cartes téléchargées, la recherche, le calcul d’itinéraire, le recalcul et le guidage se font dans le téléphone. Sans réseau, vous n’avez ni météo à jour ni état des bornes.' },
+  { q: 'Combien de place prennent les cartes ?', a: `${total} pour toute la ${maps.territory} : ${maps.regionCount} régions, ${maps.mapCount} cartes. Vous ne téléchargez que les régions utiles, de ${size(small.bytes)} (${small.name}) à ${size(big.bytes)} (${big.name}).` },
+  { q: 'Peut-on rouler en Belgique ou au Luxembourg ?', a: `Pas encore. Les cartes publiées couvrent la ${maps.territory}. ${planned} sont prévus, pas publiés.` },
+  { q: 'La recherche d’adresse marche-t-elle sans réseau ?', a: 'Oui, sur les cartes téléchargées : adresses, villes et commerces. Un commerce absent ou mal nommé dans OpenStreetMap reste introuvable.' },
+];
+---
+<Guide
+  title="GPS hors ligne pour la France, sans réseau"
+  description="VoltNav cherche, calcule et guide sans connexion une fois les cartes téléchargées. Ce qui marche hors ligne, ce qui demande Internet, la place à prévoir."
+  h1="GPS hors ligne pour la voiture"
+  crumb="GPS hors ligne"
+  answer={`Une fois les cartes téléchargées, VoltNav cherche une adresse, calcule l’itinéraire et vous guide sans connexion. Les cartes couvrent la ${maps.territory} : ${maps.regionCount} régions, ${maps.mapCount} cartes, ${total} en tout.`}
+  tone="deep"
+  flip
+  shots={[{ name: 'cartes-autour' }, { name: 'sortie-3d-jour' }]}
+  state={{
+    label: `Dans l’${cur.name}, vu sur émulateur`,
+    text: [
+      'Le téléchargement des cartes a été vu sur émulateur, y compris la reprise après une coupure. Le cas d’un stockage plein n’a pas été essayé.',
+      'Le guidage hors ligne a roulé sur téléphone avec des versions précédentes.',
+    ],
+  }}
+  faq={faq}
+  links={[
+    { href: '/#hors-connexion', label: 'Le catalogue des cartes, région par région' },
+    { href: '/confidentialite', label: 'Ce que l’application envoie, et à qui' },
+    { href: '/fonctionnalites#cartes-hors-ligne', label: 'L’état des fonctions hors ligne' },
+    { href: '/planificateur-recharge', label: 'Planifier les recharges sans réseau' },
+    { href: '/devenir-testeur', label: 'Demander une place de testeur' },
+  ]}
+>
+  <h2>Ce qui marche sans réseau</h2>
+  <ul>
+    <li>Chercher une adresse, une ville ou un commerce. La recherche accepte « St » pour « Saint » et les fautes de frappe courantes.</li>
+    <li>Calculer l’itinéraire, puis le recalculer si vous quittez la route.</li>
+    <li>Être guidé virage par virage, à l’écran et à la voix.</li>
+    <li>Trouver une borne : la base des bornes publiques françaises est dans l’application.</li>
+    <li>Estimer la batterie à l’arrivée et placer les arrêts de recharge.</li>
+  </ul>
+  <p>Le relief vient des cartes elles-mêmes. Pour la météo, VoltNav prend sans réseau la dernière prévision gardée, sinon une normale de saison, et l’écran dit laquelle.</p>
+
+  <h2>Ce qui demande Internet</h2>
+  <ul>
+    <li>Télécharger une carte ou la mettre à jour.</li>
+    <li>La météo du trajet. Elle se coupe dans les réglages.</li>
+    <li>L’état publié d’une borne, récupéré à votre demande seulement.</li>
+    <li>Mettre à jour la base des bornes.</li>
+    <li>Les infos trafic Bison Futé, une option expérimentale éteinte par défaut.</li>
+  </ul>
+  <p>Le téléchargement automatique des cartes est coupé par défaut : vous choisissez quand télécharger.</p>
+
+  <h2>Quelle place prévoir</h2>
+  <p>Les cartes se téléchargent région par région. La plus légère, {small.name}, pèse {size(small.bytes)}. La plus lourde, {big.name}, pèse {size(big.bytes)}. Tout le pays tient dans {total}.</p>
+  <p>L’écran « Cartes autour de vous » propose celles qui entourent votre position. Sur la capture en tête de page : Haute-Normandie et Calvados, 189 Mo. Avant un trajet, VoltNav signale les cartes qui manquent sur l’itinéraire, avec leur taille.</p>
+  <p>Le <a href="/#hors-connexion">catalogue complet</a> permet de cocher vos régions et d’additionner leur poids.</p>
+
+  <h2>D’où viennent les cartes</h2>
+  <p>Les données viennent d’OpenStreetMap, une carte libre tenue par ses contributeurs. Le moteur de carte, de recherche et d’itinéraire est celui d’Organic Maps, un projet libre que VoltNav prolonge. Les cartes publiées portent le numéro de version {maps.version}.</p>
+  <p>La qualité suit celle d’OpenStreetMap : très bonne sur les routes, inégale sur les commerces et leurs horaires.</p>
+
+  <h2>Hors ligne, et pour la vie privée</h2>
+  <p>Un calcul fait dans le téléphone n’a rien à envoyer. VoltNav ne transmet votre position précise à aucun serveur. La <a href="/confidentialite">politique de confidentialité</a> décrit deux cas à part. Pour la météo, l’application envoie à l’institut météorologique norvégien des zones d’environ 10 km le long du trajet ; couper « Météo en ligne » arrête ces demandes. Et un testeur peut choisir de partager des traces de trajet : ce partage est éteint par défaut.</p>
+
+  <h2>Les limites</h2>
+  <ul>
+    <li>{planned} sont prévus, pas publiés. Hors de France métropolitaine, il n’y a pas de carte.</li>
+    <li>Sans réseau, VoltNav ignore si une borne est libre ou en panne.</li>
+    <li>Avec ou sans réseau, les bouchons n’entrent pas dans le calcul de l’itinéraire.</li>
+  </ul>
+</Guide>

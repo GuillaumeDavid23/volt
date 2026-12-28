@@ -1,0 +1,24 @@
+{
+  "note": "Source unique de ce que le site dit de la version en cours. Écrite par tools/release/update-release.mjs (voir docs/v5/ACTUALISATION.md) à partir du registre docs/volt/releases/RELEASES.json : seule une version réellement distribuée y entre. Un commit ou une compilation n'est pas une publication.",
+  "current": {
+    "name": "Alpha 6.1",
+    "versionCode": 30519394,
+    "commit": "6f533a0f",
+    "date": "2026-12-27",
+    "channel": "play-internal",
+    "channelLabel": "Test interne Google Play, sur invitation",
+    "platform": "Android",
+    "validation": "emulateur",
+    "validationLabel": "Vue sur émulateur. Essais sur téléphone et en voiture en cours."
+  },
+  "validationLevels": {
+    "code": "Écrit, pas encore dans une version",
+    "integre": "Dans la version, vérifié par les tests automatiques",
+    "emulateur": "Vu sur émulateur",
+    "telephone": "Essayé sur un téléphone",
+    "voiture": "Essayé en voiture",
+    "distribue": "Distribué aux testeurs"
+  },
+  "maps": { "version": "261226", "territories": ["France métropolitaine"], "planned": ["Belgique", "Luxembourg"] },
+  "simulator": { "engineNote": "Le simulateur du site dit lui-même avec quelle version du moteur ses résultats ont été calculés (demo.json, champ engine)." }
+}

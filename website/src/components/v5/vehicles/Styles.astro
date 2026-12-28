@@ -1,0 +1,157 @@
+---
+// Styles of the vehicle catalogue and of the model pages. Global but rooted at .vc / .vc-head: scoped styles would
+// tag each of the thousand list rows with an attribute, and the sheets are written by the script.
+---
+<style is:global>
+  .vc-head { background: var(--night-800); padding-block: clamp(2.75rem, 2rem + 4vw, 5.5rem) clamp(2.25rem, 1.8rem + 2.5vw, 4rem); }
+  .vc-head h1 { max-width: 20ch; }
+  .vc-head .h-sub { max-width: 46rem; }
+  .vc-crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; font-size: 1rem; color: var(--mist); margin-bottom: var(--space-5); }
+  .vc-crumb li + li::before { content: '/'; margin-right: 0.6rem; color: var(--steel); }
+  .vc-crumb a { display: inline-block; padding-block: 0.6rem; color: var(--snow); }
+
+  .vc {
+    padding-block: var(--space-7) var(--space-8);
+    h2 { font-size: var(--step-2); margin-bottom: var(--space-4); }
+    h3 { font-size: var(--step-1); margin-bottom: var(--space-2); }
+    .vc-lede { max-width: var(--measure); color: var(--ink-2); margin-bottom: var(--space-5); }
+    .vc-k { font-weight: 650; color: var(--ink); }
+    .vc-sec + .vc-sec { margin-top: var(--space-8); }
+
+    /* Search and filters */
+    .vc-form { display: grid; gap: var(--space-4); margin-bottom: var(--space-4); }
+    .vc-form[hidden] { display: none; }
+    .vc-form label { display: block; font-size: 1rem; font-weight: 600; margin-bottom: 0.35rem; }
+    .vc-q input {
+      width: 100%; min-height: 3.5rem; padding: 0 1rem; font-size: 1.125rem; border: 2px solid var(--ink); border-radius: 14px;
+      background: #fff; color: var(--ink);
+    }
+    .vc-q input::placeholder { color: var(--ink-3); opacity: 1; }
+    .vc-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--space-3) var(--space-4); align-items: end; }
+    .vc-filters select {
+      width: 100%; min-height: 3rem; padding: 0 0.8rem; font-size: 1rem; border: 1.5px solid rgb(11 18 32 / 0.32); border-radius: 10px;
+      background-color: #fff; color: var(--ink);
+    }
+    .vc-filters select:hover { border-color: var(--ink); }
+    .vc-form .vc-check { display: flex; align-items: center; gap: 0.6rem; min-height: 3rem; margin: 0; font-weight: 500; cursor: pointer; }
+    .vc-check input { width: 1.35rem; height: 1.35rem; flex: none; accent-color: var(--ink); }
+    .vc-toggle, .vc-reset, .vc-more-btn {
+      min-height: 3rem; padding: 0 1.1rem; border-radius: 10px; border: 1.5px solid rgb(11 18 32 / 0.32); background: transparent; color: var(--ink);
+      font-size: 1rem; font-weight: 600; transition: border-color .18s, background-color .18s;
+    }
+    .vc-toggle:hover, .vc-reset:hover, .vc-more-btn:hover { border-color: var(--ink); background: var(--paper); }
+    .vc-toggle { justify-self: start; display: inline-flex; align-items: center; gap: 0.5rem; }
+    .vc-toggle::after { content: ''; width: 0.5em; height: 0.5em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-0.15em) rotate(45deg); }
+    .vc-toggle[aria-expanded='true']::after { transform: translateY(0.1em) rotate(-135deg); }
+    @media (max-width: 47.99rem) { .vc-filters:not(.is-open) { display: none; } }
+    @media (min-width: 48rem) { .vc-toggle { display: none; } }
+    .vc-status { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; justify-content: space-between; min-height: 3rem; border-bottom: 2px solid var(--ink); padding-bottom: var(--space-2); }
+    .vc-count { font-size: 1rem; color: var(--ink-2); max-width: 60ch; }
+    .vc-count b { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .vc-reset[hidden] { display: none; }
+
+    /* The list. A row is the <li> itself, or its <summary> once the script has made it openable (.up). */
+    .vc-list { font-size: 1rem; }
+    .vc-list > li { border-bottom: 1px solid var(--paper-3); }
+    .vc-list > li[hidden] { display: none; }
+    .vc-list > li:not(.up), .vc-list summary {
+      display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.9fr) minmax(0, 0.7fr) minmax(0, 1.7fr) 1.25rem;
+      gap: 0.15rem var(--space-4); align-items: baseline; padding: 0.85rem 0.5rem; min-height: 3.25rem; color: var(--ink-2);
+    }
+    .vc-list summary { list-style: none; cursor: pointer; position: relative; }
+    .vc-list summary::-webkit-details-marker { display: none; }
+    .vc-list summary::after {
+      content: ''; grid-column: 5; justify-self: end; align-self: center; width: 0.6rem; height: 0.6rem;
+      border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3); transform: translateY(-0.2rem) rotate(45deg); transition: transform .2s var(--ease-out);
+    }
+    .vc-list details[open] > summary::after { transform: translateY(0.1rem) rotate(-135deg); }
+    .vc-list summary:hover { background: var(--paper); }
+    .vc-list summary:focus-visible { outline-offset: -3px; }
+    .vc-list details[open] { background: var(--paper); border-top: 2px solid var(--ink); margin-top: -1px; }
+    .vc-list .nm { font-size: 1.0625rem; color: var(--ink-2); }
+    .vc-list .nm b { color: var(--ink); font-weight: 680; }
+    .vc-list .nm em { font-style: normal; font-size: 0.9375rem; font-weight: 600; color: var(--energy-ink); white-space: nowrap; margin-left: 0.35em; }
+    .vc-list .fa { font-variant-numeric: tabular-nums; }
+    @media (max-width: 47.99rem) {
+      .vc-list > li:not(.up), .vc-list summary { display: flex; flex-wrap: wrap; column-gap: 0.9rem; padding-right: 2.25rem; }
+      .vc-list .nm { flex: 1 0 100%; }
+      .vc-list .fa { flex: 1 0 100%; }
+      .vc-list .fa:empty { display: none; }
+      .vc-list summary::after { position: absolute; right: 0.7rem; top: 1.35rem; }
+    }
+    .vc-more { margin-top: var(--space-5); }
+    .vc-more-btn[hidden] { display: none; }
+    .vc-none { border-left: 3px solid var(--amber); background: var(--paper); padding: var(--space-4) var(--space-5); margin-top: var(--space-5); display: grid; gap: var(--space-3); max-width: var(--measure); }
+    .vc-none[hidden] { display: none; }
+    .vc-none ul { padding-left: 1.1rem; display: grid; gap: var(--space-1); color: var(--ink-2); }
+
+    /* A sheet: large figures, versions, and what VoltNav does with the car. */
+    .vc-sheet { display: grid; gap: var(--space-6); padding: var(--space-3) 0.5rem var(--space-6); }
+    @media (min-width: 62rem) { .vc-sheet { grid-template-columns: minmax(0, 1fr) minmax(15rem, 21rem); gap: var(--space-7); padding-inline: var(--space-4); } }
+    .vc-sheet h4, .vm h3 { font-size: 1.125rem; margin-bottom: var(--space-2); letter-spacing: -0.01em; }
+    .vc-big { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr)); gap: var(--space-4) var(--space-5); margin: 0 0 var(--space-5); }
+    .vc-big dt { font-size: 0.9375rem; color: var(--ink-2); }
+    .vc-big dd { margin: 0; color: var(--ink-2); }
+    .vc-big dd b {
+      display: block; font-size: clamp(1.65rem, 1.3rem + 1.3vw, 2.4rem); line-height: 1.1; font-weight: 750; font-stretch: 75%; letter-spacing: -0.01em;
+      font-variant-numeric: tabular-nums lining-nums; color: var(--ink);
+    }
+    .vv-list { display: grid; }
+    .vv { display: grid; gap: var(--space-2); padding-block: var(--space-4); border-top: 1px solid rgb(11 18 32 / 0.14); }
+    .vv-h { font-size: 1.0625rem; }
+    .vv-h span { color: var(--ink-2); margin-left: 0.35em; }
+    .vv-f { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; }
+    .vv-f dt { font-size: 0.875rem; color: var(--ink-3); }
+    .vv-f dd { margin: 0; font-variant-numeric: tabular-nums; }
+    .vv-n { color: var(--ink-2); max-width: 68ch; }
+    .vv-c { margin: var(--space-2) 0 0; max-width: 24rem; }
+    .vv-c figcaption { font-size: 0.875rem; color: var(--ink-3); margin-top: 0.25rem; }
+    .vv-list[hidden] { display: none; }
+    .vv-sim { margin-top: var(--space-2); }
+    a.btn-primary { background: var(--ink); color: #fff; }
+    a.btn-primary:hover { background: #18243a; }
+    .cv { width: 100%; height: auto; }
+    .cv text { font-size: 11px; fill: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .cv-grid { fill: none; stroke: rgb(11 18 32 / 0.13); stroke-width: 1; }
+    .cv-axis { fill: none; stroke: var(--ink-3); stroke-width: 1; }
+    .cv-area { fill: rgb(83 216 161 / 0.28); stroke: none; }
+    .cv-line { fill: none; stroke: var(--energy-ink); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+    .sh-side { display: grid; gap: var(--space-5); align-content: start; }
+    .sh-state { margin: 0 0 var(--space-5); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0 var(--space-5); }
+    .sh-state > div { display: grid; gap: 0.1rem; padding-block: 0.65rem; border-top: 1px solid rgb(11 18 32 / 0.14); }
+    .sh-state dt { font-size: 0.875rem; color: var(--ink-3); }
+    .sh-state dd { margin: 0; font-weight: 600; }
+    .sh-fn { list-style: disc; padding-left: 1.15rem; display: grid; gap: 0.35rem; color: var(--ink-2); }
+    .sh-val { color: var(--ink-2); margin-top: var(--space-3); }
+
+    /* OBD2 reading level: a shape and a colour, never colour alone. */
+    .lvl { display: inline-flex; gap: 0.45em; align-items: baseline; font-weight: 600; color: var(--ink-3); }
+    .lvl::before { content: ''; width: 0.6em; height: 0.6em; flex: none; background: currentColor; clip-path: inset(30% 0 round 1px); }
+    .lvl[data-l='tested'] { color: var(--energy-ink); }
+    .lvl[data-l='tested']::before { clip-path: circle(50%); }
+    .lvl[data-l='simulated'] { color: var(--electric-ink); }
+    .lvl[data-l='simulated']::before { clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+    .lvl[data-l='theoretical'] { color: var(--amber-ink); }
+    .lvl[data-l='theoretical']::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+
+    /* Reference blocks under the list, and the model pages. */
+    .vc-legend { display: grid; gap: var(--space-4); margin: 0; }
+    .vc-legend dt { font-weight: 650; }
+    .vc-legend dd { margin: 0.15rem 0 0; color: var(--ink-2); max-width: 62ch; }
+    .vc-two { display: grid; gap: var(--space-7) var(--space-8); }
+    @media (min-width: 56rem) { .vc-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .vc-rows > li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 2fr); gap: var(--space-1) var(--space-5); padding-block: var(--space-4); border-top: 1px solid rgb(11 18 32 / 0.14); align-items: baseline; }
+    .vc-rows > li > span:last-child { color: var(--ink-2); }
+    @media (max-width: 47.99rem) { .vc-rows > li { grid-template-columns: 1fr; } }
+    .vc-notes { list-style: disc; padding-left: 1.15rem; display: grid; gap: var(--space-2); max-width: var(--measure); color: var(--ink-2); }
+    .vc-obd > li { padding-block: var(--space-4); border-top: 1px solid rgb(11 18 32 / 0.14); display: grid; gap: var(--space-2); }
+    .vc-obd p { color: var(--ink-2); max-width: 70ch; }
+    .vc-obd .c-head { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); justify-content: space-between; align-items: baseline; }
+    .vc-obd h3 { font-size: 1.125rem; letter-spacing: -0.01em; }
+    .vc-links { display: flex; flex-wrap: wrap; gap: 0 var(--space-6); }
+    .vc-actions { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); align-items: center; margin-top: var(--space-5); }
+    .vc-small { font-size: 1rem; color: var(--ink-3); max-width: var(--measure); }
+  }
+  html.js .vc-list:not([data-ready]) > li:nth-child(n + 41) { display: none; }
+  @media (prefers-reduced-motion: reduce) { .vc-list summary::after { transition: none; } }
+</style>

@@ -1,0 +1,190 @@
+---
+// Two ways in: ask for a place in the test (a form, read by a person), or use an invitation already received.
+// The form only shows once the tester server says applications are open; closed, or without script, the same request
+// goes by e-mail. Rules and wording of the fields: src/lib/apply.ts, mirrored by tools/volt/testers/store.py.
+import Base from '../layouts/Base.astro';
+import { CONTACT, POWERTRAINS, YES_NO, mailto } from '../lib/apply';
+
+const site = Astro.site ?? new URL('https://volt.hexoria.fr');
+const crumbs: [string, string][] = [['Accueil', '/'], ['Programme de testeurs', '/testeurs'], ['Devenir testeur', '/devenir-testeur']];
+const breadcrumb = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: new URL(path, site).href })),
+};
+const choices = [
+  ['android_auto', 'Utilisez-vous Android Auto ?', 'L’écran de la voiture, relié au téléphone par câble ou sans fil.'],
+  ['obd', 'Avez-vous un boîtier OBD2 ?', 'Un petit adaptateur Bluetooth branché sous le volant. Il est facultatif.'],
+];
+---
+<Base title="Devenir testeur" description="Demander une place dans le test de VoltNav, le GPS Android des voitures électriques, ou utiliser une invitation déjà reçue." jsonLd={[breadcrumb]}>
+  <section class="dt" aria-labelledby="titre">
+    <div class="wrap grid">
+      <header class="head">
+        <h1 class="h-sec" id="titre">Devenir testeur de VoltNav</h1>
+        <p class="h-sub">VoltNav est en Alpha 6.1, en test interne Google Play : sur invitation, et pour Android seulement. Demandez une place, ou utilisez l’invitation que vous avez reçue.</p>
+        <p class="jump">
+          <a class="btn btn-primary" href="#demande">Je souhaite devenir testeur</a>
+          <a class="btn btn-ghost" href="#deja">J’ai déjà une invitation</a>
+        </p>
+      </header>
+
+      <div class="ask paper" id="demande">
+        <h2>Je souhaite devenir testeur</h2>
+        <p class="lead">Six réponses courtes. Guillaume, qui développe VoltNav, lit chaque demande.</p>
+        <p id="etat" class="etat" aria-live="polite"></p>
+
+        <form id="candidature" novalidate hidden>
+          <div class="field">
+            <label for="email">Adresse e-mail</label>
+            <input id="email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" spellcheck="false" required aria-describedby="email-aide email-err" />
+            <p id="email-aide" class="aide">De préférence celle du compte Google de votre téléphone : Google Play ouvre le test adresse par adresse.</p>
+            <p id="email-err" class="err" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label for="phone_model">Modèle de téléphone</label>
+            <input id="phone_model" name="phone_model" autocomplete="off" maxlength="60" required aria-describedby="phone_model-aide phone_model-err" />
+            <p id="phone_model-aide" class="aide">Par exemple « Pixel 8 » ou « Galaxy A54 ». Pas votre numéro.</p>
+            <p id="phone_model-err" class="err" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label for="vehicle">Véhicule</label>
+            <input id="vehicle" name="vehicle" autocomplete="off" maxlength="80" required aria-describedby="vehicle-aide vehicle-err" />
+            <p id="vehicle-aide" class="aide">Marque, modèle et année ou batterie, comme « Hyundai Kona 64 kWh, 2020 ». Ni plaque, ni numéro de série.</p>
+            <p id="vehicle-err" class="err" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label for="powertrain">Motorisation</label>
+            <select id="powertrain" name="powertrain" required aria-describedby="powertrain-err">
+              <option value="">Choisir…</option>
+              {POWERTRAINS.map(([value, name]) => <option value={value}>{name}</option>)}
+            </select>
+            <p id="powertrain-err" class="err" aria-live="polite"></p>
+          </div>
+          {choices.map(([name, legend, help]) => (
+            <fieldset class="field" aria-describedby={`${name}-aide ${name}-err`}>
+              <legend>{legend}</legend>
+              <p id={`${name}-aide`} class="aide">{help}</p>
+              <div class="seg5">
+                {YES_NO.map(([value, text]) => <label><input type="radio" name={name} value={value} required /><span>{text}</span></label>)}
+              </div>
+              <p id={`${name}-err`} class="err" aria-live="polite"></p>
+            </fieldset>
+          ))}
+          <p class="trap" aria-hidden="true"><label for="website">Ne remplissez pas ce champ</label><input id="website" name="website" tabindex="-1" autocomplete="off" /></p>
+
+          <div class="notice" id="information">
+            <h3>Ce que deviennent vos réponses</h3>
+            <p><strong>Qui les reçoit.</strong> Hexoria, la société qui édite VoltNav, et personne d’autre. Elles sont enregistrées sur son serveur, loué chez IONOS, en Espagne.</p>
+            <p><strong>Quoi.</strong> Votre adresse e-mail, les cinq réponses ci-dessus et la date de votre demande. Ni nom, ni numéro de téléphone, ni adresse postale, ni position. Votre adresse IP n’est pas enregistrée avec la candidature.</p>
+            <p><strong>Pourquoi.</strong> Choisir les testeurs selon les téléphones et les voitures à essayer, et vous répondre. Rien d’autre : aucune lettre d’information, aucune publicité.</p>
+            <p><strong>Combien de temps.</strong> 12 mois si votre demande reste en attente, 30 jours après un refus. Si elle est acceptée, aussi longtemps que votre accès de testeur.</p>
+            <p><strong>Vos droits.</strong> Cet envoi repose sur votre accord, que vous pouvez retirer : écrivez à <a href={`mailto:${CONTACT}`}>{CONTACT}</a> pour consulter, corriger ou effacer votre candidature. Vous pouvez aussi saisir la <a href="https://www.cnil.fr/fr/plaintes" rel="noopener">CNIL</a>. Le détail est dans la <a href="/testeurs-confidentialite">page confidentialité du programme</a>.</p>
+          </div>
+          <div class="field">
+            <label class="check"><input type="checkbox" id="consent" name="consent" required aria-describedby="consent-err" /><span>J’accepte qu’Hexoria utilise ces réponses pour étudier ma candidature et me répondre.</span></label>
+            <p id="consent-err" class="err" aria-live="polite"></p>
+          </div>
+          <p id="bilan" class="err bilan" role="alert"></p>
+          <button id="envoyer" class="btn btn-primary" type="submit">Envoyer ma candidature</button>
+        </form>
+
+        <div id="recu" class="recu" tabindex="-1" hidden>
+          <h3>Candidature enregistrée.</h3>
+          <p>Guillaume lit chaque demande ; une réponse arrive par e-mail, sans délai promis. Les places sont peu nombreuses : une candidature n’est pas une inscription.</p>
+          <p class="aide">Si vous aviez déjà écrit avec cette adresse, c’est votre première demande qui reste enregistrée.</p>
+        </div>
+
+        <div id="ferme" class="ferme" data-wait>
+          <noscript><p class="etat">Les candidatures ne sont pas encore ouvertes sur cette page.</p></noscript>
+          <p>Vous pouvez écrire à Guillaume : le message est déjà préparé, avec les mêmes questions.</p>
+          <p><a id="ecrire" class="btn btn-primary" href={mailto()}>Écrire à {CONTACT}</a></p>
+          <p class="aide">Votre message arrive dans la boîte d’Hexoria et sert seulement à vous répondre. <a href="/testeurs-confidentialite">Confidentialité du programme</a></p>
+        </div>
+      </div>
+
+      <div class="code" id="deja">
+        <h2>J’ai déjà une invitation</h2>
+        <form id="invitation" novalidate>
+          <label for="code">Code d’invitation</label>
+          <div class="line">
+            <input id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="80" placeholder="XXXX-XXXX-XXXX" aria-describedby="code-aide code-err" />
+            <button class="btn btn-primary" type="submit">Continuer</button>
+          </div>
+          <p id="code-aide" class="aide">12 caractères, sous le QR code ou dans le message reçu. Vous pouvez aussi coller le lien entier.</p>
+          <p id="code-err" class="err" aria-live="polite"></p>
+        </form>
+        <noscript><p><a class="link5" href="/invitation">Ouvrir la page d’invitation</a></p></noscript>
+      </div>
+
+      <div class="about">
+        <h2>Ce qu’on attend d’un testeur</h2>
+        <p>Roulez comme d’habitude, avec VoltNav à la place de votre GPS. Quand quelque chose vous gêne, marquez le moment d’un geste, puis décrivez-le une fois arrêté.</p>
+        <p>En retour, vous recevez les versions de test par Google Play et vous suivez dans l’application ce que deviennent vos signalements. Le partage de mesures est facultatif et désactivé au départ.</p>
+        <p>C’est une version d’essai : elle peut se tromper, et la route passe toujours avant l’écran.</p>
+        <p><a class="link5" href="/testeurs">Comment se passe le programme</a></p>
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .dt { padding-block: clamp(2.5rem, 1.5rem + 5vw, 6rem) var(--space-9); }
+  .dt [hidden] { display: none !important; }
+  :global(html.js) .ferme[data-wait] { display: none; }
+  .grid { display: grid; gap: var(--space-7) clamp(2rem, 5vw, 5rem); grid-template-columns: minmax(0, 1fr); }
+  .jump { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-5); }
+  h2 { font-size: var(--step-2); letter-spacing: -0.02em; line-height: 1.15; }
+  h3 { font-size: var(--step-1); line-height: 1.25; }
+
+  .ask { border-radius: var(--radius-l); padding: clamp(1.25rem, 0.6rem + 3vw, 2.75rem); scroll-margin-top: 5rem; --bad: #b3261e; }
+  .lead { margin-top: var(--space-3); color: var(--ink-2); max-width: 44ch; }
+  .etat { margin-top: var(--space-5); font-size: var(--step-1); font-weight: 650; line-height: 1.3; }
+  .etat:empty { display: none; }
+  form { display: grid; gap: var(--space-5); }
+  #candidature { margin-top: var(--space-6); }
+  .field { display: grid; gap: var(--space-2); min-width: 0; border: 0; padding: 0; margin: 0; }
+  label, legend { font-weight: 650; padding: 0; }
+  .aide { font-size: 0.9375rem; line-height: 1.45; color: var(--ink-3); max-width: 52ch; }
+  .err { font-size: 0.9375rem; font-weight: 650; color: var(--bad); }
+  .err:empty { display: none; }
+  .bilan { font-size: var(--step-0); }
+  input:not([type='radio'], [type='checkbox']), select {
+    width: 100%; min-height: 3rem; padding: 0 var(--space-4); border-radius: var(--radius-s); border: 1.5px solid var(--ink-3); background: #fff; color: var(--ink);
+  }
+  [aria-invalid='true']:not([type='radio']) { border-color: var(--bad); }
+  .ask .seg5 { justify-self: start; }
+  .ask .seg5 > label > input:focus-visible + span { outline-color: var(--nav-blue); }
+  .check { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: start; font-weight: 500; min-height: 44px; cursor: pointer; }
+  .check input { width: 1.5rem; height: 1.5rem; margin: 0.1rem 0 0; accent-color: var(--ink); }
+  .trap { position: absolute; left: -200vw; width: 1px; height: 1px; overflow: hidden; }
+  .notice { display: grid; gap: var(--space-3); background: var(--paper-2); border-radius: var(--radius-m); padding: var(--space-5); font-size: 0.9375rem; line-height: 1.5; color: var(--ink-2); }
+  .notice h3 { font-size: var(--step-0); color: var(--ink); }
+  .notice strong { color: var(--ink); }
+  #envoyer { justify-self: start; }
+  #envoyer:disabled { opacity: 0.6; cursor: progress; transform: none; }
+  .recu, .ferme { display: grid; gap: var(--space-4); margin-top: var(--space-5); }
+  .recu { outline: none; }
+  .recu h3 { color: var(--energy-ink); font-size: var(--step-2); }
+  .ferme .btn { overflow-wrap: anywhere; }
+
+  .code, .about { scroll-margin-top: 5rem; }
+  .code form { gap: var(--space-2); margin-top: var(--space-4); max-width: 30rem; }
+  .line { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+  .code input { flex: 1 1 12rem; width: auto; border-color: var(--steel, #5a6b84); background: var(--night-900); color: var(--snow); letter-spacing: 0.06em; }
+  .code .aide { color: var(--mist); }
+  .code .err { color: #ff9d94; }
+  .about { display: grid; gap: var(--space-4); max-width: 34rem; color: var(--mist); }
+  .about h2 { color: var(--snow); }
+
+  @media (min-width: 62rem) {
+    .grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-areas: 'head ask' 'code ask' 'about ask'; grid-template-rows: auto auto 1fr; align-items: start; }
+    .head { grid-area: head; }
+    .ask { grid-area: ask; }
+    .code { grid-area: code; }
+    .about { grid-area: about; position: sticky; top: 6rem; }
+    .jump { display: none; }
+  }
+</style>
+<script>
+  import '../scripts/apply';
+</script>

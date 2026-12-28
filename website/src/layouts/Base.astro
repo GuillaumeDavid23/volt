@@ -6,14 +6,16 @@ import { t } from '../i18n';
 
 interface Props {
   title?: string;
+  /** Whole <title>, when the page does not want the « · VoltNav » suffix (home page). */
+  titleFull?: string;
   description?: string;
   /** Extra JSON-LD objects for this page. */
   jsonLd?: Record<string, unknown>[];
   noindex?: boolean;
   type?: 'website' | 'article';
 }
-const { title, description = t('site.description'), jsonLd = [], noindex = false, type = 'website' } = Astro.props;
-const fullTitle = title ? `${title} · VoltNav` : `VoltNav · ${t('site.tagline')}`;
+const { title, titleFull, description = t('site.description'), jsonLd = [], noindex = false, type = 'website' } = Astro.props;
+const fullTitle = titleFull ?? (title ? `${title} · VoltNav` : `VoltNav · ${t('site.tagline')}`);
 const site = Astro.site ?? new URL('https://volt.hexoria.fr');
 const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/').replace(/(.)\/$/, '$1');
 const canonical = new URL(path, site).href;

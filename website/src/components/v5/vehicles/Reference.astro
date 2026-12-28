@@ -1,0 +1,109 @@
+---
+// Under the list: how to read a sheet, where OBD2 reading stands, adapters, platforms, sources and licences.
+import StatusLabel from '../../StatusLabel.astro';
+import { ADAPTER_LABEL, compat, frDate, LEVEL_LABEL, vehicles } from '../../../lib/content';
+import { CONF_LABEL } from '../../../scripts/vehicles-core.ts';
+import { modelPages } from './context';
+
+const c = compat();
+const v = vehicles();
+const nf = new Intl.NumberFormat('fr-FR');
+const pages = modelPages();
+// The catalogue file words one licence for readers of the repository.
+const licence = (s: { id: string; licence: string }) => (s.id === 'hyundai' ? 'chiffres seuls, relevés à la main' : s.licence);
+---
+<div class="vc paper">
+  <div class="wrap">
+    <section class="vc-sec" aria-labelledby="lire">
+      <h2 id="lire">Lire une fiche</h2>
+      <div class="vc-two">
+        <div>
+          <h3>D'où viennent les chiffres</h3>
+          <p class="vc-lede">Chaque version dit sa source. Un chiffre qu'aucune source ne donne est écrit « inconnu » ou n'apparaît pas.</p>
+          <dl class="vc-legend">
+            <div><dt>{CONF_LABEL.detailed}</dt><dd>Établi par VoltNav à partir de chiffres publiés : courbe de recharge, masse, aérodynamique, chauffage. Les deux Peugeot e-208.</dd></div>
+            <div><dt>{CONF_LABEL.partly}</dt><dd>Comme ci-dessus, mais une partie des chiffres n'est publiée nulle part et a été estimée : la marge est plus large. Le Hyundai Kona de 2e génération.</dd></div>
+            <div><dt>{CONF_LABEL.checked}</dt><dd>Absente des catalogues ouverts, saisie à partir des fiches du constructeur. Le Hyundai Inster.</dd></div>
+            <div><dt>{CONF_LABEL.catalogue}</dt><dd>OpenEV Data pour les électriques depuis 2023, ADEME Car Labelling pour les voitures à moteur en vente aujourd'hui. Ce sont les chiffres publiés pour chaque modèle, pas des mesures de VoltNav, et leur qualité est inégale.</dd></div>
+            <div><dt>{CONF_LABEL.old}</dt><dd>Un jeu de données de 2020 pour les électriques de 2011 à 2020, et les fichiers de l'ADEME de 2012 à 2015 pour les voitures à moteur. Ces consommations ont été mesurées sur l'ancien cycle NEDC, plus bas que le cycle WLTP actuel.</dd></div>
+            <div><dt>{CONF_LABEL.manual}</dt><dd>La voiture n'est dans aucune source : vous entrez sa batterie et sa consommation dans Mes véhicules. Chaque valeur du catalogue peut aussi y être corrigée.</dd></div>
+          </dl>
+        </div>
+        <div>
+          <h3>Lecture OBD2</h3>
+          <p class="vc-lede">Avec un petit boîtier branché sous le volant, VoltNav lit le niveau de batterie sans que vous ayez à le saisir. C'est facultatif, et prévu pour quelques voitures seulement.</p>
+          <dl class="vc-legend">
+            <div><dt><span class="lvl" data-l="tested">{LEVEL_LABEL.tested}</span></dt><dd>Niveau de batterie comparé au tableau de bord d'une vraie voiture, à plusieurs niveaux de charge. Aucun véhicule ne l'est encore.</dd></div>
+            <div><dt><span class="lvl" data-l="simulated">{LEVEL_LABEL.simulated}</span></dt><dd>Les demandes viennent de sources publiques et toute la chaîne a été vérifiée sur un simulateur. La valeur lue ne sert qu'après votre accord.</dd></div>
+            <div><dt><span class="lvl" data-l="theoretical">{LEVEL_LABEL.theoretical}</span></dt><dd>Demandes reprises d'une génération ou d'un modèle voisin, sans source pour celui-ci. Le premier essai tranchera.</dd></div>
+            <div><dt><span class="lvl">{LEVEL_LABEL.unsupported}</span></dt><dd>Le boîtier n'est pas interrogé pour la batterie. Tout le reste fonctionne avec le niveau que vous saisissez.</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    {pages.length > 0 && (
+      <section class="vc-sec" aria-labelledby="fiches">
+        <h2 id="fiches">Modèles en détail</h2>
+        <p class="vc-lede">Versions, recharge et lecture OBD2 réunies sur une page.</p>
+        <p class="vc-links">{pages.map((p) => <a class="link5" href={`/vehicules/${p.slug}`}>{p.model.mk} {p.model.md}</a>)}</p>
+      </section>
+    )}
+
+    {c?.obdProfiles && c.obdProfiles.length > 0 && (
+      <section class="vc-sec" aria-labelledby="obd2">
+        <h2 id="obd2">Lecture OBD2 : où on en est</h2>
+        <p class="vc-lede">Une seule voiture a été branchée pour de vrai : une Peugeot e-208 de 2020. Aucune n'est encore validée.</p>
+        <ul class="vc-obd" role="list">
+          {c.obdProfiles.map((p) => (
+            <li>
+              <div class="c-head"><h3>{p.name}</h3><span class="lvl" data-l={p.level}>{LEVEL_LABEL[p.level]}</span></div>
+              <p>{p.realCar ? 'Premier essai sur une vraie voiture, validation à terminer.' : 'Jamais essayé sur une vraie voiture.'}{p.alsoFor && <> {p.alsoFor}</>}</p>
+              <details class="more">
+                <summary>En détail</summary>
+                {p.realCar && <p>{p.realCar}</p>}
+                {p.reads && p.reads.length > 0 && <p><span class="vc-k">Ce qui est lu :</span> {p.reads.join(', ')}.</p>}
+                <p><span class="vc-k">Ce qui sert à la navigation :</span> le niveau de batterie seulement, après votre accord{p.level === 'theoretical' && ' et avec un avertissement'}.</p>
+              </details>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {c?.adapters && c.adapters.length > 0 && (
+      <section class="vc-sec" aria-labelledby="adaptateurs">
+        <h2 id="adaptateurs">Boîtiers OBD2</h2>
+        <ul class="vc-rows" role="list">
+          {c.adapters.map((a) => <li><b>{a.name}</b><span class="lvl" data-l={a.level}>{ADAPTER_LABEL[a.level]}</span><span>{a.detail}</span></li>)}
+        </ul>
+        {c.notes && c.notes.length > 0 && (
+          <>
+            <h3 style="margin-block: var(--space-6) var(--space-3)">Sécurité et bon usage</h3>
+            <ul class="vc-notes">{c.notes.map((n) => <li>{n}</li>)}</ul>
+          </>
+        )}
+      </section>
+    )}
+
+    <section class="vc-sec" aria-labelledby="plateformes">
+      <h2 id="plateformes">Téléphones et écrans de voiture</h2>
+      <ul class="vc-rows" role="list">
+        <li><b>Android</b><StatusLabel status="test-prive" text="Alpha privée en cours" /><span>Essayé par un petit groupe de testeurs. Pas encore sur Google Play.</span></li>
+        <li><b>Android Auto</b><StatusLabel status="test-prive" text="Dans l'alpha, non validé" /><span>L'application s'affiche dans Android Auto, mais le seul essai en voiture s'est terminé par un plantage, corrigé depuis sans nouvel essai.</span></li>
+        <li><b>iPhone et CarPlay</b><span class="lvl">Non disponible</span><span>Pas de version iPhone ni CarPlay : une étude existe, sans développement à ce jour.</span></li>
+      </ul>
+    </section>
+
+    {v && (
+      <section class="vc-sec" aria-labelledby="sources">
+        <h2 id="sources">Sources et licences</h2>
+        <p class="vc-lede">Cette liste est tirée du catalogue intégré à l'application : {nf.format(v.meta.entries)} fiches au {frDate(v.meta.catalogDate)}, regroupées ici en {nf.format(v.models.length)} modèles. Aucune source ne donne la taille du réservoir : elle reste à saisir.</p>
+        <ul class="vc-rows" role="list">
+          {v.meta.sources.map((s) => <li><a href={s.url} rel="noopener">{s.name}</a><span>{licence(s)}</span><span>{nf.format(s.entries)} fiches</span></li>)}
+        </ul>
+        <p class="vc-small" style="margin-top: var(--space-5)">Plusieurs demandes OBD2 viennent de la base communautaire OBDb (licence CC BY-SA).{c?.updated && <> État de la lecture OBD2 au {frDate(c.updated)}, d'après le code de l'application.</>}</p>
+      </section>
+    )}
+  </div>
+</div>

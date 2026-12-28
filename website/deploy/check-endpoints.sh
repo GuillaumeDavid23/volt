@@ -27,10 +27,10 @@ check "page d'erreur non servie en 200" 404 "$B/404"
 check "doublon .html -> 301" 301 "$B/cgu.html"
 check "liens d'app /l/" 200 "$B/l/"
 # Alpha 6 pages the app opens (VoltDataDeletion, VoltTesterActivity, VoltProfileActivity).
-for page in confidentialite suppression-donnees testeurs-confidentialite testeurs invitation cgu mentions-legales; do
+for page in confidentialite suppression-donnees testeurs-confidentialite testeurs invitation devenir-testeur cgu mentions-legales; do
   check "page /$page" 200 "$B/$page"
 done
-for page in confidentialite suppression-donnees testeurs-confidentialite testeurs invitation; do
+for page in confidentialite suppression-donnees testeurs-confidentialite testeurs invitation devenir-testeur; do
   body=$(curl -s --max-time 15 "$B/$page")
   if printf '%s' "$body" | grep -q 'class="draft"'; then echo "FAIL /$page affiche le bandeau brouillon"; fails=$((fails + 1)); fi
   if ! printf '%s' "$body" | grep -q 'contact@hexoria.fr\|contact (arobase) hexoria.fr'; then echo "FAIL /$page sans contact"; fails=$((fails + 1)); fi

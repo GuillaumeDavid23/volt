@@ -1,0 +1,92 @@
+---
+// Guide: what a navigation app has to know about an electric car, and what VoltNav does of it today.
+// Figures: release.json, powertrains.json (catalogue), energy-factors.json (margins, factors), features.json.
+import Guide from '../components/v5/Guide.astro';
+import release from '../content/data/release.json';
+import powertrains from '../content/data/powertrains.json';
+
+const cur = release.current;
+const nf = new Intl.NumberFormat('fr-FR');
+const ev = powertrains.powertrains.find((p) => p.id === 'electrique');
+const evCount = nf.format(ev?.entries ?? 0);
+
+const app = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'VoltNav',
+  applicationCategory: 'TravelApplication',
+  operatingSystem: 'Android',
+  softwareVersion: cur.name,
+  description: 'GPS Android pour voiture électrique : batterie estimée à l’arrivée, arrêts de recharge placés sur le trajet, guidage et cartes hors connexion.',
+  publisher: { '@id': 'https://volt.hexoria.fr/#hexoria' },
+  inLanguage: 'fr',
+};
+const faq = [
+  { q: 'VoltNav est-il disponible sur Google Play ?', a: `L’${cur.name} est distribuée en test interne sur Google Play, sur invitation. Elle n’apparaît pas dans la recherche du magasin. Vous pouvez demander une place sur la page « Devenir testeur » : chaque demande est lue par une personne.` },
+  { q: 'Ma voiture électrique est-elle prise en charge ?', a: `Le guidage fonctionne avec n’importe quelle voiture. Pour estimer la batterie, VoltNav a besoin de sa capacité et de sa consommation : le catalogue de l’application compte ${evCount} fiches électriques, et vous pouvez saisir ou corriger ces valeurs vous-même.` },
+  { q: 'L’estimation de batterie à l’arrivée est-elle fiable ?', a: 'C’est une estimation, pas une mesure. Le calcul passe des tests automatiques et a été comparé à quelques trajets réels seulement : sa précision n’est pas établie. Gardez une réserve et fiez-vous au tableau de bord de la voiture.' },
+  { q: 'Existe-t-il une version iPhone ?', a: 'Non. VoltNav existe sur Android seulement. Une version iPhone et CarPlay est envisagée, sans date.' },
+];
+---
+<Guide
+  title="GPS pour voiture électrique sur Android"
+  description="VoltNav, GPS Android pour voiture électrique : batterie estimée à l’arrivée, recharges placées sur le trajet, cartes hors ligne. En test sur invitation."
+  h1="GPS pour voiture électrique"
+  crumb="GPS voiture électrique"
+  answer={`VoltNav est une application Android de navigation. Elle calcule l’itinéraire, estime le pourcentage de batterie à l’arrivée et ajoute les arrêts de recharge quand il en faut. Elle en est à l’${cur.name}, distribuée en test sur invitation.`}
+  tone="deep"
+  shots={[{ name: 'sortie-carte-jour' }, { name: 'itineraires-compares' }]}
+  state={{
+    label: `Dans l’${cur.name}, en test sur invitation`,
+    text: [
+      `${cur.validationLabel}`,
+      'Des versions précédentes ont roulé sur une Peugeot e-208. Les écrans ont changé depuis : ces essais sont à refaire avec la version en cours.',
+    ],
+  }}
+  faq={faq}
+  links={[
+    { href: '/#simulateur', label: 'Calculer un trajet dans le simulateur' },
+    { href: '/planificateur-recharge', label: 'Comment les recharges sont placées' },
+    { href: '/compatibilite', label: 'Chercher votre voiture' },
+    { href: '/fonctionnalites#estimation-arrivee', label: 'L’état de chaque fonction' },
+    { href: '/devenir-testeur', label: 'Demander une place de testeur' },
+  ]}
+  jsonLd={[app]}
+>
+  <h2>Ce qu’un GPS électrique doit savoir</h2>
+  <p>Un GPS ordinaire répond à deux questions : par où passer, et à quelle heure vous arrivez. En électrique, il en faut une troisième : avec combien de batterie.</p>
+  <p>VoltNav commence par vous demander le niveau affiché au tableau de bord. Il ne le suppose pas : le trajet part à 100 % seulement si vous le choisissez. Un niveau saisi est marqué comme tel à l’écran, et il vieillit.</p>
+
+  <h2>La batterie à l’arrivée</h2>
+  <p>Le calcul découpe la route en tronçons d’un kilomètre. Sur chacun, il compte :</p>
+  <ul>
+    <li>la vitesse prévue par la carte et la résistance de l’air ;</li>
+    <li>le relief, montées et descentes, lu dans les cartes hors ligne ;</li>
+    <li>la température, le vent et la pluie prévus sur le trajet ;</li>
+    <li>le chauffage sous 16 °C, la climatisation au-dessus de 24 °C ;</li>
+    <li>l’énergie récupérée en descente et au freinage.</li>
+  </ul>
+  <p>Le résultat s’affiche avec une marge. VoltNav place les recharges sur la valeur prudente et garde au moins 10 % à une borne, 15 % à destination. Au fil des trajets, il corrige ses estimations d’après la consommation réelle de votre voiture. Cette correction reste dans le téléphone.</p>
+  <p>La page d’accueil détaille <a href="/#energie">chaque facteur du calcul</a>, y compris ceux qui manquent.</p>
+
+  <h2>Les recharges sur la route</h2>
+  <p>Quand la batterie ne suffit pas, VoltNav ajoute des arrêts choisis dans la base nationale des bornes publiques, embarquée dans l’application. Il indique le niveau à atteindre à chaque arrêt et le temps que cela prend. L’heure d’arrivée affichée comprend les recharges.</p>
+  <p>Le <a href="/planificateur-recharge">guide du planificateur de recharge</a> explique le choix des bornes et ses limites.</p>
+
+  <h2>Le guidage en route</h2>
+  <p>Le guidage se fait à l’écran et à la voix, avec la voix de synthèse du téléphone. Pendant le trajet, le panneau montre la prochaine manœuvre, l’heure d’arrivée, le niveau actuel et les niveaux prévus à la prochaine borne et à l’arrivée. Chaque valeur de batterie dit d’où elle vient : mesurée, saisie ou estimée.</p>
+  <p>En France, VoltNav signale les zones de danger sans donner la position exacte des radars, comme la loi l’exige.</p>
+
+  <h2>Votre voiture dans l’application</h2>
+  <p>Le catalogue intégré compte {evCount} fiches électriques. Chaque valeur affiche sa provenance et se corrige. Ces données sont inégales et personne ne les a vérifiées une par une : comparez la capacité de batterie avec celle de votre voiture.</p>
+  <p>Vous pouvez <a href="/compatibilite">chercher votre modèle</a> ou lire une fiche comme celle de la <a href="/vehicules/peugeot-e-208">Peugeot e-208</a>. Un boîtier OBD2 n’est pas nécessaire. Il sert à lire le niveau de batterie à votre place sur quelques voitures : voir la <a href="/compatibilite-obd2">compatibilité OBD2</a>.</p>
+
+  <h2>Ce que VoltNav ne fait pas</h2>
+  <ul>
+    <li>Les bouchons n’entrent pas dans l’estimation d’énergie ni dans le choix de l’itinéraire.</li>
+    <li>Le poids des passagers et des bagages n’est pas compté.</li>
+    <li>La disponibilité d’une borne n’est jamais garantie.</li>
+    <li>Les zones à faibles émissions et les vignettes Crit’Air ne sont pas prises en compte.</li>
+    <li>Les cartes couvrent la France métropolitaine. La Belgique et le Luxembourg sont prévus, pas publiés.</li>
+  </ul>
+</Guide>

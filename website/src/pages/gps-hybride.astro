@@ -1,0 +1,76 @@
+---
+// Guide: hybrids, plug-in hybrids, petrol and diesel. Facts: powertrains.json (catalogue counts, fuels, states),
+// features.json (thermique-*), docs/volt/ALPHA61_FEATURE_MATRIX.md (no real vehicle tried, fuel prices not activated).
+import Guide from '../components/v5/Guide.astro';
+import data from '../content/data/powertrains.json';
+
+const nf = new Intl.NumberFormat('fr-FR');
+const n = (id: string) => nf.format(data.powertrains.find((p) => p.id === id)?.entries ?? 0);
+const fuels = data.fuels.join(', ');
+
+const faq = [
+  { q: 'VoltNav est-il utile sans voiture électrique ?', a: 'Pour le guidage, la recherche et les cartes hors ligne, oui : ils sont les mêmes pour toutes les voitures. L’estimation du carburant existe aussi, mais aucun vrai véhicule hybride, essence ou diesel n’a encore roulé avec VoltNav.' },
+  { q: 'Comment VoltNav compte-t-il un hybride rechargeable ?', a: 'Il compte la batterie d’abord, puis le carburant, et donne séparément l’autonomie électrique et l’autonomie totale. Ce calcul passe des tests automatiques. Aucun écran n’a encore été vu avec un hybride rechargeable.' },
+  { q: 'VoltNav affiche-t-il le prix des carburants ?', a: 'Pas aujourd’hui. La fonction est écrite, mais la collecte des prix côté serveur n’est pas activée. L’application affiche les stations-service les plus proches, sans prix.' },
+  { q: 'Les ZFE et les vignettes Crit’Air sont-elles prises en compte ?', a: 'Non. VoltNav ne connaît ni les zones à faibles émissions ni les vignettes Crit’Air. L’itinéraire peut traverser une zone où votre voiture n’a pas le droit de circuler.' },
+];
+---
+<Guide
+  title="GPS pour voiture hybride, essence ou diesel"
+  description="VoltNav guide aussi les hybrides, l’essence et le diesel, et estime le carburant restant à l’arrivée. Vu sur émulateur, pas encore essayé sur route."
+  h1="GPS pour voiture hybride"
+  crumb="GPS hybride"
+  answer="VoltNav guide aussi les hybrides, les hybrides rechargeables, l’essence et le diesel. Pour ces voitures, il estime le carburant consommé et ce qu’il en restera à l’arrivée. Aucune d’elles n’a encore roulé avec l’application."
+  tone="deep"
+  sideLeft
+  shots={[{ name: 'thermique-nuit' }, { name: 'thermique-sortie-jour', note: 'Guidage enregistré avec une voiture thermique, pas avec un hybride.' }]}
+  state={{
+    s: 'experimental',
+    label: 'Vu sur émulateur, aucun vrai véhicule essayé',
+    text: [
+      'Essence et diesel : écrans vus sur émulateur avec un trajet rejoué. Hybride rechargeable : calcul vérifié par des tests automatiques, écrans jamais vus avec ce type de voiture.',
+      'Les estimations de carburant restent à confronter à de vrais trajets.',
+    ],
+  }}
+  faq={faq}
+  links={[
+    { href: '/#motorisations', label: 'Comparer les cinq motorisations' },
+    { href: '/compatibilite', label: 'Chercher votre voiture' },
+    { href: '/fonctionnalites#thermique-hybrides', label: 'L’état des fonctions hybrides et thermiques' },
+    { href: '/gps-hors-ligne', label: 'Le guidage sans réseau' },
+    { href: '/devenir-testeur', label: 'Tester VoltNav avec un hybride' },
+  ]}
+>
+  <h2>Hybride rechargeable : deux réserves</h2>
+  <p>Un hybride rechargeable part avec une batterie et un réservoir. VoltNav compte la batterie d’abord, puis le carburant. Il affiche deux autonomies séparées : en électrique, et au total.</p>
+  <p>Quand la fiche du véhicule ne donne pas la capacité de la batterie, l’application l’estime d’après les données de l’ADEME et l’écrit à l’écran. Vous pouvez la corriger.</p>
+
+  <h2>Hybride simple, essence, diesel</h2>
+  <p>Un hybride non rechargeable ne se branche pas : VoltNav suit son réservoir, comme pour une voiture essence ou diesel. La fiche du véhicule porte le carburant, la taille du réservoir et la consommation.</p>
+  <ul>
+    <li>Vous saisissez le niveau du réservoir. Il ne peut pas dépasser sa taille.</li>
+    <li>VoltNav estime le carburant consommé et ce qu’il en restera à l’arrivée.</li>
+    <li>Le calcul tient compte du relief, de la vitesse et de la météo.</li>
+    <li>Si le trajet risque de vider le réservoir, une alerte vous prévient. Elle n’invente pas de station.</li>
+  </ul>
+  <p>Carburants reconnus : {fuels}. Trajet après trajet, l’application corrige la consommation d’après ce que la voiture a réellement brûlé.</p>
+
+  <h2>Les stations-service</h2>
+  <p>VoltNav affiche les stations les plus proches. Une station dont il ignore les horaires n’est jamais annoncée ouverte.</p>
+  <p>Deux choses manquent. Les prix des carburants : la fonction est écrite, la collecte côté serveur n’est pas activée. Et le détour pour faire le plein : son calcul n’apparaît pas encore à l’écran, donc VoltNav ne place pas d’arrêt carburant comme il place une recharge.</p>
+
+  <h2>Votre voiture dans le catalogue</h2>
+  <p>Le catalogue intégré compte {n('hybride-rechargeable')} fiches d’hybrides rechargeables, {n('hybride')} d’hybrides, {n('essence')} de voitures essence et {n('diesel')} de diesels. Elles viennent des données de l’ADEME. Chaque valeur affiche sa provenance et se corrige.</p>
+  <p>La page <a href="/compatibilite">Compatibilité</a> permet de chercher un modèle. Si le vôtre manque, vous saisissez le carburant, le réservoir et la consommation.</p>
+
+  <h2>Ce qui ne change pas</h2>
+  <p>La carte, la recherche, le calcul d’itinéraire et le guidage sont les mêmes que pour une voiture électrique, <a href="/gps-hors-ligne">hors ligne compris</a>. Avec une voiture thermique, le panneau de guidage n’affiche ni pourcentage de batterie ni arrêt de recharge.</p>
+
+  <h2>Ce qui n’a pas été essayé</h2>
+  <ul>
+    <li>Aucun hybride, aucune voiture essence ou diesel n’a roulé avec VoltNav.</li>
+    <li>La lecture OBD2 des voitures à carburant tourne sur simulateur seulement. Elle ne fait pas partie de la version en cours.</li>
+    <li>Les zones à faibles émissions et les vignettes Crit’Air ne sont pas prises en compte.</li>
+  </ul>
+  <p>VoltNav a été pensé pour l’électrique, et c’est là qu’il est le plus avancé. Si vous roulez en hybride, vos retours de testeur serviront à vérifier ces calculs.</p>
+</Guide>

@@ -1,0 +1,196 @@
+---
+import { Picture } from 'astro:assets';
+import maps from '../../content/data/maps.json';
+import shotsFile from '../../content/data/screenshots.json';
+import release from '../../content/data/release.json';
+import imgMaps from '../../assets/app/61/cartes-autour.webp';
+
+const s = shotsFile.shots.find((x) => x.file === 'app/61/cartes-autour.webp');
+if (!s) throw new Error('capture absente du registre : cartes-autour');
+const caption = shotsFile.sets[s.set as keyof typeof shotsFile.sets].caption;
+
+// Decimal units, one place under 10 Go: 3 813 139 334 octets = 3,8 Go. The script below formats the same way.
+const size = (b: number) => (b >= 1e9 ? `${(b / 1e9).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go` : `${Math.round(b / 1e6)} Mo`);
+const max = Math.max(...maps.regions.map((r) => r.bytes));
+const fold = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, "'").toLowerCase();
+
+const offline = [
+  'Chercher une adresse, une ville ou un commerce',
+  'Calculer l’itinéraire, puis le recalculer si vous quittez la route',
+  'Être guidé virage par virage',
+  'Voir ce que les cartes occupent et en supprimer',
+];
+const online = [
+  'Télécharger une carte ou la mettre à jour',
+  'La météo du trajet, que vous pouvez couper',
+  'L’état d’une borne, quand vous le demandez',
+];
+---
+<section class="sec paper off" id="hors-connexion" aria-labelledby="hors-connexion-titre">
+  <div class="wrap off-grid">
+    <div class="off-say">
+      <header class="reveal" style="--i:0">
+        <h2 class="h-sec" id="hors-connexion-titre">La carte reste dans le téléphone</h2>
+        <p class="h-sub">Vous téléchargez les régions où vous roulez. Ensuite, la recherche, l’itinéraire et le guidage se passent de réseau.</p>
+      </header>
+      <div class="off-lists reveal" style="--i:1">
+        <div>
+          <h3>Sans réseau</h3>
+          <ul role="list">{offline.map((t) => <li>{t}</li>)}</ul>
+        </div>
+        <div>
+          <h3>Avec Internet</h3>
+          <ul role="list" class="net">{online.map((t) => <li>{t}</li>)}</ul>
+        </div>
+      </div>
+      <figure class="off-fig reveal" style="--i:2">
+        <div class="phone5">
+          <Picture src={imgMaps} formats={['avif', 'webp']} fallbackFormat="webp" widths={[240, 360, 480, 720]} sizes="(min-width: 60rem) 260px, 58vw" alt={s.alt} loading="lazy" decoding="async" />
+        </div>
+        <figcaption class="cap5">{caption}. L’application propose les cartes autour de vous.</figcaption>
+      </figure>
+    </div>
+
+    <div class="off-cat reveal" style="--i:1" data-maps>
+      <h3 class="off-cat-title">Le catalogue, région par région</h3>
+      <p class="off-meta">
+        {maps.territory} : {maps.regionCount} régions, {maps.mapCount} cartes, <strong>{size(maps.bytes)}</strong> en tout. Version {maps.version} des cartes.
+      </p>
+      <p class="off-pick-hint">Cochez les régions de vos trajets pour connaître la place à prévoir.</p>
+      <label class="off-filter">
+        <span>Filtrer par région ou département</span>
+        <input type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" data-filter />
+      </label>
+
+      <ul class="off-regions" role="list">
+        {maps.regions.map((r) => {
+          const many = r.maps.length > 1;
+          const line = (
+            <>
+              <span class="rg-name">{r.name}</span>
+              {many && <span class="rg-n">{r.maps.length} cartes</span>}
+              <span class="rg-size">{size(r.bytes)}</span>
+            </>
+          );
+          return (
+            <li class="rg" data-bytes={r.bytes} data-name={fold(r.name)} data-maps={many ? fold(r.maps.map((x) => x.name).join('|')) : ''} style={`--w:${((r.bytes / max) * 100).toFixed(1)}%`}>
+              <label class="rg-check">
+                <input type="checkbox" aria-label={`Ajouter ${r.name} à ma sélection`} />
+              </label>
+              {many ? (
+                <details>
+                  <summary>{line}</summary>
+                  <ul role="list" class="rg-maps">
+                    {r.maps.map((x) => <li><span>{x.name}</span><span>{size(x.bytes)}</span></li>)}
+                  </ul>
+                </details>
+              ) : (
+                <div class="rg-one">{line}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p class="off-none" data-none hidden>Aucune carte à ce nom dans le catalogue.</p>
+
+      <p class="off-total" aria-live="polite" data-total hidden></p>
+      <p class="off-planned">
+        <span class="state5" data-s="prevu">{release.maps.planned.join(' et ')}</span> : prévus, pas encore publiés.
+      </p>
+    </div>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-maps]');
+  if (root) {
+    const rows = [...root.querySelectorAll<HTMLElement>('.rg')];
+    const total = root.querySelector<HTMLElement>('[data-total]');
+    const none = root.querySelector<HTMLElement>('[data-none]');
+    const filter = root.querySelector<HTMLInputElement>('[data-filter]');
+    const size = (b: number) => (b >= 1e9 ? `${(b / 1e9).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go` : `${Math.round(b / 1e6)} Mo`);
+    const fold = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, "'").toLowerCase().trim();
+
+    const count = () => {
+      const picked = rows.filter((r) => r.querySelector<HTMLInputElement>('input')?.checked);
+      for (const r of rows) r.classList.toggle('is-on', picked.includes(r));
+      if (!total) return;
+      total.hidden = picked.length === 0;
+      const bytes = picked.reduce((a, r) => a + Number(r.dataset.bytes), 0);
+      total.textContent = `${picked.length} région${picked.length > 1 ? 's' : ''}, ${size(bytes)}`;
+    };
+    root.addEventListener('change', (e) => { if ((e.target as HTMLElement).matches('.rg-check input')) count(); });
+    count();
+
+    filter?.addEventListener('input', () => {
+      const q = fold(filter.value);
+      let shown = 0;
+      for (const r of rows) {
+        const inName = (r.dataset.name ?? '').includes(q);
+        const inMaps = q !== '' && (r.dataset.maps ?? '').includes(q);
+        r.hidden = !(inName || inMaps);
+        if (!r.hidden) shown++;
+        // A département typed in the filter opens its region, so the match is on screen.
+        const d = r.querySelector('details');
+        if (d && q !== '') d.open = inMaps && !inName;
+      }
+      if (none) none.hidden = shown > 0;
+    });
+  }
+</script>
+
+<style>
+  .off-grid { display: grid; gap: var(--space-8); }
+  .off-lists { margin-top: var(--space-6); display: grid; gap: var(--space-5); }
+  .off-lists h3 { font-size: 1rem; font-weight: 700; }
+  .off-lists ul { margin-top: var(--space-3); display: grid; gap: 0.6rem; }
+  .off-lists li { position: relative; padding-left: 1.5rem; line-height: 1.45; }
+  .off-lists li::before { content: ''; position: absolute; left: 0; top: 0.5em; width: 0.5rem; height: 0.5rem; border-radius: 2px; background: var(--ink); }
+  .off-lists .net li::before { background: none; outline: 2px solid var(--nav-blue-ink); outline-offset: -2px; }
+  .off-fig { margin: var(--space-7) auto 0; width: min(58vw, 260px); }
+
+  .off-cat-title { font-size: var(--step-2); font-weight: 700; letter-spacing: -0.015em; line-height: 1.15; }
+  .off-meta { margin-top: var(--space-3); color: var(--ink-2); line-height: 1.5; font-variant-numeric: tabular-nums; }
+  .off-meta strong { color: var(--ink); }
+  .off-pick-hint { margin-top: var(--space-2); color: var(--ink-2); line-height: 1.5; }
+  :global(html:not(.js)) :is(.off-pick-hint, .off-filter, .rg-check) { display: none; }
+  .off-filter { display: grid; gap: 0.4rem; margin-top: var(--space-5); font-size: 1rem; font-weight: 600; }
+  .off-filter input { min-height: 48px; padding: 0 0.9rem; border: 1.5px solid #9fb0c2; border-radius: 12px; background: #fff; font-weight: 400; font-size: 1rem; width: 100%; }
+  .off-filter input:focus-visible { outline: 3px solid var(--nav-blue); outline-offset: 2px; }
+
+  .off-regions { margin-top: var(--space-4); }
+  .rg { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; font-variant-numeric: tabular-nums; }
+  .rg[hidden] { display: none; }
+  :global(html:not(.js)) .rg { grid-template-columns: minmax(0, 1fr); }
+  .rg-check { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; cursor: pointer; }
+  .rg-check input { width: 22px; height: 22px; accent-color: var(--nav-blue-ink); margin: 0; cursor: pointer; }
+  .rg summary, .rg-one { position: relative; display: flex; align-items: baseline; gap: 0.75rem; min-height: 44px; padding: 0.5rem 0 0.7rem; list-style: none; }
+  .rg summary { cursor: pointer; }
+  .rg summary::-webkit-details-marker { display: none; }
+  /* The bar is the region's share of the largest one (Rhône-Alpes). */
+  .rg summary::after, .rg-one::after { content: ''; position: absolute; left: 0; bottom: 0.3rem; height: 4px; width: var(--w); min-width: 4px; border-radius: 2px; background: #b9c7d6; transition: background-color .18s; }
+  .rg.is-on summary::after, .rg.is-on .rg-one::after { background: var(--nav-blue-ink); }
+  .rg-name { font-weight: 600; }
+  .rg.is-on .rg-name { color: var(--nav-blue-ink); }
+  .rg-n { color: var(--ink-3); font-size: 0.9375rem; white-space: nowrap; }
+  .rg-n::after { content: ''; display: inline-block; width: 0.45em; height: 0.45em; margin-left: 0.5em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-0.2em) rotate(45deg); transition: transform .18s var(--ease-out); }
+  details[open] .rg-n::after { transform: translateY(0.05em) rotate(-135deg); }
+  .rg-size { margin-left: auto; white-space: nowrap; }
+  .rg summary:hover .rg-name { text-decoration: underline; text-underline-offset: 0.2em; }
+  .rg-maps { padding: 0.25rem 0 0.9rem; display: grid; gap: 0.45rem; color: var(--ink-2); }
+  .rg-maps li { display: flex; justify-content: space-between; gap: 1rem; }
+  .rg-maps li span:last-child { white-space: nowrap; }
+  .off-none { margin-top: var(--space-4); color: var(--ink-2); }
+
+  .off-total { position: sticky; bottom: 0.75rem; z-index: 2; margin-top: var(--space-4); padding: 0.85rem 1.1rem; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .off-total::before { content: 'Votre sélection : '; font-weight: 400; color: var(--mist); }
+  .off-planned { margin-top: var(--space-4); color: var(--ink-2); line-height: 1.5; }
+  .off-planned .state5 { display: inline; }
+  .off-planned .state5::before { display: inline-block; margin-right: 0.5em; }
+
+  @media (min-width: 68rem) {
+    .off-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(3rem, 7vw, 7rem); align-items: start; }
+    .off-fig { margin-inline: 0; width: 260px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .rg summary::after, .rg-one::after, .rg-n::after { transition: none; } }
+</style>

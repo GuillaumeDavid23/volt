@@ -9,6 +9,10 @@ on:
     paths: &site-paths
       - website/**
       - .github/workflows/website.yaml
+      # Sources the site copies its facts from: a delivered build, a new catalogue or new maps must update the site.
+      - docs/volt/releases/RELEASES.json
+      - android/app/src/main/assets/volt/vehicle_catalog.json
+      - data/volt-france/countries.json
       - .github/workflows/website-deploy.yaml
   pull_request:
     paths: *site-paths
@@ -45,6 +49,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+
+      - name: Site data agree with their sources (release registry, captures, maps, vehicle catalogue)
+        run: npm run check:data
 
       - name: Type check and build (astro check + astro build)
         run: npm run build

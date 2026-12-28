@@ -1,32 +1,32 @@
 [
   {
     "q": "Qu'est-ce que VoltNav ?",
-    "a": "Une application de navigation pour voitures électriques, sur Android.\n\nElle calcule l'itinéraire, prévoit le niveau de batterie à l'arrivée et place les recharges sur le trajet. Les cartes viennent d'OpenStreetMap, par Organic Maps, et s'utilisent sans connexion une fois téléchargées.",
+    "a": "Une application de navigation sur Android, pensée d'abord pour les voitures électriques.\n\nElle calcule l'itinéraire, prévoit le niveau de batterie à l'arrivée et place les recharges sur le trajet. Les cartes viennent d'OpenStreetMap et s'utilisent sans connexion une fois téléchargées. Les voitures essence, diesel et hybrides sont prises en charge aussi, sans avoir encore été essayées avec un vrai véhicule.",
     "category": "application"
   },
   {
     "q": "Peut-on télécharger VoltNav aujourd'hui ?",
-    "a": "Pas encore. VoltNav est en alpha privée.\n\nL'application est essayée par un petit groupe de testeurs. Elle n'est pas sur Google Play et aucune date de sortie n'est fixée.",
+    "a": "Sur invitation seulement.\n\nVoltNav est en Alpha 6.1, en test interne sur Google Play. L'application n'apparaît pas dans la recherche de Google Play : il faut une invitation pour l'installer. Aucune date de sortie publique n'est fixée.",
     "category": "application"
   },
   {
     "q": "Comment devenir testeur ?",
-    "a": "Pas d'inscription ouverte pour l'instant.\n\nUne liste d'attente pour les futurs testeurs est à l'étude. Elle ouvrira plus tard et cette page dira comment s'y inscrire. En attendant, ce site ne recueille aucune adresse.",
+    "a": "En demandant une place sur la page Devenir testeur, à l'adresse /devenir-testeur.\n\nUne personne lit chaque demande. Les places sont peu nombreuses et une demande ne garantit pas une invitation. Si vous avez déjà reçu une invitation, la même page explique comment l'utiliser.",
     "category": "application"
   },
   {
     "q": "VoltNav existe-t-il sur iPhone ou avec CarPlay ?",
-    "a": "Non. VoltNav est sur Android seulement.\n\nUne version iPhone et CarPlay est à l'étude, mais aucun développement n'a commencé et aucune date n'est prévue.",
+    "a": "Non. VoltNav est sur Android seulement.\n\nUne version iPhone est en cours d'écriture. Elle n'a jamais tourné sur un vrai iPhone et aucune date n'est prévue. CarPlay reste une étude.",
     "category": "application"
   },
   {
     "q": "Combien coûte VoltNav ?",
-    "a": "Rien pendant l'alpha privée.\n\nLe modèle de la future version publique n'est pas encore décidé. Il n'y a ni publicité ni abonnement dans l'application.",
+    "a": "Rien pendant le test.\n\nLe modèle de la future version publique n'est pas encore décidé. Il n'y a ni publicité ni abonnement dans l'application.",
     "category": "application"
   },
   {
     "q": "Ma voiture est-elle compatible ?",
-    "a": "Pour la navigation, oui : VoltNav guide n'importe quelle voiture.\n\nPour prévoir la batterie, il lui faut connaître votre batterie. 760 versions électriques sont dans le catalogue de l'application ; sinon, vous entrez sa capacité et sa consommation vous-même. La page Compatibilité permet de chercher votre modèle.",
+    "a": "Pour la navigation, oui : VoltNav guide n'importe quelle voiture.\n\nPour prévoir la batterie ou le carburant, il lui faut connaître votre voiture. Le catalogue de l'application compte plus de 3 800 véhicules, électriques, essence, diesel et hybrides ; sinon, vous entrez ses caractéristiques vous-même. Seule une voiture électrique a servi aux essais réels : pour l'essence, le diesel et les hybrides, les estimations n'ont jamais été comparées à un vrai trajet. La page Compatibilité permet de chercher votre modèle.",
     "category": "vehicule"
   },
   {
@@ -36,7 +36,7 @@
   },
   {
     "q": "Quelles voitures et quels boîtiers fonctionnent en OBD2 ?",
-    "a": "Des profils existent pour la Peugeot e-208 et le Hyundai Kona électrique ; aucun n'est encore validé.\n\nUn seul essai réel a eu lieu, sur une e-208 de 2020 avec un Vgate iCar Pro en Bluetooth classique : le niveau de batterie a été lu et comparé une fois au tableau de bord. La validation complète reste à faire. Les autres voitures et les autres boîtiers n'ont pas été essayés.",
+    "a": "Une seule voiture a été lue pour de vrai : une Peugeot e-208, avec un boîtier Vgate iCar Pro. Rien n'est validé.\n\nCette lecture a servi en voiture avec des versions précédentes ; elle n'a pas encore été refaite avec l'Alpha 6.1. Un profil existe aussi pour le Hyundai Kona électrique, jamais essayé sur une voiture. Les autres voitures et les autres boîtiers n'ont pas été essayés.",
     "category": "vehicule"
   },
   {
@@ -51,7 +51,7 @@
   },
   {
     "q": "Les estimations sont-elles exactes ?",
-    "a": "Ce sont des estimations, pas des mesures.\n\nLe calcul n'a pas encore été validé sur assez de trajets réels. Il ne compte pas encore les bouchons ni le poids des passagers et des bagages. Gardez toujours une réserve et fiez-vous au tableau de bord de votre voiture.",
+    "a": "Ce sont des estimations, pas des mesures.\n\nLe calcul n'a été comparé qu'à quelques trajets réels d'une seule voiture, et pas encore en voiture avec l'Alpha 6.1. Il ne compte pas les bouchons. Gardez toujours une réserve et fiez-vous au tableau de bord de votre voiture.",
     "category": "energie"
   },
   {
@@ -66,22 +66,22 @@
   },
   {
     "q": "Les prix de recharge et de péage sont-ils fiables ?",
-    "a": "Ils sont indicatifs.\n\nLes tarifs de recharge sont des ordres de grandeur et changent sans préavis. Les péages ne sont chiffrés que sur les autoroutes APRR et AREA ; ailleurs, VoltNav indique « prix inconnu ».",
+    "a": "Ils sont indicatifs.\n\nLes tarifs de recharge sont des ordres de grandeur et changent sans préavis. Les péages ne sont chiffrés que sur une partie des autoroutes ; ailleurs, VoltNav indique « prix inconnu ». Ne comptez pas encore sur les prix des carburants : leur affichage n'a pas été vu sur téléphone.",
     "category": "recharge"
   },
   {
     "q": "VoltNav fonctionne-t-il sans réseau ?",
-    "a": "Oui pour l'essentiel.\n\nCartes téléchargées, recherche, itinéraire, guidage, base des bornes et planification des recharges fonctionnent hors ligne. La météo, l'état des bornes en temps réel, les infos trafic et le téléchargement des cartes demandent une connexion. Sans réseau, VoltNav prend la dernière prévision gardée ou une normale de saison, et le signale.",
+    "a": "Oui pour l'essentiel.\n\nCartes téléchargées, recherche, itinéraire, guidage, base des bornes et planification des recharges fonctionnent hors ligne. La météo, l'état des bornes en temps réel, les événements routiers et le téléchargement des cartes demandent une connexion. Sans réseau, VoltNav prend la dernière prévision gardée ou une normale de saison, et le signale. Les cartes couvrent la France métropolitaine.",
     "category": "hors-ligne"
   },
   {
     "q": "VoltNav fonctionne-t-il dans Android Auto ?",
-    "a": "Il s'affiche dans Android Auto, sans être encore validé.\n\nLors du seul essai en voiture, le guidage s'est terminé par un plantage, corrigé depuis sans nouvel essai. Pour l'écran de la voiture, Android Auto exige aussi une installation depuis Google Play.",
+    "a": "C'est expérimental, et pas validé.\n\nLe guidage s'est affiché en voiture avec une version précédente, avec une recherche à la voix défaillante. Les écrans ont été refaits depuis, et l'Alpha 6.1 n'a jamais été essayée dans Android Auto. Ne comptez pas dessus pour un trajet.",
     "category": "android-auto"
   },
   {
     "q": "Quelles données VoltNav envoie-t-il ?",
-    "a": "Pas de compte, pas de publicité, pas de mesure d'audience.\n\nPour la météo, des zones d'environ 10 km le long du trajet sont envoyées à l'institut météorologique norvégien. Un réglage pour couper ce service est en cours d'intégration. Les autres connexions téléchargent des cartes ou des fichiers publics. Le détail est dans la politique de confidentialité.",
+    "a": "Pas de publicité, pas de mesure d'audience, et aucun partage sans votre accord.\n\nPour la météo, des zones d'environ 10 km le long du trajet sont envoyées à l'institut météorologique norvégien ; un réglage coupe ce service. Les cartes se téléchargent sur le serveur de VoltNav. Un testeur invité peut choisir de partager des mesures ou des signalements : ces partages sont tous éteints au départ. Le détail est dans la politique de confidentialité.",
     "category": "confidentialite"
   },
   {
@@ -106,7 +106,7 @@
   },
   {
     "q": "Comment signaler un problème ?",
-    "a": "Notez ce que vous faisiez, l'heure et le trajet approximatif.\n\nAprès un arrêt inattendu, Réglages, Confidentialité, Diagnostic, « Partager les rapports de plantage » prépare les fichiers ; c'est vous qui choisissez de les envoyer. Pour une erreur de carte, la correction se fait dans OpenStreetMap.",
+    "a": "Notez ce que vous faisiez, l'heure et le trajet approximatif.\n\nAprès un arrêt inattendu, Réglages, À propos et assistance, « Partager les rapports de plantage » prépare les fichiers ; c'est vous qui choisissez de les envoyer. Pour une erreur de carte, la correction se fait dans OpenStreetMap.",
     "category": "support"
   }
 ]

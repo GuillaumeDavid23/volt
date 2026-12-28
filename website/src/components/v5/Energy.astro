@@ -1,0 +1,334 @@
+---
+// « Pourquoi l'estimation bouge » : one fixed panel, live controls. Every figure is a precomputed result of the
+// VoltNav engine (demo.json); a combination without a result says so, nothing is interpolated.
+import { demo, energyFactors, frDate } from '../../lib/content';
+import { ROUTE_LABELS, defaultSelection, fmtDuration, fmtKwh, fmtKwhPer100, fmtPct, fmtPrudentPct, isOk, paramsFlag, plural } from '../../lib/demo-core';
+
+const CAUSES: [string, string][] = [
+  ['speed', 'Vitesse et air'], ['elevation', 'Relief'], ['urban', 'Arrêts et relances'], ['aux', 'Chauffage ou climatisation'],
+  ['temp', 'Effet de la température'], ['wind', 'Vent'], ['weather', 'Pluie'], ['calibration', 'Correction apprise'], ['regen', 'Énergie récupérée'],
+];
+const ROUTE_SHORT: Record<string, string> = { motorway: 'Autoroute', noMotorway: 'Sans autoroute', noToll: 'Sans péage' };
+const MISSING = 'Pas de résultat précalculé pour ces réglages.';
+
+const data = demo();
+const ok = data ? data.results.filter(isOk) : [];
+const km = (id: string) => {
+  const rs = data?.scenarios.find((s) => s.id === id)?.routes ?? {};
+  return (rs['motorway']?.distanceM ?? Object.values(rs).find((r) => r.distanceM)?.distanceM ?? 0) / 1000;
+};
+// Three trips at most: the shortest, a middle one and the longest whose every combination has a result.
+const byKm = (data?.scenarios ?? []).filter((s) => ok.some((r) => r.scenario === s.id)).sort((a, b) => km(a.id) - km(b.id));
+const complete = byKm.filter((s) => data!.results.every((r) => r.scenario !== s.id || isOk(r)));
+const picked = [...new Set([byKm[0], byKm[Math.floor(byKm.length / 2)], complete.at(-1) ?? byKm.at(-1)])].filter((s) => !!s);
+const rows = ok.filter((r) => picked.some((s) => s.id === r.scenario));
+
+const routeIds = [...new Set(picked.flatMap((s) => Object.keys(s.routes)))].filter((id) => rows.some((r) => r.route === id));
+const vehicles = (data?.vehicles ?? []).filter((v) => rows.some((r) => r.vehicle === v.id));
+const seasons = (data?.seasons ?? []).filter((s) => rows.some((r) => r.season === s.id));
+const socs = (data?.socLevels ?? []).filter((s) => rows.some((r) => r.soc === s));
+const used = (k: string) => rows.some((r) => (r.contributionsWh?.[k] ?? 0) !== 0);
+// The eight causes of the brief are always listed; the learned correction only when the data has one.
+const causes = CAUSES.filter(([k]) => k !== 'calibration' || used(k));
+const keys = causes.map(([k]) => k);
+
+const place = (id: string | undefined) => (id && data?.places[id]?.name) || id || '';
+const meta = {
+  sc: picked.map((s) => ({ l: `${place(s.from)} → ${place(s.to)}` })),
+  rt: routeIds.map((id) => ROUTE_SHORT[id] ?? ROUTE_LABELS[id] ?? id),
+  ve: vehicles.map((v) => ({ n: v.name, f: paramsFlag(v) })),
+  se: seasons.map((s) => (s.outsideC == null ? s.label : `${s.label} ${s.outsideC}\u00A0°C`)),
+  soc: socs,
+  // Scale of the bars per trip: [largest saving, largest cost] in Wh over its results, so that a change is visible.
+  sx: picked.map((s) => {
+    const vals = rows.filter((r) => r.scenario === s.id).flatMap((r) => keys.map((k) => r.contributionsWh?.[k] ?? 0));
+    return [Math.max(0, ...vals.map((v) => -v)), Math.max(1, ...vals)];
+  }),
+  // [trip, route, vehicle, level, season, kWh, km, arrival %, prudent %, uncertainty %, stops, charge s, ...Wh per cause]
+  r: rows.map((r) => [
+    picked.findIndex((s) => s.id === r.scenario), routeIds.indexOf(r.route), vehicles.findIndex((v) => v.id === r.vehicle), socs.indexOf(r.soc),
+    seasons.findIndex((s) => s.id === r.season), r.energyKwh ?? null, r.distanceKm ?? null, r.arrivalPct ?? null, r.arrivalPrudentPct ?? null,
+    r.prediction?.uncertaintyPct ?? null, r.stops?.length ?? 0, r.chargeS ?? 0, ...keys.map((k) => r.contributionsWh?.[k] ?? 0),
+  ]),
+};
+
+const mid = picked[Math.min(1, picked.length - 1)];
+const pref = data && mid ? defaultSelection(data, { scenario: mid.id }) : undefined;
+const first = rows.find((r) => pref && r.scenario === pref.scenario && r.route === pref.route && r.vehicle === pref.vehicle && r.soc === pref.soc && r.season === pref.season) ?? rows[0];
+const st = first
+  ? { sc: picked.findIndex((s) => s.id === first.scenario), rt: routeIds.indexOf(first.route), ve: vehicles.findIndex((v) => v.id === first.vehicle), so: socs.indexOf(first.soc), se: seasons.findIndex((s) => s.id === first.season) }
+  : undefined;
+
+const kwhSigned = (wh: number) => (wh < 0 ? `\u2212${fmtKwh(-wh / 1000)}` : fmtKwh(wh / 1000));
+const sx = st ? meta.sx[st.sc]! : [0, 1];
+const negShare = (sx[0]! / (sx[0]! + sx[1]!)) * 100;
+const c0 = first?.contributionsWh ?? {};
+const stopsText = (n: number, s: number) => (n === 0 ? 'Sans arrêt de recharge' : `${plural(n, 'arrêt', 'arrêts')} de recharge, ${fmtDuration(s)} à la borne`);
+const per100 = first?.energyKwh != null && first.distanceKm ? (first.energyKwh / first.distanceKm) * 100 : null;
+const nf1 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+const flag = st ? meta.ve[st.ve]?.f : null;
+
+const ff = energyFactors();
+// Factors the controls of this section do move (season, trip, route, vehicle); the others are listed in words below.
+const MOVED = ['vitesse', 'relief', 'temperature', 'chauffage', 'climatisation', 'recuperation', 'relances'];
+const rest = (ff?.factors ?? []).filter((f) => !MOVED.includes(f.id));
+const groups = [
+  { t: 'Compté par le moteur, fixe dans cette démonstration', items: rest.filter((f) => f.taken === true) },
+  { t: 'Compté en partie', items: rest.filter((f) => f.taken === 'partiel') },
+  { t: 'Pas compté', items: rest.filter((f) => f.taken === false) },
+].filter((g) => g.items.length > 0);
+
+const eng = data?.engine;
+const note = (re: RegExp) => eng?.notes?.find((n) => re.test(n));
+const hyp = [note(/^Météo/), note(/^Batterie neuve/), note(/^Durées de conduite/), note(/^Disponibilité des bornes/)].filter((n) => !!n);
+const engName = [eng?.release ? `de l’${eng.release}` : 'VoltNav', [eng?.commit, eng?.energyEngineVersion].filter(Boolean).join(', ')].filter(Boolean);
+---
+<section class="sec deep" id="energie">
+  <div class="wrap">
+    <h2 class="h-sec reveal" style="--i:0">Pourquoi l’estimation bouge</h2>
+    <p class="h-sub reveal" style="--i:1">Le même trajet ne coûte pas la même énergie en hiver, par autoroute ou avec une autre voiture. Changez un réglage : le calcul du moteur VoltNav s’affiche à côté.</p>
+
+    {!st || !first ? (
+      <p class="none reveal" style="--i:2">Les résultats du moteur ne sont pas disponibles pour le moment. Contenu en préparation.</p>
+    ) : (
+      <div class="grid" data-energy>
+        <div class="ui panel reveal" style={`--i:2;--neg:${negShare.toFixed(2)}%`} data-ui data-panel>
+          <p class="trip"><strong data-o="trip">{meta.sc[st.sc]!.l}, {nf1.format(Math.round(first.distanceKm ?? 0))} km</strong>
+            <span data-o="set">{meta.ve[st.ve]!.n} · {meta.se[st.se]} · {meta.rt[st.rt]} · départ à {fmtPct(socs[st.so])}</span></p>
+          <p class="miss" data-o="miss" hidden>{MISSING}</p>
+          <div class="tot">
+            <p><span class="k">Énergie du trajet</span><span class="big" data-o="kwh">{fmtKwh(first.energyKwh)}</span><span class="s" data-o="per">{fmtKwhPer100(per100)}</span></p>
+            <p><span class="k">Batterie à l’arrivée</span><span class="big arr" data-o="arr">{fmtPct(first.arrivalPct)}</span><span class="s pru">valeur prudente <span data-o="pru">{fmtPrudentPct(first.arrivalPrudentPct)}</span></span></p>
+          </div>
+          <ul class="bars" role="list" aria-label="Énergie du trajet par cause">
+            {causes.map(([k, label]) => {
+              const v = c0[k] ?? 0;
+              return (
+                <li data-c={k} data-z={v === 0 ? '' : undefined} class:list={{ fixed: !used(k) }}>
+                  <span class="lab">{label}{!used(k) && <em> · nul ici</em>}</span>
+                  <span class="trk" aria-hidden="true">
+                    <span class="ng"><i style={`width:${v < 0 ? ((-v / sx[0]!) * 100).toFixed(1) : 0}%`}></i></span>
+                    <span class="ps"><i style={`width:${v > 0 ? ((v / sx[1]!) * 100).toFixed(1) : 0}%`}></i></span>
+                  </span>
+                  <span class="val">{kwhSigned(v)}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <p class="foot"><span data-o="stops">{stopsText(first.stops?.length ?? 0, first.chargeS ?? 0)}</span> · <span data-o="unc">{first.prediction?.uncertaintyPct == null ? 'marge du moteur inconnue' : `marge d’incertitude du moteur ${nf1.format(first.prediction.uncertaintyPct)}\u202F%`}</span><span data-o="flag">{flag ? ` · ${flag}` : ''}</span></p>
+          <p class="sr" aria-live="polite" data-o="live"></p>
+        </div>
+
+        <div class="blocks">
+          {seasons.length > 1 && (
+            <div class="blk reveal" style="--i:0">
+              <h3>La température change tout le calcul</h3>
+              <p>L’air froid est plus dense, les pneus et la batterie rendent moins, et il faut chauffer l’habitacle. Passez d’une saison à l’autre et regardez quelles barres s’allongent.</p>
+              <div class="seg5" role="group" aria-label="Saison">
+                {meta.se.map((l, i) => <button type="button" data-k="se" data-v={i} aria-pressed={i === st.se ? 'true' : 'false'}>{l}</button>)}
+              </div>
+            </div>
+          )}
+          {picked.length > 1 && (
+            <div class="blk reveal" style="--i:0">
+              <h3>Sur un long trajet, les petits écarts s’additionnent</h3>
+              <p>Quelques pour cent de plus sur {nf1.format(Math.round(km(picked[0]!.id)))} km passent inaperçus. Sur {nf1.format(Math.round(km(picked.at(-1)!.id)))} km, ils peuvent ajouter un arrêt de recharge.</p>
+              <div class="seg5" role="group" aria-label="Trajet">
+                {picked.map((s, i) => <button type="button" data-k="sc" data-v={i} aria-pressed={i === st.sc ? 'true' : 'false'}>{place(s.to)} · {nf1.format(Math.round(km(s.id)))} km</button>)}
+              </div>
+            </div>
+          )}
+          {routeIds.length > 1 && (
+            <div class="blk reveal" style="--i:0">
+              <h3>Rouler moins vite coûte moins d’énergie</h3>
+              <p>La résistance de l’air grandit très vite avec la vitesse. Sans autoroute, le trajet dure plus longtemps, mais la barre de la vitesse raccourcit.</p>
+              <div class="seg5" role="group" aria-label="Itinéraire">
+                {meta.rt.map((l, i) => <button type="button" data-k="rt" data-v={i} aria-pressed={i === st.rt ? 'true' : 'false'}>{l}</button>)}
+              </div>
+            </div>
+          )}
+          {vehicles.length > 1 && (
+            <div class="blk reveal" style="--i:0">
+              <h3>Chaque voiture a sa masse, sa forme et son chauffage</h3>
+              <p>Le moteur part des caractéristiques publiées de chaque modèle. Quand une valeur manque, il prend une hypothèse prudente et élargit la marge.</p>
+              <div class="seg5 col" role="group" aria-label="Véhicule">
+                {vehicles.map((v, i) => <button type="button" data-k="ve" data-v={i} aria-pressed={i === st.ve ? 'true' : 'false'}>{v.name}</button>)}
+              </div>
+            </div>
+          )}
+          {socs.length > 1 && (
+            <div class="blk reveal" style="--i:0">
+              <h3>Le niveau de départ change les arrêts, pas la consommation</h3>
+              <p>Partir à {fmtPct(socs[0])} ou à {fmtPct(socs.at(-1))} demande presque la même énergie pour rouler. Ce qui change : le nombre de recharges et ce qu’il reste à l’arrivée.</p>
+              <label class="lvl"><span>Batterie au départ <output data-o="soc">{fmtPct(socs[st.so])}</output></span>
+                <input class="range5" type="range" min="0" max={socs.length - 1} step="1" value={st.so} data-k="so" aria-valuetext={fmtPct(socs[st.so])} style={`--p:${(st.so / (socs.length - 1)) * 100}%`} />
+              </label>
+              <div class="ticks" aria-hidden="true">{socs.map((s) => <span>{s}</span>)}</div>
+            </div>
+          )}
+        </div>
+        <script type="application/json" data-results set:html={JSON.stringify({ ...meta, st }).replace(/</g, '\\u003c')} />
+      </div>
+    )}
+
+    {groups.length > 0 && (
+      <div class="also reveal" style="--i:1">
+        <h3>Ce que ces réglages ne montrent pas</h3>
+        <div class="cols">
+          {groups.map((g) => (
+            <div>
+              <h4>{g.t}</h4>
+              <ul role="list">{g.items.map((f) => <li><strong>{f.title}.</strong> {f.simple}</li>)}</ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
+
+    <div class="src reveal" style="--i:2">
+      {data && <p class="cap5">Résultats précalculés{data.generatedAt ? ` le ${frDate(data.generatedAt)}` : ''} avec le moteur {engName[0]}{engName[1] ? ` (${engName[1]})` : ''}. Le site les affiche tels quels et n’en calcule aucun ; il divise seulement l’énergie par la distance pour la consommation aux 100 km. {hyp.join(' ')} {ff?.meta?.status}</p>}
+      <a class="link5" href="/fonctionnalites#energie">Tout ce que le moteur prend en compte</a>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { fmtDuration, fmtKwh, fmtKwhPer100, fmtPct, fmtPrudentPct, plural } from '../../lib/demo-core';
+
+  type Row = (number | null)[];
+  interface Payload { sc: { l: string }[]; rt: string[]; ve: { n: string; f: string | null }[]; se: string[]; soc: number[]; sx: [number, number][]; r: Row[]; st: Record<string, number> }
+  const HEAD = 12; // columns before the causes
+  const nf1 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-energy]')) {
+    const src = root.querySelector('[data-results]');
+    const panel = root.querySelector<HTMLElement>('[data-panel]');
+    if (!src || !panel) continue;
+    const d = JSON.parse(src.textContent ?? '{}') as Payload;
+    const st = { ...d.st };
+    const index = new Map(d.r.map((r) => [r.slice(0, 5).join('-'), r]));
+    const out = (k: string) => root.querySelector<HTMLElement>(`[data-o="${k}"]`);
+    const set = (k: string, text: string) => { const el = out(k); if (el) el.textContent = text; };
+    const bars = [...panel.querySelectorAll<HTMLElement>('.bars > li')];
+
+    const render = (announce: boolean) => {
+      const r = index.get([st['sc'], st['rt'], st['ve'], st['so'], st['se']].join('-'));
+      const [neg, pos] = d.sx[st['sc']!] ?? [0, 1];
+      panel.style.setProperty('--neg', `${((neg / (neg + pos)) * 100).toFixed(2)}%`);
+      panel.toggleAttribute('data-empty', !r);
+      out('miss')!.hidden = !!r;
+      const km = r?.[6];
+      set('trip', `${d.sc[st['sc']!]?.l ?? ''}${km == null ? '' : `, ${nf1.format(Math.round(km))} km`}`);
+      set('set', `${d.ve[st['ve']!]?.n} · ${d.se[st['se']!]} · ${d.rt[st['rt']!]} · départ à ${fmtPct(d.soc[st['so']!])}`);
+      set('soc', fmtPct(d.soc[st['so']!]));
+      const kwh = r?.[5], arr = r?.[7], pru = r?.[8], unc = r?.[9], stops = r?.[10] ?? 0;
+      set('kwh', r ? fmtKwh(kwh) : '—');
+      set('per', r ? fmtKwhPer100(kwh != null && km ? (kwh / km) * 100 : null) : '');
+      set('arr', r ? fmtPct(arr) : '—');
+      set('pru', r ? fmtPrudentPct(pru) : '—');
+      set('stops', !r ? 'Aucun calcul' : stops === 0 ? 'Sans arrêt de recharge' : `${plural(stops, 'arrêt', 'arrêts')} de recharge, ${fmtDuration(r[11])} à la borne`);
+      set('unc', !r || unc == null ? 'marge du moteur inconnue' : `marge d’incertitude du moteur ${nf1.format(unc)}\u202F%`);
+      const flag = d.ve[st['ve']!]?.f;
+      set('flag', flag ? ` · ${flag}` : '');
+      bars.forEach((li, i) => {
+        const v = r?.[HEAD + i] ?? 0;
+        li.toggleAttribute('data-z', v === 0);
+        li.querySelector<HTMLElement>('.ng > i')!.style.width = `${v < 0 && neg > 0 ? ((-v / neg) * 100).toFixed(1) : 0}%`;
+        li.querySelector<HTMLElement>('.ps > i')!.style.width = `${v > 0 ? ((v / pos) * 100).toFixed(1) : 0}%`;
+        li.querySelector('.val')!.textContent = !r ? '—' : v < 0 ? `\u2212${fmtKwh(-v / 1000)}` : fmtKwh(v / 1000);
+      });
+      for (const b of root.querySelectorAll<HTMLButtonElement>('button[data-k]')) b.setAttribute('aria-pressed', String(st[b.dataset['k']!] === Number(b.dataset['v'])));
+      if (announce) {
+        set('live', r
+          ? `${d.sc[st['sc']!]?.l}, ${d.se[st['se']!]}, ${d.rt[st['rt']!]}, ${d.ve[st['ve']!]?.n}, départ à ${fmtPct(d.soc[st['so']!])} : ${fmtKwh(kwh)}, arrivée à ${fmtPct(arr)}, valeur prudente ${fmtPrudentPct(pru)}.`
+          : 'Pas de résultat précalculé pour ces réglages.');
+      }
+    };
+
+    root.addEventListener('click', (e) => {
+      const b = (e.target as Element).closest<HTMLButtonElement>('button[data-k]');
+      if (!b) return;
+      st[b.dataset['k']!] = Number(b.dataset['v']);
+      render(true);
+    });
+    const range = root.querySelector<HTMLInputElement>('input[data-k="so"]');
+    range?.addEventListener('input', () => {
+      st['so'] = Number(range.value);
+      range.style.setProperty('--p', `${(st['so'] / Math.max(1, d.soc.length - 1)) * 100}%`);
+      range.setAttribute('aria-valuetext', fmtPct(d.soc[st['so']]));
+      render(true);
+    });
+    // A page restored by the browser may keep the slider where the visitor left it.
+    if (range && Number(range.value) !== st['so']) { st['so'] = Number(range.value); render(false); }
+  }
+</script>
+
+<style>
+  .none { margin-top: var(--space-6); color: var(--mist); }
+  .grid { display: grid; gap: var(--space-6); margin-top: var(--space-7); }
+  .panel { padding: 0.75rem 0.875rem; position: sticky; top: var(--stick, 4.25rem); z-index: 2; max-height: 46svh; overflow: hidden auto; }
+  .trip { display: grid; gap: 1px; }
+  .trip strong { font-size: 0.9375rem; }
+  .trip span, .foot { font-size: 0.8125rem; color: var(--ui-soft); }
+  .miss { margin-top: 0.5rem; color: var(--amber); font-weight: 600; }
+  .tot { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.625rem; }
+  .tot p { display: grid; }
+  .k, .s { font-size: 0.8125rem; color: var(--ui-soft); }
+  .big { font-size: 1.5rem; font-weight: 740; letter-spacing: -0.02em; line-height: 1.15; }
+  .arr { color: var(--energy); }
+  .pru { color: var(--amber); }
+  .bars { display: grid; gap: 0.25rem; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--ui-line); }
+  .bars li { display: grid; grid-template-columns: 1fr auto; column-gap: 0.75rem; row-gap: 1px; align-items: baseline; font-size: 0.8125rem; line-height: 1.25; }
+  .bars li.fixed { display: none; }
+  .lab em { font-style: normal; color: var(--ui-soft); }
+  .val { text-align: right; font-weight: 600; white-space: nowrap; }
+  .trk { grid-column: 1 / -1; grid-row: 2; display: flex; height: 5px; }
+  .ng { flex: 0 0 var(--neg, 0%); display: flex; justify-content: flex-end; transition: flex-basis .28s var(--ease-out); }
+  .ps { flex: 1; display: flex; background: rgb(255 255 255 / 0.07); border-radius: 0 3px 3px 0; }
+  .trk i { display: block; height: 100%; min-width: 2px; transition: width .28s var(--ease-out); }
+  li[data-z] .trk i { min-width: 0; }
+  .ps > i { background: #d5e1ee; border-radius: 0 3px 3px 0; }
+  .ng > i { background: #6f8fb8; border-radius: 3px 0 0 3px; }
+  .foot { margin-top: 0.5rem; line-height: 1.3; }
+  .trip span { line-height: 1.3; }
+  .big { line-height: 1.1; }
+  .panel[data-empty] .bars, .panel[data-empty] .tot { opacity: 0.4; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .blocks { display: grid; gap: clamp(2.75rem, 2rem + 3vw, 4.5rem); }
+  .blk h3 { font-size: clamp(1.25rem, 0.8rem + 2vw, var(--step-2)); letter-spacing: -0.02em; }
+  .blk p { color: var(--mist); max-width: 34rem; margin-top: var(--space-3); }
+  .blk .seg5, .lvl { margin-top: var(--space-5); }
+  .seg5.col { display: flex; flex-direction: column; align-items: stretch; max-width: 26rem; }
+  .seg5.col > button { justify-content: flex-start; white-space: normal; text-align: left; padding-block: 0.5rem; }
+  .lvl { display: grid; gap: 0.25rem; max-width: 26rem; font-weight: 600; }
+  .lvl output { color: var(--energy); margin-left: 0.4em; font-variant-numeric: tabular-nums; }
+  .ticks { display: flex; justify-content: space-between; max-width: 26rem; padding-inline: 6px; font-size: 0.8125rem; color: var(--steel); font-variant-numeric: tabular-nums; }
+
+  .also { margin-top: clamp(3.5rem, 2.5rem + 4vw, 6rem); }
+  .also > h3 { font-size: var(--step-2); letter-spacing: -0.02em; }
+  .cols { display: grid; gap: var(--space-6); margin-top: var(--space-5); }
+  .cols h4 { font-size: var(--step-0); color: var(--snow); }
+  .cols ul { display: grid; gap: var(--space-3); margin-top: var(--space-3); color: var(--mist); }
+  .cols strong { color: var(--snow); }
+  .src { margin-top: var(--space-7); }
+  .src .cap5 { max-width: 60rem; margin-bottom: var(--space-4); }
+
+  /* Short screens: the panel would hide what is being read, so it stays in the flow. */
+  @media (max-height: 759px) and (max-width: 59.99rem) { .panel { position: static; max-height: none; } }
+  @media (min-width: 60rem) {
+    .grid { grid-template-columns: minmax(0, 29rem) minmax(0, 1fr); gap: clamp(3rem, 7vw, 7rem); align-items: start; }
+    .panel { padding: 1.5rem; top: 5.5rem; max-height: none; overflow: visible; }
+    .trip strong { font-size: 1.0625rem; }
+    .trip span, .foot, .k, .s { font-size: 0.875rem; }
+    .big { font-size: 2.25rem; line-height: 1.15; }
+    .tot { margin-top: 1.25rem; gap: 1.25rem; }
+    .bars { gap: 0.625rem; margin-top: 1.25rem; padding-top: 1.25rem; }
+    .bars li { font-size: 0.9375rem; line-height: 1.4; row-gap: 2px; }
+    .bars li.fixed { display: grid; }
+    .trk { height: 8px; }
+    .foot { margin-top: 1.25rem; }
+    .cols { grid-template-columns: 1.4fr 1fr 1fr; gap: var(--space-7); }
+  }
+  @media (prefers-reduced-motion: reduce) { .trk i, .ng { transition: none; } }
+</style>

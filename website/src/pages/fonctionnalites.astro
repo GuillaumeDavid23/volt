@@ -17,7 +17,7 @@ const offlineText = (o: Feature['offline']) =>
   o === true ? 'Fonctionne sans réseau' : o === false ? 'Demande une connexion' : o === 'partiel' ? 'Sans réseau avec les données gardées' : null;
 ---
 <Base title="Fonctionnalités" description="Ce que fait VoltNav aujourd'hui, fonction par fonction : disponible dans la version de test, expérimental ou prévu.">
-  <PageHead rubric="Fonctionnalités" title="Ce que fait VoltNav, et où en est chaque fonction." lede="Trois états, sans arrondi : ce qui est disponible dans la version de test, ce qui est expérimental, ce qui est prévu.">
+  <PageHead rubric="Fonctionnalités" title="Les fonctions, et leur état" lede="Trois états, sans arrondi : ce qui est disponible dans la version de test, ce qui est expérimental, ce qui est prévu.">
     <ol class="tiers" role="list">
       {tiers.map(({ tier, count }) => (
         <li><a href={`#${tier}`}><span class="t-n">{count}</span><span class="t-t">{TIER_TEXT[tier].title}</span></a></li>

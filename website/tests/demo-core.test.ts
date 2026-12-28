@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   availableValues, batteryPoints, categories, categoryOf, compareSeasons, contributionDeltas, defaultSelection, findResult, fitFrame, fmtDelta, fmtDuration, fmtEur,
-  fmtKm, fmtKwhPer100, fmtPct, isDemoData, isOk, kwhPer100, paramsFlag, pathD, repair, seasonDeltas, stationChanges, stopCountText, usesClassDefaults,
+  fmtKm, fmtKwhPer100, fmtPct, fmtPrudentPct, isDemoData, isOk, kwhPer100, paramsFlag, pathD, repair, seasonDeltas, stationChanges, stopCountText, usesClassDefaults,
 } from '../src/lib/demo-core.ts';
 import { batterySvg, niceStep } from '../src/lib/battery-svg.ts';
 import type { DemoData, Selection } from '../src/lib/demo-types.ts';
@@ -246,4 +246,12 @@ test('the real data: commune never invented, contributions for every result', ()
     assert.ok(r.contributionsWh, `${r.scenario} ${r.season} ${r.soc}: contributions`);
     for (const st of r.stops ?? []) if ('town' in st) assert.ok(typeof st.town === 'string' && st.town.length > 0);
   }
+});
+
+test('the prudent arrival reads the same on every page: whole percent, rounded down', () => {
+  // Amiens → Lille, e-208 2020, 80 %, winter: 15 % central, 14.5 % prudent. The home page said 14,5 %, the detail 15 %.
+  assert.equal(fmtPrudentPct(14.5), '14\u202F%');
+  assert.equal(fmtPrudentPct(15), '15\u202F%');
+  assert.equal(fmtPrudentPct(9.96), '9\u202F%');
+  assert.equal(fmtPrudentPct(null), 'inconnu');
 });

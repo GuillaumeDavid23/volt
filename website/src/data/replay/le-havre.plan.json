@@ -1,0 +1,14 @@
+{
+  "note": "Valeurs lues sur les captures de l'application (src/assets/app/61/trajet-prepare.webp et itineraires-compares.webp), candidate 6.1 sur émulateur. Rien n'est recalculé par le site.",
+  "to": "Le Havre",
+  "duration": "2 h 57",
+  "distanceKm": 217,
+  "startPct": 50,
+  "arrivalPct": 15,
+  "stop": { "town": "Blangy-sur-Bresle", "arrivePct": 17, "departPct": 80, "chargeMin": 42, "lonLat": [1.64092, 49.92737], "lonLatNote": "sommet de l'itinéraire le plus proche du centre de la commune : la position exacte de la borne n'est pas reprise" },
+  "routes": [
+    { "id": "A", "name": "Le plus rapide", "duration": "2 h 57", "detail": "A 16 et A 29, surtout par autoroute, avec péage", "geometry": "geometry" },
+    { "id": "B", "name": "Le plus rapide sans péage", "duration": "3 h 31", "detail": "Routes départementales, 33 min de plus", "geometry": "alt" }
+  ],
+  "compared": 3
+}

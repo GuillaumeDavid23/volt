@@ -22,6 +22,8 @@ const ERRORS = {
   not_shared: 'Cette personne ne partage plus rien : il n\'y a pas de fiche.',
   withdrawn_is_final: 'Une version retirée ne peut pas être rouverte : publiez un correctif avec un numéro plus élevé.',
   fixed_in_required: 'Indiquez le numéro de la version qui corrige le problème.', bad_request: 'Une valeur n\'est pas valable.',
+  already_invited: 'Cette candidature a déjà une invitation utilisable : révoquez-la d\'abord dans Testeurs.',
+  not_accepted: 'Acceptez d\'abord la candidature.', unknown_application: 'Cette candidature n\'existe plus.',
 };
 
 async function api(path, body, method) {
@@ -213,7 +215,7 @@ const pages = {
   async issues() {
     const { topics, crashes } = await api('issues');
     return [
-      head('Anomalies', 'Ce qui revient : plantages par signature, signalements par sujet.', h('button', { onclick: download }, 'Exporter sans données personnelles')),
+      head('Anomalies', 'Ce qui revient : plantages par signature, signalements par sujet.', h('button', { onclick: () => download() }, 'Exporter sans données personnelles')),
       h('h2', null, 'Signalements par sujet'),
       topics.length ? table([
         { name: 'Sujet', of: (g) => g.topic || CATEGORY[g.category] + ' (sans sujet)' },
@@ -280,6 +282,18 @@ const pages = {
     ];
   },
 
+  async applications() {
+    const all = await api('applications'), kept = all.filter((a) => !applied || a.state === applied);
+    const count = (s) => all.filter((a) => a.state === s).length;
+    return [
+      head('Candidatures', 'Reçues par la page « Devenir testeur » du site. Aucun e-mail ne part d\'ici : vous répondez vous-même. En attente : effacées après 12 mois ; refusées : après 30 jours ; acceptées : avec leur invitation.',
+        h('button', { onclick: () => download('applications/export', 'voltnav-candidatures.json') }, 'Exporter')),
+      h('div', { class: 'filters' }, h('label', null, 'État', h('select', { onchange: (ev) => { applied = ev.target.value; show(); } },
+        [['', 'Toutes (' + all.length + ')'], ...Object.entries(APPLIED).map(([k, v]) => [k, v[0] + ' (' + count(k) + ')'])].map(([v, t]) => h('option', { value: v, selected: v === applied }, t))))),
+      kept.length ? h('div', { class: 'cols' }, kept.map(applicationCard)) : empty(all.length ? 'Aucune candidature dans cet état.' : 'Aucune candidature reçue.'),
+    ];
+  },
+
   async audit() {
     const rows = await api('audit');
     return [head('Journal', 'Ce qui a été fait dans cet espace, gardé un an.'),
@@ -336,7 +350,28 @@ async function sheet(id) {
   dialog.showModal();
 }
 
-const NAV = { overview: 'Ensemble', testers: 'Testeurs', profiles: 'Fiches', reports: 'Signalements', releases: 'Versions', issues: 'Anomalies', equipment: 'Appareils', energy: 'Énergie', missions: 'Missions', audit: 'Journal' };
+const APPLIED = { pending: ['En attente', 'warn'], accepted: ['Acceptée', 'good'], refused: ['Refusée', ''] };
+const POWERTRAIN = { electric: 'Électrique', plug_in_hybrid: 'Hybride rechargeable', hybrid: 'Hybride', petrol: 'Essence', diesel: 'Diesel', other: 'Autre' };
+const YES_NO = { yes: 'oui', no: 'non', unknown: 'ne sait pas' };
+let applied = 'pending';
+
+function applicationCard(a) {
+  const decide = (what, done) => act(() => api('applications/' + a.id + '/' + what, {}), done);
+  return h('article', { class: 'card stack' },
+    h('div', { class: 'row' }, h('h3', null, a.email), tag(...APPLIED[a.state]), a.invited && tag('Invitation créée', 'good')),
+    h('p', null, a.vehicle + ' · ' + (POWERTRAIN[a.powertrain] || a.powertrain)),
+    h('p', { class: 'small muted' }, [a.phone_model, 'Android Auto : ' + YES_NO[a.android_auto], 'boîtier OBD2 : ' + YES_NO[a.obd], 'reçue le ' + day(a.created_ms),
+      a.decided_ms && 'décidée le ' + day(a.decided_ms), 'texte d\'information v' + a.notice].filter(Boolean).join(' · ')),
+    a.state === 'accepted' && h('p', { class: 'small muted' }, 'Test interne Google Play : ajoutez cette adresse à la liste de testeurs dans la Play Console (Tests, Tests internes, Testeurs), puis transmettez le lien d\'invitation. Rien n\'est envoyé à Google ni à la personne depuis cet espace.'),
+    h('div', { class: 'row' },
+      h('button', { onclick: () => navigator.clipboard.writeText(a.email).then(() => toast('Adresse copiée.'), () => toast('Copie refusée par le navigateur.')) }, 'Copier l\'adresse'),
+      a.state !== 'accepted' && h('button', { class: 'main', onclick: decide('accept', 'Candidature acceptée. Vous pouvez créer son invitation.') }, 'Accepter'),
+      a.state === 'accepted' && h('button', { class: 'main', onclick: () => invite(null, a) }, a.invited ? 'Nouvelle invitation' : 'Créer l\'invitation'),
+      a.state !== 'refused' && h('button', { onclick: decide('refuse', 'Candidature refusée. Elle sera effacée dans 30 jours.') }, 'Refuser'),
+      h('button', { class: 'danger', onclick: () => sure('Supprimer cette candidature ?', 'L\'adresse ' + a.email + ' et ses réponses sont effacées tout de suite. Une invitation déjà créée reste valable.', 'Supprimer', () => api('applications/' + a.id, null, 'DELETE'), 'Candidature supprimée.') }, 'Supprimer')));
+}
+
+const NAV = { overview: 'Ensemble', applications: 'Candidatures', testers: 'Testeurs', profiles: 'Fiches', reports: 'Signalements', releases: 'Versions', issues: 'Anomalies', equipment: 'Appareils', energy: 'Énergie', missions: 'Missions', audit: 'Journal' };
 
 const REASONS = [['fraud', 'Fraude'], ['api_abuse', 'Abus des API'], ['attack', 'Attaque informatique'], ['terms', 'Violation grave des CGU']];
 
@@ -370,17 +405,17 @@ function testerCard(t) {
       h('button', { class: 'danger', onclick: () => sure('Supprimer ' + t.name + ' ?', 'Son compte, ses téléphones, ses signalements et toute la télémétrie de ses téléphones seront effacés. C\'est définitif.', 'Tout supprimer', () => api('testers/' + t.id, null, 'DELETE'), 'Testeur supprimé.') }, 'Supprimer')));
 }
 
-function invite(tester) {
-  ask(tester ? 'Nouveau téléphone pour ' + tester.name : 'Inviter un testeur', [
-    !tester && field('label', 'Prénom ou pseudonyme', { required: true, maxlength: 60, autocomplete: 'off' }),
+function invite(tester, application) {
+  ask(tester ? 'Nouveau téléphone pour ' + tester.name : application ? 'Invitation pour ' + application.email : 'Inviter un testeur', [
+    !tester && field('label', application ? 'Nom de l\'invitation dans votre liste (pas l\'adresse e-mail)' : 'Prénom ou pseudonyme', { required: true, maxlength: 60, autocomplete: 'off' }, application ? 'Candidature du ' + day(application.created_ms) : undefined),
     !tester && h('div', { class: 'pair' }, field('group', 'Groupe', { required: true, maxlength: 40 }, 'proches'), field('channel', 'Installation', CHANNELS, 'play')),
-    h('div', { class: 'pair' }, !tester && field('max_uses', 'Places (groupe seulement)', { type: 'number', min: 1, max: 100 }, 1), field('days', 'Valable (jours)', { type: 'number', min: 1, max: 365 }, 30)),
-    !tester && field('kind', 'Pour', [['invitation', 'Une seule personne'], ['group', 'Un groupe : chaque téléphone est un testeur différent']], 'invitation'),
+    h('div', { class: 'pair' }, !tester && !application && field('max_uses', 'Places (groupe seulement)', { type: 'number', min: 1, max: 100 }, 1), field('days', 'Valable (jours)', { type: 'number', min: 1, max: 365 }, 30)),
+    !tester && !application && field('kind', 'Pour', [['invitation', 'Une seule personne'], ['group', 'Un groupe : chaque téléphone est un testeur différent']], 'invitation'),
     !tester && field('maps', 'Cartes à proposer : numéros de département, 5 au plus. Gardés dans le lien, le serveur ne les reçoit pas', { maxlength: 24, placeholder: '80, 62', autocomplete: 'off' }),
   ], 'Créer l\'invitation', async ({ maps = '', ...v }) => {
     const proposed = maps.toUpperCase().split(/[\s,;.]+/).filter(Boolean);
     if (proposed.length > 5 || proposed.some((d) => !/^(0[1-9]|1\d|2[1-9AB]|[3-8]\d|9[0-5])$/.test(d))) throw new Error('Écrivez au plus cinq numéros de département, comme 80, 62.');
-    const r = await api('invitations', { ...v, max_uses: +(v.max_uses || 1), days: +v.days, ...(tester ? { label: tester.name, group: tester.grp, channel: tester.channel, tester: tester.id } : {}) });
+    const r = await api(application ? 'applications/' + application.id + '/invite' : 'invitations', { ...v, max_uses: +(v.max_uses || 1), days: +v.days, ...(tester ? { label: tester.name, group: tester.grp, channel: tester.channel, tester: tester.id } : {}) });
     const code = r.code.match(/.{4}/g).join('-'), link = [r.link, ...proposed].join('.'), cells = qr(link), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     svg.setAttribute('viewBox', '-4 -4 41 41');
@@ -451,10 +486,10 @@ function mission() {
   ], 'Proposer', async (v) => { await api('missions', { ...v, days: +v.days, groups: v.groups.split(',').map((g) => g.trim()).filter(Boolean) }); });
 }
 
-async function download() {
+async function download(path = 'export', name = 'voltnav-export-technique.json') {
   try {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(await api('export'), null, 2)], { type: 'application/json' }));
-    h('a', { href: url, download: 'voltnav-export-technique.json' }).click();
+    const url = URL.createObjectURL(new Blob([JSON.stringify(await api(path), null, 2)], { type: 'application/json' }));
+    h('a', { href: url, download: name }).click();
     URL.revokeObjectURL(url);
   } catch (e) { toast(e.message); }
 }

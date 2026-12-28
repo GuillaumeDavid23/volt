@@ -16,8 +16,8 @@ export default defineConfig({
   },
   integrations: [
     sitemap({
-      // Legal drafts are public pages (Google Play needs them), the error pages are not.
-      filter: (page) => !/\/(404|500|l|inscription-mises-a-jour|invitation|testeurs-confidentialite)$/.test(page),
+      // Out of the sitemap: error pages, noindex pages, and the pages reached by a personal link or an invitation.
+      filter: (page) => !/\/(404|500|l|inscription-mises-a-jour|invitation|testeurs|testeurs-confidentialite|apercu-[^/]*)\/?$/.test(page),
       i18n: { defaultLocale: 'fr', locales: { fr: 'fr-FR' } },
     }),
   ],

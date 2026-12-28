@@ -1,5 +1,33 @@
+diff --git a/libs/routing/routes_builder/volt_routing_bench/CMakeLists.txt b/libs/routing/routes_builder/volt_routing_bench/CMakeLists.txt
+index 5b1aee5193..50859458b8 100644
+--- a/libs/routing/routes_builder/volt_routing_bench/CMakeLists.txt
++++ b/libs/routing/routes_builder/volt_routing_bench/CMakeLists.txt
+@@ -1,6 +1,7 @@
+ project(volt_routing_bench)
+ 
+-set(SRC volt_routing_bench.cpp)
++# Website demo: the app's toll booth reader, unchanged (libs/map is not linked here).
++set(SRC volt_routing_bench.cpp demo_toll_booths.cpp ${OMIM_ROOT}/libs/map/volt_toll_booths.cpp)
+ 
+ omim_add_executable(${PROJECT_NAME} ${SRC})
+ 
+diff --git a/libs/routing/routes_builder/volt_routing_bench/demo_toll_booths.cpp b/libs/routing/routes_builder/volt_routing_bench/demo_toll_booths.cpp
+new file mode 100644
+index 0000000000..987553c25b
+--- /dev/null
++++ b/libs/routing/routes_builder/volt_routing_bench/demo_toll_booths.cpp
+@@ -0,0 +1,9 @@
++// Website demo pipeline: the app's toll booth reader (nativeGetTollBoothsAlong), unchanged, for volt_routing_bench.
++#include "map/volt_toll_booths.hpp"
++
++#include "indexer/data_source.hpp"
++
++std::vector<std::string> DemoTollBooths(DataSource const & dataSource, std::vector<m2::PointD> const & polyline)
++{
++  return ::volt::GetTollBoothsAlong(dataSource, polyline);
++}
 diff --git a/libs/routing/routes_builder/volt_routing_bench/volt_routing_bench.cpp b/libs/routing/routes_builder/volt_routing_bench/volt_routing_bench.cpp
-index 411c2ea9..5dffa8c0 100644
+index fbfbbcf252..eca529195c 100644
 --- a/libs/routing/routes_builder/volt_routing_bench/volt_routing_bench.cpp
 +++ b/libs/routing/routes_builder/volt_routing_bench/volt_routing_bench.cpp
 @@ -10,6 +10,8 @@
@@ -11,8 +39,8 @@ index 411c2ea9..5dffa8c0 100644
  #ifndef VOLT_BASELINE
  #include "routing/volt_access.hpp"
  #include "routing/volt_avoid.hpp"
-@@ -73,6 +75,15 @@ DEFINE_bool(stop_check, false,
-             "Car: also replay the app adding a stop at mid-route, then picking variant 1 (trip variants check).");
+@@ -77,6 +79,18 @@ DEFINE_bool(stop_check, false,
+ DEFINE_bool(avoid_motorway, false, "Build every route with motorways avoided, as the app's \"no motorway\" option.");
  DEFINE_string(geojson_dir, "", "If set, write each active route as <dir>/<label>_<id>[_notoll].geojson.");
  
 +DEFINE_string(export_tsv, "",
@@ -24,10 +52,13 @@ index 411c2ea9..5dffa8c0 100644
 +DEFINE_string(basemap_types, "", "Basemap export: comma-separated classificator prefixes (e.g. highway-motorway).");
 +DEFINE_string(basemap_out, "", "Basemap export: output GeoJSON file.");
 +
++// Website demo: volt::GetTollBoothsAlong (libs/map), behind a wrapper because ::volt and routing::volt would clash here.
++std::vector<std::string> DemoTollBooths(DataSource const & dataSource, std::vector<m2::PointD> const & polyline);
++
  namespace
  {
  using namespace routing;
-@@ -232,7 +243,14 @@ public:
+@@ -236,7 +250,14 @@ public:
      return cls;
    }
  
@@ -43,7 +74,7 @@ index 411c2ea9..5dffa8c0 100644
  
  private:
    std::shared_ptr<storage::CountryParentGetter> m_cpg = std::make_shared<storage::CountryParentGetter>();
-@@ -680,12 +698,178 @@ std::string ChoiceJson(RunResult const & tollFree, RunResult const & tollAllowed
+@@ -702,12 +723,192 @@ std::string ChoiceJson(RunResult const & tollFree, RunResult const & tollAllowed
    return o.str();
  }
  #endif
@@ -198,6 +229,20 @@ index 411c2ea9..5dffa8c0 100644
 +        if (i % 20 == 0)
 +          regions.insert(bench.GetRegion(s.GetJunction().GetPoint()));
 +      }
++      // Toll booths on the route, as the app reads them (nativeGetTollBoothsAlong: every profile point).
++      std::vector<m2::PointD> polyline;
++      polyline.reserve(profile.size());
++      for (auto const & p : profile)
++        polyline.push_back(mercator::FromLatLon(p.m_latLon));
++      out << "],\"toll_booths\":[";
++      {
++        bool firstBooth = true;
++        for (auto const & name : DemoTollBooths(bench.GetDataSource(), polyline))
++        {
++          out << (firstBooth ? "" : ",") << "\"" << Escape(name) << "\"";
++          firstBooth = false;
++        }
++      }
 +      out << "],\"regions\":[";
 +      bool first = true;
 +      for (auto const & r : regions)
@@ -223,7 +268,7 @@ index 411c2ea9..5dffa8c0 100644
    if (!FLAGS_data_path.empty())
      GetPlatform().SetWritableDirForTests(FLAGS_data_path);
    if (!FLAGS_resources_path.empty())
-@@ -701,6 +885,16 @@ int main(int argc, char ** argv)
+@@ -723,6 +924,16 @@ int main(int argc, char ** argv)
  #endif
  
    Bench bench;

@@ -1,0 +1,183 @@
+---
+// Every line follows src/content/legal/confidentialite.md (sections 4, 6, 8, 11, 12). Change both together.
+type Tag = 'local' | 'net' | 'opt';
+const rows: { what: string; where: string; out: string; setting: string; tags: Tag[] }[] = [
+  {
+    what: 'Itinéraire et guidage',
+    where: 'Sur le téléphone',
+    out: 'Rien. Votre position précise n’est envoyée à aucun serveur.',
+    setting: 'Rien à régler.',
+    tags: ['local'],
+  },
+  {
+    what: 'Estimation d’énergie et arrêts de recharge',
+    where: 'Sur le téléphone',
+    out: 'Rien pour le calcul. La météo et l’état des bornes ont leur propre ligne.',
+    setting: 'Rien à régler.',
+    tags: ['local'],
+  },
+  {
+    what: 'Recherche',
+    where: 'Sur le téléphone, dans les cartes téléchargées',
+    out: 'Rien. Une recherche en ligne est écrite, mais son service n’est pas déployé : elle est désactivée.',
+    setting: 'Rien à régler.',
+    tags: ['local'],
+  },
+  {
+    what: 'Cartes',
+    where: 'Lues sur le téléphone une fois téléchargées',
+    out: 'À chaque téléchargement ou mise à jour, le serveur d’Hexoria voit le nom des régions demandées, la version de l’application et votre adresse IP.',
+    setting: 'Vous choisissez les régions et le moment.',
+    tags: ['net'],
+  },
+  {
+    what: 'Météo du trajet',
+    where: 'Sur le téléphone, avec les prévisions reçues',
+    out: 'Le centre de zones d’environ 10 km le long du trajet, 20 au plus, et votre adresse IP, vers l’institut météorologique norvégien (MET Norway).',
+    setting: '« Météo en ligne », allumé au départ. Il se coupe dans Réglages, Données et confidentialité.',
+    tags: ['net', 'opt'],
+  },
+  {
+    what: 'État des bornes',
+    where: 'Sur le téléphone, dans le fichier reçu',
+    out: 'Votre adresse IP seulement. Le fichier national (données QualiCharge) est téléchargé en entier depuis transport.data.gouv.fr.',
+    setting: 'Seulement quand vous le demandez pour un trajet.',
+    tags: ['net', 'opt'],
+  },
+  {
+    what: 'Infos trafic',
+    where: 'Sur le téléphone, dans le fichier reçu',
+    out: 'Ni position ni destination. Le serveur d’Hexoria, qui relaie Bison Futé, voit votre adresse IP et l’identifiant d’accès du téléphone s’il en a un.',
+    setting: '« Afficher les informations trafic », dans les réglages. Service fourni aux seuls testeurs invités.',
+    tags: ['net', 'opt'],
+  },
+  {
+    what: 'Télémétrie de test',
+    where: 'Mesures relevées sur le téléphone',
+    out: 'Seulement les types de mesures que vous choisissez (stabilité, navigation, énergie), rattachés à un identifiant de téléphone tiré au sort, vers Hexoria.',
+    setting: 'Versions de test seulement. Tout est éteint au départ et se choisit type par type.',
+    tags: ['net', 'opt'],
+  },
+  {
+    what: 'Rapports de plantage',
+    where: 'Enregistrés sur le téléphone, 30 au plus',
+    out: 'Rien, sauf si vous choisissez de partager « Stabilité ». Google Play transmet de son côté des statistiques de plantage si vous l’avez accepté dans Android.',
+    setting: 'Partage éteint au départ. Le réglage de Google Play se change dans Android.',
+    tags: ['local', 'opt'],
+  },
+  {
+    what: 'Compte',
+    where: 'Aucun compte nécessaire',
+    out: 'Rien sans profil. Si vous créez un profil : un pseudo et, si vous le voulez, une adresse e-mail, gardés sur le serveur d’Hexoria.',
+    setting: '« Continuer sans compte » : l’application s’utilise en entier sans profil.',
+    tags: ['local', 'opt'],
+  },
+];
+const filters: { key: 'all' | Tag; label: string }[] = [
+  { key: 'all', label: 'Tout' },
+  { key: 'local', label: 'Sans Internet' },
+  { key: 'net', label: 'Passe par Internet' },
+  { key: 'opt', label: 'Facultatif' },
+];
+const head = ['Ce que fait l’application', 'Où c’est calculé', 'Ce qui part sur Internet', 'Votre réglage'];
+---
+<section class="sec light pv" id="confidentialite" aria-labelledby="confidentialite-titre">
+  <div class="wrap">
+    <header class="pv-head reveal" style="--i:0">
+      <h2 class="h-sec" id="confidentialite-titre">Ce qui reste chez vous, ce qui sort</h2>
+      <p class="h-sub">L’itinéraire, l’énergie et le guidage sont calculés sur le téléphone. Quelques services passent par Internet : voici lesquels, et ce que chacun reçoit.</p>
+    </header>
+
+    <div class="pv-bar reveal" style="--i:1" data-pv-bar>
+      <div class="seg5" role="group" aria-label="Filtrer le tableau">
+        {filters.map((f, i) => <button type="button" data-f={f.key} aria-pressed={i === 0 ? 'true' : 'false'}>{f.label}</button>)}
+      </div>
+      <p class="pv-count" aria-live="polite" data-pv-count>{rows.length} lignes</p>
+    </div>
+
+    <table class="pv-table reveal" style="--i:2" role="table" data-pv>
+      <caption>Ce que l’application calcule sur le téléphone et ce qu’elle envoie sur Internet</caption>
+      <thead role="rowgroup">
+        <tr role="row">{head.map((h) => <th role="columnheader" scope="col">{h}</th>)}</tr>
+      </thead>
+      <tbody role="rowgroup">
+        {rows.map((r) => (
+          <tr role="row" data-tags={r.tags.join(' ')}>
+            <th role="rowheader" scope="row">{r.what}</th>
+            <td role="cell" data-l={head[1]}>{r.where}</td>
+            <td role="cell" data-l={head[2]} class:list={{ quiet: r.tags.includes('local') && !r.tags.includes('net') }}>{r.out}</td>
+            <td role="cell" data-l={head[3]}>{r.setting}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="pv-cap reveal" style="--i:2">D’après le code de l’Alpha 6.1, pas d’après une mesure du trafic réseau. Toutes les connexions sont en HTTPS, et chaque service contacté voit au moins votre adresse IP.</p>
+
+    <p class="pv-links reveal" style="--i:2">
+      <a class="link5" href="/confidentialite">Lire la politique de confidentialité</a>
+      <a class="link5" href="/suppression-donnees">Supprimer vos données</a>
+    </p>
+  </div>
+</section>
+
+<script>
+  const bar = document.querySelector<HTMLElement>('[data-pv-bar]');
+  const table = document.querySelector<HTMLElement>('[data-pv]');
+  if (bar && table) {
+    const buttons = [...bar.querySelectorAll<HTMLButtonElement>('button[data-f]')];
+    const rows = [...table.querySelectorAll<HTMLElement>('tbody tr')];
+    const count = bar.querySelector<HTMLElement>('[data-pv-count]');
+    bar.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-f]');
+      if (!b) return;
+      const f = b.dataset.f ?? 'all';
+      for (const x of buttons) x.setAttribute('aria-pressed', String(x === b));
+      let n = 0;
+      for (const r of rows) {
+        r.hidden = f !== 'all' && !(r.dataset.tags ?? '').split(' ').includes(f);
+        if (!r.hidden) n++;
+      }
+      if (count) count.textContent = f === 'all' ? `${n} lignes` : `${n} ligne${n > 1 ? 's' : ''} sur ${rows.length}`;
+    });
+  }
+</script>
+
+<style>
+  .pv-bar { margin-top: var(--space-7); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); }
+  :global(html:not(.js)) .pv-bar { display: none; }
+  .pv-count { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+  .pv-table { margin-top: var(--space-5); width: 100%; border-collapse: collapse; text-align: left; line-height: 1.5; }
+  .pv-cap { margin-top: var(--space-4); color: var(--ink-2); font-size: 1rem; line-height: 1.5; max-width: 46rem; }
+  .pv-table caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .pv-table th, .pv-table td { vertical-align: top; font-weight: 400; }
+  .pv-table tbody th { font-weight: 700; font-size: var(--step-0); }
+  .pv-table tr[hidden] { display: none; }
+  .pv-table .quiet { color: var(--ink-2); }
+
+  /* Narrow screens: each row becomes a block, each cell says its column. */
+  .pv-table, .pv-table tbody, .pv-table tr, .pv-table th, .pv-table td { display: block; }
+  .pv-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pv-table tbody tr { padding-block: var(--space-5); border-top: 1px solid var(--paper-3); }
+  .pv-table td { margin-top: var(--space-3); }
+  .pv-table td::before { content: attr(data-l); display: block; font-size: 0.9375rem; font-weight: 600; color: var(--ink-3); }
+
+  @media (min-width: 60rem) {
+    .pv-table { display: table; }
+    .pv-table thead { display: table-header-group; position: static; width: auto; height: auto; clip-path: none; }
+    .pv-table tbody { display: table-row-group; }
+    .pv-table tr { display: table-row; }
+    .pv-table tr[hidden] { display: none; }
+    .pv-table th, .pv-table td { display: table-cell; padding: 1.1rem 1.5rem 1.1rem 0; }
+    .pv-table tbody tr { padding: 0; }
+    .pv-table tbody tr > * { border-top: 1px solid var(--paper-3); }
+    .pv-table thead th { font-size: 0.9375rem; font-weight: 600; color: var(--ink-3); padding-bottom: 0.7rem; }
+    .pv-table td { margin: 0; }
+    .pv-table td::before { content: none; }
+    .pv-table tbody th { width: 20%; }
+    .pv-table td:nth-child(2) { width: 19%; }
+    .pv-table td:nth-child(4) { width: 25%; }
+    .pv-table tr > :last-child { padding-right: 0; }
+  }
+  .pv-links { margin-top: var(--space-6); display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); }
+</style>

@@ -1,0 +1,85 @@
+---
+// Route comparison, on the trip recorded in the app: the two traces are the routes the app proposed, the figures are
+// the ones printed on its comparison screen (see le-havre.plan.json). The site computes nothing here.
+import { Picture } from 'astro:assets';
+import { fitFrame, pathD } from '../../lib/demo-core';
+import type { LonLat } from '../../lib/demo-types';
+import replay from '../../data/replay/le-havre.json';
+import plan from '../../data/replay/le-havre.plan.json';
+import shots from '../../content/data/screenshots.json';
+import shot from '../../assets/app/61/itineraires-compares.webp';
+
+const lines: Record<string, LonLat[]> = { geometry: replay.geometry as unknown as LonLat[], alt: (replay.alt ?? []) as unknown as LonLat[] };
+const W = 720, H = 420;
+const f = fitFrame([...lines['geometry']!, ...lines['alt']!], W, H, 0.1);
+const routes = plan.routes.map((r) => ({ ...r, d: pathD(lines[r.geometry] ?? [], f) }));
+const a = f.p(lines['geometry']![0]!), z = f.p(lines['geometry']!.at(-1)!);
+const meta = shots.shots.find((s) => s.file === 'app/61/itineraires-compares.webp');
+const set = shots.sets['61-emulateur-le-havre'];
+---
+<section class="sec light" id="itineraires" aria-labelledby="iti-titre">
+  <div class="wrap lay">
+    <div class="txt">
+      <h2 class="h-sec reveal" id="iti-titre">Plusieurs routes, comparées</h2>
+      <p class="h-sub reveal" style="--i:1">L’application calcule plusieurs itinéraires pour le même trajet et les range avec leurs recharges comprises&nbsp;: durée, péage, coût.</p>
+
+      <div class="ui cmp reveal" data-ui data-theme="day" data-routes style="--i:2">
+        <div class="seg5" role="group" aria-label="Itinéraire affiché">
+          {routes.map((r, i) => <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-id={r.id}>{r.name}</button>)}
+        </div>
+        <svg class="plan" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Tracé des deux itinéraires proposés par l’application pour ${replay.label}.`}>
+          {routes.map((r, i) => <path class="ln" data-id={r.id} data-on={i === 0 ? '' : undefined} pathLength="1" d={r.d} />)}
+          <circle class="a" cx={a[0]} cy={a[1]} r="7" />
+          <rect class="z" x={z[0] - 9} y={z[1] - 9} width="18" height="18" rx="5" />
+          <text x={a[0] - 12} y={a[1] - 14} text-anchor="end">Autheux</text>
+          <text x={z[0] + 4} y={z[1] - 18}>{plan.to}</text>
+        </svg>
+        <div aria-live="polite">
+          {routes.map((r, i) => (
+            <p class="row" data-id={r.id} hidden={i !== 0}><b>{r.duration}</b><span>{r.detail}</span></p>
+          ))}
+        </div>
+      </div>
+      <p class="cap5 reveal" style="--i:3">Tracés et durées de l’application pour {replay.label} ({set.version}, émulateur). L’application en comparait {plan.compared} ce jour-là. Durées sans trafic&nbsp;; le péage n’est chiffré que sur une partie des autoroutes.</p>
+      <a class="link5" href="/fonctionnalites#etat">Ce que l’application compare</a>
+    </div>
+    <figure class="shot reveal" style="--i:2">
+      <div class="phone5"><Picture src={shot} alt={meta?.alt ?? ''} formats={['avif', 'webp']} fallbackFormat="webp" widths={[300, 480, 640]} sizes="(max-width: 48rem) 64vw, 300px" loading="lazy" /></div>
+      <figcaption class="cap5">{set.caption}.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<style>
+  .lay { display: grid; gap: clamp(2rem, 1rem + 4vw, 4.5rem); align-items: center; }
+  .cmp { margin-top: clamp(1.5rem, 1rem + 2vw, 2.5rem); padding: 12px; display: grid; gap: 10px; }
+  .plan { width: 100%; height: auto; display: block; background: var(--ui-2); border-radius: 12px; }
+  .ln { fill: none; stroke: #9fb2c6; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+  .ln[data-on] { stroke: var(--nav-blue); stroke-width: 7; stroke-dasharray: 1; animation: draw .9s var(--ease-out) both; }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  .a { fill: #fff; stroke: var(--ink); stroke-width: 4; }
+  .z { fill: var(--ink); }
+  text { font-size: 17px; font-weight: 650; fill: var(--ink); }
+  .row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 4px 6px 6px; }
+  .row[hidden] { display: none; }
+  .row b { font-size: var(--step-2); font-weight: 760; letter-spacing: -0.02em; }
+  .row span { color: var(--ui-soft); font-size: 1rem; }
+  .shot { margin: 0; justify-self: center; width: min(64vw, 300px); }
+  @media (min-width: 60rem) { .lay { grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.7fr); } }
+  @media (prefers-reduced-motion: reduce) { .ln[data-on] { animation: none; } }
+</style>
+
+<script>
+  const box = document.querySelector<HTMLElement>('[data-routes]');
+  box?.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-id]');
+    if (!b) return;
+    const id = b.dataset['id'];
+    for (const el of box.querySelectorAll<HTMLElement>('[data-id]')) {
+      const on = el.dataset['id'] === id;
+      if (el.tagName === 'BUTTON') el.setAttribute('aria-pressed', String(on));
+      else if (el.tagName === 'P') el.hidden = !on;
+      else { el.toggleAttribute('data-on', on); if (on) el.parentNode?.insertBefore(el, box.querySelector('.a')); }
+    }
+  });
+</script>

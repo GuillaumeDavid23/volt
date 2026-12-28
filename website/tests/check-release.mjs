@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 
 const DIST = new URL('../dist/', import.meta.url);
 const LEGAL = ['confidentialite', 'cgu', 'mentions-legales', 'suppression-donnees', 'testeurs-confidentialite'];
-const REQUIRED = [...LEGAL, 'testeurs', 'invitation'];
+const REQUIRED = [...LEGAL, 'testeurs', 'invitation', 'devenir-testeur'];
 const problems = [];
 
 for (const page of REQUIRED) {

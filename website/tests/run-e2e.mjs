@@ -11,7 +11,7 @@ const require = createRequire(import.meta.url);
 const pw = require('@playwright/test');
 const engine = process.env.BROWSER ?? 'chromium';
 
-const ROUTES = ['/', '/fonctionnalites', '/compatibilite', '/assistance', '/versions', '/confidentialite', '/suppression-donnees', '/cgu', '/mentions-legales', '/testeurs', '/invitation', '/testeurs-confidentialite', '/404'];
+const ROUTES = ['/', '/fonctionnalites', '/compatibilite', '/assistance', '/versions', '/confidentialite', '/suppression-donnees', '/cgu', '/mentions-legales', '/testeurs', '/invitation', '/testeurs-confidentialite', '/devenir-testeur', '/gps-voiture-electrique', '/planificateur-recharge', '/android-auto', '/gps-hors-ligne', '/gps-hybride', '/compatibilite-obd2', '/vehicules/peugeot-e-208', '/404'];
 const VIEWPORTS = [[320, 640], [360, 800], [390, 844], [412, 915], [768, 1024], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440], [3440, 1440]];
 const shots = process.env.SHOTS_DIR;
 
@@ -84,75 +84,57 @@ for (const [w, h] of VIEWPORTS) {
   await ctx.close();
 }
 
-// Home answer card (mock-up of 20/12): engine figures, season switch, settings dialog, unavailable combinations.
+// Home simulator (V5): engine figures, season and trip controls, hand-off to the full simulator; hero replay.
 {
   const { ctx, page, errors } = await openPage(390, 844);
   await page.goto(base + '/', { waitUntil: 'networkidle' });
-  if (await page.locator('#q-data').count()) {
-    checks++;
-    const data = JSON.parse(await page.locator('#q-data').textContent());
-    const pct = () => page.locator('[data-q="pct"]').innerText();
-    const want = (k) => `${Math.round(data.table[k][0])} %`;
-    const key = (place, season, soc = '80', vehicle = 'peugeot-e208-2020', route = 'motorway') => [place, vehicle, soc, route, season].join('|');
-    if ((await pct()) !== want(key('lille', 'summer'))) fail(`quick: first answer ${await pct()}, expected ${want(key('lille', 'summer'))}`);
-    if (!/Simulation/.test(await page.locator('.hero .hint').innerText())) fail('quick: simulation label missing');
-    await page.click('[data-s="winter"]');
-    if ((await pct()) !== want(key('lille', 'winter'))) fail(`quick: winter answer ${await pct()}`);
-    if ((await page.locator('[data-s="winter"]').getAttribute('aria-pressed')) !== 'true') fail('quick: winter not pressed');
-    await page.click('[data-q="edit"]');
-    if (!(await page.locator('#q-settings').isVisible())) fail('quick: settings dialog not opened');
-    await page.selectOption('#q-settings select[name="place"]', 'royan');
-    await page.click('#q-settings button[type=submit]');
-    if ((await pct()) !== want(key('royan', 'winter')) || (await page.locator('[data-q="city"]').innerText()) !== 'Royan') fail('quick: settings not applied');
-    const missing = Object.entries(data.table).find(([, v]) => v === null);
-    if (missing) {
-      const [place, vehicle, soc, route, season] = missing[0].split('|');
-      if (season !== 'winter') await page.click('[data-s="summer"]');
-      await page.click('[data-q="edit"]');
-      for (const [k, v] of Object.entries({ place, vehicle, soc, route })) await page.selectOption(`#q-settings select[name="${k}"]`, v);
-      await page.click('#q-settings button[type=submit]');
-      if (!(await page.locator('[data-q="error"]').isVisible()) || (await page.locator('[data-q="ok"]').isVisible())) fail(`quick: ${missing[0]} not shown as unavailable`);
-    }
-    await page.click('[data-q="more"]');
-    if (!/Alpha/.test(await page.locator('#q-info').innerText())) fail('quick: detail dialog without the engine version');
-    await page.keyboard.press('Escape');
-    for (const img of await page.locator('.shots img').all()) if (!(await img.getAttribute('alt'))) fail('quick: app screen without alt text');
-  }
-  if (errors.length) fail(`quick: console ${errors.join(' | ')}`);
+  checks++;
+  const pct = () => page.locator('[data-sim] [data-v="arrival"]').innerText();
+  const first = await pct();
+  if (!/^\d+ %$/.test(first.replace(/\u00a0|\u202f/g, ' '))) fail(`sim: first answer "${first}"`);
+  await page.locator('#simulateur').scrollIntoViewIfNeeded();
+  await page.locator('[data-sim] input[name="season"][value="winter"] + span').click();
+  await page.waitForTimeout(900);
+  if ((await pct()) === first) fail('sim: winter gives the same answer as summer');
+  await page.selectOption('[data-sim] select[name="scenario"]', 'annecy');
+  await page.waitForTimeout(900);
+  const href = await page.locator('#simulateur [data-s="full"]').getAttribute('href');
+  if (!/trajet=annecy.*saison=winter/.test(href ?? '')) fail(`sim: hand-off link ${href}`);
+  if (!/Alpha/.test(await page.locator('#simulateur').innerText())) fail('sim: engine version not stated');
+  await page.click('#simulateur [data-s="full"]');
+  await page.waitForURL(/fonctionnalites/);
+  await page.waitForSelector('[data-demo][data-ready="true"]', { timeout: 20000 });
+  await page.waitForTimeout(300);
+  const v = await page.evaluate(() => { const fd = new FormData(document.querySelector('[data-demo] form')); return [fd.get('scenario'), fd.get('season')].join('|'); });
+  if (v !== 'annecy|winter') fail(`full simulator opened on ${v}`);
+
+  checks++;
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  const km = () => page.locator('[data-replay] [data-r="km"]').innerText();
+  const before = await km();
+  await page.locator('[data-replay] [data-r="seek"]').fill('600');
+  await page.waitForTimeout(600);
+  if ((await km()) === before) fail('replay: the scrubber does not move the trip');
+  for (const img of await page.locator('.phone5 img').all()) if (!(await img.getAttribute('alt'))) fail('home: app screen without alt text');
+  if (errors.length) fail(`home: console ${errors.join(' | ')}`);
   await ctx.close();
 }
 
-// Old V4 anchors of the home page follow their sections to /fonctionnalites; the answer card's trip opens the full simulator.
+// Anchors of earlier versions of the home page: moved sections redirect, renamed ones keep landing on the home page.
 {
   const { ctx, page, errors } = await openPage(1366, 900);
-  for (const [from, to] of [['energie', 'energie'], ['confidentialite', 'confidentialite'], ['parcours-titre', 'parcours'], ['android-auto', 'android-auto']]) {
+  for (const [from, to] of [['parcours', '/fonctionnalites#parcours'], ['voiture', '/compatibilite'], ['alpha', '/devenir-testeur']]) {
     checks++;
     await page.goto(base + '/#' + from, { waitUntil: 'networkidle' });
     const u = new URL(page.url());
-    if (u.pathname !== '/fonctionnalites' || u.hash !== '#' + to || !(await page.locator('#' + to).count())) fail(`anchor /#${from} -> ${page.url()}`);
+    if (u.pathname + u.hash !== to) fail(`anchor /#${from} -> ${page.url()}`);
   }
-  for (const keep of ['demonstration', 'faq', 'alpha']) {
-    await page.goto(base + '/#' + keep, { waitUntil: 'networkidle' });
-    if (new URL(page.url()).pathname !== '/') fail(`anchor /#${keep} left the home page`);
-  }
-  await page.goto(base + '/', { waitUntil: 'networkidle' });
-  if (await page.locator('#q-data').count()) {
+  for (const keep of ['demonstration', 'simulateur', 'faq', 'energie', 'android-auto', 'confidentialite', 'navigation', 'recharge', 'hors-connexion']) {
     checks++;
-    await page.click('[data-s="winter"]');
-    await page.click('[data-q="edit"]');
-    await page.selectOption('#q-settings select[name="place"]', 'annecy');
-    await page.selectOption('#q-settings select[name="vehicle"]', 'peugeot-e208-2023');
-    await page.selectOption('#q-settings select[name="soc"]', '60');
-    await page.click('#q-settings button[type=submit]');
-    await page.click('[data-q="more"]');
-    await page.click('#q-info a[data-full]');
-    await page.waitForURL(/fonctionnalites/);
-    await page.waitForSelector('[data-demo][data-ready="true"]', { timeout: 20000 });
-    await page.waitForTimeout(300);
-    const v = await page.evaluate(() => { const f = document.querySelector('[data-demo] form'); const fd = new FormData(f); return [fd.get('scenario'), fd.get('vehicle'), fd.get('soc'), fd.get('route'), fd.get('season')].join('|'); });
-    if (v !== 'annecy|peugeot-e208-2023|60|motorway|winter') fail(`full simulator opened on ${v}`);
+    await page.goto(base + '/#' + keep, { waitUntil: 'networkidle' });
+    if (new URL(page.url()).pathname !== '/' || !(await page.locator('#' + keep).count())) fail(`anchor /#${keep} is not on the home page`);
   }
-  if (errors.length) fail(`anchors/handoff: console ${errors.join(' | ')}`);
+  if (errors.length) fail(`anchors: console ${errors.join(' | ')}`);
   await ctx.close();
 }
 

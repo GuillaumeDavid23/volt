@@ -1,0 +1,235 @@
+---
+// Shared layout of the guide pages (one page per search intent). The page gives its metadata, its direct answer, its
+// state, its questions and its links as props, and writes its sections (h2 + prose) in the default slot.
+// Pictures come from src/assets/app/61 and are captioned from screenshots.json, never by hand.
+import type { ImageMetadata } from 'astro';
+import { Picture } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import shotsFile from '../../content/data/screenshots.json';
+
+interface Shot { name: string; /** Added after the registry caption, to say what the picture does not show. */ note?: string }
+interface Props {
+  title: string;
+  description: string;
+  h1: string;
+  /** Breadcrumb label of this page. */
+  crumb: string;
+  /** The direct answer, first thing read. */
+  answer: string;
+  /** Background of the head: the body and the questions take the matching ones. */
+  tone?: 'deep' | 'paper' | 'light';
+  /** Picture before the text in the head (wide screens). */
+  flip?: boolean;
+  /** Side column on the left of the reading column (wide screens). */
+  sideLeft?: boolean;
+  shots: [Shot] | [Shot, Shot];
+  state: { s?: 'experimental' | 'prevu'; label: string; text: string[] };
+  faq: { q: string; a: string }[];
+  links: { href: string; label: string }[];
+  jsonLd?: Record<string, unknown>[];
+}
+const { title, description, h1, crumb, answer, tone = 'deep', flip = false, sideLeft = false, shots, state, faq, links, jsonLd = [] } = Astro.props;
+
+const GUIDES = [
+  ['/gps-voiture-electrique', 'GPS pour voiture électrique'],
+  ['/planificateur-recharge', 'Planificateur de recharge'],
+  ['/android-auto', 'VoltNav dans Android Auto'],
+  ['/gps-hors-ligne', 'GPS hors ligne'],
+  ['/gps-hybride', 'Hybride, essence et diesel'],
+  ['/compatibilite-obd2', 'Compatibilité OBD2'],
+] as const;
+
+const site = Astro.site ?? new URL('https://volt.hexoria.fr');
+const path = Astro.url.pathname.replace(/\.html$/, '').replace(/(.)\/$/, '$1');
+const others = GUIDES.filter(([href]) => href !== path);
+
+const files = import.meta.glob<{ default: ImageMetadata }>('../../assets/app/61/*.webp', { eager: true });
+const pics = shots.map(({ name, note }) => {
+  const meta = shotsFile.shots.find((x) => x.file === `app/61/${name}.webp`);
+  const img = files[`../../assets/app/61/${name}.webp`]?.default;
+  if (!meta || !img) throw new Error(`capture absente du registre ou du dossier : ${name}`);
+  const set = shotsFile.sets[meta.set as keyof typeof shotsFile.sets];
+  return { img, alt: meta.alt, caption: `${set.caption}${set.caption.endsWith('.') ? '' : '.'}${note ? ` ${note}` : ''}`, wide: img.width > img.height };
+});
+const [first, second] = pics;
+if (!first) throw new Error('un guide a au moins une image');
+
+const bodyTone = tone === 'paper' ? 'light' : 'paper';
+const faqTone = tone === 'paper' ? 'paper' : 'light';
+
+const ld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [['Accueil', '/'], [crumb, path]].map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: new URL(p ?? '/', site).href })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+  },
+  ...jsonLd,
+];
+---
+<Base title={title} description={description} jsonLd={ld} type="article">
+  <section class:list={['gd-head', tone]} aria-labelledby="titre">
+    <div class:list={['wrap', 'gd-top', { flip, wide: first.wide }]}>
+      <div class="gd-say">
+        <nav class="gd-crumb reveal" aria-label="Fil d’Ariane">
+          <ol role="list">
+            <li><a href="/">Accueil</a></li>
+            <li aria-current="page">{crumb}</li>
+          </ol>
+        </nav>
+        <h1 class="reveal" id="titre" style="--i:1">{h1}</h1>
+        <p class="gd-answer reveal" style="--i:2">{answer}</p>
+      </div>
+      <figure class:list={['gd-fig', 'reveal', { wide: first.wide }]} style="--i:2">
+        {first.wide ? (
+          <Picture src={first.img} alt={first.alt} formats={['avif', 'webp']} fallbackFormat="webp" widths={[480, 800, 1069]} sizes="(min-width: 60rem) 560px, 92vw" loading="eager" />
+        ) : (
+          <div class="phone5">
+            <Picture src={first.img} alt={first.alt} formats={['avif', 'webp']} fallbackFormat="webp" widths={[240, 360, 480, 720]} sizes="(min-width: 60rem) 280px, 62vw" loading="eager" />
+          </div>
+        )}
+        <figcaption class="cap5">{first.caption}</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class:list={['gd-body', bodyTone]}>
+    <div class:list={['wrap', 'gd-cols', { 'side-left': sideLeft }]}>
+      <div class="gd-state">
+        <h2>Où en est cette fonction</h2>
+        <p><span class="state5" data-s={state.s}>{state.label}</span></p>
+        {state.text.map((t) => <p>{t}</p>)}
+      </div>
+
+      <article class="gd-prose">
+        <slot />
+      </article>
+
+      <div class="gd-more">
+        {second && (
+          <figure class="gd-fig">
+            <div class="phone5">
+              <Picture src={second.img} alt={second.alt} formats={['avif', 'webp']} fallbackFormat="webp" widths={[240, 360, 480, 720]} sizes="(min-width: 60rem) 240px, 62vw" loading="lazy" decoding="async" />
+            </div>
+            <figcaption class="cap5">{second.caption}</figcaption>
+          </figure>
+        )}
+        <nav aria-labelledby="gd-suite">
+          <h2 id="gd-suite">Pour aller plus loin</h2>
+          <ul role="list">{links.map(({ href, label }) => <li><a class="link5" href={href}>{label}</a></li>)}</ul>
+        </nav>
+      </div>
+    </div>
+  </section>
+
+  <section class:list={['gd-faq', faqTone]} aria-labelledby="gd-questions">
+    <div class="wrap gd-faq-grid">
+      <div>
+        <h2 id="gd-questions">Questions fréquentes</h2>
+        <div class="gd-qs">
+          {faq.map(({ q, a }) => (
+            <details>
+              <summary>{q}</summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+      <nav class="gd-others" aria-labelledby="gd-guides">
+        <h2 id="gd-guides">Les autres guides</h2>
+        <ul role="list">{others.map(([href, label]) => <li><a class="link5" href={href}>{label}</a></li>)}</ul>
+      </nav>
+    </div>
+  </section>
+
+  <section class="gd-cta" aria-labelledby="gd-essai">
+    <div class="wrap">
+      <h2 id="gd-essai">Essayer VoltNav</h2>
+      <p>L’application est distribuée en test interne sur Google Play, sur invitation et pour Android seulement. Le simulateur du site montre le calcul d’un trajet sans rien installer.</p>
+      <p class="gd-actions">
+        <a class="btn btn-primary" href="/devenir-testeur">Devenir testeur</a>
+        <a class="btn btn-ghost" href="/#simulateur">Ouvrir le simulateur</a>
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .gd-head { padding-block: clamp(2.5rem, 1.5rem + 4vw, 5rem) clamp(3rem, 2rem + 5vw, 6rem); }
+  .gd-head.deep { background: var(--night-900); color: var(--snow); }
+  .gd-top { display: grid; gap: clamp(2rem, 1rem + 4vw, 4rem); align-items: center; }
+
+  .gd-crumb ol { display: flex; flex-wrap: wrap; align-items: center; font-size: 0.9375rem; }
+  .gd-crumb li { display: inline-flex; align-items: center; min-height: 44px; }
+  .gd-crumb li + li::before { content: '›'; margin-inline: 0.6em; }
+  .gd-crumb a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
+  h1 { font-size: clamp(1.8rem, 1.1rem + 3.4vw, 3.6rem); font-weight: 740; letter-spacing: -0.03em; line-height: 1.04; margin-top: var(--space-3); }
+  .gd-answer { font-size: var(--step-1); line-height: 1.42; margin-top: var(--space-5); max-width: 36rem; }
+
+  .gd-fig { margin: 0 auto; width: min(62vw, 280px); }
+  .gd-fig.wide { width: 100%; }
+  .gd-fig.wide :global(img) { width: 100%; height: auto; display: block; border-radius: 18px; }
+  .gd-fig .cap5 { text-wrap: pretty; }
+
+  .gd-body, .gd-faq { padding-block: clamp(3rem, 2rem + 5vw, 6rem); }
+  .gd-cols { display: grid; gap: clamp(2.5rem, 1.5rem + 3vw, 4rem); }
+  h2 { font-size: var(--step-2); font-weight: 720; letter-spacing: -0.02em; line-height: 1.12; }
+
+  .gd-state { padding: clamp(1.25rem, 1rem + 1vw, 1.75rem); border-radius: 18px; background: #fff; display: grid; gap: 0.75rem; align-content: start; }
+  .light .gd-state { background: var(--paper); }
+  .gd-state h2, .gd-more h2 { font-size: var(--step-1); }
+  .gd-state .state5 { font-size: 1rem; align-items: baseline; }
+
+  .gd-prose { max-width: 40rem; }
+  .gd-prose :global(h2) { font-size: var(--step-2); font-weight: 720; letter-spacing: -0.02em; line-height: 1.12; scroll-margin-top: 5rem; }
+  .gd-prose :global(* + h2) { margin-top: clamp(2.5rem, 2rem + 2vw, 3.5rem); }
+  .gd-prose :global(h3) { font-size: 1.125rem; font-weight: 700; line-height: 1.3; margin-top: var(--space-5); }
+  .gd-prose :global(p), .gd-prose :global(ul), .gd-prose :global(dl) { margin-top: var(--space-4); line-height: 1.6; }
+  .gd-prose :global(ul) { display: grid; gap: 0.55rem; padding: 0; list-style: none; }
+  .gd-prose :global(ul > li) { position: relative; padding-left: 1.4rem; }
+  .gd-prose :global(ul > li::before) { content: ''; position: absolute; left: 0; top: 0.62em; width: 0.5rem; height: 0.5rem; border-radius: 2px; background: currentColor; }
+  .gd-prose :global(a) { text-decoration: underline; text-underline-offset: 0.2em; font-weight: 600; }
+  .gd-prose :global(dt) { font-weight: 700; margin-top: var(--space-4); }
+  .gd-prose :global(dd) { margin: 0.2rem 0 0; }
+  .gd-prose :global(.state5) { display: flex; margin-top: 0.3rem; align-items: baseline; }
+
+  .gd-more { display: grid; gap: var(--space-7); align-content: start; }
+  .gd-more ul, .gd-others ul { margin-top: var(--space-2); display: grid; }
+
+  .gd-faq-grid { display: grid; gap: var(--space-7); }
+  .gd-qs { margin-top: var(--space-5); display: grid; gap: 0.6rem; max-width: 44rem; }
+  details { border-radius: 14px; background: var(--paper); }
+  .paper details { background: #fff; }
+  summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 56px; padding: 0.75rem 1.1rem; font-weight: 650; line-height: 1.3; cursor: pointer; list-style: none; border-radius: 14px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: ''; flex: none; width: 0.55em; height: 0.55em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-0.15em) rotate(45deg); transition: transform .18s var(--ease-out); }
+  details[open] summary::after { transform: translateY(0.1em) rotate(-135deg); }
+  summary:focus-visible { outline: 3px solid var(--nav-blue); outline-offset: 2px; }
+  details p { padding: 0 1.1rem 1.1rem; line-height: 1.6; max-width: 40rem; }
+
+  .gd-cta { padding-block: clamp(3.5rem, 2.5rem + 5vw, 6.5rem); }
+  .gd-cta h2 { font-size: var(--step-3); }
+  .gd-cta p { margin-top: var(--space-4); max-width: 38rem; line-height: 1.55; }
+  .gd-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
+
+  @media (min-width: 60rem) {
+    .gd-top { grid-template-columns: minmax(0, 1fr) auto; column-gap: clamp(3rem, 8vw, 8rem); }
+    .gd-top.wide { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); column-gap: clamp(2.5rem, 5vw, 5rem); }
+    .gd-top.flip > .gd-fig { order: -1; }
+    .gd-top:not(.wide) .gd-fig { width: 280px; margin-inline: clamp(0rem, 3vw, 3rem); }
+    .gd-cols { grid-template-columns: minmax(0, 40rem) minmax(0, 22rem); grid-template-rows: auto 1fr; justify-content: space-between; column-gap: clamp(3rem, 6vw, 6rem); }
+    .gd-prose { grid-column: 1; grid-row: 1 / span 2; }
+    .gd-state { grid-column: 2; grid-row: 1; }
+    .gd-more { grid-column: 2; grid-row: 2; }
+    .gd-cols.side-left { grid-template-columns: minmax(0, 22rem) minmax(0, 40rem); }
+    .gd-cols.side-left .gd-prose { grid-column: 2; }
+    .gd-cols.side-left :is(.gd-state, .gd-more) { grid-column: 1; }
+    .gd-more .gd-fig { width: 240px; margin-inline: 0; }
+    .gd-faq-grid { grid-template-columns: minmax(0, 44rem) minmax(0, 20rem); justify-content: space-between; column-gap: clamp(3rem, 6vw, 6rem); }
+  }
+  @media (prefers-reduced-motion: reduce) { summary::after { transition: none; } }
+</style>

@@ -1,0 +1,133 @@
+---
+import { Picture } from 'astro:assets';
+import data from '../../content/data/powertrains.json';
+import shotsFile from '../../content/data/screenshots.json';
+import imgPlan from '../../assets/app/61/trajet-prepare.webp';
+import imgNight from '../../assets/app/61/thermique-nuit.webp';
+import imgExit from '../../assets/app/61/thermique-sortie-jour.webp';
+
+const IMG = { 'trajet-prepare': imgPlan, 'thermique-nuit': imgNight, 'thermique-sortie-jour': imgExit } as const;
+const shot = (name: string) => {
+  const s = shotsFile.shots.find((x) => x.file === `app/61/${name}.webp`);
+  if (!s) throw new Error(`capture absente du registre : ${name}`);
+  return { src: IMG[name as keyof typeof IMG], alt: s.alt, caption: shotsFile.sets[s.set as keyof typeof shotsFile.sets].caption };
+};
+const nf = new Intl.NumberFormat('fr-FR');
+const [d, m, y] = [data.catalog.generated.slice(8), data.catalog.generated.slice(5, 7), data.catalog.generated.slice(0, 4)];
+---
+<section class="sec pt" id="motorisations" aria-labelledby="motorisations-titre">
+  <div class="wrap">
+    <header class="reveal" style="--i:0">
+      <h2 class="h-sec" id="motorisations-titre">Électrique d’abord. Pas seulement.</h2>
+      <p class="h-sub">VoltNav ne demande ni voiture électrique ni boîtier OBD2. Chaque motorisation a ses propres calculs, et l’électrique reste la plus aboutie.</p>
+    </header>
+
+    <div class="seg5 pt-tabs reveal" style="--i:1" role="tablist" aria-label="Motorisation">
+      {data.powertrains.map((p, i) => (
+        <button type="button" role="tab" id={`pt-tab-${p.id}`} aria-controls={`pt-${p.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{p.label}</button>
+      ))}
+    </div>
+
+    <div class="pt-panels reveal" style="--i:2">
+      {data.powertrains.map((p) => {
+        const s = shot(p.shot);
+        return (
+          <article class="pt-panel" id={`pt-${p.id}`} role="tabpanel" aria-labelledby={`pt-tab-${p.id}`} tabindex="0">
+            <div class="pt-text">
+              <h3 class="pt-name">{p.label}</h3>
+              <p class="pt-line">{p.line}</p>
+              <ul class="pt-fn" role="list">
+                {p.functions.map((f) => <li data-feature={f.feature}>{f.text}</li>)}
+              </ul>
+              <dl class="pt-facts">
+                <div>
+                  <dt class="visually-hidden">Catalogue</dt>
+                  <dd><strong>{nf.format(p.entries)}</strong> fiches au catalogue{'entriesNote' in p && <span class="pt-more"> {p.entriesNote}</span>}</dd>
+                </div>
+                <div>
+                  <dt class="visually-hidden">Vérification</dt>
+                  <dd><span class="state5" data-s={p.state === 'disponible' ? undefined : p.state}>{p.stateLabel}</span><span class="pt-more"> {p.validation}</span></dd>
+                </div>
+              </dl>
+              <a class="link5" href={`/compatibilite?energie=${p.id}`}>{p.linkLabel}</a>
+            </div>
+            <figure class="pt-fig">
+              <div class="phone5">
+                <Picture src={s.src} formats={['avif', 'webp']} fallbackFormat="webp" widths={[280, 420, 560, 720]} sizes="(min-width: 60rem) 300px, 62vw" alt={s.alt} loading="lazy" decoding="async" />
+              </div>
+              <figcaption class="cap5">{s.caption}.{'shotNote' in p && ` ${p.shotNote}`}</figcaption>
+            </figure>
+          </article>
+        );
+      })}
+    </div>
+
+    <p class="pt-foot reveal" style="--i:2">
+      Catalogue embarqué : {nf.format(data.catalog.entries)} fiches, généré le {d}/{m}/{y}. Une fiche décrit un modèle, pas un essai. {data.pending}
+    </p>
+  </div>
+</section>
+
+<script>
+  const list = document.querySelector<HTMLElement>('.pt-tabs');
+  if (list) {
+    const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+    const select = (tab: HTMLButtonElement, focus = false) => {
+      for (const t of tabs) {
+        const on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        const panel = document.getElementById(t.getAttribute('aria-controls') ?? '');
+        if (panel) panel.hidden = !on;
+      }
+      if (focus) tab.focus();
+    };
+    const first = tabs[0];
+    if (first) select(first);
+    list.addEventListener('click', (e) => {
+      const t = (e.target as HTMLElement).closest<HTMLButtonElement>('[role=tab]');
+      if (t) select(t);
+    });
+    list.addEventListener('keydown', (e) => {
+      const i = tabs.indexOf(document.activeElement as HTMLButtonElement);
+      const next = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? i - 1
+        : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
+      if (i < 0 || next === null) return;
+      e.preventDefault();
+      const t = tabs[(next + tabs.length) % tabs.length];
+      if (t) select(t, true);
+    });
+  }
+</script>
+
+<style>
+  .pt-tabs { margin-top: var(--space-7); max-width: 100%; }
+  /* Without scripts the panels are all there, one under the other: tabs would be dead buttons. */
+  :global(html:not(.js)) .pt-tabs { display: none; }
+  .pt-panels { margin-top: var(--space-6); }
+  .pt-panel { display: grid; gap: var(--space-7); padding-block: var(--space-5); }
+  .pt-panel[hidden] { display: none; }
+  .pt-panel:focus-visible { outline-offset: 8px; }
+  :global(html.js) .pt-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .pt-name { font-size: var(--step-1); color: var(--mist); font-weight: 600; margin-bottom: var(--space-3); }
+  .pt-line { font-size: clamp(1.25rem, 1rem + 1.2vw, 1.9rem); line-height: 1.2; font-weight: 640; letter-spacing: -0.015em; max-width: 30ch; text-wrap: balance; }
+  .pt-fn { margin-top: var(--space-6); display: grid; gap: 0.7rem; max-width: 34rem; }
+  .pt-fn li { position: relative; padding-left: 1.5rem; line-height: 1.45; }
+  .pt-fn li::before { content: ''; position: absolute; left: 0; top: 0.5em; width: 0.5rem; height: 0.5rem; border-radius: 2px; background: var(--cyan); }
+  .pt-facts { margin-top: var(--space-6); display: grid; gap: var(--space-5); max-width: 34rem; }
+  .pt-facts dt { font-size: 0.9375rem; color: var(--mist); }
+  .pt-facts dd { margin: 0.2rem 0 0; line-height: 1.5; }
+  .pt-facts strong { font-size: var(--step-2); font-weight: 720; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .pt-more { display: block; color: var(--mist); font-size: 1rem; margin-top: 0.25rem; }
+  .pt-text .link5 { margin-top: var(--space-5); }
+  .pt-fig { margin: 0; width: min(62vw, 300px); justify-self: center; }
+  .pt-foot { margin-top: var(--space-6); max-width: 46rem; color: var(--mist); font-size: 1rem; line-height: 1.55; }
+  .pt-panel:not([hidden]) .pt-text, .pt-panel:not([hidden]) .pt-fig { animation: pt-in .26s var(--ease-out) both; }
+  @keyframes pt-in { from { opacity: 0; transform: translateY(8px); } }
+  @media (min-width: 60rem) {
+    .pt-panel { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-7); align-items: start; }
+    .pt-fig { width: 300px; justify-self: center; }
+    .pt-facts { grid-template-columns: 1fr 1.6fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { .pt-panel .pt-text, .pt-panel .pt-fig { animation: none !important; } }
+</style>

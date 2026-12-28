@@ -1,0 +1,242 @@
+---
+// First screen of the V5: the product performs. A guidance run recorded in the app is replayed on a map of the real
+// trace, with the app's own instructions; the phone shows the real captures taken at the same points of that run.
+// Nothing is computed here: positions, instructions and plan values come from the recording and the captures.
+import { Picture } from 'astro:assets';
+import { basemap } from '../../lib/content';
+import { basemapFeatures, fitFrame, geometryLines, pathD } from '../../lib/demo-core';
+import { mapSvg } from '../../lib/map-svg';
+import type { LonLat } from '../../lib/demo-types';
+import replay from '../../data/replay/le-havre.json';
+import plan from '../../data/replay/le-havre.plan.json';
+import release from '../../content/data/release.json';
+import shots from '../../content/data/screenshots.json';
+
+import sPlan from '../../assets/app/61/trajet-prepare.webp';
+import sMap from '../../assets/app/61/sortie-carte-jour.webp';
+import sExit from '../../assets/app/61/sortie-3d-jour.webp';
+import sLanes from '../../assets/app/61/voies-3d-jour.webp';
+import sEnd from '../../assets/app/61/arrivee-jour.webp';
+
+const alt = (file: string) => shots.shots.find((s) => s.file === `app/61/${file}.webp`)?.alt ?? '';
+// Each capture is shown from the remaining distance read on it (km left on the screenshot itself).
+const screens = [
+  { img: sPlan, from: 9999, name: 'Trajet préparé', alt: alt('trajet-prepare') },
+  { img: sMap, from: 172, name: 'Sortie 23 sur la carte', alt: alt('sortie-carte-jour') },
+  { img: sExit, from: 170.3, name: 'Sortie 23 en relief', alt: alt('sortie-3d-jour') },
+  { img: sLanes, from: 95, name: 'Voies sur l’A 29', alt: alt('voies-3d-jour') },
+  { img: sEnd, from: 0.4, name: 'Arrivée au Havre', alt: alt('arrivee-jour') },
+];
+
+const route = replay.geometry as unknown as LonLat[];
+const other = (replay.alt ?? []) as unknown as LonLat[];
+const W = 560, H = 330, PAD = 0.12;
+const stop = { lon: plan.stop.lonLat[0]!, lat: plan.stop.lonLat[1]!, label: plan.stop.town };
+const first = route[0]!, last = route[route.length - 1]!;
+
+// Basemap limited to what the frame shows: the national file holds the whole country.
+const lons = [...route, ...other].map((p) => p[0]), lats = [...route, ...other].map((p) => p[1]);
+const box = [Math.min(...lons) - 0.6, Math.min(...lats) - 0.35, Math.max(...lons) + 0.6, Math.max(...lats) + 0.35] as const;
+const inBox = (c: LonLat) => c[0] > box[0] && c[0] < box[2] && c[1] > box[1] && c[1] < box[3];
+const near = basemapFeatures(basemap('basemap-france.json')).filter((f) => {
+  const c = f.geometry?.coordinates;
+  if (f.geometry?.type === 'Point') return Array.isArray(c) && inBox(c as unknown as LonLat) && f.properties?.['kind'] === 'city';
+  return geometryLines(f.geometry).some((l) => l.some(inBox));
+});
+const frame = fitFrame([...route, ...other, [stop.lon, stop.lat]], W, H, PAD);
+const svg =
+  `<path class="m-alt" d="${pathD(other, frame)}"/>`
+  + mapSvg({
+    basemap: { type: 'FeatureCollection', features: near }, route, extent: other, width: W, height: H, pad: PAD, labels: true,
+    stops: [stop], from: { lon: first[0], lat: first[1] }, to: { lon: last[0], lat: last[1] },
+  })
+  + `<path class="m-done" pathLength="1" d="${pathD(route, frame)}"/>`
+  + '<g class="m-car" data-r="car"><circle r="11"/><path d="M0 -6 5 5 0 2.6 -5 5Z"/></g>';
+
+const f0 = replay.frames[0] as unknown as [number, number, number, number, string, number, string];
+const total = f0[2];
+const cur = release.current;
+---
+<section class="hero" aria-labelledby="titre">
+  <div class="wrap lay">
+    <div class="copy">
+      <h1 id="titre">Votre route.<br />Votre énergie.</h1>
+      <p class="sub">Le GPS qui adapte chaque trajet à votre voiture, votre autonomie et vos préférences.</p>
+      <p class="fuel">Pensé pour l’électrique. Prêt aussi pour l’hybride, l’essence et le diesel.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="#navigation">Découvrir VoltNav</a>
+        <a class="btn btn-ghost" href="#simulateur">Simuler un trajet</a>
+      </div>
+      <p class="rel">
+        <a class="link5" href="/devenir-testeur">Rejoindre les testeurs</a>
+        <span>{cur.name} · {cur.platform} · {cur.channelLabel}</span>
+      </p>
+    </div>
+
+    <figure class="stage" data-replay data-total={total} aria-labelledby="hero-cap">
+      <div class="phone5">
+        <div class="screens">
+          {screens.map((s, i) => (
+            <Picture src={s.img} alt={s.alt} formats={['avif', 'webp']} fallbackFormat="webp" widths={[280, 440, 560]} sizes="(max-width: 48rem) 46vw, 230px"
+              loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'low'} data-from={s.from} data-name={s.name} class={i === 0 ? 'on' : undefined} />
+          ))}
+        </div>
+      </div>
+
+      <div class="ui trip" data-ui>
+        <p class="tick" aria-live="off">
+          <svg class="arrow" viewBox="-12 -12 24 24" aria-hidden="true" data-r="arrow"><path d="M0 9V-7M-6 -1 0 -8 6 -1" /></svg>
+          <span class="tick-t"><b data-r="dist">Départ</b><span data-r="text">Autheux, vers {plan.to}</span></span>
+        </p>
+        <svg class="map" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Carte du trajet ${replay.label} rejoué : itinéraire le plus rapide, itinéraire sans péage en retrait, recharge prévue à ${plan.stop.town}.`} set:html={svg} />
+        <div class="foot">
+          <p class="left"><b data-r="km">{Math.round(total)} km</b> <span data-r="min">restants</span></p>
+          <ul class="levels" role="list" aria-label="Niveaux de batterie prévus par l’application">
+            <li><b>{plan.startPct} %</b> départ</li>
+            <li><b>{plan.stop.arrivePct} → {plan.stop.departPct} %</b> {plan.stop.town}</li>
+            <li><b>{plan.arrivalPct} %</b> arrivée</li>
+          </ul>
+        </div>
+        <div class="ctl">
+          <button type="button" class="play" data-r="play" aria-pressed="false" aria-label="Lire le trajet">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.5v13l11-6.5z" /><path class="i-pause" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" /></svg>
+          </button>
+          <input class="range5" type="range" min="0" max="1000" value="0" step="1" data-r="seek" aria-label="Position sur le trajet" style="--p:0%" />
+        </div>
+      </div>
+      <figcaption class="cap5" id="hero-cap">
+        Guidage enregistré sur émulateur Android dans la prochaine version de test, pas encore distribuée, {replay.label}&nbsp;: positions simulées, consignes et écrans de l’application. La vue en relief des sorties n’est pas dans l’Alpha 6.1.
+        <span data-r="shot">{screens[0]!.name}</span>. Fond de carte © les contributeurs d’OpenStreetMap.
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<style>
+  .hero { background: var(--night-950); color: var(--snow); padding-block: clamp(2rem, 1rem + 4vw, 4.5rem) clamp(1rem, 0.5rem + 2vw, 2rem); overflow: clip; }
+  .lay { display: grid; gap: clamp(2rem, 1rem + 4vw, 4rem); align-items: center; }
+  h1 { font-size: clamp(2.6rem, 1.5rem + 4.6vw, 4.7rem); font-weight: 780; letter-spacing: -0.04em; line-height: 0.96; }
+  .sub { font-size: var(--step-1); line-height: 1.4; color: #dbe5f0; max-width: 30rem; margin-top: var(--space-4); }
+  .fuel { color: var(--mist); margin-top: var(--space-3); max-width: 30rem; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: var(--space-5); }
+  .rel { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: var(--space-4); color: var(--mist); font-size: 0.9375rem; }
+
+  .stage { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.5fr); gap: 16px; align-items: end; margin: 0; }
+  .phone5 { width: 100%; }
+  .screens { position: relative; background: #0b1220; }
+  .screens :global(picture) { position: absolute; inset: 0; }
+  .screens :global(img) { position: absolute; inset: 0; opacity: 0; transition: opacity .35s var(--ease-out); }
+  .screens :global(img.on) { opacity: 1; }
+
+  .trip { overflow: hidden; display: grid; }
+  .tick { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: #060d18; min-height: 64px; }
+  .arrow { width: 34px; height: 34px; flex: none; fill: none; stroke: var(--cyan); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s var(--ease-out); }
+  .tick-t { display: grid; min-width: 0; }
+  .tick-t b { font-size: 1.125rem; font-weight: 720; }
+  .tick-t span { color: var(--ui-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .map { aspect-ratio: 560 / 330; }
+  .map :global(.m-alt) { fill: none; stroke: #5d7397; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 7; }
+  .map :global(.m-route) { stroke: #2b6b8f; }
+  .map :global(.m-done) { fill: none; stroke: var(--cyan); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .map :global(.m-car circle) { fill: #fff; stroke: #04101f; stroke-width: 2; }
+  .map :global(.m-car path) { fill: var(--nav-blue); }
+  .map :global(.m-stop-label) { fill: #fff; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 18px; padding: 12px 14px 4px; }
+  .left b { font-size: 1.25rem; font-weight: 740; }
+  .left span { color: var(--ui-soft); }
+  .levels { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--ui-soft); font-size: 0.875rem; }
+  .levels b { color: var(--energy); font-weight: 700; }
+  .ctl { display: flex; align-items: center; gap: 12px; padding: 0 14px 8px; }
+  .play { width: 44px; height: 44px; flex: none; border-radius: 12px; background: var(--cyan); color: var(--cyan-ink); display: grid; place-items: center; transition: transform .18s var(--ease-out); }
+  .play:active { transform: scale(0.94); }
+  .play svg { width: 22px; height: 22px; fill: currentColor; }
+  .play .i-pause, .play[aria-pressed='true'] .i-play { display: none; }
+  .play[aria-pressed='true'] .i-pause { display: inline; }
+  .cap5 { grid-column: 1 / -1; margin-top: 0; }
+
+  @media (min-width: 64rem) and (max-width: 80rem) { h1 { font-size: 4.5vw; } }
+  @media (min-width: 64rem) {
+    .lay { grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr); }
+  }
+  @media (max-width: 36rem) {
+    .stage { grid-template-columns: 1fr; }
+    .phone5 { width: min(62%, 230px); margin-inline: auto; }
+    .cta .btn { flex: 1 1 auto; }
+  }
+  @media (prefers-reduced-motion: reduce) { .screens :global(img), .arrow { transition: none; } }
+</style>
+
+<script>
+  // Replays the recorded run. The frames are fetched when the hero is on screen; without them the first frame stays.
+  type F = [number, number, number, number, string, number, string, number | null, number, number];
+  const root = document.querySelector<HTMLElement>('[data-replay]');
+  if (root) {
+    const $ = <T extends Element = HTMLElement>(k: string) => root.querySelector<T>(`[data-r="${k}"]`);
+    const play = $<HTMLButtonElement>('play'), seek = $<HTMLInputElement>('seek');
+    const line = root.querySelector<SVGPathElement>('.m-route'), done = root.querySelector<SVGPathElement>('.m-done'), car = $<SVGGElement>('car');
+    const imgs = [...root.querySelectorAll<HTMLImageElement>('.screens img')];
+    const total = Number(root.dataset['total']);
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const len = line?.getTotalLength() ?? 0;
+    const DURATION = 46000;
+    let frames: F[] | null = null, t = 0, running = false, last = 0, seen = false;
+
+    const TURN: Record<string, number> = { TurnRight: 90, TurnLeft: -90, TurnSharpRight: 130, TurnSharpLeft: -130, TurnSlightRight: 40, TurnSlightLeft: -40, ExitHighwayToRight: 32, ExitHighwayToLeft: -32, EnterRoundAbout: 60, LeaveRoundAbout: 60 };
+    const dist = (m: number) => (m >= 1000 ? `${(m / 1000).toLocaleString('fr-FR', { maximumFractionDigits: m >= 10000 ? 0 : 1 })} km` : `${Math.round(m / 10) * 10} m`);
+    const dur = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`);
+    const set = (k: string, s: string) => { const el = $(k); if (el && el.textContent !== s) el.textContent = s; };
+
+    function draw() {
+      if (!frames) return;
+      const f = frames[Math.min(frames.length - 1, Math.floor(t * (frames.length - 1)))]!;
+      const frac = Math.max(0, Math.min(1, 1 - f[2] / total));
+      if (line && car && len) {
+        const p = line.getPointAtLength(frac * len), q = line.getPointAtLength(Math.min(len, frac * len + 4));
+        car.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${(Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI + 90).toFixed(0)})`);
+      }
+      done?.style.setProperty('stroke-dashoffset', String(1 - frac));
+      const end = f[4] === 'ReachedYourDestination';
+      set('dist', end ? 'Arrivée' : `Dans ${dist(f[5])}`);
+      set('text', end ? 'Le Havre' : f[6].replace(/[[\]]/g, '').replace(' > ', ' vers ').replace(/^> /, 'Vers ') || 'Continuer');
+      $<SVGElement>('arrow')?.style.setProperty('transform', `rotate(${TURN[f[4]] ?? 0}deg)`);
+      set('km', `${f[2].toLocaleString('fr-FR', { maximumFractionDigits: f[2] < 10 ? 1 : 0 })} km`);
+      set('min', `restants · ${dur(f[3])}`);
+      let on = 0;
+      imgs.forEach((im, i) => { if (f[2] <= Number(im.dataset['from'])) on = i; });
+      imgs.forEach((im, i) => im.classList.toggle('on', i === on));
+      set('shot', imgs[on]?.dataset['name'] ?? '');
+      if (seek) { seek.value = String(Math.round(t * 1000)); seek.style.setProperty('--p', `${(t * 100).toFixed(1)}%`); }
+    }
+    function tick(now: number) {
+      if (!running) return;
+      t = Math.max(0, t + (now - last) / DURATION); last = now; // a frame's timestamp can precede start()'s clock
+      if (t >= 1) { t = 1; stop(); }
+      draw();
+      if (running) requestAnimationFrame(tick);
+    }
+    function start() {
+      if (running || !frames) return;
+      if (t >= 1) t = 0;
+      running = true; last = performance.now();
+      play?.setAttribute('aria-pressed', 'true'); play?.setAttribute('aria-label', 'Mettre le trajet en pause');
+      requestAnimationFrame(tick);
+    }
+    function stop() {
+      running = false;
+      play?.setAttribute('aria-pressed', 'false'); play?.setAttribute('aria-label', 'Lire le trajet');
+    }
+    async function load() {
+      if (frames) return;
+      frames = (await import('../../data/replay/le-havre.json')).default.frames as unknown as F[];
+      draw();
+    }
+    play?.addEventListener('click', async () => { seen = true; await load(); if (running) stop(); else start(); });
+    seek?.addEventListener('input', async () => { seen = true; stop(); const want = Number(seek.value) / 1000; await load(); t = want; draw(); }); // read first: the first draw() resets the slider
+    // Plays while visible, once the visitor has not asked for less motion; stops as soon as it leaves the screen.
+    new IntersectionObserver(async ([e]) => {
+      if (!e?.isIntersecting) { stop(); return; }
+      await load();
+      if (!still && !seen) { seen = true; start(); }
+    }, { threshold: 0.35 }).observe(root);
+  }
+</script>

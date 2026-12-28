@@ -25,6 +25,11 @@ def main():
         status[(r["scenario"], r["route"], r["status"])] += 1
         if r["status"] != "ok":
             continue
+        cost = r["costEur"]
+        if cost["total"] is not None and (cost["tolls"] is None or abs(cost["total"] - cost["energyUsed"] - cost["tolls"]) > 0.02):
+            errors.append((key, "total != energyUsed + tolls"))
+        if not 0 <= r["arrivalPct"] <= 100 or r["driveS"] <= 0 or r["energyKwh"] <= 0:
+            errors.append((key, "implausible arrival, drive time or energy"))
         if r["totalS"] != r["driveS"] + r["chargeS"] and abs(r["totalS"] - r["driveS"] - r["chargeS"]) > 1:
             errors.append((key, "total != drive + charge"))
         if abs(sum(s["chargeS"] for s in r["stops"]) - r["chargeS"]) > len(r["stops"]) + 1:
@@ -47,7 +52,7 @@ def main():
         print(k, v)
     ok = [r for r in demo["results"] if r["status"] == "ok"]
     for sc in [s["id"] for s in demo["scenarios"]]:
-        for route in ("motorway", "noMotorway"):
+        for route in ("motorway", "noMotorway", "noToll"):
             rs = [r for r in ok if r["scenario"] == sc and r["route"] == route]
             if not rs:
                 continue

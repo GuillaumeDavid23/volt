@@ -1,0 +1,56 @@
+---
+// Android Auto: said as it stands. No Android Auto screen of the current version exists, so none is shown: the only
+// picture is the map engine rendered at a car-screen format, labelled as such.
+import { Picture } from 'astro:assets';
+import shots from '../../content/data/screenshots.json';
+import render from '../../assets/app/61/rendu-format-voiture.webp';
+import { features } from '../../lib/content';
+
+const set = shots.sets['6-rendu-format-voiture'];
+const meta = shots.shots.find((s) => s.file === 'app/61/rendu-format-voiture.webp');
+const aa = (features()?.features ?? []).filter((f) => f.area === 'android-auto');
+const steps = [
+  ['Sur le téléphone', 'Vous préparez le trajet, la voiture et le niveau de batterie. Domicile et Travail se règlent ici, jamais en roulant.'],
+  ['En montant en voiture', 'VoltNav apparaît dans Android Auto avec la carte, la recherche et les bornes en première catégorie.'],
+  ['Sur la route', 'Le guidage passe sur l’écran de la voiture, avec l’heure d’arrivée et le niveau de batterie prévu.'],
+  ['À l’arrêt', 'Le trajet reste sur le téléphone : vous le retrouvez en reprenant l’application.'],
+];
+---
+<section class="sec paper" id="android-auto" aria-labelledby="aa-titre">
+  <div class="wrap lay">
+    <div>
+      <h2 class="h-sec reveal" id="aa-titre">Du téléphone à la voiture</h2>
+      <p class="h-sub reveal" style="--i:1">VoltNav s’ouvre dans Android Auto. C’est la partie la moins éprouvée de l’application, et nous préférons le dire.</p>
+      <p class="reveal" style="--i:2"><span class="state5" data-s="experimental">Expérimental, pas encore validé en voiture avec cette version</span></p>
+      <ol class="steps">
+        {steps.map(([t, d], i) => <li class="reveal" style={`--i:${i}`}><h3>{t}</h3><p>{d}</p></li>)}
+      </ol>
+    </div>
+    <div class="side reveal" style="--i:2">
+      <figure>
+        <Picture src={render} alt={meta?.alt ?? ''} formats={['avif', 'webp']} fallbackFormat="webp" widths={[480, 800, 1069]} sizes="(max-width: 60rem) 92vw, 560px" loading="lazy" />
+        <figcaption class="cap5">{set.caption}</figcaption>
+      </figure>
+      <div class="facts">
+        <h3>Où en est l’essai en voiture</h3>
+        <p>Un premier guidage a été lancé dans une Peugeot e-208, avec une version précédente&nbsp;: il s’affichait normalement, puis la carte est devenue noire et l’application s’est fermée. Des causes possibles ont été corrigées, sans nouvel essai en voiture depuis.</p>
+        <p>Android Auto demande une installation depuis Google Play, ce que permet le test interne. Android Automotive (le système intégré de certaines voitures) n’est pas pris en charge.</p>
+        {aa.length > 0 && <a class="link5" href="/fonctionnalites#android-auto">Les {aa.length} fonctions Android Auto et leur état</a>}
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .lay { display: grid; gap: clamp(2rem, 1rem + 4vw, 4.5rem); align-items: start; }
+  .state5 { margin-top: var(--space-4); }
+  .steps { list-style: none; padding: 0; margin: clamp(1.5rem, 1rem + 2vw, 2.5rem) 0 0; display: grid; gap: 1.4rem; counter-reset: s; }
+  .steps li { padding-left: 1.5rem; position: relative; }
+  .steps li::before { content: ''; position: absolute; left: 0; top: 0.45em; width: 0.7rem; height: 0.7rem; border-radius: 3px; background: var(--nav-blue); }
+  h3 { font-size: var(--step-1); font-weight: 700; line-height: 1.2; }
+  .steps p, .facts p { color: var(--ink-2); margin-top: 0.35rem; }
+  figure { margin: 0; }
+  figure :global(img) { width: 100%; height: auto; display: block; border-radius: 18px; }
+  .facts { margin-top: var(--space-5); display: grid; gap: 0.6rem; }
+  @media (min-width: 60rem) { .lay { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); } }
+</style>

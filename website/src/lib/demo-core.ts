@@ -2,7 +2,7 @@
 // No computation of energy or time happens here: every number comes from demo.json.
 import type { Basemap, BasemapFeature, DemoCategory, DemoData, DemoResult, DemoSeason, DemoStop, DemoVehicle, LonLat, Selection } from './demo-types.ts';
 
-export const ROUTE_LABELS: Record<string, string> = { motorway: 'Autoroutes autorisées', noMotorway: 'Éviter les autoroutes' };
+export const ROUTE_LABELS: Record<string, string> = { motorway: 'Autoroutes autorisées', noMotorway: 'Éviter les autoroutes', noToll: 'Éviter les péages' };
 
 export function isDemoData(x: unknown): x is DemoData {
   if (!x || typeof x !== 'object') return false;
@@ -111,6 +111,15 @@ export function fmtDuration(s: number | null | undefined): string {
 export function fmtPct(p: number | null | undefined): string {
   if (p == null || !Number.isFinite(p)) return 'inconnu';
   return `${nf0.format(Math.round(p))}\u202F%`;
+}
+
+/**
+ * The prudent arrival, shown the same way on every page: a whole percent rounded down, so the prudent figure is never
+ * displayed above the engine's value nor above the central one (14.5 reads « 14 % », not « 15 % » nor « 14,5 % »).
+ */
+export function fmtPrudentPct(p: number | null | undefined): string {
+  if (p == null || !Number.isFinite(p)) return 'inconnu';
+  return `${nf0.format(Math.floor(p + 1e-9))}\u202F%`;
 }
 
 export function fmtEur(v: number | null | undefined): string {

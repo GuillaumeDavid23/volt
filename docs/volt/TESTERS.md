@@ -420,3 +420,51 @@ retrouver le profil avec le code, changer de pseudo, supprimer le profil ; puis 
 pseudo ; vérifier que les cinq partages sont éteints, en allumer un, puis tout effacer.
 
 Les scénarios de la 6.1, avec un réseau qui coupe ou qui perd les réponses : [TESTERS_EMULATOR.md](TESTERS_EMULATOR.md).
+
+## 13. Candidatures depuis le site
+
+Ajouté le 28/12/2026 sur la branche du site V5. **Fermé par défaut, rien de déployé, textes juridiques à relire.** La page
+`/devenir-testeur` du site propose un formulaire ; l'admission reste une décision de Guillaume, à la main.
+
+**Ce qui est enregistré** (table `applications`) : adresse e-mail (minuscules, unique), modèle de téléphone, véhicule,
+motorisation (`electric`, `plug_in_hybrid`, `hybrid`, `petrol`, `diesel`, `other`), Android Auto et boîtier OBD2
+(`yes`, `no`, `unknown`), date, version du texte d'information accepté (`APPLICATION_NOTICE` dans `store.py`, `NOTICE` dans
+`website/src/lib/apply.ts` : à augmenter ensemble quand le texte sous le formulaire change), état, date de décision,
+invitation liée. Ni nom, ni numéro, ni adresse, ni VIN, ni position. L'adresse IP sert au limiteur en mémoire et n'est
+écrite nulle part ; le journal ne contient que l'identifiant tiré au sort de la candidature.
+
+**Interrupteur.** `APPLICATIONS_OPEN=1` dans l'environnement du service (`deploy/.env`, repris par `compose.yaml`). Toute
+autre valeur, ou son absence, ferme : `GET /api/v1/apply` répond `{"open": false}`, `POST` répond 403 `closed` sans lire
+le corps, et la page du site remplace le formulaire par un lien `mailto:` vers contact@hexoria.fr.
+
+**Ouvrir**, après accord de Guillaume sur les textes (`website/docs/v5/TESTEURS.md`) et mise en ligne du site :
+1. écrire `APPLICATIONS_OPEN=1` dans `/opt/voltnav/testers/deploy/.env` (chemin à confirmer sur le VPS) ;
+2. recréer le seul conteneur `voltnav-testers` (`docker compose up -d testers`), jamais Caddy ;
+3. contrôler : `curl https://volt.hexoria.fr/testeurs/api/v1/apply` dit `"open": true`, et le démarrage écrit
+   `applications open` dans le journal du conteneur.
+Fermer : remettre `0`, recréer le conteneur. Les candidatures déjà reçues restent dans l'espace de suivi.
+
+**Point d'entrée** `POST /api/v1/apply`, JSON seulement (`Content-Type: application/json`, 4 Ko au plus, aucune clé
+inconnue). Réponse unique `{"status": "received"}` pour une première candidature, une adresse déjà connue (rien n'est
+modifié), le champ leurre `website` rempli, ou un envoi moins de 3 secondes après l'ouverture de la page (rien n'est
+écrit dans ces deux derniers cas). Refus : `bad_<champ>`, `consent_required`, `bad_notice` (400), `stale` (409 : jeton
+de page absent, faux ou vieux de plus de 2 heures ; la page en redemande un), `too_many` (429 : 2 envois par minute et
+par adresse, /64 en IPv6), `daily_limit` (429 : 50 candidatures enregistrées en 24 heures, toutes adresses confondues).
+Le jeton de `GET /api/v1/apply` est un horodatage signé par une clé tirée au démarrage : aucun état n'est gardé.
+
+**Espace de suivi**, onglet Candidatures, avec la session et le jeton CSRF habituels : liste filtrée par état, Accepter,
+Refuser, Supprimer, Exporter (JSON, noté au journal). Accepter enregistre la décision, rien d'autre. Le bouton « Créer
+l'invitation » fabrique ensuite une invitation ordinaire (§2) et affiche son lien une seule fois : Guillaume l'envoie
+lui-même, aucun e-mail ne part du serveur. Pour le test interne Google Play, il ajoute aussi l'adresse à la liste de
+testeurs de la Play Console, à la main ; le serveur n'appelle aucune API Google. **Créer l'invitation depuis la carte de
+la candidature**, pas depuis l'onglet Testeurs : c'est ce lien qui fait partir la candidature avec le testeur.
+
+**Conservation** (purge horaire, `Store.purge`) : en attente, 12 mois ; refusée, 30 jours après le refus ; acceptée,
+tant que son invitation existe (elle disparaît quand le testeur quitte le programme ou est effacé, et la candidature
+part alors tout de suite, ou 90 jours après l'expiration d'une invitation jamais utilisée) ; acceptée sans invitation,
+12 mois après la décision. Une suppression à la main passe par `<base>.erasures` : une copie restaurée ne la ramène pas.
+Les textes existants n'imposaient pas d'autre durée ; celles-ci sont nouvelles et restent à valider (§10, point 3).
+
+**Essais** : `python3 -m unittest test_testers.Applications` (10 tests : fermeture, validation, doublon, leurre, débit,
+plafond, cycle d'administration avec CSRF, durées, départ, copie restaurée, base ancienne). Essai local de bout en bout
+du 28/12 avec le site construit : `website/docs/v5/TESTEURS.md`. Rien n'a été essayé sur le VPS.

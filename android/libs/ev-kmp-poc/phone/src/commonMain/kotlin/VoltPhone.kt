@@ -405,6 +405,10 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     }
 
     fun enterLevel(percent: Int) {
+        if (charge?.pluggedIn == true) {
+            estimate.charged()
+            VoltVehicle.tripEnergy.afterCharge()
+        }
         manual.enter(percent.toDouble())
         saveManual()
         manual.lastBattery?.let(estimate::anchor)
@@ -424,6 +428,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     internal fun resumeEstimate(level: BatteryState) {
         manual.clear()
         saveManual()
+        VoltVehicle.tripEnergy.afterCharge()
         estimate.resume(level)
         inputsChanged()
     }

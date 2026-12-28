@@ -12,6 +12,7 @@ import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
 import app.organicmaps.sdk.util.Distance
 import fr.hexoria.volt.ev.ChargeStop
+import fr.hexoria.volt.ev.ask.DriverQuestions
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
@@ -65,6 +66,7 @@ class VoltScenarioReceiver : BroadcastReceiver() {
             info?.let { describe(it, json) }
             info?.let { VoltNavTrip.panel(context, it) }?.let { levels(it, json) }
             if (state != "none") json.put("stops", chargingStops()).put("via", viaAhead())
+            DriverQuestions.board.current?.let { json.put("question", VoltQuestionText.title(context, it)) }
             VoltChargeStore.active(context)?.let { json.put("charging", it.startMs) }
         }
     }

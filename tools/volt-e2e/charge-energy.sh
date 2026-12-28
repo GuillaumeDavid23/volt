@@ -1,13 +1,21 @@
 # Sourced by trip.sh, VOLT_STORY=energy: to the charger, a charge ended at VOLT_LEAVE_AT %, then ten minutes of road, all
 # at real speed (VOLT_REAL=yes): the level said at the end must stay the one planned when leaving the charger.
+# VOLT_SPARE=4 leaves with 4 points more than the rest of the plan takes, the route kept: the driver must be warned.
 drive plan || exit
 drive levels
 drive charge "${VOLT_PARK_M:-0}" || exit
 flow "charge started, followed and corrected" scenarios/charge-begin.yaml || exit
-flow "charge ended, level confirmed" scenarios/charge-end.yaml LEVEL="$VOLT_LEAVE_AT" || exit
-drive levels
 # The last leg of the plan costs what it costs, whatever the level at its start.
 leg=$(grep -aoE 'VoltTrip *: leg [0-9]+: .*, [0-9]+ -> [0-9]+ %' "$VOLT_OUT/logcat.txt" | tail -1 | grep -oE '[0-9]+ -> [0-9]+')
+if [ -n "${VOLT_SPARE:-}" ]; then
+  low=$((${leg%% *} - ${leg##* } + VOLT_SPARE))
+  flow "charge ended too early at $low %, route kept" scenarios/charge-end.yaml LEVEL="$low" KEEP=yes || exit
+  drive levels
+  drive alert 10
+  exit
+fi
+flow "charge ended, level confirmed" scenarios/charge-end.yaml LEVEL="$VOLT_LEAVE_AT" || exit
+drive levels
 planned=$((VOLT_LEAVE_AT - ${leg%% *} + ${leg##* }))
 say INFO "plan: last leg $leg %, so $planned % at the end from $VOLT_LEAVE_AT %"
 drive arrival "$planned" 4

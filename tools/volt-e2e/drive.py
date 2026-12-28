@@ -7,6 +7,7 @@
   drive.py plan [kept]     notes the charging stops ahead, there must be one; kept: they are those noted
   drive.py via N      at least N stops of any kind are ahead on the route
   drive.py cruise MIN MIN minutes at the speed the phone reads: the levels ahead must follow the level now
+  drive.py alert MIN  within MIN minutes at that speed, the driver is told that the battery may not be enough
   drive.py levels [lower]  notes the battery levels said; lower: now and at the next stop went down since
   drive.py arrival PCT BY  the level said at the end is PCT, BY points apart at most, without a charge ahead
   drive.py charging   the charge is still open, and its stop is behind
@@ -43,6 +44,7 @@ TOWN_MPS = 12
 REAL = os.environ.get("VOLT_REAL") == "yes"
 REAL_MPS, REAL_LATE_S = 36, 3  # 130 km/h; a slow answer of the app is not made up for in one leap
 KT_PER_MPS = 1.944
+SHORT_BATTERY = re.compile("batterie risque de ne pas suffire|battery may not", re.I)  # volt_a6_ask_risk
 PACE_M, NEW_ROUTE_S = 2000, 60
 DRIFT_POINTS = 3  # what the level planned may move by on a way driven as planned
 WALK_MPS = 1.2
@@ -353,9 +355,13 @@ class Drive:
                 levels.append(now)
         say("INFO", "charge: levels now, at the stop, at the end: "
                     + ", ".join("/".join(str(v).replace("\xa0", "") for v in line) for line in levels))
+        known = [line for line in levels if line[0] is not None]
+        lost = bool(known) and None in [line[0] for line in levels[levels.index(known[0]):]]
         for _ in range(5):
             self.fix(self.route.place(at), 0)
         shot("charge-arrived")
+        if lost:
+            say("FAIL", f"charge: the level now was lost on the way, after {known[-1][0]}")
         if self.said.get("state") != "navigating":
             return say("FAIL", f"charge: the guidance stopped ({self.said.get('state')})")
         passed = [s["passed"] for s in self.said.get("stops", []) if metres((s["lat"], s["lon"]), stop) < 5]
@@ -444,6 +450,25 @@ class Drive:
         steady = all(d <= DRIFT_POINTS for d in drift)  # false without a level: nan compares false
         return say("PASS" if steady and seen[-1][0] < seen[0][0] else "FAIL", text)
 
+    def alert(self, minutes):
+        self.step(0, FAST_KT)
+        speed, begun = received_speed(), time.time()
+        if not speed:
+            return say("FAIL", "alert: the phone reads no speed")
+        last = begun
+        while last - begun < minutes * 60:
+            told = str(self.said.get("question", "")).replace("\xa0", " ")
+            if SHORT_BATTERY.search(told):
+                shot("battery-alert")
+                return say("PASS", f"alert: « {told} » after {last - begun:.0f} s, {self.said.get('dest')} at the end")
+            now = time.time()
+            by, last = speed * (now - last), now
+            if not self.step(by, FAST_KT):
+                return False
+        shot("battery-alert-missing")
+        return say("FAIL", f"alert: nothing said in {minutes:g} min, {self.said.get('now')} now, "
+                   f"{self.said.get('dest')} at the end")
+
     def charging(self):
         self.fix(self.route.place(self.m), 0)
         ahead = [s for s in self.said.get("stops", []) if not s["passed"]
@@ -497,6 +522,8 @@ def main(args):
         return drive.charge(float(args[1]) if len(args) > 1 else 0)
     if what == "cruise":
         return drive.cruise(float(args[1]))
+    if what == "alert":
+        return drive.alert(float(args[1]))
     if what == "walk":
         return drive.walk(float(args[1]))
     if what in ("exit", "miss", "plan", "via", "levels", "charging", "leave", "resumed", "arrival", "arrive"):

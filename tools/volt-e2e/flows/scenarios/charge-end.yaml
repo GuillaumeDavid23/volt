@@ -29,6 +29,13 @@ tags: [reroute]
     timeout: 60000
     optional: true
 - takeScreenshot: charge-rest-of-the-trip
+# KEEP=yes: a level too low is known, and the route is kept all the same.
+- runFlow:
+    when:
+      true: ${typeof KEEP !== 'undefined' && KEEP == 'yes'}
+    commands:
+      - tapOn:
+          id: android:id/button2
 - tapOn:
     id: android:id/button1
     optional: true

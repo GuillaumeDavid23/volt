@@ -166,6 +166,33 @@ class DriveTest(unittest.TestCase):
                     mock.patch("time.sleep", sleep), mock.patch("time.time", lambda: clock[0]):
                 self.assertEqual(result, drive.main(["cruise", "1"]), self.said())
 
+    def test_a_battery_too_low_must_be_told(self):
+        for told, result in (("La batterie risque de ne pas suffire jusqu’à l’arrivée", True), ("Arrêt repas ?", False)):
+            clock, phone = [0.0], ElectricPhone(self.out)
+            real = phone.ask
+            phone.ask = lambda what, r=real, t=told: r(what) if what == "route" else json.dumps(
+                json.loads(r(what)) | {"question": t})
+            (self.out / "pos").write_text("49.0 2.0\n")
+            with mock.patch.multiple(drive, OUT=self.out, GPS=self.out, ask=phone.ask, app_route=lambda p=phone: p.route,
+                                     received_speed=lambda: 36.0, say=self.say, shot=lambda name: None), \
+                    mock.patch("time.sleep", lambda s, c=clock: c.__setitem__(0, c[0] + s)), \
+                    mock.patch("time.time", lambda c=clock: c[0]):
+                self.assertEqual(result, drive.main(["alert", "1"]), self.said())
+
+    def test_a_level_lost_before_the_charger_is_told(self):
+        phone = ElectricPhone(self.out)
+        real = phone.ask
+
+        def ask(what):
+            said = json.loads(real(what))
+            if what != "route" and said.get("now", "") < "≈ 45":
+                said.pop("now", None)
+            return json.dumps(said)
+
+        phone.ask = ask
+        self.drive(phone, "charge 0")
+        self.assertIn("FAIL charge: the level now was lost", self.said())
+
     def test_the_speed_the_phone_received(self):
         said = b"  last location=Location[gps 49.8,2.2 hAcc=5.0 et=+1m2s alt=0.0 vel=36.01 bear=9.0 {Bundle[x]}]\n"
         with mock.patch.object(drive, "adb", lambda *args: said):

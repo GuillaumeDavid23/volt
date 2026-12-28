@@ -285,6 +285,7 @@ jobs:
         include:
           - { name: leaves the charger with more than at the start, report: energy-more, start: '', dest: Le Havre, leave: 70 }
           - { name: leaves the charger with less than at the start, report: energy-less, start: full, dest: Caen, leave: 90 }
+          - { name: warns that the charge was too short, report: energy-short, start: full, dest: Caen, spare: 4 }
     env:
       CAR: electric
       VOLT_STORY: energy
@@ -293,6 +294,7 @@ jobs:
       VOLT_START: ${{ matrix.start }}
       VOLT_DEST: ${{ matrix.dest }}
       VOLT_LEAVE_AT: ${{ matrix.leave }}
+      VOLT_SPARE: ${{ matrix.spare }}
       REPORT: ${{ matrix.report }}
     steps: *drive
 

@@ -77,6 +77,7 @@ finish() {
   late=$(grep -oE 'Choreographer: Skipped [0-9]+ frames' "$VOLT_OUT/logcat.txt" | awk '$3 >= 60 { n++; if ($3 > top) top = $3 } END { printf "%d, the longest %.1f s", n, top / 60 }')
   say "INFO freezes over 1 s: $late"
   say "INFO memory: $(awk 'NR > 1 { printf "%s %s MB, ", $1, $2 }' "$VOLT_OUT/memory.tsv" | sed 's/, $//')"
+  ! grep -q "^FAIL" "$VOLT_OUT/summary.txt" || fail=1
   say "TRIP $CAR RESULT $([ "$fail" = 0 ] && echo PASS || echo FAIL)"
   exit "$fail"
 }

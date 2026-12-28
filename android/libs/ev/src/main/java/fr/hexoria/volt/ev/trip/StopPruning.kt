@@ -10,7 +10,11 @@ import fr.hexoria.volt.ev.TripConditions
 import fr.hexoria.volt.ev.VehicleProfile
 import kotlin.math.floor
 
-/** What [StopPruning.prune] kept, in route order, and what it took off. */
+/**
+ * What [StopPruning.prune] kept, in route order, and what it took off. A last stop that must stay for less than
+ * [TopUpChoice.MAX_POINTS] adds enough to be worth it, as in a new plan: the stops of a trip taken up come back without
+ * what the plan made of them, and 23 % announced on arriving became 15 %.
+ */
 data class Pruned(
     val kept: List<ChargeStop>,
     val keptKm: List<Double>,
@@ -21,6 +25,9 @@ data class Pruned(
     val topUp: TopUpChoice? = null,
 ) {
     val changed: Boolean get() = removed.isNotEmpty()
+
+    /** The stops to check when the route keeps all of [planned]. */
+    fun onRouteOf(planned: List<ChargeStop>): List<ChargeStop> = if (changed) planned else kept
 }
 
 /**
@@ -77,7 +84,7 @@ object StopPruning {
         val without = last?.takeIf { onlyForReserve(it, current.legs.last().km, prefs) }
             ?.let { check(kept.dropLast(1), keptKm.dropLast(1)) }
             ?.takeIf { arrivesWithMargin(it, current, prefs) }
-            ?: return Pruned(kept, keptKm, removed, current)
+            ?: return Pruned(worthStopping(kept, last, prefs), keptKm, removed, current)
         return Pruned(
             kept.dropLast(1),
             keptKm.dropLast(1),
@@ -86,6 +93,14 @@ object StopPruning {
             // An earlier charge may go a little further and keep the reserve: nothing to say.
             choice(last, kept.last(), current, without, prefs).takeIf { without.shortfalls.arrivalPercent > 0 },
         )
+    }
+
+    /** The planner's rule for a charge of a point or two that cannot be skipped; [last] is null for a driver's stop. */
+    private fun worthStopping(kept: List<ChargeStop>, last: Leg?, prefs: PlannerPreferences): List<ChargeStop> {
+        if (last == null || prefs.strictArrivalReserve || prefs.keepLastTopUp == true) return kept
+        val stop = kept.last()
+        if (stop.atLeastPoints > 0 || last.chargedPoints !in EPSILON..<TopUpChoice.MAX_POINTS) return kept
+        return kept.dropLast(1) + stop.copy(atLeastPoints = TopUpChoice.SAFETY_POINTS)
     }
 
     private fun onlyForReserve(last: Leg, kmBeforeArrival: Double, prefs: PlannerPreferences): Boolean =

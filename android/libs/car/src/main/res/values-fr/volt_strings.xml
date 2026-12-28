@@ -2,8 +2,9 @@
 <resources>
   <string name="volt_battery_data_unavailable">Données batterie indisponibles</string>
   <string name="volt_estimated_range">Autonomie estimée : environ %1$d km</string>
-  <string name="volt_car_arrival_soc">≈ %1$s à l’arrivée</string>
-  <string name="volt_car_arrival_low">Arrivée juste : ≈ %1$s</string>
+  <string name="volt_car_arrival_soc">%1$s à l’arrivée</string>
+  <string name="volt_car_arrival_low">Arrivée juste : %1$s</string>
+  <string name="volt_car_arrival_short">Arrivée %1$s</string>
   <string name="volt_car_arrival_insufficient">Recharge nécessaire pour arriver</string>
   <string name="volt_car_arrival_insufficient_short">Recharge nécessaire</string>
   <string name="volt_car_next_charging_stop">Recharge dans %1$d km</string>
@@ -33,6 +34,7 @@
   <string name="volt_car_place_not_set">À définir</string>
   <string name="volt_car_place_distance">≈ %1$s</string>
   <string name="volt_car_place_set_on_phone">%1$s n\'est pas défini. Lorsque c\'est sûr, ouvrez un lieu dans VoltNav sur le téléphone et choisissez « %1$s ».</string>
+  <string name="volt_car_stop_guidance">Arrêter le guidage</string>
   <string name="volt_aa_stop_title">Arrêter le guidage ?</string>
   <string name="volt_aa_stop_message">Le guidage continue tant que vous ne choisissez pas Terminer.</string>
   <string name="volt_aa_stop_continue">Continuer</string>

@@ -182,7 +182,7 @@ class SocEstimatorTest {
             assertEquals(TelemetryStatus.ESTIMATED, t.status)
             assertFalse(t.measured)
             assertEquals(VehicleTelemetry.Confidence.MEDIUM, t.confidence)
-            assertTrue(VoltVehicle.shortLabel(nowMs = now)!!.startsWith("≈ "))
+            assertTrue(VoltVehicle.shortLabel(nowMs = now)!!.startsWith("✎ "))
             // Fresh measure: back to it, and the estimate restarts from it.
             obdSource.emit(obd(66.0))
             assertSame(obdSource, hub.activeSource)

@@ -130,6 +130,15 @@ class VoltTripQuestionsTest {
     }
 
     @Test
+    fun withoutAChargerWhatFollowsIsAsked() {
+        trip = trip.copy(departureKnown = true, afterAsked = true)
+        prepared()
+        assertEquals("Et ensuite, avec la voiture ?", question())
+        tap("Je m’en sers sur place, puis je rentre")
+        assertNull(question())
+    }
+
+    @Test
     fun theMealIsAskedOnceThePlanIsReady() {
         trip = trip.copy(working = true, leaveMinute = 9 * 60)
         prepared()
@@ -137,7 +146,7 @@ class VoltTripQuestionsTest {
         assertEquals("Préparation des recharges de votre trajet…", question())
         trip = trip.copy(working = false, mealAsked = true)
         prepared()
-        assertEquals("Manger pendant la recharge ?", question())
+        assertEquals("Une pause repas en route ?", question())
         tap("Passer")
         assertNull(question())
     }

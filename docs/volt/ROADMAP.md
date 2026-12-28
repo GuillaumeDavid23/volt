@@ -437,7 +437,7 @@ Détail et mesures : [ROUTING_ENGINE_REVIEW.md](ROUTING_ENGINE_REVIEW.md).
 
 ## Alpha 4 ou ultérieure (idée) : Smart Journey, pauses intelligentes
 
-Demandé par Guillaume le 17/12/2026. La pause pendant une recharge est codée pour la 6.1 (27/12/2026), non essayée sur téléphone : voir [MEAL_BREAK.md](MEAL_BREAK.md). Le reste est une idée.
+Demandé par Guillaume le 17/12/2026. La pause repas, pendant une recharge ou sans, est codée (27/12/2026), non essayée sur téléphone : voir [MEAL_BREAK.md](MEAL_BREAK.md). Le reste est une idée.
 
 Objectif : rendre les longs trajets plus agréables pour tous les véhicules, électriques comme thermiques. Quand un trajet traverse une plage horaire habituelle de repas, VoltNav propose, de façon facultative, une pause déjeuner ou dîner.
 
@@ -474,7 +474,7 @@ Pistes techniques :
 Extensions possibles à terme : pauses café, toilettes, repos, animaux, bébé, courses, nuit à l'hôtel.
 
 - 🟡 Étude (horaires et licences faits, enseignes non)
-- ⬜ Pause repas facultative (tous véhicules)
+- 🟡 Pause repas facultative (tous véhicules), heures et enseigne réglables : codée, testée automatiquement seulement
 - 🟡 Pause repas combinée à la recharge (électrique) : codée, testée automatiquement seulement
 - ⬜ Autres types de pauses
 

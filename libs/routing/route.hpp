@@ -192,6 +192,13 @@ public:
   double GetDistFromBeginningMeters() const { return m_distFromBeginningMeters; }
   double GetDistFromBeginningMerc() const { return m_distFromBeginningMerc; }
   double GetTimeFromBeginningSec() const { return m_timeFromBeginningS; }
+  /// VoltNav: seconds the ETA model (volt_eta.hpp) added up to this segment; the energy profile removes them.
+  double GetVoltEtaExtraSec() const { return m_voltEtaExtraS; }
+  void SetVoltEtaExtra(double timeFromBeginningS, double extraS)
+  {
+    m_timeFromBeginningS = timeFromBeginningS;
+    m_voltEtaExtraS = extraS;
+  }
 
   bool HasTransitInfo() const { return m_transitInfo.HasTransitInfo(); }
   TransitInfo const & GetTransitInfo() const { return m_transitInfo.Get(); }
@@ -243,6 +250,7 @@ private:
   /// ETA from the route beginning (not the subroute) in seconds to reach the farthest from the route beginning
   /// end of |m_segment|.
   double m_timeFromBeginningS = 0.0;
+  double m_voltEtaExtraS = 0.0;
 
   traffic::SpeedGroup m_traffic = traffic::SpeedGroup::Unknown;
 

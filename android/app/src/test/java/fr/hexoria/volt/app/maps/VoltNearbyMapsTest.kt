@@ -18,6 +18,7 @@ import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
+import app.organicmaps.sdk.downloader.UpdateInfo
 import app.organicmaps.sdk.util.ConnectionState
 import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.data.VoltDataManager
@@ -32,6 +33,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyBoolean
+import org.mockito.ArgumentMatchers.anyDouble
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockStatic
@@ -128,6 +131,48 @@ class VoltNearbyMapsTest {
         )
         assertTrue(screen.requireView().findViewById<View>(R.id.volt_nearby_locate).isEnabled)
         a.pause().stop().destroy() // its listeners would outlive the fake core
+    }
+
+    /** The figure on the menu counted maps to update far away, that no radius of this screen could show. */
+    @Test
+    @Config(shadows = [VoltOfflineDownloadTest.Regions::class])
+    fun theMapsToUpdateFarAwayAreOffered() {
+        val core = mocks.last()
+        fun item(name: String, maps: Int, state: Int) = CountryItem(name).apply {
+            totalChildCount = maps
+            status = state
+        }
+        core.`when`<String> { MapManager.nativeGetRoot() }.thenReturn("Countries")
+        core.`when`<UpdateInfo> { MapManager.nativeGetUpdateInfo(null) }.thenReturn(UpdateInfo(2, 9L))
+        core.`when`<Unit> {
+            MapManager.nativeListItems(any(), anyDouble(), anyDouble(), anyBoolean(), anyBoolean(), any())
+        }.thenAnswer { call ->
+            call.getArgument<MutableList<CountryItem>>(5) += when (call.getArgument<String>(0)) {
+                "Countries" -> listOf(item("France", 3, CountryItem.STATUS_UPDATABLE))
+
+                else -> listOf(
+                    item("Old_1", 1, CountryItem.STATUS_UPDATABLE),
+                    item("Old_2", 1, CountryItem.STATUS_UPDATABLE),
+                    item("Current", 1, CountryItem.STATUS_DONE),
+                )
+            }
+        }
+        core.`when`<Unit> { MapManager.nativeGetAttributes(any()) }.thenAnswer { call ->
+            call.getArgument<CountryItem>(0).run {
+                status = if (id.startsWith("Old")) CountryItem.STATUS_UPDATABLE else CountryItem.STATUS_DONE
+            }
+        }
+        val (a, screen) = openHoursLater(3)
+        val list = screen.requireView().findViewById<ViewGroup>(R.id.volt_nearby_list)
+        val rows = (0 until list.childCount).mapNotNull {
+            list.getChildAt(it).findViewById<TextView>(R.id.volt_nearby_row_detail)?.text?.toString()
+        }
+        assertEquals("$rows", 2, rows.count { it.startsWith(app.getString(R.string.volt_nearby_elsewhere)) })
+        val status = screen.requireView().findViewById<TextView>(R.id.volt_nearby_status).text
+        val said = app.resources.getQuantityString(R.plurals.volt_nearby_elsewhere_updates, 2, 2)
+        assertTrue("$status", said in status)
+        assertTrue(screen.requireView().findViewById<View>(R.id.volt_nearby_download).hasOnClickListeners())
+        a.pause().stop().destroy()
     }
 
     /** 27/12: a first launch without a code read « for testers » before choosing any map. */

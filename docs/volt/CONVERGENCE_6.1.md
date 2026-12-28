@@ -21,10 +21,10 @@
 | Android Auto et voix | 21, 22 | 29 | 2 | 16 | 7 | 0 | 0 | 0 | 26 | 2 |
 | Testeurs et données | 25, 26, 27, 28 | 70 | 50 | 15 | 1 | 2 | 0 | 12 | 32 | 6 |
 | Google Play | 31 | 17 | 1 | 1 | 6 | 4 | 1 | 2 | 0 | 9 |
-| Serveurs, cartes et site | 14, 29, 30 | 60 | 47 | 6 | 0 | 6 | 6 | 6 | 11 | 8 |
+| Serveurs, cartes et site | 14, 29, 30 | 60 | 47 | 6 | 0 | 6 | 6 | 5 | 12 | 8 |
 | Tests et qualité | 32 | 38 | 21 | 1 | 4 | 4 | 3 | 7 | 8 | 2 |
-| iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 5 | 0 | 7 | 9 | 0 | 0 | 3 |
-| **Total** |  | 540 | 291 | 147 | 43 | 29 | 26 | 86 | 301 | 41 |
+| iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 10 | 0 | 2 | 2 | 7 | 0 | 3 |
+| **Total** |  | 540 | 291 | 152 | 43 | 24 | 19 | 92 | 302 | 41 |
 
 <!-- /cahier:chantiers -->
 
@@ -109,13 +109,6 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 - **32.1** Réunir tous les chantiers dans une branche cohérente. Dernières demandes du 27/12 (PR 271, 272).
 - **32.2** Éviter les fonctionnalités développées mais jamais intégrées. À brancher ou à retirer.
 - **32.17** Tester les itinéraires transfrontaliers. Un trajet Lille-Bruxelles sur émulateur, avec les cartes refaites de 14.13.
-- **33.1** Planifier des pauses repas sur les longs trajets. Trajet sans recharge et voiture thermique à coder, iPhone non fait ; rien vu sur émulateur.
-- **33.2** Détecter les horaires habituels de déjeuner et de dîner. Réglage à coder.
-- **33.3** Demander si l'utilisateur souhaite prévoir une pause. Écran de la question, avec le chantier Navigation.
-- **33.4** Choisir entre fast-food, restaurant ou commerce alimentaire. Rien vu sur émulateur.
-- **33.5** Permettre de sélectionner une enseigne précise, comme Burger King. Le type de lieu se choisit (33.4), pas l'enseigne. Guillaume a validé le 27/12 une préférence d'enseigne, avec un autre lieu quand aucun ne convient. À coder.
-- **33.6** Combiner une pause repas avec une recharge. Rien vu sur émulateur.
-- **33.7** Optimiser les pauses selon le temps total de trajet. Rien vu sur émulateur.
 
 <!-- /cahier:code -->
 

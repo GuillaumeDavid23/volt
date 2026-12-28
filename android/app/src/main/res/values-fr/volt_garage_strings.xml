@@ -79,7 +79,7 @@
   <string name="volt_charge_leave">Je repars : confirmer le niveau</string>
   <string name="volt_charge_level_needed">Indiquez le niveau au branchement pour voir la durée de recharge.</string>
   <string name="volt_charge_running">Recharge en cours · estimation ± %1$d points</string>
-  <string name="volt_charge_soc">≈ %1$d %%</string>
+  <string name="volt_charge_soc">%1$d %%</string>
   <string name="volt_charge_eta">Environ %1$d min jusqu\'à %2$d %%</string>
   <string name="volt_charge_power_ac">%1$s kW, lente (AC)</string>
   <string name="volt_charge_power_dc">%1$s kW, rapide (DC)</string>

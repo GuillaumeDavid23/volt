@@ -61,8 +61,13 @@
   <string name="volt_quick_departure_hint">Arrival, weather and opening hours follow it.</string>
   <string name="volt_quick_departure_now">Now</string>
   <string name="volt_quick_departure_later">Later</string>
-  <string name="volt_quick_meal">Eat while charging?</string>
-  <string name="volt_quick_meal_hint">Pick what suits you: VoltNav looks for a charger next to it.</string>
-  <string name="volt_quick_arrival_hint">VoltNav may spare you a charge on the way.</string>
+  <string name="volt_quick_meal">A meal break on the way?</string>
+  <string name="volt_quick_meal_hint">Pick what suits you. VoltNav looks for food along the way, next to a charger if you charge.</string>
+  <string name="volt_quick_arrival_hint">VoltNav counts on it for the charge on the way and for the way back.</string>
+  <string name="volt_quick_after">And then, with the car?</string>
+  <string name="volt_quick_after_hint">Without a charger there, your level on arriving depends on it.</string>
+  <string name="volt_quick_after_drives">I use it there, then drive back</string>
+  <string name="volt_quick_after_parked">It stays parked, then I drive back</string>
+  <string name="volt_quick_after_stays">No way back planned</string>
   <string name="volt_quick_wait">Preparing the charges of your trip…</string>
 </resources>

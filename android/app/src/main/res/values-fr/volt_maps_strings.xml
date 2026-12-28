@@ -91,4 +91,9 @@
     <item quantity="one">Cette carte n’est plus proposée. Vous pouvez encore la consulter, mais VoltNav n’y guide pas et elle ne sera plus mise à jour.</item>
     <item quantity="other">Ces cartes ne sont plus proposées. Vous pouvez encore les consulter, mais VoltNav n’y guide pas et elles ne seront plus mises à jour.</item>
   </plurals>
+  <string name="volt_nearby_elsewhere">ailleurs</string>
+  <plurals name="volt_nearby_elsewhere_updates">
+    <item quantity="one">%1$d carte, plus loin, est à mettre à jour.</item>
+    <item quantity="other">%1$d cartes, plus loin, sont à mettre à jour.</item>
+  </plurals>
 </resources>

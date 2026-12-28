@@ -79,7 +79,9 @@ object VoltTripQuestions {
             leaveMinute = PlannedDeparture.localTime(VoltDeparture.atMs(), ZoneId.systemDefault()).minute
                 .takeIf { canEat },
             mealAsked = electric && VoltMealBreak.asked(context).isNotEmpty(),
-            arrivalAsked = electric && VoltDestinationCharge.asking != null,
+            arrivalAsked = electric && VoltDestinationCharge.decides,
+            arrivalPending = electric && !VoltDestinationCharge.judged,
+            afterAsked = electric && VoltDestinationCharge.afterAsked,
         )
     }
 
@@ -137,7 +139,9 @@ object VoltTripQuestions {
 
             TripQuestion.MEAL -> Shown.Meal(VoltMealBreak.last(ctx))
 
-            TripQuestion.ARRIVAL -> Shown.Arrival(VoltDestinationCharge.asking.orEmpty())
+            TripQuestion.ARRIVAL -> Shown.Arrival(VoltNavTrip.destinationName().orEmpty())
+
+            TripQuestion.AFTER -> Shown.After
         }
 
         /** [question] first counted as done: what [say] changes calls [update] at once. */
@@ -171,6 +175,9 @@ object VoltTripQuestions {
 
         override fun arrival(charge: OnSiteCharge) =
             answered(TripQuestion.ARRIVAL) { VoltDestinationCharge.answer(it, charge) }
+
+        override fun after(returns: Boolean, aroundKm: Int) =
+            answered(TripQuestion.AFTER) { VoltDestinationCharge.answerAfter(it, returns, aroundKm) }
 
         override fun skip() {
             val ctx = context ?: return

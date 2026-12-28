@@ -65,11 +65,12 @@ final class VoltCarTrip
     return toLine(context, text, nextStop == null ? null : VoltCarTripSource.nextStop(info));
   }
 
-  /// At the door, the level on arrival is the one the driver already sees in the action strip.
+  /// The host gives this line a whole row of its own, large: a level on arrival that raises no question stays in the
+  /// action strip only. At the door, a low one is the level the driver already sees there too.
   @VisibleForTesting
   static boolean isUseful(@NonNull CarTripText text, double remainingKm)
   {
-    return !(text instanceof CarTripText.Arrival) || remainingKm >= ARRIVAL_USEFUL_KM;
+    return !(text instanceof CarTripText.Arrival arrival) || (arrival.getLow() && remainingKm >= ARRIVAL_USEFUL_KM);
   }
 
   /// @param next the phone's view of the next charging stop: with it, the long text is the same step line as the
@@ -91,9 +92,10 @@ final class VoltCarTrip
       final int icon = batteryIcon(arrival.getSocPercent());
       if (arrival.getLow())
         return VoltCarTripLine.of(icon, CarColor.YELLOW, CarColor.YELLOW,
-                                  tag + context.getString(R.string.volt_car_arrival_low, soc), tag + "≈ " + soc);
+                                  tag + context.getString(R.string.volt_car_arrival_low, soc),
+                                  tag + context.getString(R.string.volt_car_arrival_short, soc));
       return VoltCarTripLine.of(icon, CarColor.GREEN, null, tag + context.getString(R.string.volt_car_arrival_soc, soc),
-                                tag + "≈ " + soc);
+                                tag + context.getString(R.string.volt_car_arrival_short, soc));
     }
     if (text instanceof CarTripText.Shortfall)
       return VoltCarTripLine.of(R.drawable.ic_volt_car_battery_quarter, CarColor.RED, CarColor.RED,

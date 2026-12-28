@@ -202,9 +202,11 @@ object VoltTripResume {
 
     /**
      * The level the preparation of the resumed trip to [finish] uses: the one its card announced ([ResumeLevelHold]),
-     * null when there was no card for it, the hold is over or a newer reading came (campaign 5, N2).
+     * null when there was no card for it, the hold is over or a newer reading came (campaign 5, N2). During a charge,
+     * the level it leaves the charger with.
      */
     internal fun heldLevel(finish: String?, battery: BatteryState?, usable: Boolean): BatteryInput? {
+        appContext?.let { VoltLevelQuestions.levelLeavingWith(it) }?.let { return it }
         val (key, hold) = levelHold ?: return null
         if (finish == null || finish != key) return null
         return hold.input(battery, usable, now()) ?: run {
@@ -550,7 +552,9 @@ object VoltTripResume {
 
     private fun resume(context: Context, s: TripSnapshot, hold: ResumeLevelHold) {
         // The preparation uses the level the card just announced (one decision, N2).
-        levelHold = TripKey.place(s.destination.lat, s.destination.lon) to hold
+        // Not during a charge: the card announces none, and the level is the one the car leaves with.
+        levelHold = (TripKey.place(s.destination.lat, s.destination.lon) to hold)
+            .takeIf { VoltChargeStore.active(context) == null }
         val garage = VoltGarage.get(context)
         val plan = ResumePlan.of(s, garage.vehicles.map { it.id }, garage.selectedId)
         // The trip's vehicle first: the plan, the level and the OBD2 profile are its own.

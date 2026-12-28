@@ -118,7 +118,7 @@ class VoltResumeSheetTest {
     fun anEstimateIsMarkedAndAnUnknownLevelIsAbsent() {
         val trip = FakeTrip(ResumeCard.Battery(72, estimated = true))
         val d = show(trip)
-        assertEquals("≈ 72 %", d.text(R.id.volt_resume_battery))
+        assertEquals("72 % estimés", d.text(R.id.volt_resume_battery))
         trip.battery = null
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3))
         assertEquals(null, d.text(R.id.volt_resume_battery))

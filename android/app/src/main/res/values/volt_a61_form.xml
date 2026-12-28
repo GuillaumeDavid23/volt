@@ -3,6 +3,7 @@
      screens. Colors come from volt_colors.xml, so both themes follow. -->
 <resources>
   <dimen name="volt_form_field_height">52dp</dimen>
+  <dimen name="volt_form_none">0dp</dimen>
   <dimen name="volt_form_label_gap">6dp</dimen>
   <dimen name="volt_form_arrow_side">40dp</dimen>
   <dimen name="volt_form_side">24dp</dimen>

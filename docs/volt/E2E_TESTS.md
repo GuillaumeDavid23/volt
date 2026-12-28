@@ -85,6 +85,8 @@ Détection : processus mort ou redémarré, carte jamais au premier plan, moteur
 
 ## Android Auto (DHU)
 
+Les trois niveaux d'essai, dont la voiture simulée sans téléphone et le téléphone en Wi-Fi : [CAR_TESTS.md](CAR_TESTS.md).
+
 Le DHU (`extras;google;auto`, 2.0) parle à l'app Android Auto du téléphone, pas à VoltNav directement. Or l'image Google APIs ne contient qu'un Android Auto « stub » sans serveur de tête d'unité. Il faut donc une AVD avec Play Store (`voltnav-api37-play`, image `android-37.0;google_apis_playstore;x86_64`) et une préparation manuelle, une seule fois :
 
 1. `VOLT_AVD=voltnav-api37-play tools/volt-e2e/emulator.sh start --window` ;

@@ -31,11 +31,10 @@ public class MapPlaceholderScreen extends BaseScreen
   @Nullable
   private VoltCarPreparation.Source mPreparation;
   @NonNull
-  private final Runnable mPreparationListener = () ->
-  {
-    if (mAction != action())
-      invalidate();
-  };
+  private final Runnable mPreparationListener = this::onTripChanged;
+  // The guidance started or ended on the phone: the preparation has nothing to say about it.
+  @NonNull
+  private final RoutingController.NavigationStateListener mNavigationListener = active -> onTripChanged();
 
   public MapPlaceholderScreen(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                               @NonNull TakeOver takeOver)
@@ -68,6 +67,12 @@ public class MapPlaceholderScreen extends BaseScreen
     return builder.build();
   }
 
+  private void onTripChanged()
+  {
+    if (mAction != action())
+      invalidate();
+  }
+
   @StringRes
   private static int action()
   {
@@ -85,6 +90,7 @@ public class MapPlaceholderScreen extends BaseScreen
     mPreparation = VoltCarPreparation.get();
     if (mPreparation != null)
       mPreparation.addListener(mPreparationListener);
+    RoutingController.get().addNavigationStateListener(mNavigationListener);
   }
 
   @Override
@@ -93,5 +99,6 @@ public class MapPlaceholderScreen extends BaseScreen
     super.onDestroy(owner);
     if (mPreparation != null)
       mPreparation.removeListener(mPreparationListener);
+    RoutingController.get().removeNavigationStateListener(mNavigationListener);
   }
 }

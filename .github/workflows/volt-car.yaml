@@ -1,0 +1,128 @@
+name: VoltNav car screens
+# The car screens in an Android Automotive emulator (docs/volt/CAR_TESTS.md): pull requests with the label "car", and
+# merges into the candidate that touch them. Not required to merge.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'claude/voltnav-61-candidate']
+    paths:
+      - 'android/libs/car/**'
+      - 'android/sdk/car/**'
+      - 'android/app/src/carEmulator/**'
+      - 'tools/volt-e2e/car*'
+      - '.github/workflows/volt-car.yaml'
+  pull_request:
+    types: [labeled, synchronize]
+
+env:
+  JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: APK for the car emulator
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'car')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - run: sudo apt-get update -y && sudo apt-get install -y ninja-build
+
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 200
+
+      - name: Set up Gradle
+        uses: ./.github/actions/setup-gradle
+        with:
+          cache-read-only: true
+          cache-build-outputs: true
+
+      - name: Submodules
+        run: git submodule update --depth 1 --init --recursive --jobs=20
+
+      # The entries of the trips on emulator (volt-android.yaml): the same native code.
+      - name: Configure ccache
+        uses: hendrikmuhs/ccache-action@v1.2.24
+        with:
+          key: volt-google-debug-x86_64
+          save: false
+
+      - name: Build
+        working-directory: android
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+        run: ./gradlew -Px86_64 -Pvolt.carEmulator assembleGoogleDebug
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: VoltNav-car-emulator-only-${{ github.sha }}
+          path: android/app/build/outputs/apk/google/debug/*.apk
+          retention-days: 7
+          compression-level: 1
+
+  trip:
+    name: Trip in the car (${{ matrix.name }})
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: wide, screen: 1920x720x160 }
+          - { name: standard, screen: 1408x792x160 }
+          - { name: small, screen: 1024x600x160 }
+    env:
+      VOLT_SCREEN: ${{ matrix.screen }}
+      VOLT_OUT: ${{ github.workspace }}/car
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            tools/volt-e2e
+            data/countries.json
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: VoltNav-car-emulator-only-${{ github.sha }}
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install the car
+        run: tools/volt-e2e/car.sh setup
+
+      - name: Boot the car
+        env:
+          VOLT_IMAGE: system-images;android-35-ext15;android-automotive;x86_64
+          VOLT_AVD: voltnav-car
+          VOLT_MEMORY: 4096
+          VOLT_BOOT_TIMEOUT_S: 600
+        run: tools/volt-e2e/emulator.sh start --cold
+
+      - name: Trip
+        run: |
+          status=0
+          tools/volt-e2e/car.sh run apk/*.apk || status=$?
+          { echo '### Car, ${{ matrix.name }}'; echo '```'; cat car/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+
+      - name: Upload captures and logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: VoltNav-car-${{ matrix.name }}-${{ github.sha }}
+          path: car
+          retention-days: 30

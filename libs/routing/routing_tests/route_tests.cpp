@@ -2,9 +2,11 @@
 
 #include "routing/route.hpp"
 #include "routing/routing_helpers.hpp"
+#include "routing/routing_options.hpp"
 #include "routing/routing_settings.hpp"
 #include "routing/segment.hpp"
 #include "routing/turns.hpp"
+#include "routing/volt_eta.hpp"
 #include "routing/volt_route_profile.hpp"
 #include "routing/volt_stops.hpp"
 
@@ -16,6 +18,9 @@
 #include "indexer/mwm_set.hpp"
 
 #include "platform/location.hpp"
+#include "platform/measurement_utils.hpp"
+
+#include "routing_common/maxspeed_conversion.hpp"
 
 #include "geometry/mercator.hpp"
 #include "geometry/point2d.hpp"
@@ -190,6 +195,42 @@ UNIT_TEST(Volt_RouteEnergyProfile)
     TEST_EQUAL(profile[i + 1].m_distM, segments[i].GetDistFromBeginningMeters(), ());
     TEST_EQUAL(profile[i + 1].m_timeS, segments[i].GetTimeFromBeginningSec(), ());
     TEST_LESS_OR_EQUAL(profile[i].m_distM, profile[i + 1].m_distM, ());
+  }
+}
+
+// The measured motorway speeds (volt_eta.hpp) lengthen the ETA only: the energy profile keeps the cruise times.
+UNIT_TEST(Volt_RouteEnergyProfile_KeepsTheCruiseSpeed)
+{
+  auto const makeRoute = [](bool measured)
+  {
+    Route route;
+    route.SetRoutingSettings(GetRoutingSettings(VehicleType::Car));
+    vector<RouteSegment> routeSegments;
+    RouteSegmentsFrom(kTestSegments, kTestGeometry, kTestTurns, {}, routeSegments);
+    FillSegmentInfo(kTestTimes, routeSegments);
+    for (auto & s : routeSegments)
+    {
+      s.SetRoadTypes(RoutingOptions(RoutingOptions::Road::Motorway));
+      // Fast enough for every test segment to be slowed down.
+      s.SetSpeedLimit(Maxspeed(measurement_utils::Units::Metric, 130, kInvalidSpeed));
+    }
+    if (measured)
+      volt::ApplyMeasuredMotorwaySpeeds(routeSegments, 1798416000 /* any time */);
+    route.SetRouteSegments(std::move(routeSegments));
+    route.SetGeometry(kTestGeometry.begin(), kTestGeometry.end());
+    return route;
+  };
+  Route const before = makeRoute(false);
+  Route const after = makeRoute(true);
+  TEST_GREATER(after.GetTotalTimeSec(), before.GetTotalTimeSec(), ());
+
+  auto const p0 = volt::GetRouteEnergyProfile(before);
+  auto const p1 = volt::GetRouteEnergyProfile(after);
+  TEST_EQUAL(p0.size(), p1.size(), ());
+  for (size_t i = 0; i < p0.size(); ++i)
+  {
+    TEST_EQUAL(p0[i].m_distM, p1[i].m_distM, (i));
+    TEST_ALMOST_EQUAL_ABS(p0[i].m_timeS, p1[i].m_timeS, 1e-9, (i));
   }
 }
 

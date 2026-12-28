@@ -19,6 +19,7 @@
 #   VOLT_HURRY=yes: the route is asked for while the maps around the start still arrive.
 #   chargers: the state of the chargers, service cut, silent, then old (chargers-state.sh).
 #   arriving: a slow network, so that maps around the start arrive during the guidance.
+#   screens: position refused at the first start, then every row of the settings opened (settings_open.py).
 #   VOLT_CLOCK=1850: the phone is set to that hour first.
 #   VOLT_FROM="lat lon", VOLT_DEST: another trip. VOLT_LANG: language of the app (fr-FR).
 # Reports in $VOLT_OUT: summary.txt, drive.tsv, memory.tsv, screenshots, logcat.txt. Exit 0 when everything passed.
@@ -107,6 +108,13 @@ if [ -n "${VOLT_PHONE_DATA:-}" ]; then
 fi
 "$DIR/gps.sh" start $FROM
 open_app
+if [ "${VOLT_STORY:-}" = screens ]; then
+  # The map of a first start without a position is to look at: first-map.png.
+  flow "first run, position refused" trip/first-run-refused.yaml || exit
+  sleep 5; adb exec-out screencap -p > "$VOLT_OUT/first-map.png"
+  python3 "$DIR/settings_open.py" || fail=1
+  exit
+fi
 flow "first run ($CAR)" trip/first-run.yaml QUERY="$QUERY" || exit
 memory first-run
 

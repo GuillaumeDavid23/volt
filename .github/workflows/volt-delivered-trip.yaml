@@ -434,6 +434,7 @@ jobs:
       matrix:
         include:
           - { name: a map that arrives during the guidance, report: arriving, story: arriving, start: 100, hurry: guided }
+          - { name: the position refused and every setting, report: screens, story: screens }
           - { name: the state of the chargers cut or old, report: chargers, story: chargers, start: 20 }
     env:
       CAR: electric

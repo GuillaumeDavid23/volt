@@ -69,6 +69,12 @@ final class SurfaceRenderer extends RendererImpl
     mSurfaceCallback.setAlertForced(alertForced);
   }
 
+  @Override
+  public boolean takeMapTouch()
+  {
+    return mSurfaceCallback.takeMapTouch();
+  }
+
   @NonNull
   @Override
   public CardsPlace getCardsPlace()

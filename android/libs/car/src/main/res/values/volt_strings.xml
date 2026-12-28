@@ -10,8 +10,9 @@
   <string name="volt_car_short_charger">Charger</string>
   <string name="volt_car_line_arrival">on arrival</string>
   <string name="volt_car_line_charger">at the charger</string>
-  <string name="volt_car_arrival_insufficient">Charge needed to arrive</string>
-  <string name="volt_car_arrival_insufficient_short">Charge needed</string>
+  <string name="volt_car_arrival_insufficient">Charge needed</string>
+  <string name="volt_car_charge_needed">Charge</string>
+  <string name="volt_car_charge_needed_to_arrive">Needed to arrive</string>
   <string name="volt_car_next_charging_stop">Charge in %1$d km</string>
   <string name="volt_car_next_charging_stop_short">Charge: %1$d km</string>
   <string name="volt_car_charging_planned">Charging stop planned</string>
@@ -41,7 +42,7 @@
   <string name="volt_car_place_not_set">Set on phone</string>
   <!-- Approximate distance of a Home or Work tile (straight line): never shown as a driving distance. -->
   <string name="volt_car_place_distance">%1$s</string>
-  <string name="volt_car_place_set_on_phone">%1$s is not set. When it is safe, open a place in VoltNav on the phone and choose “%1$s”.</string>
+  <string name="volt_car_place_set_on_phone">Set “%1$s” in VoltNav on the phone, when parked</string>
   <string name="volt_car_stop_guidance">Stop guidance</string>
   <string name="volt_aa_stop_title">Stop guidance?</string>
   <string name="volt_aa_stop_message">Guidance goes on until you choose End.</string>
@@ -86,6 +87,7 @@
   <!-- Android Auto: trip preparation and lost position. -->
   <string name="volt_car_tile_charging">Charging</string>
   <string name="volt_car_tile_eat">Restaurants</string>
+  <string name="volt_car_tile_rv">Campervans</string>
   <string name="volt_car_big_font">Large map text</string>
   <string name="volt_car_trip">Trip</string>
   <string name="volt_car_route_row">Route</string>
@@ -93,6 +95,7 @@
   <string name="volt_car_position_waiting">Waiting for your position</string>
   <string name="volt_car_position_check">When it is safe, check that location is on, on the phone. The route is computed as soon as the position comes.</string>
   <string name="volt_car_start_waiting">Waiting for your position. Tap Start again once the route leaves from here.</string>
+  <string name="volt_car_maps_optional">Another map could improve this trip</string>
   <string name="volt_car_trip_changed">The trip has just changed. Check it, then start.</string>
   <string name="volt_car_start_anyway">Leave anyway</string>
   <string name="volt_car_level_enter">Enter the battery</string>

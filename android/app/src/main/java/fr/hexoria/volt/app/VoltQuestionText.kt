@@ -59,6 +59,27 @@ object VoltQuestionText {
         else -> null
     }
 
+    /** Read at a glance: the host cuts an alert after two lines, and the panel already shows the levels. */
+    fun carTitle(context: Context, question: DriverQuestion): String = when (question) {
+        is DriverQuestion.AddCharge -> simulated(context) + context.getString(
+            if (question.critical) R.string.volt_car_ask_risk else R.string.volt_car_ask_comfort,
+        )
+
+        is DriverQuestion.AddFuel -> context.getString(
+            if (question.critical) R.string.volt_car_ask_fuel_risk else R.string.volt_car_ask_fuel,
+        )
+
+        else -> title(context, question)
+    }
+
+    /** The distance and the doubts first: only the name of the charger may be cut. */
+    fun carDetail(context: Context, question: DriverQuestion): String? {
+        val proposal = (question as? DriverQuestion.AddCharge)?.proposal ?: return detail(context, question)
+        val on = proposal.first?.stationOnRoute ?: return context.getString(R.string.volt_car_ask_no_station)
+        val place = context.getString(R.string.volt_car_ask_station, km(context, on), name(context, on))
+        return if (on.accessToConfirm) "${context.getString(R.string.volt_trip_access_to_confirm)}\n$place" else place
+    }
+
     @JvmStatic
     fun button(context: Context, question: DriverQuestion, choice: DriverChoice): String = context.getString(
         when (choice) {
@@ -123,12 +144,15 @@ object VoltQuestionText {
         (p.rangeKm / RANGE_STEP_KM).toInt() * RANGE_STEP_KM,
     )
 
-    private fun title(context: Context, p: ChargeProposal): String {
-        val tag = if (VoltVehicle.telemetryStatus() == TelemetryStatus.LIVE_SIMULATED) {
+    private fun simulated(context: Context): String =
+        if (VoltVehicle.telemetryStatus() == TelemetryStatus.LIVE_SIMULATED) {
             context.getString(R.string.volt_sim_prefix)
         } else {
             ""
         }
+
+    private fun title(context: Context, p: ChargeProposal): String {
+        val tag = simulated(context)
         if (p.need == ChargeNeed.BREAKDOWN) {
             return context.getString(if (p.atStop) R.string.volt_a6_ask_risk_stop else R.string.volt_a6_ask_risk, tag)
         }

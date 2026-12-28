@@ -30,6 +30,9 @@ public interface Renderer
   /** Retains an alert override, e.g. when a speed-camera limit is exceeded. */
   void setAlertForced(boolean alertForced);
 
+  /** Volt: whether what is being selected on the map comes from a finger, and not from a request. Said once. */
+  boolean takeMapTouch();
+
   /** Volt: where the host's cards are now. */
   @NonNull
   CardsPlace getCardsPlace();

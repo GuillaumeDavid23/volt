@@ -21,7 +21,7 @@ Entre les deux, la courbe est `a + b·v²` plus 500 W d'accessoires (hypothèse)
 - Une ou trois recharges, en repartant plus haut ou plus bas qu'au départ.
 - Arrêts changés en route : la consommation observée est gardée.
 - Début lent (4 km à 25 km/h, 4 km à 50 km/h) avant l'autoroute, niveau saisi ou lu par l'adaptateur.
-- Niveau du départ trop haut de 20 points, corrigé après 30 km : une recharge est proposée dans les 6 km.
+- Niveau du départ trop haut de 20 points, corrigé après 30 km : une recharge est proposée dans les 6 km. L'inverse (niveau trop bas, recharge devenue inutile) est contrôlé par `SpareChargeTest` et `VoltEnergyCoherenceTest`.
 - Tunnel de 3 minutes ; 20 minutes sans position : le niveau doit alors être dit inconnu.
 
 ## Règles vérifiées toutes les 10 secondes

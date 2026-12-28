@@ -8,6 +8,8 @@
   <string name="volt_a6_ask_station_stop">%1$s dans %2$s : détour %3$s, recharge %4$s, puis %5$d %% au prochain arrêt</string>
   <string name="volt_a6_ask_no_station">Aucune borne compatible connue à portée sur cet itinéraire. Ralentissez et cherchez une borne.</string>
   <string name="volt_a6_ask_backup">Secours : %1$s dans %2$s</string>
+  <string name="volt_spare_title">Recharge plus nécessaire · %1$s%2$d %% à l’arrivée</string>
+  <string name="volt_spare_keep">Garder</string>
   <string name="volt_a6_add_stop">Ajouter l’arrêt</string>
   <string name="volt_a6_go_on">Continuer</string>
   <string name="volt_a6_yes">Oui</string>

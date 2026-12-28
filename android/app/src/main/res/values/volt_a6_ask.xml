@@ -9,6 +9,8 @@
   <string name="volt_a6_ask_station_stop">%1$s in %2$s: %3$s detour, %4$s charge, then %5$d %% at the next stop</string>
   <string name="volt_a6_ask_no_station">No suitable charger known within reach on this route. Slow down and look for a charger.</string>
   <string name="volt_a6_ask_backup">Fallback: %1$s in %2$s</string>
+  <string name="volt_spare_title">Charge no longer needed · %1$s%2$d %% at arrival</string>
+  <string name="volt_spare_keep">Keep</string>
   <string name="volt_a6_add_stop">Add stop</string>
   <string name="volt_a6_go_on">Continue</string>
   <string name="volt_a6_yes">Yes</string>

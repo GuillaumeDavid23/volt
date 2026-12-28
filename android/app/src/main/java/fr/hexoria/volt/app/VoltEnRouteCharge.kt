@@ -63,6 +63,8 @@ object VoltEnRouteCharge {
         val afterCharges: Double? = null,
         /** The arrival is at the nearest place the stop can be: good for an alert, never told as the level there. */
         val nearestOnly: Boolean = false,
+        /** The trip up to the destination, when a charge is planned on it. */
+        val whole: VoltSpareCharge.Trip? = null,
     )
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -121,6 +123,13 @@ object VoltEnRouteCharge {
         if (RoutingController.get().isNavigating) plannedArrivalPercent = arrivalPercent
     }
 
+    /** A charge was taken off the route while driving: the arrival is [arrivalPercent] with those left. */
+    @MainThread
+    internal fun onStopDropped(arrivalPercent: Double?) {
+        plannedArrivalPercent = arrivalPercent
+        watch?.restart()
+    }
+
     @MainThread
     @JvmStatic
     fun onNavigationUpdate(context: Context, info: RoutingInfo) {
@@ -141,6 +150,7 @@ object VoltEnRouteCharge {
         nextStopArrival = job?.arrival?.takeIf { it.atStop && !job.nearestOnly }
         arrivalAfterCharges = job?.afterCharges
         if (job == null) withdraw() else decide(app, job, prefs, now)
+        VoltSpareCharge.update(app, job?.whole?.takeIf { watch?.need == ChargeNeed.NONE }, now)
         val reserve = if (job?.arrival?.atStop == true) prefs.stationMinSocPercent else prefs.arrivalMinSocPercent
         VoltRoadLevel.onNavigationUpdate(app, info, job?.arrival, reserve)
     }
@@ -187,6 +197,7 @@ object VoltEnRouteCharge {
         spokenNeed = ChargeNeed.NONE
         failed.clear()
         VoltStopAdder.cancel()
+        VoltSpareCharge.reset()
         plannedArrivalPercent = null
         voice.clear()
         withdraw()
@@ -260,6 +271,7 @@ object VoltEnRouteCharge {
             trip.excluded,
             charges?.let { trip.planner.afterCharges(trip.rest, it, trip.arrival) },
             nearestOnly = kms.first() == null,
+            whole = VoltSpareCharge.Trip(trip.corridor, trip.rest, trip.arrival).takeIf { !stopUnplaced },
         )
     }
 

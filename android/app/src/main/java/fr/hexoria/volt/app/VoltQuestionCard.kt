@@ -83,7 +83,10 @@ object VoltQuestionCard {
     }
 
     private fun icon(question: DriverQuestion): Int = when (question) {
-        is DriverQuestion.AddCharge, is DriverQuestion.ChargeThere -> R.drawable.ic_volt_set_charging
+        is DriverQuestion.AddCharge,
+        is DriverQuestion.DropCharge,
+        is DriverQuestion.ChargeThere,
+        -> R.drawable.ic_volt_set_charging
 
         is DriverQuestion.AddFuel, is DriverQuestion.FuelFilled -> R.drawable.ic_volt_a451_fuel
 

@@ -17,11 +17,13 @@ import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.VoltAutoStops
 import fr.hexoria.volt.app.VoltCarTripPlan
 import fr.hexoria.volt.app.VoltCarVehicleSource
+import fr.hexoria.volt.app.VoltChargeOffer
 import fr.hexoria.volt.app.VoltEnRouteCharge
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGuidanceSignalTest
 import fr.hexoria.volt.app.VoltMealStay
 import fr.hexoria.volt.app.VoltNavTrip
+import fr.hexoria.volt.app.VoltQuestionText
 import fr.hexoria.volt.ev.BaseVehicleDataProvider
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ChargeStop
@@ -34,6 +36,9 @@ import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.TelemetrySource
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.ask.DriverAnswer
+import fr.hexoria.volt.ev.ask.DriverQuestion
+import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ChargeNeed
 import fr.hexoria.volt.ev.charge.FoodPlace
 import fr.hexoria.volt.ev.charge.MealKind
@@ -43,6 +48,7 @@ import fr.hexoria.volt.ev.trip.Meal
 import fr.hexoria.volt.ev.trip.MealPause
 import fr.hexoria.volt.ev.trip.MealStop
 import java.time.Duration
+import kotlin.math.roundToInt
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -123,6 +129,7 @@ class VoltEnergyCoherenceTest {
         VoltCarVehicle.set(null)
         VoltAutoStops.clear()
         VoltEnRouteCharge.reset()
+        VoltChargeOffer.passStop = { Framework.nativeVoltPassStop() }
         `when`(phone.savedLocation).thenReturn(null)
         VoltVehicle.setNavigating(false)
         VoltVehicle.use(null)
@@ -216,6 +223,35 @@ class VoltEnergyCoherenceTest {
                 }
             }
         }
+    }
+
+    /** Typed too low, then corrected: the charge planned is offered to go, never taken off alone. */
+    @Test
+    fun aChargeNoLongerNeededIsOfferedToGo() {
+        fun asked() = DriverQuestions.board.current as? DriverQuestion.DropCharge
+        var passed = 0
+        VoltChargeOffer.passStop = { ++passed > 0 }
+        val km = 130.0
+        battery.read(45.0, DataOrigin.ESTIMATED)
+        repeat(20) { look(km) }
+        assertNull("still needed", asked())
+        battery.read(95.0, DataOrigin.ESTIMATED)
+        repeat(20) { look(km) }
+        val question = asked()!!
+        val title = VoltQuestionText.title(app, question)
+        val without = VoltVehicle.arrivalRange(ROUTE_KM - km, (ROUTE_KM - km) / KMH * 3600)!!.centralSocPercent
+        assertEquals("${without.roundToInt()}", percent(title))
+        assertEquals(0, passed)
+
+        DriverQuestions.board.answer(question.id, DriverAnswer.No)
+        repeat(20) { look(km) }
+        assertNull("asked once", asked())
+
+        VoltEnRouteCharge.reset()
+        repeat(20) { look(km) }
+        DriverQuestions.board.answer(question.id, DriverAnswer.Yes)
+        assertEquals(1, passed)
+        assertNull(asked())
     }
 
     @Test

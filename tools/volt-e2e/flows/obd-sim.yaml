@@ -33,7 +33,7 @@ tags: [e2e, obd]
 - assertVisible:
     id: volt_soc_origin
     text: Simulated.*
-- assertVisible: "[0-9]+\\h+km.*"  # a space that does not break
+- assertVisible: "[0-9]+.km.*" # The app puts a no-break space before the unit
 - assertVisible: (.|\n)*estimated at a steady(.|\n)*
 # Simulated or estimated energy is never called measured (defect found on 36b94db2).
 - assertVisible: (.|\n)*(simulated \(OBD2 simulator\), not measured|estimated. level . capacity)(.|\n)*

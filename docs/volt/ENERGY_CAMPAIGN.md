@@ -39,3 +39,5 @@ Entre les deux, la courbe est `a + b·v²` plus 500 W d'accessoires (hypothèse)
 Accord entre téléphone, Android Auto et notification (tests de l'application), froid et vent, batterie usée dont le conducteur n'a pas donné la santé : le moteur ne peut pas la deviner et peut alors annoncer jusqu'à 11 points de trop.
 
 L'essai court sur émulateur (`tools/volt-e2e/drive.py drain 8`, label `delivered-battery`) vide la batterie de 100 à 8 % en quelques minutes dans l'application livrée.
+
+La consommation observée gardée après une recharge, un changement d'arrêts ou l'application fermée est contrôlée par `TripMemoryTest` (`libs/ev`) et, dans l'application livrée, par l'étiquette `delivered-replan`.

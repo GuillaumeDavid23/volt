@@ -136,3 +136,5 @@
 27.17 29.17 | serveur |  | test_server | Première purge réelle, à contrôler sur le serveur.
 32.15 | automatique |  | OnlineSearchTest, server_test, flow:search-somme | En ligne : à reprendre avec le nouveau service de recherche.
 17.20 32.28 | téléphone | T1 | tools/volt-e2e/audit.sh | Mémoire notée pendant T1 et T3.
+14.7 | automatique |  | tools/volt-e2e/trip.sh | Téléphone neuf : les cartes en service sont proposées, téléchargées et servent au trajet (run 52222779569).
+18.11 | à écrire |  | scenario:alerts | Alerte de zone de danger avec les cartes 261226, sur un trajet simulé.

@@ -32,7 +32,12 @@ production n'est pas modifié).
 - HTTPS obligatoire ; HTTP seulement vers `10.0.2.2` (l'ordinateur hôte de l'émulateur) dans les compilations
   debug, pour essayer le prototype (`app/src/debug/res/xml/network_security_config.xml`). La compilation release
   garde « HTTPS partout, aucune exception ».
-- Fusion (`HybridOrder`, `StableResults`, testés) : la pertinence avant la provenance. Une ligne en ligne nommée
+- Délai total (`OnlineSearchPolicy.TOTAL_BUDGET_MS`, testé) : 2 s du début de la recherche à l'affichage,
+  connexion, envoi et lecture compris ; chaque attente est bornée par ce qui reste, une réponse plus tardive est
+  ignorée (arbitrage de Guillaume du 28/12).
+- Fusion (`HybridOrder`, `StableResults`, testés) : la recherche locale s'affiche sans attendre, et l'arrivée des
+  lignes en ligne ne déplace jamais une ligne déjà affichée (28/12) : avant le dernier lot local comme après, elles
+  viennent dessous. Seul le tri final unique du dernier lot local les place par pertinence : une ligne nommée
   exactement comme le texte, ou avec tous ses mots, passe avant la première ligne locale moins bien nommée ; les
   autres suivent les lignes locales. Les lignes locales gardent leur ordre entre elles, les doublons sont retirés
   (`SearchDedup`), et une liste touchée ou défilée garde ses lignes vues en place (aucune sélection déplacée).
@@ -48,9 +53,22 @@ production n'est pas modifié).
   lui-même (rang de l'IGN + 1 rang par 50 km).
 - Aucune requête, position ni adresse IP n'est écrite : le journal ne garde que méthode, chemin, statut, durée
   (test `server_test.py`). Requête de 2 Ko et texte de 120 caractères au plus, 10 résultats au plus.
-- `run.sh` : processus non privilégié sur 127.0.0.1, `prlimit` (512 Mo d'espace d'adressage, 64 fichiers,
-  120 s de CPU), `nice 10`. Contrôle de santé : `curl -s 127.0.0.1:<port>/healthz`.
-- Repli : arrêter le processus ; le téléphone retombe sur les packs seuls sans message d'erreur.
+- Limites (28/12, testées) : par appareil, 6 requêtes d'un coup puis 1 par seconde ; pour tous ensemble, 8 par
+  seconde au plus vers l'IGN (qui en accepte 10 par serveur). Au-delà : 429 tout de suite, `Retry-After: 1`, rien
+  n'est envoyé à l'IGN ; un appareil au-delà de sa limite n'entame pas la part des autres. L'appareil n'est connu
+  que par une empreinte HMAC de l'adresse vue par Caddy (`X-Forwarded-For`, que Caddy remplace : vérifié avec
+  Caddy 2.10), clé tirée au démarrage et jamais écrite ; tout disparaît au redémarrage.
+- Délai : l'IGN a 1,5 s pour tout l'échange (`IGN_BUDGET_S`), sinon 504 ; réponse de l'IGN de 256 Ko au plus.
+- `run.sh <port> ign` ou `run.sh <port> ban-pack <packs…>` : essais sur un ordinateur, sur 127.0.0.1, 512 Mo
+  d'espace d'adressage, `nice 10`. Plus de limite de temps CPU (`--cpu` compte toute la vie du processus et
+  arrêtait le relais au bout de 2 minutes de calcul).
+- Serveur : `compose.yaml` (image figée par empreinte, utilisateur 65534, lecture seule, sans port publié, réseau
+  Docker de Caddy, 128 Mo, 0,5 CPU) et `deploy.sh install|rollback|check` (sauvegarde complète dans
+  `/root/backups/voltnav-search/`, contrôle `/healthz` dans le conteneur, retour arrière automatique s'il ne
+  répond pas ; essayé dans Docker avec l'installation du 28/12 et avec un `server.py` cassé). `deploy.sh` ne
+  touche jamais Caddy : la route publique (`search.caddy`, validée par `caddy validate`) est une étape à part,
+  fermée jusqu'à la relecture des journaux et la mise en ligne de la politique.
+- Repli : `deploy.sh rollback`, ou arrêter le conteneur ; le téléphone retombe sur les packs seuls sans message.
 
 Mesures (20/12, cloud, pack 80/62) : 23-37 ms par requête côté serveur avec `ban-pack`, ~0,4 s de bout en bout
 avec `ign` depuis le cloud. Essai sur l'émulateur : dans la campagne finale (`http://10.0.2.2:8787/v1/search`).

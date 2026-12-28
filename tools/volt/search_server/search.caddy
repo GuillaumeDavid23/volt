@@ -1,0 +1,30 @@
+# Routes of the online search relay, to import in the volt.hexoria.fr site block. NOT loaded until the relay was
+# checked and the privacy policy is online (docs/volt/ONLINE_SEARCH.md, « Ouverture »).
+# Caddy sets X-Forwarded-For to the address it saw (a client's own header is replaced): the relay needs it for its
+# per-device limit, kept in memory as a keyed hash and never written. Caddy's access log stays off for these routes.
+@voltsearch {
+	method POST
+	path /search/v1/search
+}
+handle @voltsearch {
+	request_body {
+		max_size 4KB
+	}
+	uri strip_prefix /search
+	reverse_proxy voltnav-search:8787 {
+		header_up -Authorization
+		header_up -Cookie
+	}
+}
+@voltsearchhealth {
+	method GET
+	path /search/healthz
+}
+handle @voltsearchhealth {
+	uri strip_prefix /search
+	reverse_proxy voltnav-search:8787 {
+		header_up -Authorization
+		header_up -Cookie
+		header_up -X-Forwarded-For
+	}
+}

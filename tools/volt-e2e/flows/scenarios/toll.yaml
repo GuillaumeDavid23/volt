@@ -32,4 +32,15 @@ tags: [reroute]
 - extendedWaitUntil:
     visible: ${SAID}
     timeout: 60000
-- runFlow: toll-look.yaml
+# A trip with a charge brings back its own route only, without a comparison: the details are then the place to look.
+- runFlow:
+    when:
+      visible: ^(Itinéraires|Routes)(,.*)?$
+    file: toll-look.yaml
+- runFlow:
+    when:
+      visible: ^(Détails|Details)$
+    commands:
+      - tapOn: ^(Détails|Details)$
+      - waitForAnimationToEnd
+      - runFlow: toll-detail.yaml

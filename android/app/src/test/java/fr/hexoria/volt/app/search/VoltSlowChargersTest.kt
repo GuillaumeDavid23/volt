@@ -2,6 +2,7 @@ package fr.hexoria.volt.app.search
 
 import android.location.Location
 import app.organicmaps.MwmApplication
+import app.organicmaps.R
 import app.organicmaps.sdk.R as SdkR
 import app.organicmaps.sdk.search.Popularity
 import app.organicmaps.sdk.search.SearchResult
@@ -107,6 +108,20 @@ class VoltSlowChargersTest {
         VoltSetup.manual.enter(12.0)
         assertEquals(12.0, VoltVehicle.freshBattery()!!.socPercent, 0.0)
         assertEquals(4, shown().size)
+    }
+
+    @Test
+    fun `the car says why a slow charger is back and only then`() {
+        val car = VoltCarChargersSource(app)
+        VoltSetup.manual.enter(90.0)
+        assertEquals(3, car.visible(all).size)
+        assertEquals(null, car.slowNote(slow))
+        VoltSlowChargers.forgetForTests()
+        VoltSetup.manual.enter(12.0)
+        assertEquals(app.getString(R.string.volt_slow_back), car.slowNote(slow))
+        assertEquals(listOf(null, null, null), listOf(fast, unknown, town).map(car::slowNote))
+        hide(false)
+        assertEquals(null, car.slowNote(slow))
     }
 
     @Test

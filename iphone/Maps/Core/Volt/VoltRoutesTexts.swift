@@ -43,7 +43,7 @@ extension VoltTexts {
     return join([VoltString("volt_a451_arrival", clock(after: route.totalS, now: now)), level])
   }
 
-  /// « 2 recharges · 48 min de charge · ≈ 12,40 € · 312 km · sans péage »
+  /// « 2 recharges · 48 min de charge · environ 12,40 € · 312 km · sans péage »
   static func facts(_ route: PhoneRoute) -> String {
     let cost = route.euros.map { VoltString("volt_trip_card_cost", euros($0.doubleValue)) }
     let toll = switch route.toll {

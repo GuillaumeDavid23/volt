@@ -1,15 +1,17 @@
 package app.organicmaps.car.screens;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -27,8 +29,11 @@ import androidx.car.app.model.PaneTemplate;
 import androidx.car.app.model.Row;
 import androidx.car.app.model.SearchTemplate;
 import androidx.car.app.navigation.NavigationManager;
+import androidx.car.app.navigation.model.Destination;
 import androidx.car.app.navigation.model.MapController;
 import androidx.car.app.navigation.model.NavigationTemplate;
+import androidx.car.app.navigation.model.Step;
+import androidx.car.app.navigation.model.TravelEstimate;
 import androidx.car.app.navigation.model.Trip;
 import androidx.car.app.testing.TestAppManager;
 import androidx.car.app.testing.TestCarContext;
@@ -46,6 +51,7 @@ import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.car.RoutingHelpers;
 import app.organicmaps.sdk.car.RoutingUtils;
+import app.organicmaps.sdk.car.renderer.CardsPlace;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationListener;
@@ -56,6 +62,7 @@ import app.organicmaps.sdk.search.SearchResult;
 import app.organicmaps.sdk.sound.TtsPlayer;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.log.Logger;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -137,6 +144,7 @@ public class VoltCarJourneyTest
   private VoltCarHost mHost;
   private MapScreen mHome;
   private int mTrips;
+  private Trip mTrip = new Trip.Builder().setLoading(true).build();
 
   private <T> MockedStatic<T> fake(Class<T> type)
   {
@@ -179,7 +187,7 @@ public class VoltCarJourneyTest
         .when(() -> RoutingUtils.createTrip(any(), any(), any(), any(), any(), any(), anyInt()))
         .thenAnswer(call -> {
           ++mTrips;
-          return new Trip.Builder().setLoading(true).build();
+          return mTrip;
         });
     mRouting = new Routing();
     fake(RoutingController.class).when(RoutingController::get).thenReturn(mRouting.controller);
@@ -274,15 +282,41 @@ public class VoltCarJourneyTest
     assertEquals(List.of(), toasts());
   }
 
-  /// Android Auto draws its own cross next to the arrival time: a second one in the action strip is a duplicate.
-  @Test
-  public void theStripHasNoCrossOfItsOwn()
+  private long crosses()
   {
-    startGuidance();
     final ActionStrip strip = ((NavigationTemplate) mHost.look()).getActionStrip();
-    for (Action action : Objects.requireNonNull(strip).getActions())
-      if (action.getIcon() != null)
-        assertNotEquals(R.drawable.ic_close, action.getIcon().getIcon().getResId());
+    return Objects.requireNonNull(strip)
+        .getActions()
+        .stream()
+        .filter(action -> action.getIcon() != null && action.getIcon().getIcon().getResId() == R.drawable.ic_close)
+        .count();
+  }
+
+  /// Android Auto has a cross on its trip card: the card always stays, so ours is never needed.
+  @Test
+  public void theTripCardOfTheHostKeepsItsCrossOnEveryScreen()
+  {
+    final TravelEstimate estimate =
+        new TravelEstimate.Builder(Distance.create(12, Distance.UNIT_KILOMETERS), ZonedDateTime.now()).build();
+    mTrip = new Trip.Builder()
+                .addDestination(new Destination.Builder().setName("Amiens").build(), estimate)
+                .addStep(new Step.Builder("Amiens").build(), estimate)
+                .build();
+    startGuidance();
+    final ArgumentCaptor<Runnable> cards = ArgumentCaptor.forClass(Runnable.class);
+    verify(mRenderer, atLeastOnce()).setHostCardsListener(cards.capture());
+    for (CardsPlace place : CardsPlace.values())
+    {
+      when(mRenderer.getCardsPlace()).thenReturn(place);
+      cards.getValue().run();
+      assertNotNull(((NavigationTemplate) mHost.look()).getDestinationTravelEstimate());
+      assertEquals(0, crosses());
+    }
+
+    // Nothing stays over the map of another screen.
+    clearInvocations(mRenderer);
+    mHost.touchStop();
+    verify(mRenderer, atLeastOnce()).setTripBadges(List.of());
   }
 
   @Test

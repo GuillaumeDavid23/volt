@@ -15,6 +15,7 @@ import fr.hexoria.volt.ev.energy.PhysicsEnergyModel
 import fr.hexoria.volt.ev.energy.ShownArrival
 import fr.hexoria.volt.ev.energy.SocSource
 import fr.hexoria.volt.ev.energy.SteadyArrival
+import fr.hexoria.volt.ev.energy.TripMemories
 import fr.hexoria.volt.ev.energy.VehicleEnergyParams
 import fr.hexoria.volt.ev.energy.WeatherField
 import fr.hexoria.volt.ev.range.DashboardFigures
@@ -76,7 +77,7 @@ object VoltVehicle {
             estimator = build(null, 1.0)
             consumptionLearned = false
             setEnvironment(environment.copy(packReadingC = null))
-            tripEnergy.reset()
+            restartTripEnergy(System.currentTimeMillis())
             tripEnergy.gauge = GaugeBehaviour()
             gaugeWatch.finish()
             forgetArrival()
@@ -116,6 +117,10 @@ object VoltVehicle {
     /** In-trip correction of the arrival ([InTripEnergy]); its meter hook is set by the OBD2 layer when available. */
     @JvmField
     val tripEnergy = InTripEnergy(ArrivalEstimate.LOW_ARRIVAL_SOC_PERCENT)
+
+    /** What the last guidance showed, for a trip whose stops change, stopped and started again, or closed. */
+    @JvmField
+    val tripMemories = TripMemories()
 
     /** Judges the displayed level of the current vehicle on every measured trip; [onGaugeTrip] keeps the result. */
     private val gaugeWatch = GaugeWatch()
@@ -204,18 +209,23 @@ object VoltVehicle {
 
     /**
      * Navigation started ([active]) or stopped. Rebuilt routes of a started trip do not count the whole cabin
-     * warm-up again: the arrival counts what is left of it. Both start and stop begin a new in-trip correction: what
-     * the route preview observed never counts for the trip, and the OBD2 meter is reset at the same moment
-     * (EnergyLabRecorder).
+     * warm-up again: the arrival counts what is left of it. Both start and stop begin a new in-trip correction, from
+     * what the same trip already showed ([TripMemory]): what the route preview observed never counts for the trip, and
+     * the OBD2 meter is reset at the same moment (EnergyLabRecorder).
      */
     @JvmStatic
     fun setNavigating(active: Boolean, nowMs: Long = System.currentTimeMillis()) {
         navigating = active
         gaugeWatch.finish()?.let { trip -> onGaugeTrip?.invoke(trip) }
         forgetArrival()
+        restartTripEnergy(nowMs)
+        setEnvironment(environment.copy(cabinCold = !active, departureMs = nowMs))
+    }
+
+    private fun restartTripEnergy(nowMs: Long) {
         tripEnergy.reset()
         lastInTrip = null
-        setEnvironment(environment.copy(cabinCold = !active, departureMs = nowMs))
+        tripMemories.look(nowMs)?.let(tripEnergy::resume)
     }
 
     /** Departure time of a planned trip (forecast at the time of passage). */
@@ -256,12 +266,13 @@ object VoltVehicle {
 
     /**
      * [estimator] for planning a trip from here, with the car's own outside temperature when it is reliable: the
-     * same conditions as the arrival shown in guidance, so the two agree.
+     * same conditions as the arrival shown in guidance, so the two agree. It counts what the trip showed so far as the
+     * guidance does, also while its stops are changed; what a preview observed never counts.
      */
     @JvmStatic
     @JvmOverloads
     fun planningEstimator(nowMs: Long = System.currentTimeMillis()): EnergyConsumptionEstimator =
-        withOutside(estimator, freshBattery(nowMs), nowMs)
+        withOutside(estimator, freshBattery(nowMs), nowMs).withTripRatio(inTripRatio(nowMs))
 
     /**
      * The battery capacity every figure of the current vehicle uses ([BatteryCapacity]): from the fresh reading
@@ -277,8 +288,15 @@ object VoltVehicle {
      * closes its window on the old route, so a prediction is never compared with another route's distance.
      */
     @JvmStatic
-    fun routeChanged() {
-        tripEnergy.routeChanged()
+    @JvmOverloads
+    fun routeChanged(nowMs: Long = System.currentTimeMillis()) {
+        // Perhaps to another destination: in guidance the trip goes on, else what is known of it is looked at again.
+        if (navigating) {
+            tripMemories.look(nowMs)
+            tripEnergy.routeChanged()
+        } else {
+            restartTripEnergy(nowMs)
+        }
         forgetArrival()
     }
 
@@ -307,7 +325,9 @@ object VoltVehicle {
 
     /** Observed over predicted consumption on the current trip (1.0 before enough driving). */
     @JvmStatic
-    fun inTripRatio(): Double = lastInTrip?.ratio ?: 1.0
+    @JvmOverloads
+    fun inTripRatio(nowMs: Long = System.currentTimeMillis()): Double =
+        lastInTrip?.takeIf { navigating }?.ratio ?: tripMemories.counting(nowMs)?.ratio ?: 1.0
 
     /** The latest in-trip correction, for the lab screen; null outside navigation. */
     @JvmStatic
@@ -410,6 +430,43 @@ object VoltVehicle {
         )
     }
 
+    /** A charge in progress that nothing reads on the car: the level now and the arrival once it is over. */
+    class Charging(val now: BatteryState, val arrival: ArrivalEstimate?)
+
+    /** The charge in progress at a time, told by the app; null without one. */
+    @JvmStatic
+    @Volatile
+    var charging: ((Long) -> Charging?)? = null
+
+    /**
+     * [snapshot] for the screens of the guidance. During a charge the last level given is the one from before plugging
+     * in: they show the estimate of the charge instead, unless the car or its simulator tells the level. Shown only:
+     * what records or learns keeps [snapshot]. Main thread.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun shown(
+        remainingKm: Double? = null,
+        remainingS: Double? = null,
+        chargingStopsAhead: Boolean = false,
+        nowMs: Long = System.currentTimeMillis(),
+    ): VehicleTelemetry {
+        val read = snapshot(remainingKm, remainingS, chargingStopsAhead, nowMs)
+        if (read.origin == DataOrigin.MEASURED || read.origin == DataOrigin.SIMULATED) return read
+        val charge = charging?.invoke(nowMs) ?: return read
+        return read.copy(
+            status = TelemetryStatus.ESTIMATED,
+            battery = charge.now,
+            usable = true,
+            arrival = when {
+                remainingKm == null -> null
+                chargingStopsAhead -> ArrivalEstimate.ChargingPlanned(simulated = false)
+                else -> charge.arrival
+            },
+            range = Model(profile, estimator, consumptionLearned, nowMs).range(charge.now),
+        )
+    }
+
     /**
      * Estimated SoC at arrival for the remaining part of a route, or null without fresh battery data or with
      * inputs that are not usable numbers. The result is negative when the battery runs out before arrival.
@@ -493,18 +550,20 @@ object VoltVehicle {
             val central = (battery.socPercent - kwh / capacity * PERCENT).takeIf { it.isFinite() } ?: return null
             if (est.physics == null) return central to central
             val error = readingErrorPoints(battery)
+            val share = est.planningShare(next) * if (ahead == null) NO_ROUTE_WIDENING else 1.0
             tripEnergy.levelFactor = est.levelFactor(next)
+            tripEnergy.baseShare = share
             val bands = byBand(est, ahead)
             watchGauge(battery)
             val trip = tripEnergy.observe(battery.socPercent, kwh, capacity / PERCENT, error, bands)
             lastInTrip = trip
+            if (navigating) tripMemories.note(trip, tripEnergy, nowMs)
             if (trip != null && trip.predictedKwh > 0) {
                 return trip.centralArrivalSocPercent to trip.prudentArrivalSocPercent
             }
             // No evidence yet (or a typed level still held): the in-trip figure is counted from the level's last
             // change, so it does not climb while the level does not move; the model's share stays.
             val shown = trip?.centralArrivalSocPercent?.takeIf { it.isFinite() } ?: central
-            val share = est.planningShare(next) * if (ahead == null) NO_ROUTE_WIDENING else 1.0
             return shown to shown - kwh.coerceAtLeast(0.0) * share / capacity * PERCENT - error
         }
 
@@ -578,7 +637,7 @@ object VoltVehicle {
         val now = "${battery.socPercent.roundToInt()} %" + if (t.usable) "" else " ?"
         val tag = when (battery.origin) {
             DataOrigin.SIMULATED -> "SIM "
-            DataOrigin.MANUAL, DataOrigin.ESTIMATED -> "✎ "
+            DataOrigin.MANUAL, DataOrigin.ESTIMATED -> TYPED_TAG
             else -> ""
         }
         val arrival = t.arrival
@@ -592,6 +651,14 @@ object VoltVehicle {
      */
     @JvmStatic
     fun shortLabel(telemetry: VehicleTelemetry): String? = shortLabelOf(telemetry)
+
+    /** The level alone for a screen that draws where it comes from ([isMeasured]): "62 %", "62 % ?", "SIM 62 %". */
+    @JvmStatic
+    fun levelLabel(t: VehicleTelemetry): String? = shortLabelOf(t.copy(arrival = null))?.removePrefix(TYPED_TAG)
+
+    /** Read on the car, not typed nor estimated. */
+    @JvmStatic
+    fun isMeasured(t: VehicleTelemetry): Boolean = t.battery?.origin == DataOrigin.MEASURED
 
     private fun arrivalSuffix(arrival: ArrivalEstimate): String = when (arrival) {
         is ArrivalEstimate.ChargingPlanned -> " → ⚡"
@@ -620,6 +687,7 @@ object VoltVehicle {
     private fun isUsable(value: Double) = value.isFinite() && value >= 0
 
     private const val PERCENT = 100.0
+    private const val TYPED_TAG = "✎ "
 
     /** The cabin warm-up is spread evenly over this start of a trip: an order of magnitude, a few kW of heating. */
     private const val CABIN_WARM_UP_MS = 10 * 60_000.0

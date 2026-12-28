@@ -46,8 +46,14 @@ object IrvePack {
                 }
             }
         }
-        return Result(header, ChargerNames.withSiteNames(stations), broken)
+        return Result(header, ChargerNames.withSiteNames(stations.filterNot { hidden(it.name) }), broken)
     }
+
+    /**
+     * « [INVI] EES Saint Priest », « [PRIVEE] … »: their operator hides them from its own drivers, or tests them, but
+     * declares them open to all. Never a place to send a car with little battery.
+     */
+    private fun hidden(name: String) = name.startsWith('[') && HIDDEN.containsMatchIn(name)
 
     internal fun parse(line: String): ChargingStation? {
         val f = line.split('\t')
@@ -82,6 +88,8 @@ object IrvePack {
             doubts = f.getOrNull(DOUBTS)?.let(ChargerDoubt::of).orEmpty(),
         )
     }
+
+    private val HIDDEN = Regex("^\\[(INVI|PRIV|PRIVEE|TEST)]", RegexOption.IGNORE_CASE)
 
     /** C = CCS, T = Type 2, H = CHAdeMO; other letters are left out. */
     fun connectors(letters: String): Set<Connector> = letters.mapNotNull {

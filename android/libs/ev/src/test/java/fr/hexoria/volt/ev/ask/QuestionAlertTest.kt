@@ -82,6 +82,18 @@ class QuestionAlertTest {
     }
 
     @Test
+    fun anotherTripRightAfterHasItsOwnAlert() {
+        ask(8.0)
+        alert.timeLeftMs()
+        now += 60_000
+        withdraw()
+        alert.forget("add-charge")
+        now += 60_000
+        ask(8.0)
+        assertEquals(30_000, alert.timeLeftMs())
+    }
+
+    @Test
     fun aQuestionWaitingForLongIsNotAnAbsence() {
         ask(8.0)
         alert.timeLeftMs()

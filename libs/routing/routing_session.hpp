@@ -79,6 +79,9 @@ public:
   bool IsFollowing() const;
   /// @param keepTrip VoltNav: another build follows, the variants of the trip stay known if it is for the same one.
   void Reset(bool keepTrip = false);
+  /// Volt: a map is about to change under a followed route: the router forgets the maps, guidance goes on.
+  /// \returns true when that cancelled the calculation of another route.
+  bool ReleaseMaps();
 
   void SetState(SessionState state);
 

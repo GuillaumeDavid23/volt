@@ -124,7 +124,7 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [x] **2.5** Afficher la durée, la distance, la consommation et le pourcentage de batterie à l'arrivée pour chaque proposition.
   - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripOption.kt`, `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltRouteSummary.kt` : durée, distance, énergie et batterie à l'arrivée. Suite : essai téléphone. Modules : routing, trip.
 - [ ] **2.6** Comparer le coût énergétique et les éventuels péages.
-  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/cost/RouteComparison.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/toll/TollEngine.kt`. Reste : Péages chiffrés seulement pour APRR et AREA, « prix inconnu » ailleurs. Suite : dépendance externe. Modules : routing, trip, cost.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/cost/RouteComparison.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/toll/TollPricer.kt`. Reste : Péages chiffrés sur les grilles 2026 des principales sociétés (`TOLLS.md`), « prix inconnu » pour les tarifs absents. Suite : essai émulateur. Modules : routing, trip, cost.
 - [ ] **2.7** Proposer un itinéraire économique.
   - État : **Testé automatiquement**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltEconomyRoute.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/routing/EconomyChoice.kt`. Suite du travail et tests intégrés (PR 202). Reste : Essence, diesel et hybrides seulement ; jamais vu à l'écran. Suite : essai émulateur. Modules : routing, trip, energy.
 - [x] **2.8** Proposer un itinéraire rapide.

@@ -48,16 +48,20 @@ data class ChargeProposal(
 
     /**
      * The same proposal [drivenKm] further, with the arrival estimated now; null once its station is too close to
-     * turn to ([EnRouteChargePlanner.MIN_AHEAD_KM] is for new ones).
+     * turn to ([EnRouteChargePlanner.MIN_AHEAD_KM] is for new ones), or once the battery fell so much that it no longer
+     * brings the car there: another one is then looked for.
      */
     fun after(drivenKm: Double, need: ChargeNeed, now: ArrivalNow): ChargeProposal? {
         val moved = added.map { it.copy(stationOnRoute = it.stationOnRoute.closer(drivenKm)) }
         if (moved.isNotEmpty() && moved.first().stationOnRoute.routeKm < LAST_TURN_KM) return null
+        val change = now.percent - arrivalWithoutPercent
+        val levels = listOfNotNull(first?.arrivalSocPercent, arrivalPercent)
+        if (change <= -WORSE_POINTS && levels.any { it + change < ChargeWatch.RISK_PERCENT }) return null
         return copy(
             need = need,
             arrivalWithoutPercent = now.percent,
             added = moved,
-            arrivalPercent = arrivalPercent?.let { it + now.percent - arrivalWithoutPercent },
+            arrivalPercent = arrivalPercent?.let { it + change },
             backup = backup?.closer(drivenKm)?.takeIf { it.routeKm >= LAST_TURN_KM },
         )
     }
@@ -66,6 +70,9 @@ data class ChargeProposal(
 
     private companion object {
         const val LAST_TURN_KM = 0.5
+
+        /** Less than this is the estimate moving, not a proposal gone wrong. */
+        const val WORSE_POINTS = 1.0
     }
 }
 
@@ -81,6 +88,8 @@ data class ArrivalNow(
     val percent: Double,
     val prudentPercent: Double,
     val atStop: Boolean = false,
+    /** Which stop, as in [fr.hexoria.volt.ev.nav.StopAhead.stopId]; null when not told. */
+    val stopId: String? = null,
 )
 
 /** A planned charge [km] ahead, up to [toPercent]. */
@@ -267,11 +276,13 @@ class EnRouteChargePlanner(
 
     /**
      * Level at the destination with the planned [charges] ahead, from the level now: each stop charges up to its
-     * planned level, or not at all when the car already has more. [destination] is the arrival without charging.
+     * planned level, or not at all when the car already has more. [destination] is the arrival without charging. It is
+     * also the answer, under zero, when the battery is empty before one of the stops: a charge out of reach is none.
      */
     fun afterCharges(rest: List<RouteSegment>, charges: List<ChargeAhead>, destination: ArrivalNow): Double {
         val gained = charges.sortedBy { it.km }.fold(0.0) { gained, stop ->
             val arrival = at(rest, stop.km, destination).percent + gained
+            if (arrival <= 0) return minOf(arrival, destination.percent)
             gained + (stop.toPercent - arrival).coerceAtLeast(0.0)
         }
         return destination.percent + gained

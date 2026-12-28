@@ -401,6 +401,8 @@ struct AsyncBuildFixture
     using Framework::Framework;
 
     void SetViewport(ScreenBase const & screen) { OnViewportChanged(screen); }
+    using Framework::OnCountryFileDelete;
+    using Framework::OnCountryFileDownloaded;
 
     std::vector<routing::RouterType> m_followProfiles;
 
@@ -1104,6 +1106,36 @@ UNIT_TEST(RoutingManager_BuildKeepsResolvedMyPosition)
       }
     });
   }
+}
+
+// VoltNav: the drawn position can be minutes late (slow or paused map); the route starts from the car all the same.
+UNIT_TEST(RoutingManager_RouteStartsFromTheCarWhenTheMapIsLate)
+{
+  AsyncBuildFixture fixture;
+  auto & manager = fixture.m_framework.GetRoutingManager();
+  auto const drawn = mercator::FromLatLon(47.09, 5.49);
+  fixture.m_framework.GetBookmarkManager().MyPositionMark().SetUserPosition(drawn, true /* hasPosition */);
+
+  manager.SetRouter(routing::RouterType::Ruler);
+  auto start = MakeRoutePoint(RouteMarkType::Start, 0, 0.0);
+  start.m_isMyPosition = true;
+  start.m_position = drawn;
+  manager.AddRoutePoint(std::move(start), false /* optimize */);
+  auto finish = MakeRoutePoint(RouteMarkType::Finish, 0, 0.0);
+  finish.m_position = mercator::FromLatLon(47.5, 5.9);
+  manager.AddRoutePoint(std::move(finish), false /* optimize */);
+
+  auto const startWithCarAt = [&](double metersEast)
+  {
+    auto const car = mercator::GetSmPoint(drawn, metersEast, 0.0);
+    fixture.SetGpsPosition(car);
+    manager.BuildRoute();
+    fixture.WaitForBuildResult();
+    return mercator::DistanceOnEarth(drawn, manager.GetRoutePoints().front().m_position);
+  };
+  // With a fix a few seconds ahead of the drawing, the drawn position is kept.
+  TEST_ALMOST_EQUAL_ABS(startWithCarAt(80.0), 0.0, 0.1, ());
+  TEST_ALMOST_EQUAL_ABS(startWithCarAt(6700.0), 6700.0, 50.0, ());
 }
 
 UNIT_TEST(RoutingManager_ContinueRouteToPointAtLimitKeepsFinish)
@@ -2052,16 +2084,16 @@ UNIT_TEST(RoutingManager_MapChangesPreserveTrackPreviewAndNavigation)
   TEST_EQUAL(manager.NavigateTrack(id), FollowTrackResult::Ok, ());
 
   // Both map-download and map-deletion callbacks use this soft reset.
-  manager.ResetRoutingSession();
+  TEST(!manager.ReleaseMaps(), ());
   TEST(manager.IsFollowingTrack() && manager.IsRouteBuilding(), ());
   fixture.WaitForBuildResult();
   auto const * route = manager.RoutingSession().GetRoute();
-  manager.ResetRoutingSession();
+  TEST(!manager.ReleaseMaps(), ());
   TEST(manager.IsFollowingTrack() && manager.IsRouteBuilt(), ());
   TEST_EQUAL(manager.RoutingSession().GetRoute(), route, ());
 
   manager.FollowRoute();
-  manager.ResetRoutingSession();
+  TEST(!manager.ReleaseMaps(), ());
   TEST(manager.IsFollowingTrack() && manager.IsRoutingFollowing(), ());
   TEST_EQUAL(manager.RoutingSession().GetRoute(), route, ());
   TEST_EQUAL(manager.GetFollowedTrackInfo()->m_id, id, ());
@@ -2072,7 +2104,7 @@ UNIT_TEST(RoutingManager_MapChangesPreserveTrackPreviewAndNavigation)
   manager.AddRoutePoint(MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, 0.01), false);
   manager.BuildRoute();
   fixture.WaitForBuildResult();
-  manager.ResetRoutingSession();
+  TEST(manager.ReleaseMaps(), ());
   TEST(!manager.IsRoutingActive(), ("Ordinary routes still reset when map data changes"));
 }
 
@@ -3065,6 +3097,108 @@ UNIT_TEST(RoutingManager_StopPassedUnderAnotherScreenStartsAtTheCar)
   TEST(manager.GetVoltStopStatus() == RoutingManager::VoltStopStatus::Added, ());
   auto const start = manager.RoutingSession().GetRoute()->GetPoly().Front();
   TEST_LESS(mercator::DistanceOnEarth(start, mercator::FromLatLon(47.35, 8.5693)), 5.0, (mercator::ToLatLon(start)));
+}
+
+// VoltNav: a map that finished downloading cancelled the calculation for good, and the guidance with it.
+UNIT_TEST(RoutingManager_MapArrivingKeepsRouteCalculationAndGuidance)
+{
+  generator::tests_support::TestRawGenerator generator;
+  std::string const mwmName = "Switzerland_Zurich";
+  generator.BuildFB(GetPlatform().ReadPathForFile("test_data/osm/saved_route_preferences.osm"), mwmName);
+  generator.BuildFeatures(mwmName);
+  generator.BuildRouting(mwmName, "Switzerland");
+  generator.BuildCrossMwm(mwmName, "Switzerland");
+
+  AsyncBuildFixture fixture;
+  auto & framework = fixture.m_framework;
+  framework.DeregisterAllMaps();
+  auto const file = platform::LocalCountryFile::MakeTemporary(generator.GetMwmPath(mwmName));
+  TEST_EQUAL(framework.RegisterMap(file).second, MwmSet::RegResult::Success, ());
+  auto & manager = framework.GetRoutingManager();
+  auto const & session = manager.RoutingSession();
+  routing::RoutingOptionSetter carOptions(0);
+  manager.SetRouter(routing::RouterType::Vehicle);
+
+  auto const arrive = [&](platform::LocalCountryFile const & map)
+  { framework.OnCountryFileDownloaded(map.GetCountryName(), std::make_shared<platform::LocalCountryFile>(map)); };
+  auto const add = [&](RouteMarkType type, double lon)
+  {
+    RouteMarkData point;
+    point.m_pointType = type;
+    point.m_position = mercator::FromLatLon(47.35, lon);
+    TEST(manager.AddRoutePoint(std::move(point), false), ());
+  };
+  add(RouteMarkType::Start, 8.52);
+  add(RouteMarkType::Finish, 8.62);
+  size_t variants = 0;
+  manager.SetTripVariantsListener([&](uint64_t, size_t count) { variants = count; });
+  auto const waitVariants = [&]
+  { TEST(fixture.m_guiLoop.m_loop->PumpUntil([&] { return variants != 0; }, kAsyncBuildTimeout), ()); };
+
+  // Results wait for the pumped GUI loop: each map below arrives before the answer. First a map that was not there.
+  manager.BuildRoute();
+  arrive(platform::LocalCountryFile::MakeForTesting("minsk-pass"));
+  TEST(manager.IsRouteBuilding(), ());
+  fixture.WaitForBuildResult();
+  waitVariants();
+  TEST_EQUAL(variants, 2, ());
+
+  // Another one leaves the route shown.
+  auto const * shown = session.GetRoute();
+  arrive(platform::LocalCountryFile::MakeForTesting("WorldCoasts"));
+  TEST_EQUAL(session.GetRoute(), shown, ());
+  TEST(!fixture.m_buildCode, ());
+
+  // The update of a map in use starts the calculation again, whether it was going on or done.
+  manager.BuildRoute();
+  arrive(file);
+  fixture.WaitForBuildResult();
+  variants = 0;
+  arrive(file);
+  fixture.WaitForBuildResult();
+  waitVariants();
+  TEST_EQUAL(variants, 2, ());
+
+  // Guidance goes on along its route.
+  manager.FollowRoute();
+  auto const * followed = session.GetRoute();
+  arrive(file);
+  TEST(manager.IsRoutingFollowing(), ());
+  TEST_EQUAL(session.GetRoute(), followed, ());
+  TEST(!manager.IsRouteBuilding(), ());
+
+  // A stop being added is still added.
+  location::GpsInfo fix;
+  fix.m_source = location::EUser;
+  fix.m_latitude = 47.35;
+  fix.m_longitude = 8.53;
+  fix.m_horizontalAccuracy = 5.0;
+  UpdateGps(fixture, fix);
+  RouteMarkData stop;
+  stop.m_position = mercator::FromLatLon(47.35, 8.6);
+  TEST(manager.AddVoltStopWhileFollowing(std::move(stop), 0), ());
+  arrive(file);
+  TEST(fixture.m_guiLoop.m_loop->PumpUntil(
+           [&] { return manager.GetVoltStopStatus() != RoutingManager::VoltStopStatus::Building; }, kAsyncBuildTimeout),
+       ());
+  TEST(manager.GetVoltStopStatus() == RoutingManager::VoltStopStatus::Added, ());
+  TEST(manager.IsRoutingFollowing(), ());
+
+  // So is the route asked for again on the way.
+  fixture.m_buildCode.reset();
+  TEST(manager.PassVoltStop(), ());
+  TEST(manager.IsRouteRebuildingOnly(), ());
+  arrive(file);
+  TEST(manager.IsRouteRebuildingOnly(), ());
+  fixture.WaitForBuildResult();
+  TEST(manager.IsRoutingFollowing(), ());
+
+  // The map deleted under a prepared trip: the driver is told, instead of waiting.
+  manager.CloseRouting(false /* removeRoutePoints */);
+  manager.BuildRoute();
+  fixture.WaitForBuildResult();
+  framework.OnCountryFileDelete(mwmName, std::make_shared<platform::LocalCountryFile>(file));
+  TEST_NOT_EQUAL(fixture.WaitForAnyBuildResult(), routing::RouterResultCode::NoError, ());
 }
 
 // VoltNav: the app adds its charging stops while the other routes of the trip are computed.

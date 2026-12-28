@@ -1,7 +1,9 @@
 package app.organicmaps.sdk.car.renderer;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -17,15 +19,18 @@ import static org.mockito.Mockito.when;
 
 import android.graphics.Rect;
 import android.hardware.display.VirtualDisplay;
+import android.os.SystemClock;
 import androidx.car.app.CarContext;
 import androidx.car.app.SurfaceContainer;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.sdk.Framework;
+import app.organicmaps.sdk.Map;
 import app.organicmaps.sdk.MapRenderingListener;
 import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.util.log.Logger;
+import java.util.List;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -69,6 +74,24 @@ public class SurfaceCallbackTest
     mContextServices.close();
     mLogger.close();
     mRects.close();
+  }
+
+  @Test
+  public void aTouchIsToldOnceAndNotForLong()
+  {
+    try (MockedStatic<Map> map = mockStatic(Map.class); MockedStatic<SystemClock> clock = mockStatic(SystemClock.class))
+    {
+      clock.when(SystemClock::elapsedRealtime).thenReturn(10_000L);
+      assertFalse(mCallback.takeMapTouch());
+      mCallback.onClick(1, 2);
+      map.verify(() -> Map.onClick(1, 2));
+      assertTrue(mCallback.takeMapTouch());
+      assertFalse(mCallback.takeMapTouch());
+
+      mCallback.onClick(1, 2);
+      clock.when(SystemClock::elapsedRealtime).thenReturn(13_000L);
+      assertFalse(mCallback.takeMapTouch());
+    }
   }
 
   @Test
@@ -219,5 +242,82 @@ public class SurfaceCallbackTest
     final CarPresentation presentation = mPresentations.constructed().get(0);
     verify(presentation).setAlertForced(false);
     verify(presentation, never()).setAlertForced(true);
+  }
+
+  /// Volt: the battery is only drawn right of a column of cards, and survives a new display.
+  @Test
+  public void theBadgesFollowThePlaceOfTheCards()
+  {
+    final List<TripBadge> badges =
+        List.of(new TripBadge(TripBadge.Kind.ARRIVAL, 48, "48 %", "À l'arrivée", 0xFF00FF00, 0xFFFFFFFF));
+    final Runnable listener = mock(Runnable.class);
+    when(mSurface.getWidth()).thenReturn(1024);
+    when(mSurface.getHeight()).thenReturn(600);
+    when(mSurface.getDpi()).thenReturn(160);
+    mCallback.onSurfaceAvailable(mSurface);
+    final CarPresentation presentation = mPresentations.constructed().get(0);
+    mCallback.setHostCardsListener(listener);
+    mCallback.setTripBadges(badges);
+    verify(presentation, never()).setTripBadges(badges);
+
+    mCallback.onVisibleAreaChanged(area(344, 88, 1012, 492));
+    assertEquals(CardsPlace.LEFT_COLUMN, mCallback.getCardsPlace());
+    verify(listener).run();
+    verify(presentation).setTripBadges(badges);
+
+    clearInvocations(presentation);
+    mCallback.onVisibleAreaChanged(area(0, 88, 568, 492));
+    assertEquals(CardsPlace.BARS, mCallback.getCardsPlace());
+    verify(presentation).setTripBadges(List.of());
+
+    mCallback.onVisibleAreaChanged(area(344, 164, 936, 492));
+    mCallback.destroy();
+    mCallback.onSurfaceAvailable(mSurface);
+    verify(mPresentations.constructed().get(1)).setTripBadges(badges);
+  }
+
+  /// The cards of the host move on a touch: the battery must not come and go with them.
+  @Test
+  public void aColumnOnceTooWideKeepsTheBatteryOnTheHostCard()
+  {
+    final List<TripBadge> badges =
+        List.of(new TripBadge(TripBadge.Kind.ARRIVAL, 48, "48 %", "À l'arrivée", 0xFF00FF00, 0xFFFFFFFF));
+    when(mSurface.getWidth()).thenReturn(1024);
+    when(mSurface.getHeight()).thenReturn(600);
+    when(mSurface.getDpi()).thenReturn(160);
+    mCallback.onSurfaceAvailable(mSurface);
+    // The list of another screen, wider than the cards of the guidance.
+    mCallback.onVisibleAreaChanged(area(660, 88, 1012, 492));
+    assertEquals(CardsPlace.NARROW_COLUMN, mCallback.getCardsPlace());
+    mCallback.setTripBadges(badges);
+    mCallback.onVisibleAreaChanged(area(344, 88, 1012, 492));
+    assertEquals(96, mCallback.getCoveredBottom());
+
+    mCallback.onVisibleAreaChanged(area(660, 88, 1012, 492));
+    assertEquals(CardsPlace.NARROW_COLUMN, mCallback.getCardsPlace());
+    mCallback.onVisibleAreaChanged(area(344, 88, 1012, 492));
+    assertEquals(CardsPlace.NARROW_COLUMN, mCallback.getCardsPlace());
+    assertEquals(0, mCallback.getCoveredBottom());
+
+    when(mSurface.getWidth()).thenReturn(1408);
+    when(mSurface.getHeight()).thenReturn(792);
+    mCallback.onSurfaceAvailable(mSurface);
+    mCallback.onVisibleAreaChanged(area(424, 88, 1396, 684));
+    assertEquals(CardsPlace.LEFT_COLUMN, mCallback.getCardsPlace());
+    // The car stays above the badges, and comes back down without them.
+    assertEquals(96, mCallback.getCoveredBottom());
+    mCallback.setTripBadges(List.of());
+    assertEquals(0, mCallback.getCoveredBottom());
+  }
+
+  private static Rect area(int left, int top, int right, int bottom)
+  {
+    final Rect area = new Rect();
+    area.left = left;
+    area.top = top;
+    area.right = right;
+    area.bottom = bottom;
+    when(area.isEmpty()).thenReturn(true); // No native engine to tell.
+    return area;
   }
 }

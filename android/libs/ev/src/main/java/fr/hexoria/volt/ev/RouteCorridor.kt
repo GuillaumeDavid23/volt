@@ -149,9 +149,9 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
      * still ahead. When the route passes near the point more than once (loop, way back on a parallel road, both
      * carriageways of a motorway, U-turn to a service area on the other side), the passes within
      * [PASS_TOLERANCE_KM] of the closest one are compared: if they are more than [AMBIGUOUS_KM] apart along the
-     * route, geometry cannot tell which one reaches the stop and the result is null rather than a possibly wrong
-     * figure. Null too when no sample ahead comes within [OFF_ROUTE_KM]: the stop is behind. An exact figure needs
-     * the router's own distance to each intermediate point.
+     * route, the router's own points tell them apart ([closestPassKm]), or the result is null rather than a possibly
+     * wrong figure. Null too when no sample ahead comes within [OFF_ROUTE_KM]: the stop is behind. An exact figure
+     * needs the router's own distance to each intermediate point.
      */
     fun kmAhead(lat: Double, lon: Double, remainingKm: Double): Double? {
         val travelled = lengthKm - remainingKm
@@ -165,8 +165,37 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
         // Consecutive near samples are one pass; a gap means the route went away and came back.
         val passStarts = near.filterIndexed { i, index -> i == 0 || index != near[i - 1] + 1 }
         val firstKm = ahead[passStarts.first()].km
-        if (ahead[passStarts.last()].km - firstKm > AMBIGUOUS_KM) return null
-        return (firstKm - travelled).coerceAtLeast(0.0)
+        val passKm = if (ahead[passStarts.last()].km - firstKm > AMBIGUOUS_KM) {
+            closestPassKm(lat, lon, travelled - chunkKm) ?: return null
+        } else {
+            firstKm
+        }
+        return (passKm - travelled).coerceAtLeast(0.0)
+    }
+
+    /**
+     * Where the route, from [fromKm], passes clearly closest to ([lat], [lon]): it goes to its stops, and only near
+     * them the other times. A charger off the road, reached and left by the same way, had no distance at all. Null
+     * when two passes more than [AMBIGUOUS_KM] apart are as close, give or take [SAME_PASS_M].
+     */
+    private fun closestPassKm(lat: Double, lon: Double, fromKm: Double): Double? {
+        val passes = (1..dense.lastIndex).filter { dense[it].distM >= fromKm * M_PER_KM }
+            .map { passOf(dense[it - 1], dense[it], lat, lon) }
+        val closest = passes.minOfOrNull { it.first } ?: return null
+        val near = passes.filter { it.first <= closest + SAME_PASS_M }.map { it.second }
+        return near.first().takeIf { near.last() - it <= AMBIGUOUS_KM }
+    }
+
+    /** The point of [a]–[b] closest to ([lat], [lon]): metres from it, and km from the start of the route. */
+    private fun passOf(a: RoutePoint, b: RoutePoint, lat: Double, lon: Double): Pair<Double, Double> {
+        val cosLat = cos(Math.toRadians(lat))
+        val ax = (a.lon - lon) * M_PER_DEG * cosLat
+        val ay = (a.lat - lat) * M_PER_DEG
+        val dx = (b.lon - a.lon) * M_PER_DEG * cosLat
+        val dy = (b.lat - a.lat) * M_PER_DEG
+        val l2 = dx * dx + dy * dy
+        val t = if (l2 > 0) (-(ax * dx + ay * dy) / l2).coerceIn(0.0, 1.0) else 0.0
+        return hypot(ax + t * dx, ay + t * dy) to (a.distM + t * (b.distM - a.distM)) / M_PER_KM
     }
 
     /**
@@ -233,6 +262,7 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
         private const val PASS_TOLERANCE_KM = 0.3
         private const val OFF_ROUTE_KM = 3.0
         private const val AMBIGUOUS_KM = 2.0
+        private const val SAME_PASS_M = 25.0
         private const val NEAR_KM = 0.3
         private const val LEFT_KM = 5.0
         private const val M_PER_DEG = 111_195.0

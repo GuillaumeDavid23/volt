@@ -99,7 +99,7 @@ class VoltChargeScreenTest {
         v.findViewById<View>(R.id.volt_charge_raise).performClick()
         shadowOf(android.os.Looper.getMainLooper()).idle()
         assertFalse(v.findViewById<View>(R.id.volt_charge_reached_title).isShown)
-        assertTrue(text(v, R.id.volt_prep_charge_time).startsWith("≈ "))
+        assertTrue(text(v, R.id.volt_prep_charge_time).first().isDigit())
         assertEquals("90 %", text(v, R.id.volt_prep_charge_target))
         assertEquals("Démarrer la recharge", text(v, R.id.volt_charge_main))
         assertTrue(v.findViewById<View>(R.id.volt_charge_bar).isShown)
@@ -109,7 +109,7 @@ class VoltChargeScreenTest {
     @Test
     fun targetAboveLevelShowsTimeAndDeparture() {
         val v = screen(typed(82.0), target = 90.0)
-        assertTrue(text(v, R.id.volt_prep_charge_time).startsWith("≈ "))
+        assertTrue(text(v, R.id.volt_prep_charge_time).first().isDigit())
         assertTrue(v.findViewById<View>(R.id.volt_prep_charge_departure_cell).isShown)
         assertFalse(v.findViewById<View>(R.id.volt_charge_raise).isShown)
     }
@@ -159,7 +159,7 @@ class VoltChargeScreenTest {
         assertEquals(72.0, VoltChargeStore.active(app)!!.targetSoc, 0.0)
         assertEquals("72 %", text(v, R.id.volt_prep_charge_target))
         val said = text(v, R.id.volt_charge_arrival_text)
-        assertTrue(said, said.startsWith("Pour y arriver avec 30 %, rechargez encore ≈ "))
+        assertTrue(said, said.startsWith("Pour y arriver avec 30 %, rechargez encore "))
         assertTrue(said, said.endsWith("jusqu'à 72 %."))
         assertTrue(text(v, R.id.volt_charge_arrival_spread), "± 4" in text(v, R.id.volt_charge_arrival_spread))
         // The other way round: another target says what it gives.

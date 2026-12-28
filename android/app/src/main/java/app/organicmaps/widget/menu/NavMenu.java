@@ -170,7 +170,7 @@ public class NavMenu implements DefaultLifecycleObserver
   /** Volt (FB-029): the user confirms a probable arrival; the destination stays on the map as after an arrival. */
   private void onEndAtDestinationClicked()
   {
-    fr.hexoria.volt.app.VoltArrival.INSTANCE.onRouteFinished();
+    fr.hexoria.volt.app.VoltArrival.INSTANCE.onRouteFinished(mActivity);
     mNavMenuListener.onStopClicked();
   }
 
@@ -302,6 +302,8 @@ public class NavMenu implements DefaultLifecycleObserver
 
   public void update(@NonNull RoutingInfo info)
   {
+    // Volt: before the panel, which shows what it works out.
+    fr.hexoria.volt.app.VoltEnRouteCharge.onNavigationUpdate(mActivity, info);
     // Volt (Alpha 4): destination arrival and time left include the planned charging time.
     final VoltNavTrip.Panel panel = VoltNavTrip.panel(mActivity, info);
     if (panel == null)
@@ -358,6 +360,7 @@ public class NavMenu implements DefaultLifecycleObserver
   {
     if (mLastInfo == null || !RoutingController.get().isNavigating())
       return;
+    fr.hexoria.volt.app.VoltEnRouteCharge.onNavigationUpdate(mActivity, mLastInfo);
     updateBattery(mLastInfo, VoltNavTrip.panel(mActivity, mLastInfo));
     // Without a position, the last distance in the zone is no longer true.
     updateDangerZone();
@@ -367,7 +370,6 @@ public class NavMenu implements DefaultLifecycleObserver
   {
     mLastInfo = info;
     VoltChargeOffer.onRouteProgress(mActivity, mBottomFrame);
-    fr.hexoria.volt.app.VoltEnRouteCharge.onNavigationUpdate(mActivity, info);
     fr.hexoria.volt.app.VoltEnRouteFuel.onNavigationUpdate(mActivity, info);
     mBatteryRow.removeCallbacks(mBatteryRefresh);
     mBatteryRow.postDelayed(mBatteryRefresh, BATTERY_REFRESH_MS);

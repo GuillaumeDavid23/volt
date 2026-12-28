@@ -82,11 +82,12 @@ public final class VoltCarPlaces
     return label != null ? context.getString(R.string.volt_car_place_distance, label) : place.getName();
   }
 
-  /// The route target, as the phone does for its Home and Work shortcuts.
+  /// The route target, named Home or Work as the phone does: the name kept is an address, or a date without one.
   @NonNull
-  public static MapObject toMapObject(@NonNull PlaceShortcut place)
+  public static MapObject toMapObject(@NonNull CarContext context, @NonNull PlaceShortcut place)
   {
-    return MapObject.createMapObject(MapObject.API_POINT, place.getName(), "", place.getLat(), place.getLon());
+    return MapObject.createMapObject(MapObject.API_POINT, context.getString(titleRes(place.getKind())), "",
+                                     place.getLat(), place.getLon());
   }
 
   @StringRes

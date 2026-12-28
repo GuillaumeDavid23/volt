@@ -369,6 +369,21 @@ void RoutingSession::Reset(bool keepTrip)
   ResetTrackGuidance();
 }
 
+bool RoutingSession::ReleaseMaps()
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  m_router->ClearState();
+  if (m_state != SessionState::RouteRebuilding)
+    return false;
+  // The cancelled calculation will not answer: left in RouteRebuilding, the session would never ask again.
+  if (IsRouteValid())
+  {
+    m_moveAwayCounter = 0;
+    SetState(SessionState::OnRoute);
+  }
+  return true;
+}
+
 bool RoutingSession::IsTrackRoute() const
 {
   return m_route && m_route->IsTrack();
@@ -420,8 +435,8 @@ SessionState RoutingSession::OnLocationPositionChanged(GpsInfo const & info)
   auto const formerIter = m_route->GetCurrentIteratorTurn();
   bool const matched = m_route->MoveIterator(info);
 
-  // VoltNav (FB-029): arrival the router's own end-of-route matching misses (stopped or parked near the
-  // destination, destination passed off the route), instead of leaving guidance open or rebuilding a route to it.
+  // VoltNav (FB-029): arrival the router's own end-of-route matching misses (parked at the destination,
+  // or destination passed off the route), instead of leaving guidance open or rebuilding a route to it.
   if (IsVoltArrival(info, matched))
   {
     m_passedDistanceOnRouteMeters += m_route->GetCurrentDistanceFromBeginMeters();
@@ -679,6 +694,7 @@ bool RoutingSession::IsVoltArrival(location::GpsInfo const & info, bool matched)
   fix.m_speedMpS = info.HasSpeed() ? info.m_speed : -1.0;
   fix.m_timestampSec = info.m_timestamp;
   fix.m_remainingRouteM = m_route->GetCurrentDistanceToEndMeters();
+  fix.m_fromRouteM = mercator::DistanceOnEarth(m_route->GetCurrentIter().m_pt, fix.m_position);
   fix.m_onRoute = matched;
   auto const status = m_voltArrival.OnFix(fix, m_checkpoints.GetFinish());
   // Only a confirmed arrival ends guidance; a probable one is offered to the user (IsVoltArrivalProbable).

@@ -494,8 +494,10 @@ void Framework::ShowNode(storage::CountryId const & countryId)
 
 void Framework::OnCountryFileDownloaded(storage::CountryId const &, storage::LocalFilePtr const localFile)
 {
-  // Soft reset to signal that mwm file may be out of date in routing caches.
-  m_routingManager.ResetRoutingSession();
+  // Soft reset to signal that mwm file may be out of date in routing caches. Volt: they hold nothing of a map that was
+  // not there, and maps arriving one after another would never let a calculation finish.
+  bool const outdatesRouting = !localFile || m_featuresFetcher.IsLoaded(localFile->GetCountryName());
+  bool const rebuildRoute = outdatesRouting && m_routingManager.ReleaseMaps();
 
   m2::RectD rect = mercator::Bounds::FullRect();
 
@@ -506,6 +508,9 @@ void Framework::OnCountryFileDownloaded(storage::CountryId const &, storage::Loc
     if (id.IsAlive())
       rect = id.GetInfo()->m_bordersRect;
   }
+
+  if (rebuildRoute)
+    m_routingManager.RebuildAfterMapChange();
 
   m_trafficManager.Invalidate();
   m_transitManager.Invalidate();
@@ -520,7 +525,7 @@ void Framework::OnCountryFileDownloaded(storage::CountryId const &, storage::Loc
 bool Framework::OnCountryFileDelete(storage::CountryId const & countryId, storage::LocalFilePtr const localFile)
 {
   // Soft reset to signal that mwm file may be out of date in routing caches.
-  m_routingManager.ResetRoutingSession();
+  bool const rebuildRoute = m_routingManager.ReleaseMaps();
 
   if (countryId == m_lastReportedCountry)
     m_lastReportedCountry = kInvalidCountryId;
@@ -536,6 +541,9 @@ bool Framework::OnCountryFileDelete(storage::CountryId const & countryId, storag
     m_featuresFetcher.DeregisterMap(platform::CountryFile(countryId));
     deferredDelete = true;
   }
+
+  if (rebuildRoute)
+    m_routingManager.RebuildAfterMapChange();
 
   InvalidateRect(rect);
   // Recomputed on the next viewport change, when the map is already gone.

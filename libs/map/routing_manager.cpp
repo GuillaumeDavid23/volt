@@ -97,6 +97,9 @@ namespace
 std::string_view constexpr kVoltStopPlacementSetting = "VoltStopPlacement";
 // The built route ends where the finish mark is (the router projects it on the nearest road).
 double constexpr kVoltSameCheckpointM = 500.0;
+// VoltNav: the map draws the car up to a few seconds late at motorway speed. Further away, the drawing is behind.
+double constexpr kMaxDrawnPositionLagM = 150.0;
+
 std::string_view constexpr kRouterTypeKey = "router";
 
 double constexpr kRouteScaleMultiplier = 1.5;
@@ -1211,11 +1214,31 @@ bool RoutingManager::TryTapOnAlternativeRoute(m2::PointD const & mercator, doubl
   return targetIdx >= 0 ? SwapActiveAlternative(targetIdx) : false;
 }
 
-void RoutingManager::ResetRoutingSession()
+bool RoutingManager::ReleaseMaps()
 {
   // Track following is geometric and independent of downloaded map data.
-  if (!IsFollowingTrack())
-    m_routingSession.Reset();
+  if (IsFollowingTrack())
+    return false;
+  if (IsRoutingFollowing())
+    return m_routingSession.ReleaseMaps();
+
+  bool const hasRoute = m_routingSession.IsActive() && !m_routingSession.IsFinished();
+  m_routingSession.Reset();
+  return hasRoute;
+}
+
+void RoutingManager::RebuildAfterMapChange()
+{
+  if (!IsRoutingFollowing())
+  {
+    BuildRoute();
+    return;
+  }
+  if (m_voltStop && BuildThroughVoltStop())
+    return;
+  // Without a position the route is asked for again further on, as after a failure.
+  if (auto const position = GetCarPosition())
+    RebuildFrom(*position);
 }
 
 void RoutingManager::CloseRouting(bool removeRoutePoints, bool keepTrip)
@@ -1909,7 +1932,7 @@ void RoutingManager::BuildRoute(uint32_t timeoutSec)
       CallRouteBuilded(RouterResultCode::NoCurrentPosition, storage::CountriesSet());
       return;
     }
-    p.m_position = myPosition.GetPivot();
+    p.m_position = GetMyPositionForRoute();
     // Saved stops must use the fix that produced this route, even if GPS moves before Save.
     RoutePointsLayout layout(*m_bmManager);
     auto * mark = layout.GetRoutePointForEdit(p.m_pointType, p.m_intermediateIndex);
@@ -2061,6 +2084,14 @@ std::optional<m2::PointD> RoutingManager::GetCarPosition() const
   return myPosition.GetPivot();
 }
 
+m2::PointD RoutingManager::GetMyPositionForRoute() const
+{
+  // The mark is on the right road, but it is only as recent as the last drawn frame.
+  auto const drawn = m_bmManager->MyPositionMark().GetPivot();
+  auto const fix = GetLatestGpsPosition();
+  return fix && mercator::DistanceOnEarth(*fix, drawn) > kMaxDrawnPositionLagM ? *fix : drawn;
+}
+
 bool RoutingManager::PassVoltStop()
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ("PassVoltStop"));
@@ -2097,6 +2128,7 @@ bool RoutingManager::BuildThroughVoltStop()
   if (!position || points.size() < 2 || points.size() >= RoutePointsLayout::kMaxRoutePointsCount)
   {
     m_voltStop.reset();
+    m_voltStopStatus = VoltStopStatus::Failed;
     return false;
   }
   m_voltStop->m_intermediateIndex = std::min(m_voltStop->m_intermediateIndex, points.size() - 2);

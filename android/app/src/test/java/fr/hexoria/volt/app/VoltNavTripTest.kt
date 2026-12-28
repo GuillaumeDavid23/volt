@@ -179,7 +179,7 @@ class VoltNavTripTest {
     fun theFuelLeftIsShownWithWhereItComesFrom() {
         val shown = fuel(9.6, Provenance.ESTIMATED, 120)!!
         assertEquals("10\u00A0l", shown.liters)
-        assertEquals("estimé · ≈ 120 km de carburant", shown.detail)
+        assertEquals("estimé · 120 km de carburant", shown.detail)
         assertFalse(shown.low)
         assertTrue(fuel(3.0, Provenance.MANUAL, 40)!!.low)
         assertEquals("manuel", fuel(10.0, Provenance.MANUAL, null)!!.detail)

@@ -146,7 +146,7 @@ enum VoltTexts {
     return known ?? VoltString("volt_home_level_enter")
   }
 
-  /// « ≈ 190 km · Saisi il y a 15 min »
+  /// « 190 km · Saisi il y a 15 min »
   static func detail(_ level: PhoneLevel, in vehicle: PhoneVehicle) -> String {
     guard vehicle.powertrain.hasBattery else {
       guard let tank = level.fuelLiters else { return VoltString("volt_fuel_missing_level") }
@@ -181,7 +181,7 @@ enum VoltTexts {
   }
 
   private static func batteryLines(_ trip: PhoneTrip) -> [String?] {
-    let use = trip.kwh.map { "≈ \(number($0.doubleValue)) kWh" }
+    let use = trip.kwh.map { VoltString("volt_garage_approx", "\(number($0.doubleValue)) kWh") }
     guard let start = trip.departurePercent, let end = trip.arrival else {
       return [join([use, VoltString("volt_nav_soc_unknown")])]
     }

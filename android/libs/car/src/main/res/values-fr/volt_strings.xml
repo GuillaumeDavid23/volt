@@ -9,8 +9,9 @@
   <string name="volt_car_short_charger">Borne</string>
   <string name="volt_car_line_arrival">à l\'arrivée</string>
   <string name="volt_car_line_charger">à la borne</string>
-  <string name="volt_car_arrival_insufficient">Recharge nécessaire pour arriver</string>
-  <string name="volt_car_arrival_insufficient_short">Recharge nécessaire</string>
+  <string name="volt_car_arrival_insufficient">Recharge nécessaire</string>
+  <string name="volt_car_charge_needed">Recharge</string>
+  <string name="volt_car_charge_needed_to_arrive">Nécessaire pour arriver</string>
   <string name="volt_car_next_charging_stop">Recharge dans %1$d km</string>
   <string name="volt_car_next_charging_stop_short">Recharge : %1$d km</string>
   <string name="volt_car_charging_planned">Recharge prévue</string>
@@ -37,7 +38,7 @@
   <string name="volt_car_place_work">Travail</string>
   <string name="volt_car_place_not_set">À définir</string>
   <string name="volt_car_place_distance">%1$s</string>
-  <string name="volt_car_place_set_on_phone">%1$s n\'est pas défini. Lorsque c\'est sûr, ouvrez un lieu dans VoltNav sur le téléphone et choisissez « %1$s ».</string>
+  <string name="volt_car_place_set_on_phone">À l’arrêt, choisissez « %1$s » dans VoltNav sur le téléphone</string>
   <string name="volt_car_stop_guidance">Arrêter le guidage</string>
   <string name="volt_aa_stop_title">Arrêter le guidage ?</string>
   <string name="volt_aa_stop_message">Le guidage continue tant que vous ne choisissez pas Terminer.</string>
@@ -82,6 +83,7 @@
   <!-- Android Auto: trip preparation and lost position. -->
   <string name="volt_car_tile_charging">Recharge</string>
   <string name="volt_car_tile_eat">Restaurants</string>
+  <string name="volt_car_tile_rv">Camping-car</string>
   <string name="volt_car_big_font">Texte agrandi</string>
   <string name="volt_car_trip">Trajet</string>
   <string name="volt_car_route_row">Itinéraire</string>
@@ -89,6 +91,7 @@
   <string name="volt_car_position_waiting">En attente de votre position</string>
   <string name="volt_car_position_check">Lorsque c’est sûr, vérifiez que la localisation est activée sur le téléphone. L’itinéraire se calcule dès que la position arrive.</string>
   <string name="volt_car_start_waiting">En attente de votre position. Touchez à nouveau Démarrer quand l’itinéraire partira d’ici.</string>
+  <string name="volt_car_maps_optional">Une autre carte pourrait améliorer ce trajet</string>
   <string name="volt_car_trip_changed">Le trajet vient de changer. Vérifiez-le, puis démarrez.</string>
   <string name="volt_car_start_anyway">Partir quand même</string>
   <string name="volt_car_level_enter">Indiquer la batterie</string>

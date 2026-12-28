@@ -1,7 +1,9 @@
 package app.organicmaps.sdk.car.renderer;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -17,11 +19,13 @@ import static org.mockito.Mockito.when;
 
 import android.graphics.Rect;
 import android.hardware.display.VirtualDisplay;
+import android.os.SystemClock;
 import androidx.car.app.CarContext;
 import androidx.car.app.SurfaceContainer;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.sdk.Framework;
+import app.organicmaps.sdk.Map;
 import app.organicmaps.sdk.MapRenderingListener;
 import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.location.LocationHelper;
@@ -70,6 +74,24 @@ public class SurfaceCallbackTest
     mContextServices.close();
     mLogger.close();
     mRects.close();
+  }
+
+  @Test
+  public void aTouchIsToldOnceAndNotForLong()
+  {
+    try (MockedStatic<Map> map = mockStatic(Map.class); MockedStatic<SystemClock> clock = mockStatic(SystemClock.class))
+    {
+      clock.when(SystemClock::elapsedRealtime).thenReturn(10_000L);
+      assertFalse(mCallback.takeMapTouch());
+      mCallback.onClick(1, 2);
+      map.verify(() -> Map.onClick(1, 2));
+      assertTrue(mCallback.takeMapTouch());
+      assertFalse(mCallback.takeMapTouch());
+
+      mCallback.onClick(1, 2);
+      clock.when(SystemClock::elapsedRealtime).thenReturn(13_000L);
+      assertFalse(mCallback.takeMapTouch());
+    }
   }
 
   @Test

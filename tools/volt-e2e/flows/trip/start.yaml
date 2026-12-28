@@ -98,6 +98,13 @@ tags: [reroute]
       - tapOn:
           id: volt_trip_alt_title
           index: 1
+      # A longer route may bring the questions of a long trip.
+      - extendedWaitUntil:
+          visible:
+            id: (.*:id/)?(start|volt_quick_skip)
+          timeout: 60000
+      - waitForAnimationToEnd
+      - runFlow: ../sub/questions.yaml
       - extendedWaitUntil:
           visible:
             id: start

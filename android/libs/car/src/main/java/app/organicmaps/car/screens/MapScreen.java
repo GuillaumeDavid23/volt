@@ -208,7 +208,7 @@ public class MapScreen extends BaseMapScreen
     if (place == null || getScreenManager().getTop() != this)
       return;
     getScreenManager().push(new PlaceScreen.Builder(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer())
-                                .setMapObject(VoltCarPlaces.toMapObject(place))
+                                .setMapObject(VoltCarPlaces.toMapObject(getCarContext(), place))
                                 .build());
   }
 

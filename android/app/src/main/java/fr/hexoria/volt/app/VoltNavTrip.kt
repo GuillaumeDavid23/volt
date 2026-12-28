@@ -18,6 +18,7 @@ import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.RouteProfileCache
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.charge.ChargeStay
 import fr.hexoria.volt.ev.energy.TripEnergyOutlook
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.garage.Sourced
@@ -410,12 +411,14 @@ object VoltNavTrip {
 
     private fun stopAhead(p: RouteMarkData, remainingKm: Double?): StopAhead {
         val planned = plannedCharge(p)
+        val live = VoltEnRouteCharge.nextStopArrival?.takeIf { it.stopId == stopId(p) }?.percent
         val title = p.mTitle?.removePrefix(ChargingStopMarks.title(""))?.trim()?.takeIf { it.isNotEmpty() }
         return StopAhead(
             name = planned?.stationOnRoute?.station?.let { ChargerNames.readable(it) } ?: title,
             kmAhead = remainingKm?.let { kmTo(p, it) },
             plannedArrivalSocPercent = planned?.arrivalSocPercent,
-            chargeSeconds = planned?.chargeTimeS?.takeIf { it.isFinite() }?.roundToLong(),
+            chargeSeconds = planned?.let { ChargeStay.seconds(it, live, VoltVehicle.planningProfile()) }
+                ?.takeIf { it.isFinite() }?.roundToLong(),
             eats = planned?.meal != null,
             stopId = stopId(p),
         )

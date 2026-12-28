@@ -28,6 +28,10 @@ READER=$!
 trap 'kill $READER $DRIVER 2> /dev/null; adb shell pkill -f volt-load > /dev/null 2>&1; rm -rf "$WORK"' EXIT
 DRIVER=
 
+# The software renderer takes the processor a phone keeps for the voice: a quarter of the pixels, the same layout.
+size=$(adb shell wm size | tr -d '\r' | sed -n 's/^Physical size: //p'); dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Physical density: //p')
+adb shell wm size "$((${size%x*} / 2))x$((${size#*x} / 2))"; adb shell wm density $((dpi / 2))
+
 flow 900 builtin/choose.yaml && say "PASS built-in voice downloaded and switched on" || { say "FAIL built-in voice not switched on (builtin.log)"; exit 1; }
 
 # The screens of the flows are in English, the voice is French: the language of the instructions is a setting.
@@ -39,7 +43,6 @@ adb shell "grep -q ^TtsLanguage= $ini && sed -i 's/^TtsLanguage=.*/TtsLanguage=f
 flow 420 nav-start.yaml && say "PASS navigation starts" || { say "FAIL navigation does not start (builtin.log)"; cat "$LOG"; exit 1; }
 adb exec-out screencap -p > "$VOLT_OUT/builtin-guidance.png"
 START_PID=$(pid)
-# The software renderer of the emulator takes the processor a phone keeps for the voice.
 adb shell input keyevent KEYCODE_HOME
 
 drive() { while read -r lat lon; do "$DIR/gps.sh" set "$lat" "$lon" 25; sleep 1; done < "$DIR/voice-route.txt"; }
@@ -47,6 +50,7 @@ drive & DRIVER=$!
 for _ in $(seq 360); do [ "$(count 'said by voltnav-natural')" -ge 4 ] && break; sleep 1; done
 adb shell dumpsys meminfo "$VOLT_PKG" > "$VOLT_OUT/builtin-meminfo.txt"
 n=$(count 'said by voltnav-natural')
+adb shell top -b -n 1 -m 15 > "$VOLT_OUT/builtin-top.txt"
 # A runner slower than the slowest phone accepted: the app did what it must, the built-in voice was only not heard.
 if [ "$n" = 0 ] && [ "$(count 'set aside.*téléphone trop lent')" -ge 1 ] && [ "$(count 'started by the system voice')" -ge 3 ] \
   && [ "$(pid)" = "$START_PID" ]; then

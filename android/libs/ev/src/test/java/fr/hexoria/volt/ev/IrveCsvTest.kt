@@ -7,6 +7,7 @@ import java.util.zip.GZIPInputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class IrveCsvTest {
@@ -15,7 +16,7 @@ class IrveCsvTest {
         "nom_enseigne", "nom_operateur", "id_station_itinerance", "nom_station", "condition_acces",
         "id_pdc_itinerance", "puissance_nominale", "prise_type_2", "prise_type_combo_ccs", "prise_type_chademo",
         "paiement_cb", "tarification", "colonne_future", "consolidated_longitude", "consolidated_latitude",
-        "datagouv_last_modified", "consolidated_commune", "horaires", "adresse_station",
+        "datagouv_last_modified", "consolidated_commune", "horaires", "adresse_station", "date_maj",
     ).joinToString(",")
 
     @Suppress("LongParameterList")
@@ -37,9 +38,10 @@ class IrveCsvTest {
         hours: String = "24/7",
         address: String = "",
         operator: String = "Opérateur",
+        updated: String = "2026-11-02",
     ) = listOf(
         brand, operator, station, "Station  $station", access, point, kw, t2, ccs, chademo, cb, pricing, "x",
-        lon, lat, modified, town, hours, "\"$address\"",
+        lon, lat, modified, town, hours, "\"$address\"", updated,
     ).joinToString(",")
 
     private fun convert(vararg rows: String): Pair<IrveCsv.Stats, IrvePack.Result> {
@@ -144,7 +146,8 @@ class IrveCsvTest {
         // The pack itself is plain gzip TSV, same as tools/volt/irve_pack.py writes.
         val text = GZIPInputStream(out.toByteArray().inputStream()).bufferedReader().readText()
         assertEquals(
-            "A\t48.85000\t2.35000\t50\tC\t1\tRéseau A\tStation A\t\t\tParis\t24/7\t1\n",
+            // « A » is far shorter than an IRVE id: said cut short.
+            "A\t48.85000\t2.35000\t50\tC\t1\tRéseau A\tStation A\t\t\tParis\t24/7\t1\tI\n",
             text.lines().drop(4).joinToString("\n"),
         )
     }
@@ -209,5 +212,32 @@ class IrveCsvTest {
             row("B", "B1", "50", ccs = "true", town = "Lens", address = address),
         )
         assertEquals(listOf("Avion", "Lens"), pack.stations.map { it.town })
+    }
+
+    /** What the file says against a station: a cut id, a record or a producer's file left for years. */
+    @Test
+    fun theDoubtsOfAStationAreWrittenAndReadBack() {
+        val (_, pack) = convert(
+            row("FRAAAP1", "P1", "50", ccs = "true"),
+            row("FRBBBP", "P2", "3.4", t2 = "true"),
+            row("FRCCCP1", "P3", "22", t2 = "true", updated = "2023-06-23"),
+            row("FRDDDP1", "P4", "22", t2 = "true", modified = "2024-11-06T10:00:00+00:00"),
+            row("FREEEP1", "P5", "22", t2 = "true", updated = "2023-12-02"),
+        )
+        val doubts = pack.stations.associate { it.id to it.doubts }
+        assertEquals(emptySet<ChargerDoubt>(), doubts["FRAAAP1"])
+        assertEquals(setOf(ChargerDoubt.ID_CUT_SHORT), doubts["FRBBBP"])
+        assertEquals(setOf(ChargerDoubt.NOT_UPDATED), doubts["FRCCCP1"])
+        assertEquals(setOf(ChargerDoubt.NOT_REPUBLISHED), doubts["FRDDDP1"])
+        // Three years before the newest date of the file (2026-12-01), to the day.
+        assertEquals(emptySet<ChargerDoubt>(), doubts["FREEEP1"])
+        assertTrue(pack.stations.first { it.id == "FRBBBP" }.toConfirm)
+    }
+
+    @Test
+    fun aPackWithoutTheDoubtsColumnSaysNoDoubt() {
+        val line = "FRAAAP1\t48.85\t2.35\t50\tC\t1\tRéseau\tStation\t\t\tParis\t24/7\t1"
+        assertEquals(emptySet<ChargerDoubt>(), IrvePack.parse(line)!!.doubts)
+        assertEquals(setOf(ChargerDoubt.NOT_UPDATED, ChargerDoubt.ID_CUT_SHORT), IrvePack.parse("$line\tOIX")!!.doubts)
     }
 }

@@ -8,6 +8,7 @@
 #   VOLT_PICK=B: guidance on the second route of the comparison, 10 km only. VOLT_OLD_APK: first run in that version, then
 #   the APK installed over it.
 #   VOLT_STORY=charge: the charging stop, played whole (charge-stop.sh). meal: leaves at 11:20, eats on the way.
+#   restart: stopped after a charge with the destination kept, then started again (restart.sh).
 #   toll: the routes and their tolls (toll.sh).
 #   VOLT_FROM="lat lon", VOLT_DEST: another trip. VOLT_LANG: language of the app (fr-FR).
 # Reports in $VOLT_OUT: summary.txt, drive.tsv, memory.tsv, screenshots, logcat.txt. Exit 0 when everything passed.
@@ -124,6 +125,7 @@ if [ -n "$(find "$VOLT_OUT/maestro" -name 14-other-route-chosen.png)" ]; then
 else say "INFO no other route to choose from"; fi
 memory guidance
 "$DIR/guidance_look.sh" || fail=1
+if [ "${VOLT_STORY:-}" = restart ]; then . "$DIR/restart.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = charge ]; then . "$DIR/charge-stop.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = meal ]; then drive via 1 && drive go 25; exit; fi
 if [ "${VOLT_PICK:-A}" = B ]; then

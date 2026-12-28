@@ -8,6 +8,7 @@
   drive.py via N      at least N stops of any kind are ahead on the route
   drive.py cruise MIN MIN minutes at the speed the phone reads: the levels ahead must follow the level now
   drive.py levels [lower]  notes the battery levels said; lower: now and at the next stop went down since
+  drive.py arrival PCT BY  the level said at the end is PCT, BY points apart at most, without a charge ahead
   drive.py charging   the charge is still open, and its stop is behind
   drive.py leave      notes the way left, before the app is killed
   drive.py resumed    the way left is the one noted, once the trip is resumed
@@ -389,6 +390,15 @@ class Drive:
         return say("FAIL" if stuck else "PASS", f"levels: {text}; before " + "/".join(before.values())
                    + (f", stuck: {', '.join(stuck)}" if stuck else ""))
 
+    def arrival(self, wanted, by):
+        """The level said at the end is the one [wanted], a few points apart, and no charge is ahead."""
+        for _ in range(4):
+            self.fix(self.route.place(self.m), 0)
+        level, ahead = percent(str(self.said.get("dest"))), [s for s in self.said.get("stops", []) if not s["passed"]]
+        right = abs(level - float(wanted)) <= float(by) and not ahead
+        text = f"arrival: {level} % said, {wanted} % planned, {len(ahead)} charge(s) ahead"
+        return say("PASS" if right else "FAIL", text)
+
     def cruise(self, minutes):
         """At the speed the phone reads, unlike go: the energy counted is then the one of the way driven."""
         self.step(0, FAST_KT)
@@ -466,7 +476,7 @@ def main(args):
         return drive.cruise(float(args[1]))
     if what == "walk":
         return drive.walk(float(args[1]))
-    if what in ("exit", "miss", "plan", "via", "levels", "charging", "leave", "resumed", "arrive"):
+    if what in ("exit", "miss", "plan", "via", "levels", "charging", "leave", "resumed", "arrival", "arrive"):
         return getattr(drive, what)(*args[1:])
     raise SystemExit(__doc__)
 

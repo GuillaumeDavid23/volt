@@ -644,7 +644,7 @@ object VoltTripPrep {
         val result = PlanCheck.run(
             corridor.segments,
             km,
-            plan.stops,
+            useful.onRouteOf(plan.stops),
             battery,
             profile,
             VoltVehicle.planningEstimator(),

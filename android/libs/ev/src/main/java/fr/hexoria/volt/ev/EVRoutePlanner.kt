@@ -201,6 +201,9 @@ data class TopUpChoice(
         /** Just before arriving, a last charge adding fewer points than this is for the reserve only. */
         const val MAX_POINTS = 5.0
 
+        /** What a stop made for safety only adds: five to ten minutes on a fast charger. */
+        const val SAFETY_POINTS = 10.0
+
         /** Further back the reserve rules (D5), but nobody stops for a point or two: below this it is no charge. */
         const val MAX_POINTS_FAR = PlanCheck.MIN_USEFUL_POINTS
 
@@ -694,7 +697,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             if (last == null || topUp == null) return plan
             val from = last.arrivalSocPercent
             if (last.departureSocPercent - from >= TopUpChoice.MAX_POINTS) return plan
-            val to = minOf(from + SAFETY_POINTS, maxOf(prefs.maxChargeSocPercent, last.departureSocPercent))
+            val to = minOf(from + TopUpChoice.SAFETY_POINTS, maxOf(prefs.maxChargeSocPercent, last.departureSocPercent))
             val seconds = chargeSeconds(last.stationOnRoute, from.toInt(), to.toInt())
             val stop = last.copy(
                 departureSocPercent = to,
@@ -759,9 +762,6 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
 
         /** Further back: above this the stop is a real charge, whose use nobody wonders about. */
         const val TOP_UP_FAR_MAX_POINTS = 15.0
-
-        /** What a stop made for safety only adds: five to ten minutes on a fast charger. */
-        const val SAFETY_POINTS = 10.0
 
         const val S_PER_HOUR = 3600.0
 

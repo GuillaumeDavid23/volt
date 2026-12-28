@@ -1,5 +1,6 @@
 package fr.hexoria.volt.ev.energy
 
+import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.EVRoutePlanner
@@ -136,8 +137,14 @@ class KonaParamsTest {
             raised++
             val pruned = StopPruning.prune(route, at, plan.stops, 100.0, kona, estimator, prefs, { false })
             assertEquals(plan.stops, pruned.kept)
-            val leg = PlanCheck.run(route, at, plan.stops, 100.0, kona, estimator, prefs).legs.first()
+            val check = PlanCheck.run(route, at, plan.stops, 100.0, kona, estimator, prefs)
+            val leg = check.legs.first()
             assertEquals(stop.atLeastPoints, leg.chargedPoints, 1e-6)
+            // The trip taken up: its stop comes back bare, and is given the same charge.
+            val bare = listOf(ChargeStop(stop.stationOnRoute, 0.0, 0.0, 0.0))
+            val again = StopPruning.prune(route, at, bare, 100.0, kona, estimator, prefs, { false })
+            val same = PlanCheck.run(route, at, again.onRouteOf(bare), 100.0, kona, estimator, prefs)
+            assertEquals("$km km", check.arrivalSocPercent, same.arrivalSocPercent, 1e-6)
         }
         assertTrue("never met", raised > 0)
     }

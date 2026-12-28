@@ -231,7 +231,6 @@
 "volt_trip_ask_level" = "Enter the level";
 "volt_trip_ask_full" = "Simulate a full battery start";
 "volt_trip_arrival_soc" = "%1$ld %% on arrival";
-"volt_trip_arrival_soc_assumed" = "%1$ld %% on arrival (simulated full start)";
 "volt_trip_split" = "Driving %1$@ · Charging %2$@";
 "volt_trip_access_to_confirm" = "Road access to confirm";
 "volt_trip_timeline_title" = "Trip";
@@ -258,7 +257,6 @@
 "volt_trip_availability_too_far" = "status not used: arrival more than 30 min away";
 "volt_trip_check_availability" = "Check charger status now (about 7 MB)";
 "volt_trip_availability_failed" = "Charger status could not be downloaded.";
-"volt_route_departure_full" = "100 % (simulated full battery)";
 "volt_prep_charge_time" = "%1$@ of charging";
 "volt_prep_soc_range" = "%1$ld → %2$ld %%";
 "volt_prep_direct_none" = "No charging needed";

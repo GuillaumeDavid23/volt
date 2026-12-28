@@ -68,8 +68,8 @@ struct TripPlanView: View {
   private var departure: some View {
     let level = plan.departurePercent.map { VoltString("volt_trip_start_line", $0.intValue) }
       ?? VoltString("volt_trip_departure_unknown")
-    return step("battery.75", level,
-                plan.assumesFull ? VoltString("volt_route_departure_full") : VoltTexts.state(garage.level))
+    // A full battery is the driver's own answer: nothing to explain.
+    return step("battery.75", level, plan.assumesFull ? nil : VoltTexts.state(garage.level))
   }
 
   @ViewBuilder

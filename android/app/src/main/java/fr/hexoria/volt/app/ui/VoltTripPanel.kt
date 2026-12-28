@@ -153,6 +153,20 @@ object VoltTripPanel {
         return choice.copy(extraS = VoltTopUp.extraS(choice, finish, shown?.totalS, shown?.stopCount ?: 0))
     }
 
+    internal data class Departure(val socPercent: Double?, val note: String? = null, val origin: String? = null)
+
+    /** The level at departure and where it comes from; a full battery is the driver's answer: nothing to explain. */
+    internal fun departure(ctx: Context): Departure {
+        if (VoltTripPrep.isAssumingFull()) return Departure(FULL)
+        val battery = VoltVehicle.freshBattery()
+        return Departure(
+            VoltTripPrep.lastCheck?.legs?.firstOrNull()?.socStart ?: battery?.socPercent,
+            battery?.let { VoltBatteryUi.shortProvenance(ctx) },
+            battery?.takeIf { it.origin == DataOrigin.ESTIMATED || it.origin == DataOrigin.SIMULATED }
+                ?.let { ctx.getString(VoltNavTrip.sourceLabel(it)) },
+        )
+    }
+
     private fun input(ctx: Context, info: RoutingInfo, state: PrepState): VoltTripSheetView.Input {
         val ready = state as? PrepState.Ready
         val points = Framework.nativeGetRoutePoints()
@@ -161,9 +175,8 @@ object VoltTripPanel {
                 val id = VoltAutoStops.chargeEntry(p)?.stationId?.takeIf { VoltAutoStops.isChargingStop(p) }
                 TripSheet.RoutePoint(p.mTitle?.removePrefix(ChargingStopMarks.TITLE_PREFIX), id)
             }
-        val departure = VoltTripPrep.lastCheck?.legs?.firstOrNull()?.socStart
-            ?: if (VoltTripPrep.isAssumingFull()) FULL else VoltVehicle.freshBattery()?.socPercent
-        val sheet = TripSheet.of(VoltTripPrep.options, departure, points, VoltRouteAlternatives.ways)
+        val departure = departure(ctx)
+        val sheet = TripSheet.of(VoltTripPrep.options, departure.socPercent, points, VoltRouteAlternatives.ways)
         val toll = VoltRouteCost.tollTexts(ctx)
         return VoltTripSheetView.Input(
             state = state,
@@ -175,11 +188,8 @@ object VoltTripPanel {
             destinationText = VoltNavRoutes.destinationText(),
             nowMs = VoltDeparture.atMs(),
             plannedMs = VoltDeparture.plannedMs,
-            assumingFull = VoltTripPrep.isAssumingFull(),
-            departureNote = VoltVehicle.freshBattery()?.let { VoltBatteryUi.shortProvenance(ctx) },
-            departureOrigin = VoltVehicle.freshBattery()
-                ?.takeIf { it.origin == DataOrigin.ESTIMATED || it.origin == DataOrigin.SIMULATED }
-                ?.let { ctx.getString(VoltNavTrip.sourceLabel(it)) },
+            departureNote = departure.note,
+            departureOrigin = departure.origin,
             tollPriced = toll?.first,
             tollDetail = toll?.second,
             pricesOwn = VoltRouteCost.ownPrices(ctx),

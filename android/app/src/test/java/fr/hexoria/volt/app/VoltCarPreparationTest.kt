@@ -32,8 +32,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = VoltAppStartTest.NoCoreApplication::class, qualifiers = "fr")
 class VoltCarPreparationTest {
-    private fun state(state: PrepState, canStart: Boolean, full: Boolean = false) =
-        VoltCarPreparationSource.state(ApplicationProvider.getApplicationContext(), state, canStart, full)
+    private fun state(state: PrepState, canStart: Boolean) =
+        VoltCarPreparationSource.state(ApplicationProvider.getApplicationContext(), state, canStart)
 
     private val direct = ChargePlan(true, emptyList(), 40.0, 3600.0, 0.0)
 
@@ -64,8 +64,8 @@ class VoltCarPreparationTest {
         assertFalse(ready.warning())
         assertEquals("Aucune recharge nécessaire · arrivée ≈ 40 %", ready.text())
         assertEquals(
-            "Aucune recharge nécessaire · arrivée ≈ 40 % · ⚠ marges serrées · batterie supposée pleine",
-            state(PrepState.Ready(7, direct.copy(lowFirstLeg = true), null), canStart = true, full = true).text(),
+            "Aucune recharge nécessaire · arrivée ≈ 40 % · ⚠ marges serrées",
+            state(PrepState.Ready(7, direct.copy(lowFirstLeg = true), null), canStart = true).text(),
         )
     }
 
@@ -117,7 +117,7 @@ class VoltCarPreparationTest {
     fun aRouteThatCouldNotBeKeptIsToldFirst() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val text = VoltCarPreparationSource
-            .state(context, PrepState.Ready(7, direct, null), canStart = true, assumedFull = false, notKept = true)
+            .state(context, PrepState.Ready(7, direct, null), canStart = true, notKept = true)
             .text()!!
         assertTrue(text, text.startsWith("⚠ itinéraire choisi non retenu · "))
     }

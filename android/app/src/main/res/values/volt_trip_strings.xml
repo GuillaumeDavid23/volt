@@ -7,7 +7,6 @@
   </plurals>
   <string name="volt_trip_no_stop">no charging stop</string>
   <string name="volt_trip_arrival_soc">%1$d %% on arrival</string>
-  <string name="volt_trip_arrival_soc_assumed">%1$d %% on arrival (simulated full start)</string>
   <string name="volt_trip_split">Driving %1$s · Charging %2$s</string>
   <string name="volt_trip_routing">Preparing your trip…</string>
   <string name="volt_trip_checking">Checking the range…</string>
@@ -67,7 +66,6 @@
   <string name="volt_trip_energy_used">≈ %1$s of energy used</string>
   <string name="volt_trip_energy_used_note">Energy used: what the drive takes, from departure to arrival. At the charger: what you pay there, including what is left in the battery on arrival.</string>
   <string name="volt_energy_cost_unknown">energy cost unknown</string>
-  <string name="volt_route_departure_full">100 % (simulated full battery)</string>
   <!-- Resume of an interrupted trip (VoltTripResume). -->
   <string name="volt_resume_yes">Resume</string>
   <string name="volt_resume_new">New trip</string>
@@ -225,7 +223,6 @@
   <string name="volt_car_prep_arrival">arrival ≈ %1$d %%</string>
   <string name="volt_car_prep_not_kept">⚠ the route you chose was not kept</string>
   <string name="volt_car_prep_tight">⚠ tight margins</string>
-  <string name="volt_car_prep_assumed_full">battery assumed full</string>
   <plurals name="volt_car_prep_charges">
     <item quantity="one">⚡ %1$d charge planned</item>
     <item quantity="other">⚡ %1$d charges planned</item>

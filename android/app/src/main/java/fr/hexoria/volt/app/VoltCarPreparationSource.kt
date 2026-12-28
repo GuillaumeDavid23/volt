@@ -26,7 +26,6 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
         context,
         VoltTripPrep.state(),
         VoltTripPrep.canStart(),
-        VoltTripPrep.isAssumingFull(),
         VoltRouteChoice.notKept != null,
     ).let { withUnknown(it, unknownChargers()) }.let { withArrival(it, VoltArrivalShift.text(context)) }
 
@@ -87,14 +86,13 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
             context: Context,
             state: PrepState,
             canStart: Boolean,
-            assumedFull: Boolean,
             notKept: Boolean = false,
         ): VoltCarPreparation.State {
             val text = when (state) {
                 is PrepState.Idle -> if (canStart) null else context.getString(R.string.volt_car_prep_busy)
                 is PrepState.NeedsBattery -> context.getString(R.string.volt_car_prep_level)
                 is PrepState.Unreachable -> context.getString(unreachable(state.reason))
-                is PrepState.Ready -> ready(context, state, assumedFull, notKept)
+                is PrepState.Ready -> ready(context, state, notKept)
                 else -> context.getString(R.string.volt_car_prep_busy)
             }
             return VoltCarPreparation.State(
@@ -134,7 +132,7 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
             else -> R.string.volt_car_prep_unreachable
         }
 
-        private fun ready(context: Context, state: PrepState.Ready, assumedFull: Boolean, notKept: Boolean): String? {
+        private fun ready(context: Context, state: PrepState.Ready, notKept: Boolean): String? {
             val plan = state.plan ?: return null
             val stops = plan.stops.size
             val charges = when (stops) {
@@ -148,7 +146,6 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
                 charges,
                 context.getString(R.string.volt_car_prep_arrival, percent(arrival)),
                 context.getString(R.string.volt_car_prep_tight).takeIf { tight },
-                context.getString(R.string.volt_car_prep_assumed_full).takeIf { assumedFull },
             ).joinToString(SEPARATOR)
         }
 

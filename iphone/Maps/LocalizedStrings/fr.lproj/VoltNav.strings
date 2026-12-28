@@ -231,7 +231,6 @@
 "volt_trip_ask_level" = "Indiquer le niveau";
 "volt_trip_ask_full" = "Simuler un départ batterie pleine";
 "volt_trip_arrival_soc" = "%1$ld %% à l'arrivée";
-"volt_trip_arrival_soc_assumed" = "%1$ld %% à l'arrivée (départ plein simulé)";
 "volt_trip_split" = "Conduite %1$@ · Recharges %2$@";
 "volt_trip_access_to_confirm" = "Accès routier à confirmer";
 "volt_trip_timeline_title" = "Trajet";
@@ -258,7 +257,6 @@
 "volt_trip_availability_too_far" = "statut non utilisé : arrivée dans plus de 30 min";
 "volt_trip_check_availability" = "Vérifier l'état des bornes (environ 7 Mo)";
 "volt_trip_availability_failed" = "L'état des bornes n'a pas pu être téléchargé.";
-"volt_route_departure_full" = "100 % (batterie pleine simulée)";
 "volt_prep_charge_time" = "%1$@ de charge";
 "volt_prep_soc_range" = "%1$ld → %2$ld %%";
 "volt_prep_direct_none" = "Aucune recharge nécessaire";

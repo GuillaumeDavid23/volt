@@ -134,7 +134,7 @@ petrol() { scenario "--es car '$PETROL'" && sleep 12 && guided; }
 touch_map() { local w h; IFS=x read -r w h _ <<< "$VOLT_SCREEN"; adb shell input tap $((w * 6 / 10)) $((h / 2)); }
 touched() { touch_map; sleep 1; at 5 '62.?.?%$' > /dev/null; }
 battery_page() { touch_map; sleep 1; tap 5 '62.?.?%$' && at 10 '^Batter(ie|y)' > /dev/null; }
-corrected() { tap 5 '67.?.?%$' && sleep 5 && guided; }
+corrected() { tap 5 '^\+5' && sleep 5 && guided; }
 # Offered by VoltNav while driving, when the level does not reach the destination: the alert stays a few seconds.
 charge_added() { scenario "--ei level 14" && tap 60 '^Ajouter' && sleep 30 && guided; }
 

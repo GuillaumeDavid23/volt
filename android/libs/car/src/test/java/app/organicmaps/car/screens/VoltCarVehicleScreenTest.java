@@ -16,11 +16,13 @@ import androidx.car.app.HandshakeInfo;
 import androidx.car.app.OnDoneCallback;
 import androidx.car.app.Screen;
 import androidx.car.app.ScreenManager;
+import androidx.car.app.model.Action;
 import androidx.car.app.model.CarColor;
 import androidx.car.app.model.GridItem;
 import androidx.car.app.model.GridTemplate;
 import androidx.car.app.model.ItemList;
 import androidx.car.app.model.ListTemplate;
+import androidx.car.app.model.OnClickDelegate;
 import androidx.car.app.model.Row;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
 import androidx.car.app.testing.ScreenController;
@@ -324,11 +326,11 @@ public class VoltCarVehicleScreenTest
     openCorrections();
     assertTrue(DriverQuestions.board.isOpen("check-level"));
     assertEquals(0, DriverQuestions.alert.timeLeftMs());
-    assertEquals(List.of("LESS_5", "LESS_2", "MORE_2", "MORE_5"), titles());
-    for (int i = 0; i < 4; i++)
-      assertFalse(Objects.requireNonNull(row(i).getOnClickDelegate()).isParkedOnly());
+    assertEquals(List.of("LESS_5", "LESS_2", "MORE_2", "MORE_5"), tileTitles());
+    for (GridItem tile : tiles())
+      assertFalse(Objects.requireNonNull(tile.getOnClickDelegate()).isParkedOnly());
 
-    tap(1);
+    tapTile(1);
     assertEquals(List.of(new DriverAnswer.Correct(-2)), answers);
     assertEquals(1, mManager.getStackSize());
   }
@@ -367,12 +369,16 @@ public class VoltCarVehicleScreenTest
     VoltCarQuestion.setWords(new VoltCarQuestionTest.English());
     askToCheck(61);
     touchBattery();
-    assertEquals(List.of("LESS_5", "LESS_2", "MORE_2", "MORE_5"), titles().subList(0, 4));
-    assertEquals("57\u00A0%", row(0).getTexts().get(0).toString());
-    for (int i = 0; i < 4; i++)
-      assertFalse(Objects.requireNonNull(row(i).getOnClickDelegate()).isParkedOnly());
-    assertTrue(Objects.requireNonNull(row(4).getOnClickDelegate()).isParkedOnly());
-    tap(2);
+    assertEquals(List.of("LESS_5", "LESS_2", "MORE_2", "MORE_5"), tileTitles());
+    for (GridItem tile : tiles())
+    {
+      assertFalse(Objects.requireNonNull(tile.getOnClickDelegate()).isParkedOnly());
+      // Its own colors: the host must not repaint the gauge.
+      assertNull(Objects.requireNonNull(tile.getImage()).getTint());
+    }
+    // Typing a level is for a stopped car.
+    assertTrue(Objects.requireNonNull(headerActions().get(0).getOnClickDelegate()).isParkedOnly());
+    tapTile(2);
     assertEquals(Integer.valueOf(64), mPhone.battery().percent());
     assertEquals(1, mManager.getStackSize());
     // The driver just said it: not asked again.
@@ -384,7 +390,7 @@ public class VoltCarVehicleScreenTest
   {
     VoltCarQuestion.setWords(new VoltCarQuestionTest.English());
     touchBattery();
-    tap(4);
+    click(headerActions().get(0).getOnClickDelegate());
     tap(1);
     tap(0);
     assertEquals(Integer.valueOf(67), mPhone.battery().percent());
@@ -497,9 +503,39 @@ public class VoltCarVehicleScreenTest
     return (Row) rows().getItems().get(index);
   }
 
+  private GridTemplate grid()
+  {
+    return (GridTemplate) ((MapWithContentTemplate) mManager.getTop().onGetTemplate()).getContentTemplate();
+  }
+
+  private List<GridItem> tiles()
+  {
+    return Objects.requireNonNull(grid().getSingleList()).getItems().stream().map(item -> (GridItem) item).toList();
+  }
+
+  private List<String> tileTitles()
+  {
+    return tiles().stream().map(tile -> Objects.requireNonNull(tile.getTitle()).toString()).toList();
+  }
+
+  private List<Action> headerActions()
+  {
+    return Objects.requireNonNull(grid().getHeader()).getEndHeaderActions();
+  }
+
+  private void tapTile(int index)
+  {
+    click(tiles().get(index).getOnClickDelegate());
+  }
+
   private void tap(int index)
   {
-    Objects.requireNonNull(row(index).getOnClickDelegate()).sendClick(new OnDoneCallback() {});
+    click(row(index).getOnClickDelegate());
+  }
+
+  private void click(OnClickDelegate delegate)
+  {
+    Objects.requireNonNull(delegate).sendClick(new OnDoneCallback() {});
     ShadowLooper.idleMainLooper();
     // The test context has no running session to start a screen just pushed.
     if (!mManager.getTop().getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED))

@@ -8,8 +8,10 @@ tags: [reroute]
     id: menu_button
 - tapOn: Settings
 - scrollUntilVisible:
+    element: ^Map and display$
+- tapOn: ^Map and display$
+- scrollUntilVisible:
     element: ^Map theme$
-    optional: true
 - tapOn: ^Map theme$
 - assertVisible: Clarté.*
 - assertVisible: Graphite.*

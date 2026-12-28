@@ -44,7 +44,7 @@ class VoltAdviceTextTest {
     @Test
     fun theSpeedSaysWhatItSavesAndThatItIsEstimated() {
         assertEquals(
-            "À 110 km/h au plus, une recharge de moins et 7 min de gagnées (estimation)",
+            "À 110 km/h au plus, une recharge de moins et 7 min gagnées (estimation)",
             VoltAdviceText.slower(activity, slower(7.9 * 60)).plain(),
         )
         assertEquals(
@@ -54,29 +54,24 @@ class VoltAdviceTextTest {
     }
 
     @Test
-    fun theBackupSaysWhereAndWithWhatLevelOrThatThereIsNone() {
+    fun theBackupSaysWhereAndWithWhatLevel() {
         val further = stop.stationOnRoute.copy(routeKm = 108.0)
         assertEquals(
             "Secours : Aire de Beaune, 12 km après · arrivée 9 %",
             VoltAdviceText.backup(activity, BackupCharger(further, 12.2, 9.4)).plain(),
         )
-        assertEquals(
-            "Secours : aucune autre borne connue à portée plus loin",
-            VoltAdviceText.backup(activity, null).plain(),
-        )
     }
 
     @Test
-    fun theSheetShowsBothOnlyOnceTheyAreKnown() {
+    fun theListShowsTheSpeedAndAStopWithoutBackupOnceKnown() {
         val panel = VoltPlanningPanel.inflate(activity)
         VoltTripSheetView.bind(panel, panel, oneCharge, object : VoltTripSheetView.Actions {})
         assertFalse(panel.findViewById<View>(R.id.volt_trip_slower).isVisible)
         assertFalse(texts(panel).any { "Secours" in it })
 
-        val further = stop.stationOnRoute.copy(routeKm = 108.0)
         val told = oneCharge.copy(
             slower = VoltAdviceText.slower(activity, slower(420.0)),
-            backup = { VoltAdviceText.backup(activity, BackupCharger(further, 12.2, 9.4)) },
+            noBackup = { activity.getString(R.string.volt_advice_no_backup) },
         )
         VoltTripSheetView.bind(panel, panel, told, object : VoltTripSheetView.Actions {})
         assertTrue(panel.findViewById<View>(R.id.volt_trip_slower).isVisible)

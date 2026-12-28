@@ -94,7 +94,7 @@ object VoltTripSheetView {
         /** The speed that saves a charge; null when none does. */
         val slower: String? = null,
         /** Where to go when the charger is broken or taken; null while it is worked out. */
-        val backup: (TripSheet.Step.Charge) -> String? = { null },
+        val noBackup: (TripSheet.Step.Charge) -> String? = { null },
     )
 
     /** What the driver can do from the sheet. */
@@ -600,7 +600,7 @@ object VoltTripSheetView {
                     VoltMealText.time(ctx, step.stop.charge),
                     input.stopCost(step),
                     input.accessNote(step),
-                ).joinToString(SEP) + input.backup(step)?.let { "\n$it" }.orEmpty()
+                ).joinToString(SEP) + input.noBackup(step)?.let { "\n$it" }.orEmpty()
             }
         }
         row.findViewById<ProgressBar>(R.id.volt_trip_stop_bar).apply {

@@ -3,6 +3,7 @@ package app.organicmaps.sdk.car.renderer;
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 import android.util.AttributeSet;
+import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -23,6 +24,7 @@ public final class TripBadgesView extends LinearLayout
   private static final int LABEL = 0xFFC3CBD5;
   // Measured on Google's template host: a trip card without a line of ours.
   private static final int HEIGHT_DP = 88;
+  private static final int GAP_DP = 8;
 
   @NonNull
   private List<TripBadge> mBadges = List.of();
@@ -60,6 +62,12 @@ public final class TripBadgesView extends LinearLayout
       setText(row, R.id.volt_trip_badge_label, badge.label(), LABEL);
       addView(row);
     }
+  }
+
+  /// The height of the map that the badges take, with a gap above.
+  static int coveredPx(int dpi)
+  {
+    return (HEIGHT_DP + GAP_DP) * dpi / DisplayMetrics.DENSITY_DEFAULT;
   }
 
   private int dp(int value)

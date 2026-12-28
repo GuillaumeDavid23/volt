@@ -34,10 +34,25 @@ abstract class SurfaceCallbackBase implements SurfaceCallback
     Logger.d(TAG, "Visible area changed. visibleArea: " + visibleArea);
     mVisibleArea = visibleArea;
 
-    if (!mVisibleArea.isEmpty())
-      UiThread.runLater(()
-                            -> Framework.nativeSetVisibleRect(mVisibleArea.left, mVisibleArea.top, mVisibleArea.right,
-                                                              mVisibleArea.bottom));
+    showVisibleArea();
+  }
+
+  /// Volt: tells the engine where the map is free, so where it may put the car.
+  protected final void showVisibleArea()
+  {
+    if (mVisibleArea.isEmpty())
+      return;
+    final int left = mVisibleArea.left;
+    final int top = mVisibleArea.top;
+    final int right = mVisibleArea.right;
+    final int bottom = mVisibleArea.bottom - getCoveredBottom();
+    UiThread.runLater(() -> Framework.nativeSetVisibleRect(left, top, right, bottom));
+  }
+
+  /// @return the height that VoltNav draws over at the bottom of the visible area, in pixels.
+  protected int getCoveredBottom()
+  {
+    return 0;
   }
 
   @CallSuper
@@ -47,9 +62,7 @@ abstract class SurfaceCallbackBase implements SurfaceCallback
     Logger.d(TAG, "Stable area changed. stableArea: " + stableArea);
 
     if (!mVisibleArea.isEmpty())
-      UiThread.runLater(()
-                            -> Framework.nativeSetVisibleRect(mVisibleArea.left, mVisibleArea.top, mVisibleArea.right,
-                                                              mVisibleArea.bottom));
+      showVisibleArea();
     else if (!stableArea.isEmpty())
       UiThread.runLater(
           () -> Framework.nativeSetVisibleRect(stableArea.left, stableArea.top, stableArea.right, stableArea.bottom));

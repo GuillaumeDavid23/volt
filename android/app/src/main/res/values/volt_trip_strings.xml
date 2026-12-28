@@ -225,11 +225,11 @@
   <string name="volt_car_prep_unchecked">⚠ Range not checked: no charger list</string>
   <string name="volt_car_prep_route_failed">⚠ No route through the chargers was found</string>
   <string name="volt_car_prep_no_charge">No charge needed</string>
-  <string name="volt_car_prep_arrival">arrival %1$d %%</string>
+  <string name="volt_car_prep_arrival">arrival %1$d\u00A0%%</string>
   <string name="volt_car_prep_not_kept">⚠ the route you chose was not kept</string>
   <string name="volt_car_prep_tight">⚠ tight margins</string>
   <plurals name="volt_car_prep_charges">
-    <item quantity="one">⚡ %1$d charge planned</item>
-    <item quantity="other">⚡ %1$d charges planned</item>
+    <item quantity="one">%1$d charge planned</item>
+    <item quantity="other">%1$d charges planned</item>
   </plurals>
 </resources>

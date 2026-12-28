@@ -27,6 +27,7 @@ import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
 import app.organicmaps.sdk.routing.RoutingController;
+import fr.hexoria.volt.ev.VoltVehicle;
 import fr.hexoria.volt.ev.ask.DriverAnswer;
 import fr.hexoria.volt.ev.ask.DriverChoice;
 import fr.hexoria.volt.ev.ask.DriverQuestion;
@@ -211,7 +212,9 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
         icon(R.drawable.ic_volt_car_battery).setTitle(getCarContext().getString(R.string.volt_car_battery));
     level.addText(battery.percent() == null ? battery.stateText()
                                             : percent(battery.percent()) + " · " + battery.stateText());
-    level.addText(VoltCarUi.rangeText(getCarContext()));
+    // « 100 % · to confirm » already says why there is no range.
+    if (battery.percent() == null || VoltVehicle.shown().getRangeKm() != null)
+      level.addText(VoltCarUi.rangeText(getCarContext()));
     if (!battery.measured())
       level.setBrowsable(true).setOnClickListener(whenParked(() -> open(Page.LEVEL, null)));
     return rows.addItem(level.build()).build();

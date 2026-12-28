@@ -27,10 +27,17 @@ public class CardsPlaceTest
   @Test
   public void aColumnThatLeavesNoRoomGivesTheLineToTheHost()
   {
-    assertEquals(CardsPlace.UNKNOWN, CardsPlace.of(344, 88, 720, 440, 740, 480, 160));
+    assertEquals(CardsPlace.NARROW_COLUMN, CardsPlace.of(344, 88, 720, 440, 740, 480, 160));
     // The same pixels, on a denser screen.
-    assertEquals(CardsPlace.UNKNOWN, CardsPlace.of(344, 88, 1012, 492, 1024, 600, 320));
-    assertEquals(CardsPlace.UNKNOWN, CardsPlace.of(344, 200, 1012, 340, 1024, 360, 160));
+    assertEquals(CardsPlace.NARROW_COLUMN, CardsPlace.of(344, 88, 1012, 492, 1024, 600, 320));
+    assertEquals(CardsPlace.NARROW_COLUMN, CardsPlace.of(344, 200, 1012, 340, 1024, 360, 160));
+  }
+
+  /// Android Auto on a Desktop Head Unit of 1280x720, the buttons shown left of the cards.
+  @Test
+  public void androidAutoLeavesTheRoomToo()
+  {
+    assertEquals(CardsPlace.LEFT_COLUMN, CardsPlace.of(664, 16, 1178, 684, 1190, 700, 160));
   }
 
   @Test

@@ -76,8 +76,8 @@ final class VoltCarTrip
     final double remainingKm = VoltVehicle.remainingKm(VoltCarUi.toKm(info.distToTarget), info.completionPercent);
     final RouteMarkData nextStop = nextChargingStop();
     // One battery reading for the estimate and its origin tag.
-    final VehicleTelemetry telemetry = VoltVehicle.shown(remainingKm, (double) info.totalTimeInSeconds,
-                                                            nextStop != null, System.currentTimeMillis());
+    final VehicleTelemetry telemetry =
+        VoltVehicle.shown(remainingKm, (double) info.totalTimeInSeconds, nextStop != null, System.currentTimeMillis());
     final CarTripText text =
         CarTripText.fromTelemetry(telemetry, () -> nextStop == null ? null : kmTo(nextStop, remainingKm));
     if (text == null)
@@ -232,10 +232,9 @@ final class VoltCarTrip
   {
     return switch (text.getOrigin())
     {
-      case MEASURED -> "";
+      // A level on arrival is a forecast whatever it starts from, and its words say so.
+      case MEASURED, NOT_MEASURED -> "";
       case SIMULATED -> "SIM ";
-      // Same mark as the phone's manual battery entry.
-      case NOT_MEASURED -> "✎ ";
     };
   }
 

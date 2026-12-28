@@ -13,6 +13,7 @@ import app.organicmaps.car.util.VoltCarIcons;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
 import app.organicmaps.sdk.util.Distance;
+import fr.hexoria.volt.ev.VehicleTelemetry;
 import fr.hexoria.volt.ev.VoltVehicle;
 
 /// Volt battery information for Android Auto action strips.
@@ -32,10 +33,14 @@ final class VoltCarUi
       return guiding ? null
                      : openVehicle(screen, renderer, source, context.getString(R.string.volt_car_vehicle),
                                    R.drawable.ic_volt_car_vehicle);
-    String label = VoltVehicle.shortLabel(VoltVehicle.shown());
+    final VehicleTelemetry telemetry = VoltVehicle.shown();
+    String label = VoltVehicle.levelLabel(telemetry);
+    // The pencil of a level typed or estimated is in the icon: the host draws « ✎ » as an emoji.
+    final int icon = label == null || VoltVehicle.isMeasured(telemetry) ? R.drawable.ic_volt_car_battery
+                                                                        : R.drawable.ic_volt_car_battery_typed;
     if (label == null && source != null)
       label = context.getString(R.string.volt_car_battery_unknown);
-    return label == null ? null : openVehicle(screen, renderer, source, label, R.drawable.ic_volt_car_battery);
+    return label == null ? null : openVehicle(screen, renderer, source, label, icon);
   }
 
   @NonNull

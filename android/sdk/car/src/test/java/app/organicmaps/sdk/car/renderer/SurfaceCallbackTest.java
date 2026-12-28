@@ -254,6 +254,37 @@ public class SurfaceCallbackTest
     verify(mPresentations.constructed().get(1)).setTripBadges(badges);
   }
 
+  /// The cards of the host move on a touch: the battery must not come and go with them.
+  @Test
+  public void aColumnOnceTooWideKeepsTheBatteryOnTheHostCard()
+  {
+    final List<TripBadge> badges =
+        List.of(new TripBadge(TripBadge.Kind.ARRIVAL, 48, "48 %", "À l'arrivée", 0xFF00FF00, 0xFFFFFFFF));
+    when(mSurface.getWidth()).thenReturn(1024);
+    when(mSurface.getHeight()).thenReturn(600);
+    when(mSurface.getDpi()).thenReturn(160);
+    mCallback.onSurfaceAvailable(mSurface);
+    mCallback.setTripBadges(badges);
+    mCallback.onVisibleAreaChanged(area(344, 88, 1012, 492));
+    assertEquals(96, mCallback.getCoveredBottom());
+
+    mCallback.onVisibleAreaChanged(area(660, 88, 1012, 492));
+    assertEquals(CardsPlace.NARROW_COLUMN, mCallback.getCardsPlace());
+    mCallback.onVisibleAreaChanged(area(344, 88, 1012, 492));
+    assertEquals(CardsPlace.NARROW_COLUMN, mCallback.getCardsPlace());
+    assertEquals(0, mCallback.getCoveredBottom());
+
+    when(mSurface.getWidth()).thenReturn(1408);
+    when(mSurface.getHeight()).thenReturn(792);
+    mCallback.onSurfaceAvailable(mSurface);
+    mCallback.onVisibleAreaChanged(area(424, 88, 1396, 684));
+    assertEquals(CardsPlace.LEFT_COLUMN, mCallback.getCardsPlace());
+    // The car stays above the badges, and comes back down without them.
+    assertEquals(96, mCallback.getCoveredBottom());
+    mCallback.setTripBadges(List.of());
+    assertEquals(0, mCallback.getCoveredBottom());
+  }
+
   private static Rect area(int left, int top, int right, int bottom)
   {
     final Rect area = new Rect();

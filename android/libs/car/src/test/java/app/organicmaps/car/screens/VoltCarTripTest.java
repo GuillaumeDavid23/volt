@@ -122,14 +122,14 @@ public class VoltCarTripTest
   }
 
   @Test
-  public void theOriginOfTheLevelIsTaggedInEveryForm()
+  public void aSimulatedLevelIsTaggedInEveryForm()
   {
     assertEquals(List.of("SIM 8 % à l'arrivée", "Arr. SIM 8 %"), variants(line(arrival(8, true, SIMULATED))));
-    assertEquals(List.of("✎ 8 % à l'arrivée", "Arr. ✎ 8 %"), variants(line(arrival(8, true, NOT_MEASURED))));
+    assertEquals(List.of("8 % à l'arrivée", "Arr. 8 %"), variants(line(arrival(8, true, NOT_MEASURED))));
     assertEquals("SIM 48 %", badge(arrival(48, false, SIMULATED)).text());
-    assertEquals("✎ 48 %", badge(arrival(48, false, NOT_MEASURED)).text());
-    assertEquals("✎ 85\u00A0km", badge(new CarTripText.ChargingStop(85L, NOT_MEASURED)).text());
-    assertEquals(List.of("Arr. ✎ 48 %"), variants(shown(arrival(48, false, NOT_MEASURED), 12, CardsPlace.BARS).line()));
+    assertEquals("48 %", badge(arrival(48, false, NOT_MEASURED)).text());
+    assertEquals("85\u00A0km", badge(new CarTripText.ChargingStop(85L, NOT_MEASURED)).text());
+    assertEquals(List.of("Arr. 48 %"), variants(shown(arrival(48, false, NOT_MEASURED), 12, CardsPlace.BARS).line()));
   }
 
   @Test

@@ -51,10 +51,13 @@ final class SurfaceCallback extends SurfaceCallbackBase
   private int mSurfaceWidth;
   private int mSurfaceHeight;
   private int mSurfaceDpi;
+  // The host moved its cards and left too little room once on this surface: the battery does not come and go with them.
+  private boolean mNoRoomForBadges;
   @NonNull
   private CardsPlace mCardsPlace = CardsPlace.UNKNOWN;
   @NonNull
   private List<TripBadge> mTripBadges = List.of();
+  private int mShownCoveredBottom = 0;
   @Nullable
   private Runnable mHostCardsListener;
 
@@ -78,6 +81,8 @@ final class SurfaceCallback extends SurfaceCallbackBase
                          + (mVirtualDisplay == null ? "" : " (reused display)"));
     DiagnosticSink.state("aa.surface", "available");
 
+    if (mSurfaceWidth != surfaceContainer.getWidth() || mSurfaceHeight != surfaceContainer.getHeight())
+      mNoRoomForBadges = false;
     mSurfaceWidth = surfaceContainer.getWidth();
     mSurfaceHeight = surfaceContainer.getHeight();
     mSurfaceDpi = surfaceContainer.getDpi();
@@ -197,8 +202,21 @@ final class SurfaceCallback extends SurfaceCallbackBase
   // cards.
   private void showTripBadges()
   {
+    final int covered = getCoveredBottom();
     if (mPresentation != null)
       mPresentation.setTripBadges(mCardsPlace == CardsPlace.LEFT_COLUMN ? mTripBadges : List.of());
+    if (covered != mShownCoveredBottom)
+    {
+      mShownCoveredBottom = covered;
+      showVisibleArea();
+    }
+  }
+
+  // The car stays above the badges.
+  @Override
+  protected int getCoveredBottom()
+  {
+    return mCardsPlace == CardsPlace.LEFT_COLUMN && !mTripBadges.isEmpty() ? TripBadgesView.coveredPx(mSurfaceDpi) : 0;
   }
 
   private void updateHostCards()
@@ -206,6 +224,9 @@ final class SurfaceCallback extends SurfaceCallbackBase
     final CardsPlace old = mCardsPlace;
     mCardsPlace = CardsPlace.of(mVisibleArea.left, mVisibleArea.top, mVisibleArea.right, mVisibleArea.bottom,
                                 mSurfaceWidth, mSurfaceHeight, mSurfaceDpi);
+    mNoRoomForBadges |= mCardsPlace == CardsPlace.NARROW_COLUMN;
+    if (mNoRoomForBadges && mCardsPlace == CardsPlace.LEFT_COLUMN)
+      mCardsPlace = CardsPlace.NARROW_COLUMN;
     DiagnosticSink.state(
         "aa.area", mVisibleArea.toShortString() + " of " + mSurfaceWidth + "x" + mSurfaceHeight + " " + mCardsPlace);
     if (old == mCardsPlace)

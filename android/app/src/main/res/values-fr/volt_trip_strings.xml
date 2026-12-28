@@ -221,11 +221,11 @@
   <string name="volt_car_prep_unchecked">⚠ Autonomie non vérifiée : liste des bornes absente</string>
   <string name="volt_car_prep_route_failed">⚠ Aucun itinéraire trouvé par les bornes</string>
   <string name="volt_car_prep_no_charge">Aucune recharge nécessaire</string>
-  <string name="volt_car_prep_arrival">arrivée %1$d %%</string>
+  <string name="volt_car_prep_arrival">arrivée %1$d\u00A0%%</string>
   <string name="volt_car_prep_not_kept">⚠ itinéraire choisi non retenu</string>
   <string name="volt_car_prep_tight">⚠ marges serrées</string>
   <plurals name="volt_car_prep_charges">
-    <item quantity="one">⚡ %1$d recharge prévue</item>
-    <item quantity="other">⚡ %1$d recharges prévues</item>
+    <item quantity="one">%1$d recharge prévue</item>
+    <item quantity="other">%1$d recharges prévues</item>
   </plurals>
 </resources>

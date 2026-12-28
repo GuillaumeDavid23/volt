@@ -9,8 +9,8 @@ VoltNav garde l'intégration Android Auto d'Organic Maps telle quelle (service `
 | App visible et activable dans le lanceur Android Auto (nom, icône VoltNav) | ✅ hérité | ✅ | — | ⬜ | 🟡 lanceur du S26 Ultra seulement (installation King Installer) |
 | Carte, recherche, itinéraire, guidage (code Organic Maps) | ✅ hérité | ✅ | ✅ tests upstream | ⬜ | ⬜ |
 | Voix de guidage sur les haut-parleurs (`USAGE_ASSISTANCE_NAVIGATION_GUIDANCE`) | ✅ hérité | ✅ | — | ⬜ | ⬜ |
-| Batterie dans la barre d'actions (« 62 % → 18 % ») | ✅ | ✅ | ✅ | ⬜ | 🟡 vue en voiture, ancien texte avec « ≈ » |
-| Texte VE près de l'heure d'arrivée (« Arrivée juste : 8 % », « Recharge dans 85 km ») | ✅ | ✅ | ✅ distance au prochain arrêt | ⬜ | 🟡 ligne vue en voiture avec une arrivée normale, retirée depuis |
+| Batterie dans la barre d'actions (« 62 % ») | ✅ | ✅ | ✅ | ⬜ | 🟡 vue en voiture, ancien texte avec « ≈ » |
+| Batterie à l'arrivée à côté des minutes restantes (batterie avec drapeau, 48 %) | ✅ | ✅ | ✅ distance au prochain arrêt | ⬜ | ⬜ ancienne ligne vue en voiture, remplacée |
 | Catégorie « Borne de recharge » (à la place du carburant) | ✅ | ✅ | — | ⬜ | ⬜ |
 | Bandeau de manœuvre marine, bouton « Démarrer » bleu VoltNav | ✅ | ✅ | — | ⬜ | ⬜ |
 | Textes VoltNav à la place d'Organic Maps sur l'écran voiture (localisation, écran pris par le téléphone, erreur de stockage) | ✅ | ✅ | — | ⬜ | ⬜ |
@@ -22,20 +22,19 @@ VoltNav garde l'intégration Android Auto d'Organic Maps telle quelle (service `
 - Écran carte (Alpha 4) : tuiles « Domicile » et « Travail » avant Rechercher, Catégories, Favoris et Paramètres. Lieu défini : distance à vol d'oiseau (ou son nom sans position), un appui ouvre la préparation de l'itinéraire. Lieu non défini : « À définir », un appui rappelle de le choisir sur le téléphone (aucun formulaire dans la voiture). Si l'hôte limite la grille à moins de 6 tuiles, les lieux non définis disparaissent d'abord, puis Catégories, puis Favoris.
 - Écran carte : une action « 62 % » dans la barre d'actions (« Batterie ? » sans niveau récent). Un appui ouvre « Véhicule et batterie » (Alpha 6, voir plus bas).
 - Navigation :
-  - barre d'actions : « 62 % → 18 % » (ou « → ⚠ 8 % », « → ⚠ −12 % », « → ⚡ »), à la place du bouton de simulation des versions debug ;
-  - au-dessus de la durée et de l'heure d'arrivée (texte et icône de trajet du `TravelEstimate`, texte déjà vu dans une voiture), du plus long au plus court ; l'hôte choisit ce qui tient :
+  - barre d'actions : le niveau actuel seul (« 62 % »), à la place du bouton de simulation des versions debug. Si la place des cartes de l'hôte est inconnue, elle garde aussi l'arrivée : « 62 % → 18 % » (ou « → ⚠ 8 % », « → ⚠ −12 % », « → ⚡ ») ;
+  - batterie à l'arrivée, à côté des minutes restantes et jamais sur une ligne créée pour elle. L'hôte compose seul la ligne des minutes ; le seul texte libre (`TravelEstimate.setTripText`) y prend un rang entier en plein écran, et continue la ligne des minutes en vue partagée. `CardsPlace` lit donc la place des cartes dans la zone visible donnée par l'hôte :
 
-    | Cas | Icône | Long | Court |
-    |---|---|---|---|
-    | Arrivée normale | aucune ligne : l'hôte lui donnerait un rang entier, trop gros ; la barre d'actions suffit | | |
-    | Arrivée basse | batterie jaune, texte jaune | Arrivée juste : 8 % | Arrivée 8 % |
-    | Batterie insuffisante | batterie rouge, texte rouge | Recharge nécessaire pour arriver | Recharge nécessaire |
-    | Arrêt VoltNav devant | éclair vert | Recharge : Lidl · 85 km · 15 % prévus | Recharge dans 85 km, puis Recharge : 85 km |
-    | Arrêt, distance inconnue | éclair vert | Recharge prévue | |
+    | Cas | Plein écran (cartes en colonne à gauche) : dessiné par VoltNav à droite de la carte | Vue partagée (cartes en haut et en bas) : sur la ligne des minutes |
+    |---|---|---|
+    | Arrivée normale | batterie verte avec drapeau d'arrivée, 48 % | 🏁 48 % |
+    | Arrivée basse | la même en jaune, 8 % | 🏁 8 % en jaune |
+    | Arrêt VoltNav devant | éclair vert, 85 km (« Recharge prévue » sans distance) | ⚡ 85 km |
+    | Batterie insuffisante | un rang de l'hôte, en rouge : Recharge nécessaire pour arriver, ou Recharge nécessaire | la même |
 
-    À moins de 500 m de l'arrivée, le niveau d'une arrivée basse disparaît aussi : la barre d'actions donne déjà la batterie. L'hôte fixe la taille, la police et la place de la ligne, et peut ignorer l'icône ou les couleurs : le texte se comprend seul.
+    Le dessin (`TripBadgeView`) est dans la vue de la carte (`car_layout.xml`), hors de portée du doigt, et disparaît quand un autre écran s'ouvre ou que la position est perdue. Place des cartes inconnue : rien pour une arrivée normale, et un rang de l'hôte pour une arrivée basse (« Arrivée juste : 8 % ») ou un arrêt (« Recharge : Lidl · 85 km · 15 % prévus »). À moins de 500 m, le niveau d'arrivée disparaît : c'est le niveau actuel. **À vérifier en voiture** : la zone visible réelle (état `aa.area` du diagnostic), la hauteur du dessin par rapport aux minutes, et l'affichage de 🏁 et ⚡ par l'hôte.
 
-    Préfixe selon l'origine du niveau de départ : aucun si mesuré (OBD2), « SIM » si simulé, « ✎ » sinon (saisie manuelle de la PR #9, estimation). Le niveau à l'arrivée est toujours une prévision, même si le niveau de départ est mesuré : les mots « arrivée » ou la flèche le disent, sans « ≈ » (retiré de la voiture à la demande de Guillaume). La barre d'actions suit la même règle : « 62 % → 18 % ».
+    Préfixe selon l'origine du niveau de départ : aucun si mesuré (OBD2), « SIM » si simulé, « ✎ » sinon (saisie manuelle de la PR #9, estimation). Le niveau à l'arrivée est toujours une prévision, même si le niveau de départ est mesuré : le drapeau, le mot « arrivée » ou la flèche le disent, sans « ≈ » (retiré de la voiture à la demande de Guillaume). La barre d'actions suit la même règle.
   - arrêt du guidage : Android Auto dessine sa propre croix à côté de l'heure d'arrivée, VoltNav n'en ajoute plus dans la barre d'actions. Cette croix arrête tout de suite, sans question. Pour un hôte qui n'en dessinerait pas, « Arrêter le guidage » est la première ligne des réglages pendant le guidage, avec la question « Continuer / Terminer ».
   - seconde instruction : seulement s'il y a un vrai changement de direction, comme sur le téléphone, avec une seule ville du panneau.
 
@@ -200,7 +199,7 @@ VoltNav 6.1, sur la DHU (tests JVM seulement à ce jour) :
 33. Trajet, Options : « Éviter les petites routes », « Éviter Paris », « Éviter les grandes villes » à côté des péages et des autoroutes. En activer un, revenir : l'itinéraire est recalculé et le téléphone montre le même choix. L'hôte accepte souvent six lignes : « Éviter les routes non pavées » n'apparaît alors que si elle est active, le téléphone garde tout.
 34. Ouvrir Itinéraires et recharges dès la première route affichée : quand d'autres routes arrivent, la liste se ferme avec un message, et les montre toutes une fois rouverte.
 35. Guidage vers une sortie d'autoroute puis une bifurcation, de jour et de nuit. Attendu : à moins de 300 m (360 m à 130 km/h), une image fixe de l'embranchement dans la carte de guidage, avec la bonne branche en couleur ; elle disparaît après. Noter ce que l'hôte cache pour la montrer (voies, étape suivante, heure d'arrivée).
-36. Guidage avec la batterie connue : ligne au-dessus de la durée. Attendu : aucune ligne avec une arrivée normale (« 62 % → 18 % » dans la barre d'actions après un appui), une seule croix, celle d'Android Auto, qui arrête le guidage sur la voiture et sur le téléphone ; Réglages > « Arrêter le guidage » pose la question avant. Avec le simulateur de batterie : arrivée basse en jaune, recharge nécessaire en rouge, éclair avec un arrêt prévu. De jour et de nuit, noter si l'hôte montre l'icône et les couleurs.
+36. Guidage avec la batterie connue. Attendu en plein écran : aucune ligne ajoutée au-dessus de la durée ; à droite de la carte de trajet, à la hauteur des minutes, la batterie avec son drapeau et « 48 % ». Noter si le dessin touche la carte, la chevauche ou est trop haut. Après un appui : « 62 % » seul dans la barre d'actions. En vue partagée avec la musique : « 🏁 48 % » sur la ligne des minutes, et plus de dessin sur la carte. Avec le simulateur de batterie : arrivée basse en jaune, éclair et distance avec un arrêt prévu, « Recharge nécessaire » en rouge sur un rang. Ouvrir les réglages : le dessin disparaît, puis revient. Une seule croix, celle d'Android Auto, qui arrête le guidage sur la voiture et sur le téléphone ; Réglages > « Arrêter le guidage » pose la question avant. De jour et de nuit.
 37. Sans aucun véhicule choisi (« Plus tard » au premier lancement). Attendu : bouton « Véhicule » et non « Batterie ? », écran véhicule sans ligne batterie, bornes et stations dans les catégories, guidage sans information de batterie. Puis avec une électrique sans OBD2 et un niveau saisi à l'arrêt : « ✎ » pour la valeur saisie, puis estimée en roulant.
 
 Voiture à l'arrêt (Guillaume, APK consolidée, 5 minutes) : étapes 1 et 2, puis 4 seulement si aucun texte n'arrive, puis 5. Finir par partager le diagnostic depuis le téléphone.

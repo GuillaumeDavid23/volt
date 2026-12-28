@@ -67,4 +67,17 @@ final class SurfaceRenderer extends RendererImpl
   {
     mSurfaceCallback.setAlertForced(alertForced);
   }
+
+  @Override
+  public void setTripBadge(@Nullable TripBadge badge)
+  {
+    mSurfaceCallback.setTripBadge(badge);
+  }
+
+  @NonNull
+  @Override
+  public CardsPlace getCardsPlace()
+  {
+    return mSurfaceCallback.getCardsPlace();
+  }
 }

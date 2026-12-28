@@ -47,6 +47,12 @@ final class SurfaceCallback extends SurfaceCallbackBase
   @Framework.SpeedLimitSignType
   private int mSpeedLimitSignType = Framework.SpeedLimitSignType.VIENNA;
   private boolean mAlertForced = false;
+  @Nullable
+  private TripBadge mTripBadge;
+  private int mSurfaceWidth;
+  private int mSurfaceHeight;
+  @NonNull
+  private CardsPlace mCardsPlace = CardsPlace.UNKNOWN;
 
   public SurfaceCallback(@NonNull CarContext carContext, @NonNull LifecycleOwner lifecycleOwner,
                          @NonNull LocationHelper locationHelper, @NonNull MapRenderingListener mapRenderingListener,
@@ -67,6 +73,10 @@ final class SurfaceCallback extends SurfaceCallbackBase
                          + " dpi " + surfaceContainer.getDpi()
                          + (mVirtualDisplay == null ? "" : " (reused display)"));
     DiagnosticSink.state("aa.surface", "available");
+
+    mSurfaceWidth = surfaceContainer.getWidth();
+    mSurfaceHeight = surfaceContainer.getHeight();
+    updateCardsPlace();
 
     if (mVirtualDisplay == null)
     {
@@ -92,6 +102,7 @@ final class SurfaceCallback extends SurfaceCallbackBase
   public void onVisibleAreaChanged(@NonNull Rect visibleArea)
   {
     super.onVisibleAreaChanged(visibleArea);
+    updateCardsPlace();
     if (mPresentation != null)
       mPresentation.setVisibleArea(visibleArea);
   }
@@ -160,6 +171,34 @@ final class SurfaceCallback extends SurfaceCallbackBase
       mPresentation.setAlertForced(alertForced);
   }
 
+  void setTripBadge(@Nullable TripBadge badge)
+  {
+    mTripBadge = badge;
+    showTripBadge();
+  }
+
+  @NonNull
+  CardsPlace getCardsPlace()
+  {
+    return mCardsPlace;
+  }
+
+  private void updateCardsPlace()
+  {
+    mCardsPlace = CardsPlace.of(mVisibleArea.left, mVisibleArea.bottom, mSurfaceWidth, mSurfaceHeight);
+    DiagnosticSink.state(
+        "aa.area", mVisibleArea.toShortString() + " of " + mSurfaceWidth + "x" + mSurfaceHeight + " " + mCardsPlace);
+    showTripBadge();
+  }
+
+  // Only right of a column of cards: elsewhere there is no trip card at its left. The host changes its cards before
+  // the next trip update.
+  private void showTripBadge()
+  {
+    if (mPresentation != null)
+      mPresentation.setTripBadge(mCardsPlace == CardsPlace.LEFT_COLUMN ? mTripBadge : null);
+  }
+
   private void createPresentation()
   {
     if (mVirtualDisplay == null)
@@ -173,6 +212,7 @@ final class SurfaceCallback extends SurfaceCallbackBase
     mPresentation.setSpeedLimit(mSpeedLimit);
     mPresentation.setSpeedLimitSignType(mSpeedLimitSignType);
     mPresentation.setAlertForced(mAlertForced);
+    showTripBadge();
   }
 
   private void clearPresentation()

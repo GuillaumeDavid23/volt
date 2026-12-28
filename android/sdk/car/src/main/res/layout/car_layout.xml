@@ -23,6 +23,15 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="4dp"
         app:om_widget_current_speed_position="bottom" />
+
+    <!-- Volt: at the height of the minutes left on the host's trip card, just on its right. -->
+    <app.organicmaps.sdk.car.renderer.TripBadgeView
+        android:id="@+id/volt_trip_badge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|left"
+        android:layout_marginLeft="8dp"
+        android:layout_marginBottom="28dp" />
   </FrameLayout>
 
 </FrameLayout>

@@ -220,4 +220,43 @@ public class SurfaceCallbackTest
     verify(presentation).setAlertForced(false);
     verify(presentation, never()).setAlertForced(true);
   }
+
+  /// Volt: beside a column of cards only, and still there after the display is recreated.
+  @Test
+  public void theTripBadgeIsShownOnlyBesideAColumnOfCards()
+  {
+    final TripBadge badge = new TripBadge(TripBadge.Kind.ARRIVAL, 48, "48 %", 0, 0, true);
+    when(mSurface.getWidth()).thenReturn(960);
+    when(mSurface.getHeight()).thenReturn(480);
+    mCallback.setTripBadge(badge);
+    mCallback.onSurfaceAvailable(mSurface);
+    final CarPresentation first = mPresentations.constructed().get(0);
+    verify(first, never()).setTripBadge(badge);
+
+    mCallback.onVisibleAreaChanged(area(380, 480));
+    assertEquals(CardsPlace.LEFT_COLUMN, mCallback.getCardsPlace());
+    verify(first).setTripBadge(badge);
+
+    clearInvocations(first);
+    mCallback.onVisibleAreaChanged(area(0, 390));
+    assertEquals(CardsPlace.BARS, mCallback.getCardsPlace());
+    verify(first).setTripBadge(null);
+
+    mCallback.onVisibleAreaChanged(area(380, 480));
+    mCallback.destroy();
+    mCallback.onSurfaceAvailable(mSurface);
+    final CarPresentation second = mPresentations.constructed().get(1);
+    final InOrder replay = inOrder(second);
+    replay.verify(second).create();
+    replay.verify(second).setTripBadge(badge);
+  }
+
+  private static Rect area(int left, int bottom)
+  {
+    final Rect area = new Rect();
+    area.left = left;
+    area.bottom = bottom;
+    when(area.isEmpty()).thenReturn(true); // No native engine to tell.
+    return area;
+  }
 }

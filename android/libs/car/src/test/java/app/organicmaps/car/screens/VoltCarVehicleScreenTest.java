@@ -234,8 +234,8 @@ public class VoltCarVehicleScreenTest
     assertEquals(List.of("fuel"), energyCategories());
     final BaseMapScreen screen = (BaseMapScreen) mManager.getTop();
     final String title = mContext.getString(R.string.volt_car_vehicle);
-    assertEquals(title, VoltCarUi.createBatteryAction(screen, mock(Renderer.class), null).getTitle().toString());
-    assertNull(VoltCarUi.createBatteryAction(screen, mock(Renderer.class), mock(RoutingInfo.class)));
+    assertEquals(title, VoltCarUi.createBatteryAction(screen, mock(Renderer.class), null, false).getTitle().toString());
+    assertNull(VoltCarUi.createBatteryAction(screen, mock(Renderer.class), mock(RoutingInfo.class), true));
   }
 
   /// « Later » at the first start: the car may be of any kind.
@@ -251,8 +251,8 @@ public class VoltCarVehicleScreenTest
     assertEquals(List.of("charging", "fuel"), energyCategories());
     final BaseMapScreen screen = (BaseMapScreen) mManager.getTop();
     assertEquals(mContext.getString(R.string.volt_car_vehicle),
-                 VoltCarUi.createBatteryAction(screen, mock(Renderer.class), null).getTitle().toString());
-    assertNull(VoltCarUi.createBatteryAction(screen, mock(Renderer.class), mock(RoutingInfo.class)));
+                 VoltCarUi.createBatteryAction(screen, mock(Renderer.class), null, false).getTitle().toString());
+    assertNull(VoltCarUi.createBatteryAction(screen, mock(Renderer.class), mock(RoutingInfo.class), true));
   }
 
   private List<String> energyCategories()

@@ -9,6 +9,8 @@ import androidx.car.app.CarContext;
 import androidx.car.app.model.CarColor;
 import app.organicmaps.car.R;
 import app.organicmaps.sdk.Framework;
+import app.organicmaps.sdk.car.renderer.CardsPlace;
+import app.organicmaps.sdk.car.renderer.TripBadge;
 import app.organicmaps.sdk.routing.RouteMarkData;
 import app.organicmaps.sdk.routing.RouteMarkType;
 import app.organicmaps.sdk.routing.RoutingController;
@@ -46,12 +48,18 @@ final class VoltCarTrip
       RoutingController.get().addRouteBuiltListener(sRouteGeneration::incrementAndGet);
   }
 
-  /// @return null without fresh battery data, so nothing estimated is ever shown as current.
-  @Nullable
-  VoltCarTripLine createLine(@NonNull CarContext context, @Nullable RoutingInfo info)
+  /// What to show about the battery, in one place at most: on the host's trip card, or beside it.
+  record Shown(@Nullable VoltCarTripLine line, @Nullable TripBadge badge)
+  {
+    static final Shown NOTHING = new Shown(null, null);
+  }
+
+  /// Nothing without fresh battery data, so nothing estimated is ever shown as current.
+  @NonNull
+  Shown show(@NonNull CarContext context, @Nullable RoutingInfo info, @Nullable CardsPlace place)
   {
     if (info == null || info.distToTarget == null || !info.distToTarget.isValid() || !VoltCarVehicle.hasBattery())
-      return null;
+      return Shown.NOTHING;
     // Precise distance (the displayed one is rounded to the km): the arrival must not jump every kilometre.
     final double remainingKm = VoltVehicle.remainingKm(VoltCarUi.toKm(info.distToTarget), info.completionPercent);
     final RouteMarkData nextStop = nextChargingStop();
@@ -60,17 +68,80 @@ final class VoltCarTrip
                                                             nextStop != null, System.currentTimeMillis());
     final CarTripText text =
         CarTripText.fromTelemetry(telemetry, () -> nextStop == null ? null : kmTo(nextStop, remainingKm));
-    if (text == null || !isUseful(text, remainingKm))
-      return null;
-    return toLine(context, text, nextStop == null ? null : VoltCarTripSource.nextStop(info));
+    if (text == null)
+      return Shown.NOTHING;
+    return show(context, text, remainingKm, nextStop == null ? null : VoltCarTripSource.nextStop(info), place);
   }
 
-  /// The host gives this line a whole row of its own, large: a level on arrival that raises no question stays in the
-  /// action strip only. At the door, a low one is the level the driver already sees there too.
+  /// On the full screen the host gives its line a whole large row: only a battery that runs out is worth it, the rest
+  /// goes beside the card. On a shared screen the line continues the minutes. At the door, the level on arrival is the
+  /// one the driver already sees in the action strip.
   @VisibleForTesting
-  static boolean isUseful(@NonNull CarTripText text, double remainingKm)
+  @NonNull
+  static Shown show(@NonNull CarContext context, @NonNull CarTripText text, double remainingKm, @Nullable NextStop next,
+                    @Nullable CardsPlace place)
   {
-    return !(text instanceof CarTripText.Arrival arrival) || (arrival.getLow() && remainingKm >= ARRIVAL_USEFUL_KM);
+    if (text instanceof CarTripText.Arrival && remainingKm < ARRIVAL_USEFUL_KM)
+      return Shown.NOTHING;
+    if (!(text instanceof CarTripText.Shortfall))
+    {
+      if (place == CardsPlace.LEFT_COLUMN)
+        return new Shown(null, toBadge(context, text, context.isDarkMode()));
+      if (place == CardsPlace.BARS)
+        return new Shown(toShortLine(context, text), null);
+      if (text instanceof CarTripText.Arrival arrival && !arrival.getLow())
+        return Shown.NOTHING;
+    }
+    return new Shown(toLine(context, text, next), null);
+  }
+
+  /// Beside the card: "48 %" with the battery and its flag, or "85 km" with a bolt.
+  @VisibleForTesting
+  @NonNull
+  static TripBadge toBadge(@NonNull Context context, @NonNull CarTripText text, boolean dark)
+  {
+    final boolean low = text instanceof CarTripText.Arrival arrival && arrival.getLow();
+    final int neutral = dark ? 0xFFFFFFFF : 0xFF12181F;
+    final int green = dark ? 0xFF35C46A : 0xFF14803C;
+    final int yellow = dark ? 0xFFFFC83D : 0xFF8A5A00;
+    if (text instanceof CarTripText.Arrival arrival)
+      return new TripBadge(TripBadge.Kind.ARRIVAL, (int) Math.round(arrival.getSocPercent()), figure(context, text),
+                           low ? yellow : green, low ? yellow : neutral, dark);
+    return new TripBadge(TripBadge.Kind.CHARGING_STOP, 0, figure(context, text), green, neutral, dark);
+  }
+
+  /// The host draws no icon of ours there: a flag and a bolt it can write.
+  @NonNull
+  private static VoltCarTripLine toShortLine(@NonNull Context context, @NonNull CarTripText text)
+  {
+    if (text instanceof CarTripText.Arrival arrival)
+      return VoltCarTripLine.of(batteryIcon(arrival.getSocPercent()),
+                                arrival.getLow() ? CarColor.YELLOW : CarColor.GREEN,
+                                arrival.getLow() ? CarColor.YELLOW : null, "🏁 " + figure(context, text));
+    return VoltCarTripLine.of(R.drawable.ic_volt_car_bolt, CarColor.GREEN, null, "⚡ " + figure(context, text));
+  }
+
+  @NonNull
+  private static String figure(@NonNull Context context, @NonNull CarTripText text)
+  {
+    if (text instanceof CarTripText.Arrival arrival)
+      return tag(text) + VoltVehicle.percent(arrival.getSocPercent());
+    final Long km = ((CarTripText.ChargingStop) text).getKm();
+    return tag(text)
+  + (km == null ? context.getString(R.string.volt_car_charging_planned)
+                : context.getString(R.string.volt_car_step_km, km));
+  }
+
+  @NonNull
+  private static String tag(@NonNull CarTripText text)
+  {
+    return switch (text.getOrigin())
+    {
+      case MEASURED -> "";
+      case SIMULATED -> "SIM ";
+      // Same mark as the phone's manual battery entry.
+      case NOT_MEASURED -> "✎ ";
+    };
   }
 
   /// @param next the phone's view of the next charging stop: with it, the long text is the same step line as the
@@ -79,22 +150,13 @@ final class VoltCarTrip
   @NonNull
   static VoltCarTripLine toLine(@NonNull Context context, @NonNull CarTripText text, @Nullable NextStop next)
   {
-    final String tag = switch (text.getOrigin())
-    {
-      case MEASURED -> "";
-      case SIMULATED -> "SIM ";
-      // Same mark as the phone's manual battery entry.
-      case NOT_MEASURED -> "✎ ";
-    };
+    final String tag = tag(text);
     if (text instanceof CarTripText.Arrival arrival)
     {
       final String soc = VoltVehicle.percent(arrival.getSocPercent());
       final int icon = batteryIcon(arrival.getSocPercent());
-      if (arrival.getLow())
-        return VoltCarTripLine.of(icon, CarColor.YELLOW, CarColor.YELLOW,
-                                  tag + context.getString(R.string.volt_car_arrival_low, soc),
-                                  tag + context.getString(R.string.volt_car_arrival_short, soc));
-      return VoltCarTripLine.of(icon, CarColor.GREEN, null, tag + context.getString(R.string.volt_car_arrival_soc, soc),
+      return VoltCarTripLine.of(icon, CarColor.YELLOW, CarColor.YELLOW,
+                                tag + context.getString(R.string.volt_car_arrival_low, soc),
                                 tag + context.getString(R.string.volt_car_arrival_short, soc));
     }
     if (text instanceof CarTripText.Shortfall)

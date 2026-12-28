@@ -28,10 +28,11 @@ final class VoltCarUi
 
   /// @return an action titled "62 %" (or "62 % → 18 %", "→ ⚠ −12 %", "→ ⚡" on a route) that opens the vehicle
   /// screen. Without battery data: null on a route, else a title that invites to enter the level.
+  /// @param withArrival false when the arrival is already shown elsewhere: the current level only.
   /// A vehicle without a battery to charge only gets its name's screen, away from guidance.
   @Nullable
   static Action createBatteryAction(@NonNull BaseMapScreen screen, @NonNull Renderer renderer,
-                                    @Nullable RoutingInfo info)
+                                    @Nullable RoutingInfo info, boolean withArrival)
   {
     final CarContext context = screen.getCarContext();
     final VoltCarVehicle.Source source = VoltCarVehicle.get();
@@ -39,7 +40,7 @@ final class VoltCarUi
       return info == null ? openVehicle(screen, renderer, source, context.getString(R.string.volt_car_vehicle),
                                         R.drawable.ic_volt_car_vehicle)
                           : null;
-    final boolean onRoute = info != null && info.distToTarget != null && info.distToTarget.isValid();
+    final boolean onRoute = withArrival && info != null && info.distToTarget != null && info.distToTarget.isValid();
     // One read of the vehicle state for the level, its tag and the arrival estimate.
     final VehicleTelemetry telemetry =
         onRoute
@@ -51,8 +52,9 @@ final class VoltCarUi
       label = context.getString(R.string.volt_car_battery_unknown);
     if (label == null)
       return null;
-    // During guidance the strip has four actions and this title two figures: no room for an icon.
-    return openVehicle(screen, renderer, source, label, info == null ? R.drawable.ic_volt_car_battery : 0);
+    // During guidance the strip has four actions: with two figures in this title, no room for an icon.
+    return openVehicle(screen, renderer, source, label,
+                       info == null || !withArrival ? R.drawable.ic_volt_car_battery : 0);
   }
 
   @NonNull

@@ -132,6 +132,11 @@ final class CarPresentation extends Presentation
     mSpeedLimitController.setAlertForced(alertForced);
   }
 
+  void setTripBadge(@Nullable TripBadge badge)
+  {
+    this.<TripBadgeView>findViewById(R.id.volt_trip_badge).setBadge(badge);
+  }
+
   void setVisibleArea(@NonNull Rect visibleArea)
   {
     mVisibleArea.set(visibleArea);

@@ -3,6 +3,7 @@ package app.organicmaps.car.screens;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
@@ -68,6 +69,7 @@ public class VoltNavigationPositionTest
   private final List<MockedStatic<?>> mStatics = new ArrayList<>();
   private final List<CarText> mTexts = new ArrayList<>();
   private LocationListener mListener;
+  private final Renderer mRenderer = mock(Renderer.class);
   private NavigationScreen mScreen;
   private OnScreenResultListener mSettingsResult;
   private ScreenController mController;
@@ -108,7 +110,7 @@ public class VoltNavigationPositionTest
     final LocationHelper location = mock(LocationHelper.class);
     final OrganicMaps sdk = mock(OrganicMaps.class);
     when(sdk.getLocationHelper()).thenReturn(location);
-    mScreen = new NavigationScreen.Builder(mContext, sdk, mock(Renderer.class)).build();
+    mScreen = new NavigationScreen.Builder(mContext, sdk, mRenderer).build();
     mController = new ScreenController(mScreen);
     mController.moveToState(Lifecycle.State.RESUMED);
     final ArgumentCaptor<LocationListener> listener = ArgumentCaptor.forClass(LocationListener.class);
@@ -150,6 +152,15 @@ public class VoltNavigationPositionTest
     mListener.onLocationUpdated(new Location("gps"));
     mListener.onLocationUnavailable();
     assertEquals(mContext.getString(R.string.volt_car_position_lost), lastText());
+  }
+
+  /// The battery beside the trip card belongs to this screen: not over the map of the settings or of a list.
+  @Test
+  public void theBadgeLeavesWithTheScreen()
+  {
+    clearInvocations(mRenderer);
+    mController.moveToState(Lifecycle.State.CREATED);
+    verify(mRenderer).setTripBadge(null);
   }
 
   @Test

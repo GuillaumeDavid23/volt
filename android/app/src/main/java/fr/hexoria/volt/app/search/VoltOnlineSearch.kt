@@ -32,8 +32,8 @@ import java.util.concurrent.atomic.AtomicInteger
 object VoltOnlineSearch {
     const val KEY_ENABLED = "volt_online_search"
     const val KEY_ENDPOINT = "volt_online_search_url"
-    private const val KEY_PROBED_AT = "volt_online_search_probed_at"
-    private const val KEY_READY_AT = "volt_online_search_ready_at"
+    internal const val KEY_PROBED_AT = "volt_online_search_probed_at"
+    internal const val KEY_READY_AT = "volt_online_search_ready_at"
     private const val TAG = "VoltOnlineSearch"
     private const val TIMEOUT_MS = 2_000
     private const val MAX_BODY_BYTES = 64 * 1024

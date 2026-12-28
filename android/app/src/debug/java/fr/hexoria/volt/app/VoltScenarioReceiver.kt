@@ -5,11 +5,15 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import android.util.Log
+import androidx.core.content.edit
+import androidx.preference.PreferenceManager
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
 import app.organicmaps.sdk.util.Distance
+import fr.hexoria.volt.app.search.VoltOnlineConsent
+import fr.hexoria.volt.app.search.VoltOnlineSearch
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.garage.Garage
 import fr.hexoria.volt.ev.garage.VehicleCatalog
@@ -29,6 +33,9 @@ import org.json.JSONObject
  * broadcast is put at sea, so the engine really refuses the route through it, and every planning after that takes
  * [EXTRA_DELAY] ms more. It ends with the process or with `--ez off true`.
  *
+ * `--es online <url>` switches the online search on towards this service (tools/volt-e2e/online_mock.py), as if the
+ * question was answered « Activer » and the service had answered its health check; `--es online off` puts it back off.
+ *
  * `adb shell am broadcast -n <app id>/fr.hexoria.volt.app.VoltScenarioReceiver --ei delay 8000 [--ez all true]`;
  * with [EXTRA_ALL] no charger can be reached, and the repair ends without a plan.
  */
@@ -38,6 +45,7 @@ class VoltScenarioReceiver : BroadcastReceiver() {
             ASK_GUIDANCE -> return setResultData(guidance().toString())
             ASK_ROUTE -> return setResultData(writeRoute(context).toString())
         }
+        intent.getStringExtra(EXTRA_ONLINE)?.let { return setResultData(online(context, it)) }
         if (intent.hasExtra(EXTRA_CAR) || intent.hasExtra(EXTRA_LEVEL)) {
             return setResultData(drive(context, intent.getStringExtra(EXTRA_CAR), intent.getIntExtra(EXTRA_LEVEL, -1)))
         }
@@ -100,12 +108,35 @@ class VoltScenarioReceiver : BroadcastReceiver() {
         }
     }
 
+    private fun online(context: Context, url: String): String {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        if (url == "off") {
+            VoltOnlineSearch.setEnabled(context, false)
+            prefs.edit {
+                remove(VoltOnlineSearch.KEY_ENDPOINT)
+                remove(VoltOnlineSearch.KEY_READY_AT)
+                remove(VoltOnlineSearch.KEY_PROBED_AT)
+            }
+        } else {
+            VoltOnlineSearch.setEndpoint(context, url)
+            prefs.edit {
+                putBoolean(VoltOnlineConsent.KEY_ASKED, true)
+                putLong(VoltOnlineSearch.KEY_READY_AT, System.currentTimeMillis())
+                putLong(VoltOnlineSearch.KEY_PROBED_AT, System.currentTimeMillis())
+            }
+            VoltOnlineSearch.setEnabled(context, true)
+        }
+        Log.i(TAG, "online search: active=${VoltOnlineSearch.isActive(context)}")
+        return """{"active": ${VoltOnlineSearch.isActive(context)}}"""
+    }
+
     internal companion object {
         const val TAG = "VoltScenario"
         const val EXTRA_ASK = "ask"
         const val ASK_GUIDANCE = "guidance"
         const val ASK_ROUTE = "route"
         const val ROUTE_FILE = "volt_scenario_route.txt"
+        const val EXTRA_ONLINE = "online"
         const val EXTRA_CAR = "car"
         const val EXTRA_LEVEL = "level"
         const val NO_CAR = "none"

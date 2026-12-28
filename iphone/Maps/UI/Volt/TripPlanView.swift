@@ -79,11 +79,13 @@ struct TripPlanView: View {
     }
   }
 
-  private func step(_ symbol: String, _ title: String, _ detail: String) -> some View {
+  private func step(_ symbol: String, _ title: String, _ detail: String?) -> some View {
     Label {
       VStack(alignment: .leading, spacing: 2) {
         Text(title).fontWeight(.semibold)
-        Text(detail).font(.subheadline).foregroundColor(.voltSecondary)
+        if let detail {
+          Text(detail).font(.subheadline).foregroundColor(.voltSecondary)
+        }
       }
     } icon: {
       Image(systemName: symbol).foregroundColor(.voltBrand)

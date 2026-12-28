@@ -302,6 +302,14 @@
           </androidx.preference.PreferenceCategory>
   </androidx.preference.PreferenceScreen>
 
+  <Preference
+    android:key="volt_update_center"
+    android:icon="@drawable/ic_volt_set_updates"
+    android:title="@string/volt_center_title"
+    android:summary="@string/volt_center_entry"
+    android:persistent="false"
+    app:iconSpaceReserved="true" />
+
   <androidx.preference.PreferenceScreen
     android:key="volt_cat_privacy"
     android:icon="@drawable/ic_volt_set_privacy"

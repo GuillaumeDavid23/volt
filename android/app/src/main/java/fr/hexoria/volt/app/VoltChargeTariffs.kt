@@ -2,22 +2,22 @@ package fr.hexoria.volt.app
 
 import android.content.Context
 import android.util.Log
-import fr.hexoria.volt.ev.PackedAsset
+import fr.hexoria.volt.app.tables.VoltTables
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.charge.ChargeTariffPack
 import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.tables.DataTable
 import java.util.concurrent.Executors
 
 /**
  * Ad hoc charging prices from QualiCharge (assets/volt/charge_tariffs.tsv.gz in the sources, shipped gunzipped by the
- * Gradle plugin: [PackedAsset]), read once in the background. Until it is read, or for a station it does not list,
- * an indicative price applies ([ChargePricing]).
+ * Gradle plugin, or newer ones: [VoltTables]), read once in the background. Until it is read, or for a station it
+ * does not list, an indicative price applies ([ChargePricing]).
  */
 object VoltChargeTariffs {
     private const val TAG = "VoltTariffs"
-    private const val ASSET = "volt/charge_tariffs.tsv"
     private const val FRANCE = "FR"
 
     @Volatile
@@ -32,7 +32,7 @@ object VoltChargeTariffs {
         val app = context.applicationContext
         worker.execute {
             runCatching {
-                PackedAsset.reader(ASSET, app.assets::open).use { ChargeTariffPack.parse(it) }
+                VoltTables.open(app, DataTable.CHARGE_TARIFFS).bufferedReader().use { ChargeTariffPack.parse(it) }
             }.onSuccess {
                 pack = it
                 Log.i(TAG, "Charging tariffs: ${it.size} stations, ${it.generated}")

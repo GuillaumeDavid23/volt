@@ -27,6 +27,10 @@ import fr.hexoria.volt.ev.packs.DataPackTransaction
 import fr.hexoria.volt.ev.packs.Ed25519
 import fr.hexoria.volt.ev.packs.InstalledDataPack
 import fr.hexoria.volt.ev.packs.Offline
+import fr.hexoria.volt.ev.tables.RemoteFeature
+import fr.hexoria.volt.ev.tables.RemoteSettings
+import fr.hexoria.volt.ev.tables.TableManifest
+import fr.hexoria.volt.ev.tables.TableUpdate
 import fr.hexoria.volt.ev.telemetry.TelemetryTypes
 import fr.hexoria.volt.ev.telemetry.VoltTelemetry
 import java.io.File
@@ -336,9 +340,10 @@ object VoltDataManager {
         val unsigned = !checkSignature(catalogBytes, url, keys)
         val catalog = DataCatalog.parse(String(catalogBytes, Charsets.UTF_8), BuildConfig.DEBUG)
         // A map release that cannot be applied must not stop the packs: logged, tried again at the next check. The
-        // builds for Google Play keep the list of maps they ship with, checked with the bundle (play_bundle.py).
+        // builds for Google Play keep the list of maps they ship with, checked with the bundle (play_bundle.py), until
+        // the published settings turn this on (docs/volt/REMOTE_UPDATES.md).
         val maps = catalog.maps
-        if (!unsigned && maps != null && BuildConfig.DEBUG) {
+        if (!unsigned && maps != null && followsMaps()) {
             runCatching { applyMaps(maps) }.onFailure { e -> Log.w(TAG, "Maps: ${e.message}") }
         }
         val asked = mapRegions() + request.coming + request.around
@@ -372,6 +377,8 @@ object VoltDataManager {
             lastError = error?.let(::said),
         )
     }
+
+    private fun followsMaps() = BuildConfig.DEBUG || RemoteSettings.isOn(RemoteFeature.MAPS_FROM_CATALOG)
 
     private fun manifest(ref: DataCatalog.CountryManifestRef, keys: List<ByteArray>): DataPackManifest {
         val bytes = fetch(ref.url, ref.sha256)
@@ -480,7 +487,7 @@ object VoltDataManager {
         }
     }
 
-    private fun said(e: Throwable): String = if (Offline.means(e)) NO_NETWORK else e.message ?: e.javaClass.simpleName
+    internal fun said(e: Throwable): String = if (Offline.means(e)) NO_NETWORK else e.message ?: e.javaClass.simpleName
 
     private fun after(action: DataPackAction, installed: Set<String>, offWifi: Boolean) = when {
         action.entry.id in installed -> DataPackAction.UpToDate(action.entry)
@@ -488,7 +495,7 @@ object VoltDataManager {
         else -> action
     }
 
-    private fun metered(context: Context): Boolean =
+    internal fun metered(context: Context): Boolean =
         context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered ?: true
 
     private fun installGroup(
@@ -533,28 +540,33 @@ object VoltDataManager {
 
     /** Small JSON documents; [sha256] is checked when the catalog gives it. */
     private fun fetch(url: String, sha256: String?): ByteArray {
+        val bytes = read(url, MAX_MANIFEST_BYTES) ?: throw IOException("HTTP 404 for $url")
+        ensure(sha256 == null || hex(MessageDigest.getInstance("SHA-256").digest(bytes)) == sha256) {
+            "$url does not match the catalog"
+        }
+        return bytes
+    }
+
+    /** At most [max] bytes in memory; null when the server has no such file. */
+    private fun read(url: String, max: Long): ByteArray? {
         val c = connect(url)
         try {
-            checkAccess(c.responseCode)
-            ensure(c.responseCode == HttpURLConnection.HTTP_OK) { "HTTP ${c.responseCode} for $url" }
-            val bytes = c.inputStream.use { input ->
-                val out = java.io.ByteArrayOutputStream()
-                val buffer = ByteArray(16 * 1024)
-                while (true) {
-                    val n = input.read(buffer)
-                    if (n < 0) break
-                    out.write(buffer, 0, n)
-                    ensure(out.size() <= MAX_MANIFEST_BYTES) { "$url is too large" }
-                }
-                out.toByteArray()
-            }
-            ensure(sha256 == null || hex(MessageDigest.getInstance("SHA-256").digest(bytes)) == sha256) {
-                "$url does not match the catalog"
-            }
-            return bytes
+            val code = c.responseCode
+            checkAccess(code)
+            if (code == HttpURLConnection.HTTP_NOT_FOUND) return null
+            ensure(code == HttpURLConnection.HTTP_OK) { "HTTP $code for $url" }
+            return c.inputStream.use { TableUpdate.read(it, max) }
         } finally {
             c.disconnect()
         }
+    }
+
+    /** The national tables ([fr.hexoria.volt.app.tables.VoltTables]): the same server, login, keys and refusals. */
+    internal fun tables(context: Context): Pair<String, TableUpdate.Fetch>? {
+        val catalog = catalogUrl(context) ?: return null
+        serverAuth = serverAuthorization(context)
+        catalogUrl = catalog
+        return catalog.substringBeforeLast('/') + "/" + TableManifest.PATH to TableUpdate.Fetch(::read)
     }
 
     /** Tester login of the private server, or null without one. */

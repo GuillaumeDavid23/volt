@@ -996,6 +996,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     final RoutingController routing = RoutingController.get();
     routing.restore();
     fr.hexoria.volt.app.maps.VoltMapsDownload.onShown(this);
+    fr.hexoria.volt.app.playupdate.VoltStoreUpdate.onShown(this);
     if (routing.isPlanning() || routing.isNavigating())
       return;
 

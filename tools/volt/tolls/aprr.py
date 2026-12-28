@@ -18,6 +18,7 @@ Example: aprr.py v/aprr.json APRR:2026-02-01:aprr-2026-02.csv AREA:2026-02-01:ar
 import csv
 import json
 import sys
+from datetime import date
 
 OPEN = "Système Ouvert"
 SOURCE = "Tarifs autoroutes APRR / AREA, data.gouv.fr, extraction des grilles officielles (Licence Ouverte 2.0)"
@@ -122,7 +123,13 @@ def main():
     for spec in sys.argv[2:]:
         network, valid_from, path = spec.split(":", 2)
         tables.append(build(network, valid_from, path))
-    out = {"version": 1, "source": SOURCE, "licence": "Licence Ouverte 2.0", "tables": tables}
+    out = {
+        "version": 1,
+        "generated": date.today().isoformat(),
+        "source": SOURCE,
+        "licence": "Licence Ouverte 2.0",
+        "tables": tables,
+    }
     with open(sys.argv[1], "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
 

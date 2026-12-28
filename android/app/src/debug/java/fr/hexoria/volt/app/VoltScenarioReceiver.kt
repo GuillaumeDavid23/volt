@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import android.util.Log
+import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.routing.RouteMarkType
@@ -27,6 +28,9 @@ import org.json.JSONObject
  * `--es car <id>` drives this vehicle of the catalogue ([NO_CAR] for none) and `--ei level 62` types the level of its
  * battery: what the screens of the car say of a battery cannot be seen without them (tools/volt-e2e/car.sh).
  *
+ * `--es at 49.894,2.296 [--ef kt 30]` puts the car there, in this app only, until `--es at off`
+ * ([VoltSimulatedPosition]).
+ *
  * Without any of them, « slow repair »: the first charger planned after the
  * broadcast is put at sea, so the engine really refuses the route through it, and every planning after that takes
  * [EXTRA_DELAY] ms more. It ends with the process or with `--ez off true`.
@@ -39,6 +43,9 @@ class VoltScenarioReceiver : BroadcastReceiver() {
         when (intent.getStringExtra(EXTRA_ASK)) {
             ASK_GUIDANCE -> return setResultData(guidance(context).toString())
             ASK_ROUTE -> return setResultData(writeRoute(context).toString())
+        }
+        intent.getStringExtra(EXTRA_AT)?.let { at ->
+            return setResultData(moveTo(context, at, intent.getFloatExtra(EXTRA_KNOTS, 0f)))
         }
         if (intent.hasExtra(EXTRA_CAR) || intent.hasExtra(EXTRA_LEVEL)) {
             return setResultData(drive(context, intent.getStringExtra(EXTRA_CAR), intent.getIntExtra(EXTRA_LEVEL, -1)))
@@ -59,6 +66,20 @@ class VoltScenarioReceiver : BroadcastReceiver() {
             }
         }
         Log.i(TAG, "scenario slow repair: delay $delayMs ms, all=${scenario.all}")
+    }
+
+    /** What the position now is, « refused » for what is not a place or when the car already drives by itself. */
+    private fun moveTo(context: Context, at: String, knots: Float): String {
+        val sdk = MwmApplication.from(context).organicMaps
+        val position = position ?: VoltSimulatedPosition(sdk.locationHelper, sdk::arePlatformAndCoreInitialized)
+        if (at == AT_OFF) {
+            position.off()
+            return "real"
+        }
+        val place = VoltSimulatedPosition.place(at, knots)
+        if (place == null || !position.put(place)) return "refused"
+        Companion.position = position
+        return "simulated"
     }
 
     /** The powertrain now driven, « none » without a vehicle. */
@@ -127,6 +148,9 @@ class VoltScenarioReceiver : BroadcastReceiver() {
         const val EXTRA_CAR = "car"
         const val EXTRA_LEVEL = "level"
         const val NO_CAR = "none"
+        const val EXTRA_AT = "at"
+        const val AT_OFF = "off"
+        const val EXTRA_KNOTS = "kt"
         const val FULL = 100
         const val EXTRA_DELAY = "delay"
         const val EXTRA_ALL = "all"
@@ -135,6 +159,9 @@ class VoltScenarioReceiver : BroadcastReceiver() {
         const val SEA_LAT = 47.0
         const val SEA_LON = -8.0
         const val SPREAD = 10
+
+        /** One for the process: a receiver lives for one broadcast only. */
+        private var position: VoltSimulatedPosition? = null
 
         /** The garage with this vehicle of the catalogue selected; without any selected for another [id]. */
         fun driving(garage: Garage, catalog: VehicleCatalog, id: String): Garage {

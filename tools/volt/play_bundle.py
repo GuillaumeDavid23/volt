@@ -36,7 +36,8 @@ PACKAGE = "fr.hexoria.volt"
 PUBLIC_KEY = "96d62881"
 PAGE = 16 * 1024
 FORBIDDEN = ("fr.hexoria.volt.app.update.", "fr.hexoria.volt.app.telemetry.", "REQUEST_INSTALL_PACKAGES", "omaps.app", "ge0.me",
-             "permission.CAR_FUEL", "permission.RECORD_AUDIO")
+             "permission.CAR_FUEL", "permission.RECORD_AUDIO", "VoltScenarioReceiver")
+DEBUG_CODE = (b"volt-simulated-position",)  # texts of src/debug, which R8 cannot rename
 META = "BUNDLE-METADATA/com.android.tools.build."
 VCS = "base/root/META-INF/version-control-info.textproto"
 BUILD_ID = re.compile(rb"\x04\0\0\0\x14\0\0\0\x03\0\0\0GNU\0(.{20})", re.S)  # GNU build id note, SHA-1
@@ -92,6 +93,8 @@ def problems(bundle, production=False, previous=0, allowed=None, expected=None):
     if attribute(manifest, "debuggable") == "true":
         wrong.append("debuggable build")
     wrong += ["declares " + f for f in FORBIDDEN if f.encode() in manifest]
+    dex = b"".join(bundle.read(n) for n in names if n.endswith(".dex"))
+    wrong += ["holds the debug code " + d.decode() for d in DEBUG_CODE if d in dex]
     if (TESTERS.encode() in manifest) == production:
         wrong.append("tester programme in a production bundle" if production else "no tester programme: build GooglePlaytest")
     if not (code or "").isdigit() or int(code) <= previous:

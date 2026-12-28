@@ -8,6 +8,16 @@ tags: [reroute]
     when:
       true: ${BACK != 'yes'}
     file: ../trip/routes.yaml
+- runFlow:
+    when:
+      true: ${BACK == 'yes'}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: volt_quick_skip
+          timeout: 45000
+          optional: true
+      - runFlow: ../sub/questions.yaml
 - extendedWaitUntil:
     visible: ^(Comparer les|Compare the) [0-9]+ .*
     timeout: 60000

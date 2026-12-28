@@ -13,8 +13,7 @@ env:
     timeout: 40000
 - runFlow:
     when:
-      notVisible:
-        id: volt_trip_prices
+      visible: ^(Plus de détails|More details)$
     commands:
       - tapOn:
           id: volt_trip_more

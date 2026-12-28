@@ -5,6 +5,8 @@ said() { say INFO "$1: $(grep -rhaoE 'CHARGER .*' "$VOLT_OUT/maestro" "$VOLT_OUT
 silent() { local t; for t in iptables ip6tables; do adb shell "$t" "$1" OUTPUT -p tcp --dport 443 -j DROP; done; }
 state=scenarios/chargers-state.yaml
 
+# On the app about to be delivered: a list of the settings closed it (6.1.1).
+flow "a list of the settings opens" scenarios/themes.yaml
 flow "routes of the trip" trip/routes.yaml DEST="$DEST" START="${VOLT_START:-}" || exit
 flow "state of the chargers unknown until asked for" $state ASK=no NAME=before EXPECT="$unknown" || exit
 online off

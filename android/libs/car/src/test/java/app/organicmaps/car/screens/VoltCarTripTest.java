@@ -123,6 +123,26 @@ public class VoltCarTripTest
     assertEquals(VoltCarTrip.Shown.NOTHING, VoltCarTrip.levelLost(mContext, 0.3, null, CardsPlace.LEFT_COLUMN));
   }
 
+  /// The phone said it, the car showed 0 % at the charger and nothing for the destination.
+  @Test
+  public void aChargerOutOfReachAsksForACharge()
+  {
+    final NextStop next = new NextStop("Lidl", 85.0, null, 0.0, 1800L);
+    final CarTripText.ChargingStop stop = new CarTripText.ChargingStop(85L, MEASURED);
+    for (CardsPlace place : new CardsPlace[] {CardsPlace.BARS, CardsPlace.NARROW_COLUMN, CardsPlace.UNKNOWN})
+    {
+      final VoltCarTrip.Shown shown = VoltCarTrip.outOfReach(mContext, stop, next, place);
+      assertEquals(List.of("Recharge nécessaire"), variants(shown.line()));
+      assertEquals(List.of(CarColor.RED), colors(shown.line()));
+      assertEquals(List.of(), shown.badges());
+    }
+    final VoltCarTrip.Shown beside = VoltCarTrip.outOfReach(mContext, stop, next, CardsPlace.LEFT_COLUMN);
+    assertNull(beside.line());
+    assertEquals(List.of("0 %", "Recharge"), beside.badges().stream().map(TripBadge::text).toList());
+    assertEquals("Nécessaire pour arriver", beside.badges().get(1).label());
+    assertEquals(beside.badges().get(0).textColor(), beside.badges().get(1).textColor());
+  }
+
   @Test
   public void aShortfallIsRed()
   {

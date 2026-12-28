@@ -386,7 +386,7 @@ jobs:
     steps: *drive
 
   battery-update:
-    name: Battery fix, installed over the previous one
+    name: Battery fix, installed over the previous one${{ matrix.during && ' during a trip' }}
     needs: [new, previous]
     if: >-
       contains(github.event.pull_request.labels.*.name, 'delivered-battery')
@@ -394,12 +394,21 @@ jobs:
       || contains(github.event.pull_request.labels.*.name, 'delivered-low')
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { report: battery-update, pick: B, fresh: France_Upper Normandy }
+          - { report: update-way, during: true, story: update, dest: Caen, start: 100 }
     env:
       CAR: electric
       VOLT_OLD_APK: apk/old.apk
-      VOLT_PICK: B
-      VOLT_FRESH: France_Upper Normandy
-      REPORT: battery-update
+      VOLT_PICK: ${{ matrix.pick }}
+      VOLT_STORY: ${{ matrix.story }}
+      VOLT_DEST: ${{ matrix.dest }}
+      VOLT_START: ${{ matrix.start }}
+      VOLT_FRESH: ${{ matrix.fresh }}
+      REPORT: ${{ matrix.report }}
     steps: *drive
 
   energy:

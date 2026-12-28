@@ -7,6 +7,7 @@
 #   scenario receiver of the debug build added (.github/workflows/volt-delivered-trip.yaml).
 #   VOLT_PICK=B: guidance on the second route of the comparison, 10 km only. VOLT_OLD_APK: first run in that version, then
 #   the APK installed over it.
+#   VOLT_STORY=update: VOLT_OLD_APK guides, and the APK is installed over it during the trip.
 #   VOLT_STORY=charge: the charging stop, played whole (charge-stop.sh). meal: leaves at 11:20, eats on the way.
 #   restart: stopped after a charge with the destination kept, then started again (restart.sh).
 #   thirsty: a car that uses more than planned, whose stops change after the charge; stopped, started, killed, resumed.
@@ -123,13 +124,14 @@ if [ -n "${VOLT_PHONE_DATA:-}" ] && [ "${VOLT_HURRY:-}" != yes ]; then
   else say "FAIL the maps around the start are still not there after 5 min"; fail=1; fi
 fi
 
-if [ -n "${VOLT_OLD_APK:-}" ]; then
+update() {
+  local before was
   before=$(maps); was=$(version)
   if timeout 300 adb install -r "$APK" > /dev/null; then say "PASS update: version $was then $(version)"
   else say "FAIL update refused"; fail=1; exit; fi
   if [ "$(maps)" = "$before" ]; then say "PASS the maps are kept"; else say "FAIL maps lost by the update"; fail=1; fi
-  open_app
-fi
+}
+if [ -n "${VOLT_OLD_APK:-}" ] && [ "${VOLT_STORY:-}" != update ]; then update; open_app; fi
 
 if [ "${VOLT_STORY:-}" = toll ]; then . "$DIR/toll.sh"; exit; fi
 EAT=""
@@ -171,6 +173,15 @@ if [ "${VOLT_STORY:-}" = drain ]; then
   # From a low level the fast drain would take it all at once: at the speed of the road then.
   if [ "${VOLT_START:-100}" -le 30 ]; then drive drain 8 36 "${VOLT_PARK_S:-0}"; else drive drain 8; fi
   say INFO "warnings searched: $(grep -aoE 'Search [A-Z]+: .*' "$VOLT_OUT/logcat.txt" | head -3 | tr '\n' ';')"
+  exit
+fi
+if [ "${VOLT_STORY:-}" = update ]; then
+  # Google Play updates the app during the guidance: the trip is offered again by the new version.
+  drive go 10 && drive levels && drive leave || exit
+  sleep 40
+  update
+  flow "the trip is resumed after the update" interruptions/resume.yaml DEST="$DEST" || exit
+  drive resumed && drive levels same && drive go 5
   exit
 fi
 if [ "${VOLT_STORY:-}" = added ]; then

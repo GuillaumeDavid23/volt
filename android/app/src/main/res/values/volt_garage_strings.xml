@@ -104,6 +104,8 @@
   <string name="volt_toll_priced">toll %1$s</string>
   <string name="volt_toll_varies">toll ≈ %1$s depending on the time</string>
   <string name="volt_toll_sources">%1$s (%2$s)</string>
+  <string name="volt_toll_class_supposed">class 1 assumed: vehicle under 2 m, to change in “Prices”</string>
+  <string name="volt_toll_class_missing">toll price unknown: choose the toll class of the vehicle in “Prices”</string>
   <string name="volt_toll_total">total ≈ %1$s</string>
   <string name="volt_toll_trade">%1$d min saved for %2$s more, that is %3$s per minute</string>
   <string name="volt_toll_saved">%1$s saved for %2$d min more</string>

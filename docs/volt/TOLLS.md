@@ -23,6 +23,8 @@ Dans l'APK : `android/app/src/main/assets/volt/`. Lu par `TollTariffFile`, qui r
 4. Deux lectures aussi bonnes mais de prix différents : prix inconnu. Une partie seulement des gares a un prix : montant partiel, présenté comme tel.
 5. L'heure et la date retenues sont celles du passage à la gare.
 
+Classe du véhicule : celle que le conducteur choisit dans « Prix », sinon celle que donnent sa hauteur et son poids. Presque toutes les voitures du catalogue sont sans hauteur : une voiture ordinaire est alors comptée en classe 1, et le détail affiche « classe 1 supposée ». Les fourgons et camping-cars sans hauteur connue restent sans classe : l'application demande de la choisir, le prix reste inconnu.
+
 Un tronçon que la grille publie à 0 € existe (Tournay–Capvern, par exemple) : c'est alors un prix connu.
 
 ## Sources
@@ -44,8 +46,9 @@ A28 Alençon–Rouen (ALIS) : ses gares figurent dans la grille Cofiroute.
 
 - Une même liaison figure souvent chez plusieurs sociétés : 9 180 prix communs (chaque sens compté), aucun désaccord.
 - Dans chaque grille : classe 5 ≤ 1 ≤ 2 ≤ 3 ≤ 4, et le même prix dans les deux sens.
-- 143 trajets entre villes (OSRM) : 140 entièrement chiffrés. Les autres passent par une gare sans tarif ou mal lue.
-- `TollTariffFileTest` rejoue 11 de ces trajets avec le code de l'application. Référence : A29 de Saint-Saëns (A28) au Havre (A131), 9,50 € en classe 1 dans les deux sens.
+- 143 trajets entre villes : 140 entièrement chiffrés, les autres passent par une gare sans tarif ou mal lue. Ces trajets viennent d'un autre calculateur (OSRM), pas du moteur de VoltNav.
+- 9 trajets à péage calculés par le moteur de VoltNav entre villes de la Somme, du Pas-de-Calais et de Normandie : tous chiffrés, dont Abbeville–Le Havre à 9,50 € dans les deux sens. Le reste du pays n'a pas été vérifié avec ce moteur.
+- `TollTariffFileTest` rejoue 13 de ces trajets avec le code de l'application. Référence : A29 de Saint-Saëns (A28) au Havre (A131), 9,50 € en classe 1 dans les deux sens.
 
 Ces contrôles comparent les prix aux grilles, pas à un ticket de péage : aucun trajet réel n'a encore été vérifié.
 

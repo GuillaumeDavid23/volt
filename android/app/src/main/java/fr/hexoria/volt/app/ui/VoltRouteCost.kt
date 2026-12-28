@@ -255,8 +255,14 @@ object VoltRouteCost {
     private fun tollText(ctx: Context, cost: RouteCost, facts: RouteFacts): String = when (val toll = cost.toll) {
         is TollEstimate.NoToll -> ctx.getString(R.string.volt_cost_no_toll)
 
-        is TollEstimate.Priced ->
-            ctx.getString(R.string.volt_toll_sources, tollPrice(ctx, toll), toll.sources.joinToString(", "))
+        is TollEstimate.Priced -> {
+            val supposed = ctx.getString(R.string.volt_toll_class_supposed)
+                .takeIf { VoltGarage.selected(ctx)?.tollClassSupposed == true }
+            val from = (toll.sources + listOfNotNull(supposed)).joinToString(", ")
+            ctx.getString(R.string.volt_toll_sources, tollPrice(ctx, toll), from)
+        }
+
+        TollEstimate.Unknown(TollEstimate.NO_CLASS) -> ctx.getString(R.string.volt_toll_class_missing)
 
         else -> facts.tolledKm?.takeIf { it > 0 }
             ?.let { ctx.getString(R.string.volt_cost_toll_unknown, it.roundToInt().coerceAtLeast(1)) }

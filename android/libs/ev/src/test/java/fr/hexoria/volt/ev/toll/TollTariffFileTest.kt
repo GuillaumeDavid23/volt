@@ -2,7 +2,9 @@ package fr.hexoria.volt.ev.toll
 
 import fr.hexoria.volt.ev.RoutePoint
 import fr.hexoria.volt.ev.cost.Money
+import fr.hexoria.volt.ev.garage.CatalogEntry
 import fr.hexoria.volt.ev.garage.TollClass
+import fr.hexoria.volt.ev.garage.VehicleCatalog
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -41,8 +43,29 @@ class TollTariffFileTest {
         for (route in listOf("SaintSaens-LeHavre", "LeHavre-SaintSaens")) {
             assertEquals(published, TollClass.entries.map { eur(route, it) })
         }
+        // The same stretch inside whole routes computed by the engine of the app.
+        for (route in listOf("Abbeville-LeHavre VoltNav", "LeHavre-Abbeville VoltNav")) {
+            assertEquals(published, TollClass.entries.map { eur(route, it) })
+        }
         val priced = toll("SaintSaens-LeHavre") as TollEstimate.Priced
         assertEquals(listOf("SAPN, grille des tarifs 2026 (01/02/2026)"), priced.sources)
+    }
+
+    /** Most of the catalogue has no height: the price was then unknown for every toll. */
+    @Test
+    fun aCatalogueCarWithoutHeightGetsThePriceOfTheA29() {
+        val catalog = VehicleCatalog.parse(File("../../app/src/main/assets/volt/vehicle_catalog.json").readText())
+        fun tollClass(entry: CatalogEntry) = VehicleCatalog.toVehicle(entry, "x").effectiveTollClass()?.value
+        val konas = catalog.entries.filter { it.make == "Hyundai" && it.model == "Kona" && it.heightMm == null }
+        assertTrue(konas.isNotEmpty())
+        konas.forEach {
+            val a29 = toll("Abbeville-LeHavre VoltNav", tollClass(it))
+            assertEquals(it.id, 9.5, (a29 as? TollEstimate.Priced)?.eur ?: 0.0, EPS)
+        }
+        // A van the official list calls a car may be over 2 m: no class, so no price.
+        val vans = catalog.entries.filter { it.model in listOf("Master", "Boxer", "Sprinter") && it.heightMm == null }
+        assertTrue(vans.isNotEmpty())
+        vans.forEach { assertNull(tollClass(it)) }
     }
 
     @Test

@@ -221,16 +221,26 @@ data class GarageVehicle(
         ?: if (MILD_NAMES.containsMatchIn("$name ${variant.orEmpty()}")) HybridKind.MILD else HybridKind.UNKNOWN
 
     /**
-     * Toll class to use: the one set by the driver or a catalogue, else derived from the size when the rules leave
-     * no doubt, else null (the toll engine then says the price is unknown).
+     * Toll class to use: the one set by the driver or a catalogue, else derived from the size, else class 1 for an
+     * ordinary car ([tollClassSupposed]), else null (the toll engine then says the price is unknown).
      */
     fun effectiveTollClass(): Sourced<TollClass>? = tollClass ?: derivedTollClass()
+
+    /**
+     * Class 1 only because a car is under 2 m high, its real height being unknown: most of the catalogue has none.
+     * The screen says so.
+     */
+    val tollClassSupposed: Boolean
+        get() = tollClass == null && size.heightCm == null && effectiveTollClass() != null
 
     private fun derivedTollClass(): Sourced<TollClass>? {
         // A trailer, a motorcycle or a heavy vehicle depends on rules not modelled here: ask the driver.
         if (size.trailer) return null
-        val height = size.heightCm ?: return null
         val weight = size.weightKg
+        val height = size.heightCm ?: return Sourced.estimated(TollClass.CLASS_1, "car, height unknown").takeIf {
+            kind == VehicleKind.CAR && !TALL_NAMES.containsMatchIn(name + " " + model.orEmpty()) &&
+                (weight == null || weight <= LIGHT_MAX_WEIGHT_KG)
+        }
         return when {
             height < CLASS_1_MAX_HEIGHT_CM && (weight == null || weight <= LIGHT_MAX_WEIGHT_KG) ->
                 Sourced.estimated(TollClass.CLASS_1, "height under 2 m")
@@ -286,6 +296,15 @@ data class GarageVehicle(
     companion object {
         private val CAPACITY = Regex("(\\d) kWh")
         private val MILD_NAMES = Regex("mild|mhev|48 ?v|etsi", RegexOption.IGNORE_CASE)
+
+        /** Vans the official lists, or the driver, call cars: some are over 2 m, so class 1 would be a guess. */
+        private val TALL_NAMES = Regex(
+            "\\b(boxer|caravelle|classe v|v-class|crafter|custom|daily|ducato|eqv|expert|ev80|h-?1|hiace|interstar|" +
+                "jumper|jumpy|kombi|master|movano|multivan|nv300|nv400|primastar|scudo|spacetourer|sprinter|talento|" +
+                "tge|tpmr|trafic|transit|transporter|traveller|ulysse|viano|vito|vivaro|california beach|" +
+                "volkswagen california|proace(?! city)|fourgon|camping[- ]?car|camper|van)\\b",
+            RegexOption.IGNORE_CASE,
+        )
 
         /** Outside of it the driver typed something else. */
         val PLAUSIBLE_HEALTH = 50.0..100.0

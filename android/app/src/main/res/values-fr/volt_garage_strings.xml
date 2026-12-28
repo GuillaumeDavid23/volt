@@ -96,6 +96,8 @@
   <string name="volt_toll_priced">péage %1$s</string>
   <string name="volt_toll_varies">péage ≈ %1$s selon l\'heure</string>
   <string name="volt_toll_sources">%1$s (%2$s)</string>
+  <string name="volt_toll_class_supposed">classe 1 supposée : véhicule de moins de 2 m, à changer dans « Prix »</string>
+  <string name="volt_toll_class_missing">prix du péage inconnu : choisissez la classe de péage du véhicule dans « Prix »</string>
   <string name="volt_toll_total">total ≈ %1$s</string>
   <string name="volt_toll_trade">%1$d min gagnées pour %2$s de plus, soit %3$s par minute</string>
   <string name="volt_toll_saved">%1$s économisés pour %2$d min de plus</string>

@@ -2,8 +2,8 @@
   "comment": "Answers of the Google Play Data safety form, one entry per distributed version. Why and where in the code: docs/volt/GOOGLE_PLAY_DATA_SAFETY.md. Change both together, only for what a sent version really does.",
   "googlePlaytest": {
     "encrypted": true,
-    "account": {"methods": ["PSL_ACM_OTHER"], "describe": "Optional: a tester invited by the developer types a one-time invitation code, with an optional first name and e-mail. No password.", "deletion_url": ""},
-    "deletion": {"answer": "DATA_DELETION_NO", "url": ""},
+    "account": {"methods": ["PSL_ACM_OTHER"], "describe": "Optional. The user creates a profile with a user name, or joins the test programme with a one-time invitation code. No password: a recovery code replaces it. The app works without any account.", "deletion_url": "https://volt.hexoria.fr/suppression-donnees"},
+    "deletion": {"answer": "DATA_DELETION_YES", "url": "https://volt.hexoria.fr/suppression-donnees"},
     "outside_accounts": false,
     "types": {
       "PSL_NAME": {"collected": ["PSL_ACCOUNT_MANAGEMENT"], "optional": true},

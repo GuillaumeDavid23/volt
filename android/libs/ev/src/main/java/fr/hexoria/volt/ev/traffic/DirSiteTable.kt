@@ -2,6 +2,7 @@ package fr.hexoria.volt.ev.traffic
 
 import kotlin.math.abs
 import kotlin.math.atan
+import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.pow
@@ -10,9 +11,12 @@ import kotlin.math.sqrt
 
 /**
  * Counting-station table of the DIR speed feed (`refDir.csv`, `;`-separated, Lambert-93 coordinates).
- * A station with start and end coordinates becomes a directed linear location; a station with only a
- * start point gets [EventDirection.UNKNOWN] (its speed cannot be attributed to one carriageway); a
- * station without coordinates is absent from the result and its speeds are ignored.
+ * A station with start and end coordinates becomes a linear location in the direction of its traffic: the table
+ * gives both carriageways the same two points, in the order of the road's reference posts (PR), and says the
+ * carriageway by the PR's side (`D` with the posts, `G` against them) and by a compass direction (`NORD_SUD`…).
+ * Measured on 28/12/2026, the two agree for 97 % of the stations that have both; when they disagree, or say
+ * nothing, the station gets [EventDirection.UNKNOWN] and its speed cannot be attributed to one carriageway. A
+ * station with only a start point gets UNKNOWN too; one without coordinates is absent and its speeds are ignored.
  */
 object DirSiteTable {
     /** For the provider: a file without the expected columns is invalid and must not replace the stored one. */
@@ -38,11 +42,20 @@ object DirSiteTable {
         val yf = col("y_fin")
         if (listOf(id, xd, yd).any { it < 0 }) return emptyMap()
 
-        val columns = Columns(id, axe, xd, yd, xf, yf)
+        val columns = Columns(id, axe, xd, yd, xf, yf, col("pr_debut"), col("sens_cardinal"))
         return lines.drop(1).mapNotNull { parseRow(it, header.size, columns) }.toMap()
     }
 
-    private data class Columns(val id: Int, val axe: Int, val xd: Int, val yd: Int, val xf: Int, val yf: Int)
+    private data class Columns(
+        val id: Int,
+        val axe: Int,
+        val xd: Int,
+        val yd: Int,
+        val xf: Int,
+        val yf: Int,
+        val pr: Int,
+        val compass: Int,
+    )
 
     private fun parseRow(line: String, headerSize: Int, c: Columns): Pair<String, TrafficLocation>? {
         val raw = line.split(';')
@@ -57,13 +70,54 @@ object DirSiteTable {
         val end = point(num(c.xf), num(c.yf))?.takeIf { TrafficMatcher.distanceM(start, it) > MIN_LINEAR_LENGTH_M }
         val ref = f.getOrNull(c.axe)?.trim()?.takeIf { it.isNotEmpty() }?.let(RoadRefs::normalise)
         val location = if (end != null) {
-            TrafficLocation(listOf(start, end), ref, EventDirection.ALONG)
+            val text = { i: Int -> f.getOrNull(i)?.trim().orEmpty() }
+            when (withTraffic(text(c.pr), text(c.compass), start, end)) {
+                true -> TrafficLocation(listOf(start, end), ref, EventDirection.ALONG)
+                false -> TrafficLocation(listOf(end, start), ref, EventDirection.ALONG)
+                null -> TrafficLocation(listOf(start, end), ref, EventDirection.UNKNOWN)
+            }
         } else {
             TrafficLocation(listOf(start), ref, EventDirection.UNKNOWN)
         }
         return siteId to location
     }
 
+    /**
+     * Whether the traffic of the station goes from [start] to [end] (true), the other way (false), or is unknown.
+     * The PR side decides; the compass direction confirms it, and decides alone when the side is missing.
+     */
+    internal fun withTraffic(pr: String, compass: String, start: GeoPoint, end: GeoPoint): Boolean? {
+        val side = PR_SIDE.find(pr)?.groupValues?.get(1)
+        val bySide = when (side) {
+            "D" -> true
+            "G" -> false
+            else -> null
+        }
+        val byCompass = compassAlong(compass, start, end)
+        return when {
+            bySide != null && byCompass != null -> bySide.takeIf { it == byCompass }
+            else -> bySide ?: byCompass
+        }
+    }
+
+    /** null when the direction is missing or the section runs too much across it to tell. */
+    private fun compassAlong(compass: String, start: GeoPoint, end: GeoPoint): Boolean? {
+        val north = end.lat - start.lat
+        val east = (end.lon - start.lon) * cos(Math.toRadians(start.lat))
+        val component = when (compass.uppercase()) {
+            "NORD_SUD" -> -north
+            "SUD_NORD" -> north
+            "EST_OUEST" -> -east
+            "OUEST_EST" -> east
+            else -> return null
+        }
+        val length = sqrt(north * north + east * east)
+        if (length == 0.0 || abs(component) < COMPASS_MIN_SHARE * length) return null
+        return component > 0
+    }
+
+    private val PR_SIDE = Regex("^\\d+PR\\d+([DG])")
+    private const val COMPASS_MIN_SHARE = 0.3
     private const val MIN_LINEAR_LENGTH_M = 20.0
 
     private fun point(x: Double?, y: Double?): GeoPoint? {

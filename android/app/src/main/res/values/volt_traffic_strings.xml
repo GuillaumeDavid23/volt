@@ -30,4 +30,5 @@
   <string name="volt_traffic_queue">Queue reported</string>
   <string name="volt_traffic_winter">Winter conditions</string>
   <string name="volt_traffic_diversion">Diversion</string>
+  <string name="volt_traffic_measured_slow">Slowdown measured in %1$s km%2$s: %3$d km/h · DIR station, %4$s</string>
 </resources>

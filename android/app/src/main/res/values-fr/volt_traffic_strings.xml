@@ -26,4 +26,5 @@
   <string name="volt_traffic_queue">Bouchon signalé</string>
   <string name="volt_traffic_winter">Conditions hivernales</string>
   <string name="volt_traffic_diversion">Déviation</string>
+  <string name="volt_traffic_measured_slow">Ralentissement mesuré dans %1$s km%2$s : %3$d km/h · station DIR, %4$s</string>
 </resources>

@@ -9,6 +9,7 @@ import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
+import fr.hexoria.volt.app.traffic.TrafficCenter
 import fr.hexoria.volt.ev.ArrivalEstimate
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ChargeStop
@@ -106,7 +107,9 @@ object VoltNavTrip {
             .map { stopAhead(it, remainingKm) }
         val charging = VoltChargeStore.active(context)?.progressAt(nowMs)?.remainingMin
             ?.takeIf { it.isFinite() }?.let { (it * SECONDS_PER_MIN).roundToLong() }
-        val summary = NavTripSummary.compute(nowMs, info.totalTimeInSeconds.toLong(), remainingKm, stops, charging)
+        // A slowdown measured ahead by the state's counting stations lengthens the drive (traffic setting on only).
+        val driveS = info.totalTimeInSeconds.toLong() + TrafficCenter.measuredDelaySeconds()
+        val summary = NavTripSummary.compute(nowMs, driveS, remainingKm, stops, charging)
         val live = VoltEnRouteCharge.nextStopArrival
         val unclear = VoltEnRouteCharge.aheadUnknown && live == null
         val unknown = unclear || levelLost(context, summary.stopsAhead, nowMs)

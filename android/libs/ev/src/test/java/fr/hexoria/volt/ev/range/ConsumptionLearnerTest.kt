@@ -59,6 +59,43 @@ class ConsumptionLearnerTest {
     }
 
     @Test
+    fun aChargeReadStepByStepTeachesNothing() {
+        // 100 to 70 % driven, charged to 80 % half a point at a time: 20 points for 100 km are not frugal driving.
+        val km = 6
+        val soc = drive(100.0, km, realWhKm = 1000.0, modelWhKm = 1000.0)
+        var level = soc
+        var t = km * 40_000L
+        repeat(10) {
+            learner.onSegment(EnergySegment(obd(level, t), obd(level + 0.5, t + 60_000), 0.0, 0.0, 0))
+            level += 0.5
+            t += 60_000
+        }
+        drive(level, 16, realWhKm = 150.0, modelWhKm = 150.0, t0 = t)
+        assertTrue("$published", published.isEmpty())
+    }
+
+    @Test
+    fun aLevelTypedAfterAChargeTeachesNothing() {
+        var now = 1_000L
+        val estimate = SocEstimator({ km, _ -> km * 0.18 }, { capacity }, { now })
+        estimate.onSegment = learner::onSegment
+        fun drive60Km() = repeat(2_400) {
+            now += 1_000
+            estimate.onFix(25.0, now)
+        }
+        estimate.anchor(typed(100.0, now))
+        drive60Km()
+        estimate.charged()
+        now += 60_000
+        estimate.anchor(typed(86.0, now))
+        assertTrue("86 % for 60 km was the charge: $published", published.isEmpty())
+        drive60Km()
+        now += 1_000
+        estimate.anchor(typed(64.0, now))
+        assertEquals("the next stretch counts again", 1, learner.learned.trips)
+    }
+
+    @Test
     fun anAbsurdRatioIsIgnoredAndTheFactorStaysBounded() {
         // A wrong typed level: 40 points lost on 25 km.
         learner.onSegment(EnergySegment(typed(80.0, 0), typed(40.0, 1_800_000), 3.75, 25.0, 0))

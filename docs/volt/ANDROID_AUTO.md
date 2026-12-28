@@ -32,7 +32,9 @@ VoltNav garde l'intégration Android Auto d'Organic Maps telle quelle (service `
     | Arrivée | picto de Guillaume et sa jauge, « 48 % », « À l'arrivée » ; en vert, jaune sous 15 %, rouge sous 5 % | « 48 % à l'arrivée », sinon « Arr. 48 % » | Arr. 48 % |
     | Recharge prévue, niveaux connus | éclair « 15 % · Borne dans 85 km », et dessous picto « 42 % · À l'arrivée » | « 15 % à la borne · 42 % à l'arrivée », sinon « Borne 15 % · Arr. 42 % » | Borne 15 % · Arr. 42 % |
     | Recharge prévue, un niveau inconnu | la ligne du niveau connu, ou la distance de la borne | éclair, « Recharge : Lidl · 85 km · 15 % prévus », sinon « Recharge dans 85 km » | Borne 85 km |
-    | Batterie insuffisante | aucune | en rouge : Recharge nécessaire pour arriver, ou Recharge nécessaire | la même |
+    | Batterie insuffisante | en rouge : Recharge · Nécessaire pour arriver | en rouge : Recharge nécessaire | la même |
+    | Borne prévue hors de portée | la borne en rouge (0 %), puis en rouge : Recharge · Nécessaire pour arriver | en rouge : Recharge nécessaire | la même |
+    | Niveau perdu en route | Batterie · Niveau inconnu, puis la distance de la prochaine borne | Niveau de batterie inconnu | Batterie inconnue |
     | Véhicule sans batterie à recharger | aucune | aucun rang | rien |
 
     Les niveaux à la borne et à destination viennent du calcul en route (`VoltEnRouteCharge`), jamais de la préparation. À moins de 500 m, le niveau d'arrivée disparaît : c'est le niveau actuel. Une position perdue ou une zone de danger s'écrit sur la carte de Google ; la position perdue retire la pastille.
@@ -152,9 +154,10 @@ Le téléphone et la voiture partagent le même trajet en mémoire : destination
 
 | Situation à l'ouverture dans la voiture | Ce que montre la voiture |
 | --- | --- |
-| VoltNav fermé, ou téléphone verrouillé, ou une autre app devant | « Trajet » avec « Démarrer », ou le guidage en cours, sans rien toucher |
+| VoltNav fermé, ou téléphone verrouillé (même si VoltNav s'affiche par-dessus le verrouillage), ou une autre app devant | « Trajet » avec « Démarrer », ou le guidage en cours, sans rien toucher |
 | VoltNav visible sur le téléphone, trajet prêt | « Démarrer le trajet préparé » |
-| VoltNav visible sur le téléphone, guidage en cours | « Reprendre la navigation » |
+| La voiture guidait, la liaison s'est coupée puis revient, guidage toujours en cours | rien à toucher : la carte et le guidage reviennent dans la voiture |
+| VoltNav visible sur le téléphone, guidage repris ou lancé là | « Reprendre la navigation » |
 | VoltNav visible sur le téléphone, trajet incomplet (batterie, itinéraire, portée) ou absent | « Afficher dans la voiture », puis « Trajet » dit ce qui manque |
 | Trajet repris, recharges pas encore vérifiées | Aucun « Démarrer » : la voiture suit `VoltTripPrep.canStart()`, comme le téléphone |
 | Trajet fermé ou guidage terminé sur le téléphone pendant que la voiture attend | Le bouton change aussitôt ; la voiture revient à la carte, sans l'ancien trajet, et l'écran de guidage est fermé |

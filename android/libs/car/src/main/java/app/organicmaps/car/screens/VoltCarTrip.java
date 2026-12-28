@@ -74,6 +74,8 @@ final class VoltCarTrip
       return Shown.NOTHING;
     // Precise distance (the displayed one is rounded to the km): the arrival must not jump every kilometre.
     final double remainingKm = VoltVehicle.remainingKm(VoltCarUi.toKm(info.distToTarget), info.completionPercent);
+    if (VoltCarTripSource.levelLost(info))
+      return levelLost(context, remainingKm, VoltCarTripSource.nextStop(info), place);
     final RouteMarkData nextStop = nextChargingStop();
     // One battery reading for the estimate and its origin tag.
     final VehicleTelemetry telemetry =
@@ -82,14 +84,52 @@ final class VoltCarTrip
         CarTripText.fromTelemetry(telemetry, () -> nextStop == null ? null : kmTo(nextStop, remainingKm));
     if (text == null)
       return Shown.NOTHING;
-    return show(context, text, remainingKm, nextStop == null ? null : VoltCarTripSource.nextStop(info),
-                VoltCarTripSource.arrivalAfterCharges(), place);
+    final NextStop next = nextStop == null ? null : VoltCarTripSource.nextStop(info);
+    if (text instanceof CarTripText.ChargingStop stop && VoltCarTripSource.chargeOutOfReach())
+      return outOfReach(context, stop, next, place);
+    return show(context, text, remainingKm, next, VoltCarTripSource.arrivalAfterCharges(), place);
+  }
+
+  /// A planned charger the battery does not reach: a charge is needed before, as the phone says at the destination.
+  @VisibleForTesting
+  @NonNull
+  static Shown outOfReach(@NonNull Context context, @NonNull CarTripText.ChargingStop stop, @Nullable NextStop next,
+                          @Nullable CardsPlace place)
+  {
+    if (place != CardsPlace.LEFT_COLUMN)
+      return new Shown(chargeNeededLine(context, tag(stop)), List.of());
+    final List<TripBadge> badges = new ArrayList<>(toBadges(context, stop, next, /* afterCharges */ null));
+    badges.add(chargeNeededBadge(context, TripBadge.Kind.ARRIVAL, tag(stop)));
+    return new Shown(null, badges);
+  }
+
+  /// As the phone and its notification: said rather than left empty, and no level at all. The distance to the next
+  /// charger does not depend on the battery.
+  @VisibleForTesting
+  @NonNull
+  static Shown levelLost(@NonNull Context context, double remainingKm, @Nullable NextStop next,
+                         @Nullable CardsPlace place)
+  {
+    if (remainingKm < ARRIVAL_USEFUL_KM)
+      return Shown.NOTHING;
+    final String unknown = context.getString(R.string.volt_car_level_lost);
+    if (place != CardsPlace.LEFT_COLUMN)
+      return new Shown(VoltCarTripLine.of(VoltCarIcons.tinted(context, R.drawable.ic_volt_car_battery, CarColor.YELLOW),
+                                          unknown, context.getString(R.string.volt_car_level_lost_short)),
+                       List.of());
+    final List<TripBadge> badges = new ArrayList<>();
+    badges.add(new TripBadge(TripBadge.Kind.BATTERY, 0, context.getString(R.string.volt_car_battery),
+                             context.getString(R.string.volt_car_level_lost_label), YELLOW, WHITE));
+    if (next != null && next.getKm() != null)
+      badges.add(new TripBadge(TripBadge.Kind.CHARGING_STOP, 0,
+                               context.getString(R.string.volt_car_step_km, Math.round(next.getKm())),
+                               context.getString(R.string.volt_car_at_charger), GREEN, WHITE));
+    return new Shown(null, badges);
   }
 
   /// At the door, the level on arrival is the one the driver already sees in the action strip.
-  /// @param place LEFT_COLUMN: VoltNav draws the batteries beside the host's card, except one that runs out. On a
-  /// shared screen the host's line continues the minutes: it only has room for a figure. Else the host's card has a
-  /// row for the line.
+  /// @param place LEFT_COLUMN: VoltNav draws the batteries beside the host's card. On a shared screen the host's line
+  /// continues the minutes: it only has room for a figure. Else the host's card has a row for the line.
   @VisibleForTesting
   @NonNull
   static Shown show(@NonNull CarContext context, @NonNull CarTripText text, double remainingKm, @Nullable NextStop next,
@@ -97,13 +137,10 @@ final class VoltCarTrip
   {
     if (text instanceof CarTripText.Arrival && remainingKm < ARRIVAL_USEFUL_KM)
       return Shown.NOTHING;
-    if (!(text instanceof CarTripText.Shortfall))
-    {
-      if (place == CardsPlace.LEFT_COLUMN)
-        return new Shown(null, toBadges(context, text, next, afterCharges));
-      if (place == CardsPlace.BARS)
-        return new Shown(toShortLine(context, text, next, afterCharges), List.of());
-    }
+    if (place == CardsPlace.LEFT_COLUMN)
+      return new Shown(null, toBadges(context, text, next, afterCharges));
+    if (place == CardsPlace.BARS && !(text instanceof CarTripText.Shortfall))
+      return new Shown(toShortLine(context, text, next, afterCharges), List.of());
     return new Shown(toLine(context, text, next, afterCharges), List.of());
   }
 
@@ -117,6 +154,8 @@ final class VoltCarTrip
   {
     if (text instanceof CarTripText.Arrival arrival)
       return List.of(arrivalBadge(context, arrival));
+    if (text instanceof CarTripText.Shortfall)
+      return List.of(chargeNeededBadge(context, TripBadge.Kind.CHARGING_STOP, tag(text)));
     final List<TripBadge> badges = new ArrayList<>();
     final CarTripText.ChargingStop stop = (CarTripText.ChargingStop) text;
     final Double level = levelAt(next);
@@ -130,6 +169,22 @@ final class VoltCarTrip
     if (afterCharges != null)
       badges.add(arrivalBadge(context, afterCharges(stop, afterCharges)));
     return badges;
+  }
+
+  @NonNull
+  private static TripBadge chargeNeededBadge(@NonNull Context context, @NonNull TripBadge.Kind kind,
+                                             @NonNull String tag)
+  {
+    return new TripBadge(kind, 0, tag + context.getString(R.string.volt_car_charge_needed),
+                         context.getString(R.string.volt_car_charge_needed_to_arrive), RED, RED);
+  }
+
+  @NonNull
+  private static VoltCarTripLine chargeNeededLine(@NonNull Context context, @NonNull String tag)
+  {
+    return VoltCarTripLine.of(
+        VoltCarIcons.tinted(context, R.drawable.ic_volt_car_battery_quarter, CarColor.RED),
+        VoltCarTripLine.colored(tag + context.getString(R.string.volt_car_arrival_insufficient), CarColor.RED));
   }
 
   @NonNull
@@ -256,10 +311,7 @@ final class VoltCarTrip
     }
     final String tag = tag(text);
     if (text instanceof CarTripText.Shortfall)
-      return VoltCarTripLine.of(
-          VoltCarIcons.tinted(context, R.drawable.ic_volt_car_battery_quarter, CarColor.RED),
-          VoltCarTripLine.colored(tag + context.getString(R.string.volt_car_arrival_insufficient), CarColor.RED),
-          VoltCarTripLine.colored(tag + context.getString(R.string.volt_car_arrival_insufficient_short), CarColor.RED));
+      return chargeNeededLine(context, tag);
 
     final CarTripText.ChargingStop stop = (CarTripText.ChargingStop) text;
     final Double level = levelAt(next);

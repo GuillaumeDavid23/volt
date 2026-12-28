@@ -6,7 +6,6 @@ import static fr.hexoria.volt.ev.CarTripText.OriginTag.SIMULATED;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -102,11 +101,53 @@ public class VoltCarTripTest
     assertNull(line.icon());
   }
 
+  /// The words of the phone and of its notification, and never a level.
+  @Test
+  public void aLostLevelIsSaidAndShowsNoFigureOfTheBattery()
+  {
+    final NextStop next = new NextStop("Lidl", 85.0, null, null, 1800L);
+    for (CardsPlace place : new CardsPlace[] {CardsPlace.BARS, CardsPlace.NARROW_COLUMN, CardsPlace.UNKNOWN})
+    {
+      final VoltCarTrip.Shown shown = VoltCarTrip.levelLost(mContext, 120, next, place);
+      assertEquals(List.of("Niveau de batterie inconnu", "Batterie inconnue"), variants(shown.line()));
+      assertEquals(List.of(), shown.badges());
+    }
+    final VoltCarTrip.Shown beside = VoltCarTrip.levelLost(mContext, 120, next, CardsPlace.LEFT_COLUMN);
+    assertNull(beside.line());
+    assertEquals(List.of(TripBadge.Kind.BATTERY, TripBadge.Kind.CHARGING_STOP),
+                 beside.badges().stream().map(TripBadge::kind).toList());
+    assertEquals("Batterie", beside.badges().get(0).text());
+    assertEquals("Niveau inconnu", beside.badges().get(0).label());
+    assertEquals("85\u00A0km", beside.badges().get(1).text());
+    assertEquals(1, VoltCarTrip.levelLost(mContext, 120, null, CardsPlace.LEFT_COLUMN).badges().size());
+    assertEquals(VoltCarTrip.Shown.NOTHING, VoltCarTrip.levelLost(mContext, 0.3, null, CardsPlace.LEFT_COLUMN));
+  }
+
+  /// The phone said it, the car showed 0 % at the charger and nothing for the destination.
+  @Test
+  public void aChargerOutOfReachAsksForACharge()
+  {
+    final NextStop next = new NextStop("Lidl", 85.0, null, 0.0, 1800L);
+    final CarTripText.ChargingStop stop = new CarTripText.ChargingStop(85L, MEASURED);
+    for (CardsPlace place : new CardsPlace[] {CardsPlace.BARS, CardsPlace.NARROW_COLUMN, CardsPlace.UNKNOWN})
+    {
+      final VoltCarTrip.Shown shown = VoltCarTrip.outOfReach(mContext, stop, next, place);
+      assertEquals(List.of("Recharge nécessaire"), variants(shown.line()));
+      assertEquals(List.of(CarColor.RED), colors(shown.line()));
+      assertEquals(List.of(), shown.badges());
+    }
+    final VoltCarTrip.Shown beside = VoltCarTrip.outOfReach(mContext, stop, next, CardsPlace.LEFT_COLUMN);
+    assertNull(beside.line());
+    assertEquals(List.of("0 %", "Recharge"), beside.badges().stream().map(TripBadge::text).toList());
+    assertEquals("Nécessaire pour arriver", beside.badges().get(1).label());
+    assertEquals(beside.badges().get(0).textColor(), beside.badges().get(1).textColor());
+  }
+
   @Test
   public void aShortfallIsRed()
   {
     final VoltCarTripLine shortfall = line(new CarTripText.Shortfall(-12.0, MEASURED));
-    assertEquals(List.of("Recharge nécessaire pour arriver", "Recharge nécessaire"), variants(shortfall));
+    assertEquals(List.of("Recharge nécessaire"), variants(shortfall));
     assertEquals(CarColor.RED, shortfall.icon().getTint());
   }
 
@@ -197,8 +238,9 @@ public class VoltCarTripTest
     assertEquals("Recharge prévue", badge(new CarTripText.ChargingStop(null, MEASURED)).text());
 
     final VoltCarTrip.Shown shortfall = shown(new CarTripText.Shortfall(-1, MEASURED), 12, CardsPlace.LEFT_COLUMN);
-    assertEquals(List.of(), shortfall.badges());
-    assertEquals(CarColor.RED, shortfall.line().icon().getTint());
+    assertNull(shortfall.line());
+    assertEquals("Recharge", shortfall.badges().get(0).text());
+    assertEquals("Nécessaire pour arriver", shortfall.badges().get(0).label());
   }
 
   @Test
@@ -232,7 +274,7 @@ public class VoltCarTripTest
     {
       assertEquals(VoltCarTrip.Shown.NOTHING, shown(arrival(8, true, MEASURED), 0.02, place));
       assertEquals(VoltCarTrip.Shown.NOTHING, shown(arrival(48, false, MEASURED), 0.02, place));
-      assertNotNull(shown(new CarTripText.Shortfall(-1, MEASURED), 0.02, place).line());
+      assertNotEquals(VoltCarTrip.Shown.NOTHING, shown(new CarTripText.Shortfall(-1, MEASURED), 0.02, place));
     }
   }
 

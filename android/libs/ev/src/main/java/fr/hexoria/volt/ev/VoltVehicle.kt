@@ -256,12 +256,13 @@ object VoltVehicle {
 
     /**
      * [estimator] for planning a trip from here, with the car's own outside temperature when it is reliable: the
-     * same conditions as the arrival shown in guidance, so the two agree.
+     * same conditions as the arrival shown in guidance, so the two agree. While driving, it counts what the trip showed
+     * so far as the guidance does; what a preview observed never counts.
      */
     @JvmStatic
     @JvmOverloads
     fun planningEstimator(nowMs: Long = System.currentTimeMillis()): EnergyConsumptionEstimator =
-        withOutside(estimator, freshBattery(nowMs), nowMs)
+        withOutside(estimator, freshBattery(nowMs), nowMs).withTripRatio(if (navigating) inTripRatio() else 1.0)
 
     /**
      * The battery capacity every figure of the current vehicle uses ([BatteryCapacity]): from the fresh reading
@@ -530,7 +531,9 @@ object VoltVehicle {
             val central = (battery.socPercent - kwh / capacity * PERCENT).takeIf { it.isFinite() } ?: return null
             if (est.physics == null) return central to central
             val error = readingErrorPoints(battery)
+            val share = est.planningShare(next) * if (ahead == null) NO_ROUTE_WIDENING else 1.0
             tripEnergy.levelFactor = est.levelFactor(next)
+            tripEnergy.baseShare = share
             val bands = byBand(est, ahead)
             watchGauge(battery)
             val trip = tripEnergy.observe(battery.socPercent, kwh, capacity / PERCENT, error, bands)
@@ -541,7 +544,6 @@ object VoltVehicle {
             // No evidence yet (or a typed level still held): the in-trip figure is counted from the level's last
             // change, so it does not climb while the level does not move; the model's share stays.
             val shown = trip?.centralArrivalSocPercent?.takeIf { it.isFinite() } ?: central
-            val share = est.planningShare(next) * if (ahead == null) NO_ROUTE_WIDENING else 1.0
             return shown to shown - kwh.coerceAtLeast(0.0) * share / capacity * PERCENT - error
         }
 

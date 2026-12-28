@@ -79,6 +79,34 @@ adb shell "am broadcast -n fr.hexoria.volt.debug/fr.hexoria.volt.app.VoltScenari
 
 Pour chaque capture, noter la ligne `aa.area` du diagnostic.
 
+### Séance unique après l'audit du 28/12
+
+Un seul branchement : les étapes se suivent, sur l'app debug, avec Amiens vers Abbeville et la position simulée dans l'app seulement. Le téléphone peut rester posé. `[V]` = verrouillé, `[D]` = déverrouillé avec VoltNav ouvert. Chaque étape donne une capture du DHU, l'heure et l'extrait du journal ; un échec est noté, puis la séance continue.
+
+| N° | Écran | Geste | Attendu |
+| --- | --- | --- | --- |
+| 1 | standard, puis `wide`, puis `small` | Rechercher Abbeville, ouvrir le lieu | Le lieu et « Calcul de l'itinéraire » tout de suite, jamais une roue seule |
+| 2 | les trois | Regarder l'aide de « Domicile », les catégories | Aucun texte coupé |
+| 3 | standard | Pendant la préparation, toucher la carte hors du tracé | Même destination |
+| 4 | standard | Pendant la préparation, toucher un autre itinéraire, puis le choisir dans la liste | L'itinéraire change, pas la destination |
+| 5 | standard | Même trajet avec une carte voisine absente | Le trajet reste affiché, un court message, départ possible |
+| 6 | standard `[V]` | Préparer sur le téléphone, puis « Démarrer le trajet préparé » en voiture | Carte et guidage ; noter la durée du calcul |
+| 7 | les trois | Guidage, puis niveau 14, puis « Ajouter l'arrêt » | Alerte non coupée, distance avant le nom de la borne, pas de `[INVI]` ; ensuite deux lignes |
+| 8 | standard `[V]` | En guidage, fermer le DHU 20 s, le rouvrir (3 fois) | Guidage revenu seul |
+| 9 | standard `[D]` | La même chose (3 fois) | Guidage revenu seul |
+| 10 | standard `[V]` | La même chose avec la musique, en vue partagée | Guidage revenu seul, pas de carte noire, la musique continue |
+| 11 | standard `[V]`, puis `[D]` | Retirer le vrai câble, le remettre | Guidage revenu seul |
+| 12 | standard `[D]` | « Continuer sur le téléphone », puis fermer et rouvrir le DHU | Le guidage reste sur le téléphone ; « Reprendre la navigation » en voiture |
+| 13 | standard `[D]` | « Reprendre la navigation » | Guidage en voiture |
+| 14 | standard `[D]` | Fermer le DHU, arrêter le guidage sur le téléphone, en lancer un autre, rouvrir | Le nouveau guidage reste sur le téléphone |
+| 15 | standard | En guidage, choisir une autre destination | Une seule destination, la nouvelle |
+| 16 | standard | Quitter la route simulée, ou manquer la sortie | Nouvel itinéraire, l'arrêt de recharge est gardé |
+| 17 | standard | Arriver à la borne, puis repartir | Question du niveau, puis guidage vers l'arrivée |
+| 18 | standard | Changer de véhicule pendant le guidage par l'écran « Véhicule », puis revenir | La même batterie à l'arrivée qu'avant |
+| 19 | standard | Toucher la batterie, corriger le niveau ; ouvrir le reste des réglages | Niveau à jour, aucun texte coupé |
+
+À la fin, `aa.area` est relevé pour les trois écrans, l'app debug est retirée et la position simulée coupée. Une réussite s'écrit « vu sur le DHU », jamais « validé en voiture ».
+
 ### Téléphone sans fil
 
 Google ne décrit le DHU que par câble USB. Le lien passe par `adb`, qui marche aussi en Wi-Fi : cela doit fonctionner, mais n'a pas encore été essayé ici.

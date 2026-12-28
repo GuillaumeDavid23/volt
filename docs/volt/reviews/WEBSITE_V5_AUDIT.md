@@ -3,8 +3,11 @@
 Date : 28/12/2026. Branche `claude/website-v5`, partie de `claude/voltnav-611-candidate` (`7c289969a1`) avec la branche
 `claude/project-thread-iq9uzf` fusionnée. Commits du site décrits ici : `9036bcac92`, puis le commit « Recompute the simulator » qui le suit.
 
-**Rien n'est en ligne.** `https://volt.hexoria.fr` sert encore la V4. Aucune connexion au VPS n'a eu lieu, aucune
-prévisualisation n'est déployée, aucun e-mail n'a été envoyé. Le moteur Android n'est pas modifié.
+**En ligne depuis le 28/12/2026** : `https://volt.hexoria.fr` sert le commit `56e0a341fb`, livré sur demande de
+Guillaume. Seul le conteneur du site a changé ; Caddy, la télémétrie, les cartes, les mises à jour et le serveur des
+testeurs sont intacts (`deploy/check-endpoints.sh` : 0 échec après la bascule). Les candidatures de testeurs restent
+fermées : leur serveur n'est pas livré. Retour arrière : `remote-update.sh rollback be66e5d8`. Aucun e-mail n'a été
+envoyé. Le moteur Android n'est pas modifié.
 
 ## 1. Ce qu'il faut savoir avant de lire le site
 
@@ -144,7 +147,7 @@ le temps de blocage total vaut 0 ms partout, sauf 190 ms sur `/compatibilite` en
 
 - Avant (V4 en ligne, 28/12) : `website/docs/v5/avant/`. Après (build local) : `website/docs/v5/apres/`. Même
   nommage, 390 et 1440 px, pages entières, réduites à 720 px de large.
-- Prévisualisation : aucune adresse. La configuration est prête (`website/deploy/preview/` : conteneur à part, mot de
+- Prévisualisation : aucune adresse, la V5 est passée directement en production. La configuration reste disponible (`website/deploy/preview/` : conteneur à part, mot de
   passe, `noindex`, services réels coupés) et sa procédure est dans `website/docs/v5/MISE_EN_LIGNE.md` §2. Elle
   attend l'accord de Guillaume sur un commit précis. En attendant : `cd website && npm ci && npm run build && npm run preview`.
 - Mise en production et retour arrière : `website/docs/v5/MISE_EN_LIGNE.md` §3 à §5.

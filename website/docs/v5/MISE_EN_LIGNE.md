@@ -1,6 +1,9 @@
 # V5 : prévisualisation, mise en production, retour arrière
 
-**Statut : rien n'est déployé.** Le site en ligne reste la V4 tant que Guillaume n'a pas validé un commit précis.
+**Statut : la V5 est en production depuis le 28/12/2026**, commit `56e0a341fb`, sur demande de Guillaume, par
+`remote-update.sh install` puis `up` (Caddy non rechargé). Version précédente gardée sur le VPS : image
+`voltnav-site:be66e5d8`. La prévisualisation `v5.volt.hexoria.fr` n'a pas été publiée (pas d'enregistrement DNS) ; son
+conteneur d'essai a été retiré. Le serveur des testeurs n'est pas livré : les demandes restent fermées.
 La procédure de base est `docs/DEPLOIEMENT.md` ; ce document ajoute ce qui est propre à la V5.
 
 ## 1. Voir la V5 sans le VPS

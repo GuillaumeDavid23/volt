@@ -110,6 +110,9 @@ class VoltNearbyMapsFragment : Fragment() {
 
     /** Ticked or unticked by hand: kept over a rotation and another radius, where the proposal is made again. */
     private val choices = LinkedHashMap<String, Boolean>()
+
+    /** The maps to update when the list was made: they keep their place in it once updated. */
+    private var updates: Set<String> = emptySet()
     private var plan: MapBatchPlan? = null
     private var generation = 0
 
@@ -304,7 +307,7 @@ class VoltNearbyMapsFragment : Fragment() {
         showLocate()
         if (location == null) {
             // On a new phone the first fix takes a few seconds: said, then the search starts by itself.
-            val proposed = withProposed(emptyList())
+            val proposed = withElsewhere(emptyList())
             select(proposed)
             show(
                 getString(if (locating()) R.string.volt_nearby_locating else R.string.volt_nearby_no_location),
@@ -325,7 +328,7 @@ class VoltNearbyMapsFragment : Fragment() {
             val regions = NearbyRegions.rank(center, points, ids.toList())
             main.post {
                 if (token != generation || !isAdded) return@post
-                val found = withProposed(regions.map { candidate(it.id, it.distanceKm) })
+                val found = withElsewhere(regions.map { candidate(it.id, it.distanceKm) })
                 select(found)
                 show(statusText(radius, found), found)
                 checkPacks(found)
@@ -333,10 +336,16 @@ class VoltNearbyMapsFragment : Fragment() {
         }
     }
 
-    /** The maps named by the invitation, wherever the phone is: proposed like the others, never downloaded alone. */
-    private fun withProposed(found: List<RegionCandidate>): List<RegionCandidate> =
-        found + (TesterStore(requireContext()).departments.flatMap(DepartmentMaps::of) - found.map { it.id }.toSet())
-            .distinct().map { candidate(it, Double.POSITIVE_INFINITY) }
+    /**
+     * The maps to propose wherever the phone is: those named by the invitation, and those on the phone to update, which
+     * the figure on the menu counts. Never downloaded alone.
+     */
+    private fun withElsewhere(found: List<RegionCandidate>): List<RegionCandidate> {
+        updates = VoltMapUpdates.outdated()
+        val invited = TesterStore(requireContext()).departments.flatMap(DepartmentMaps::of)
+        return found + (invited + updates - found.map { it.id }.toSet()).distinct()
+            .map { candidate(it, Double.POSITIVE_INFINITY) }
+    }
 
     private fun select(found: List<RegionCandidate>) {
         val offered = MapBatchPlanner.offer(found)
@@ -395,7 +404,13 @@ class VoltNearbyMapsFragment : Fragment() {
         val old = location.takeIf(::isLastKnown)?.let {
             getString(R.string.volt_nearby_last_position, VoltBatteryUi.age(requireContext(), ageMs(it)))
         }
-        return listOfNotNull(old, foundText(radius, found, MapBatchPlanner.offer(found))).joinToString("\n")
+        val elsewhere = MapBatchPlanner.offer(all).count { it.distanceKm.isInfinite() && it.id in updates }
+        val toUpdate = if (elsewhere == 0) {
+            null
+        } else {
+            resources.getQuantityString(R.plurals.volt_nearby_elsewhere_updates, elsewhere, elsewhere)
+        }
+        return listOfNotNull(old, foundText(radius, found, MapBatchPlanner.offer(found)), toUpdate).joinToString("\n")
     }
 
     private fun foundText(radius: NearbyRadius, found: List<RegionCandidate>, offered: List<RegionCandidate>): String =
@@ -442,7 +457,8 @@ class VoltNearbyMapsFragment : Fragment() {
         NearbySection.TO_DOWNLOAD -> R.string.volt_garage_a45_maps_offered
     }
 
-    private fun where(km: Double): String = when {
+    private fun where(id: String, km: Double): String = when {
+        km.isInfinite() && id in updates -> getString(R.string.volt_nearby_elsewhere)
         km.isInfinite() -> getString(R.string.volt_nearby_proposed)
         km.roundToInt() == 0 -> getString(R.string.volt_nearby_here)
         else -> getString(R.string.volt_nearby_km, km.roundToInt())
@@ -450,7 +466,7 @@ class VoltNearbyMapsFragment : Fragment() {
 
     private fun row(c: RegionCandidate): View {
         val view = LayoutInflater.from(requireContext()).inflate(R.layout.volt_nearby_map_row, list, false)
-        val where = where(c.distanceKm)
+        val where = where(c.id, c.distanceKm)
         val detail = when (c.state) {
             RegionState.ABSENT ->
                 size(c.downloadBytes).let { if (paused(c.id)) getString(R.string.volt_nearby_paused, it) else it }

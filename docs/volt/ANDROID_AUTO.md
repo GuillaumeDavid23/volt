@@ -102,6 +102,7 @@ Questions au conducteur : la voiture affiche la question en attente du tableau c
 - Une seule alerte par question (`QuestionAlert`, `libs/ev`, prévu aussi pour CarPlay) : ni de nouveaux chiffres, ni un itinéraire recalculé, ni une reconnexion ne la ramènent. Elle revient si le conducteur a répondu et que la logique énergie repose la question, si elle devient critique, ou après 10 minutes sans objet.
 - Critique (`DriverQuestion.critical` : le véhicule risque de ne pas arriver) : triangle rouge. Un conseil n'a pas de signe.
 - Ajout de l'arrêt : la voiture annonce « ajout en cours », puis « arrêt ajouté » ou « arrêt non ajouté, l'itinéraire continue ».
+- Niveau à vérifier sur longue route : « C'est bon » ou « Corriger », qui ouvre quatre lignes (−5, −2, +2, +5) utilisables en roulant. La liste ne se redessine pas et se ferme avec sa question. Dans l'écran Véhicule et batterie, les corrections sont déjà sous la question.
 - Ensuite : la question reste en haut de l'écran Véhicule et batterie, avec toutes ses réponses. Hors guidage, c'est son seul emplacement.
 - Une réponse donnée sur un écran la retire de l'autre, page ouverte comprise. Entrer un niveau exige l'arrêt.
 - Posée aujourd'hui : la recharge en route. La confirmation du niveau, le niveau après une recharge et la charge à destination sont prêtes à l'affichage, le fil énergie ne les pose pas encore.

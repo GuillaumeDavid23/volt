@@ -13,33 +13,39 @@ enum class OnSiteCharge { YES, NO, UNKNOWN }
  * @param kw power on site; null when unknown: no level is then promised for the way back.
  * @param minutes time spent there.
  * @param returnPlanned the car drives back without a public charge being wanted.
+ * @param aroundKm driven there before leaving; null when it was not said.
  */
 data class DestinationStay(
     val charge: OnSiteCharge? = null,
     val kw: Double? = null,
     val minutes: Int? = null,
     val returnPlanned: Boolean = false,
+    val aroundKm: Int? = null,
 ) {
-    fun encode(): String = listOf(charge?.name, kw, minutes, returnPlanned).joinToString(";") {
-        it?.toString().orEmpty()
-    }
+    /** [aroundKm] only when said: what older versions wrote is read and written as it was. */
+    fun encode(): String = (listOf(charge?.name, kw, minutes, returnPlanned) + listOfNotNull(aroundKm))
+        .joinToString(";") { it?.toString().orEmpty() }
 
-    /** The same place [ageMs] after it was said: the charger is still there, the time spent was that visit's. */
-    fun asOf(ageMs: Long): DestinationStay = if (ageMs in 0..VISIT_MS) this else copy(minutes = null)
+    /** The same place [ageMs] after it was said: the charger is still there, the rest was of that visit. */
+    fun asOf(ageMs: Long): DestinationStay = if (ageMs in 0..VISIT_MS) this else copy(minutes = null, aroundKm = null)
 
     companion object {
         private const val FIELDS = 4
+
+        /** « Des trajets sur place », when nobody says how far. VoltNav's choice, shown and changed in « Détails ». */
+        const val AROUND_KM = 40
 
         /** Said the day before leaving, still true on the way. */
         const val VISIT_MS = 24 * 3_600_000L
 
         fun decode(text: String?): DestinationStay? {
-            val f = text?.split(';')?.takeIf { it.size == FIELDS } ?: return null
+            val f = text?.split(';')?.takeIf { it.size == FIELDS || it.size == FIELDS + 1 } ?: return null
             return DestinationStay(
                 OnSiteCharge.entries.firstOrNull { it.name == f[0] },
                 f[1].toDoubleOrNull()?.takeIf { it > 0 },
                 f[2].toIntOrNull()?.takeIf { it > 0 },
                 f[3].toBoolean(),
+                f.getOrNull(FIELDS)?.toIntOrNull()?.takeIf { it >= 0 },
             )
         }
     }
@@ -81,6 +87,7 @@ object DestinationCharge {
      * @param returnPercent energy of the way back; null when its length is not known.
      * @param returnRough that energy comes from a straight line, not from a road.
      * @param toPublicPercent energy to the nearest suitable public charger; null when none is known around.
+     * @param perKmPercent what a kilometre of the way out takes, counted for the drives there.
      */
     data class Trip(
         val withoutStopPercent: Double,
@@ -93,6 +100,7 @@ object DestinationCharge {
         val toPublicPercent: Double?,
         val returnRough: Boolean = false,
         val strict: Boolean = false,
+        val perKmPercent: Double = 0.0,
     )
 
     enum class Return {
@@ -126,15 +134,22 @@ object DestinationCharge {
     fun advise(stay: DestinationStay, t: Trip): Advice {
         val back = t.returnPercent?.takeIf { stay.returnPlanned }
         val fallback = t.toPublicPercent?.let { it + FALLBACK_MARGIN_PERCENT } ?: t.wishPercent
-        val needed = back?.let { needed(it, t) }
+        val around = around(stay, t)
+        val needed = back?.let { needed(it, t) + around }
         return when {
             stay.charge == OnSiteCharge.YES -> {
                 withCharge(stay, t, base(t, min(max(MIN_ARRIVAL_PERCENT, fallback), fallbackCap(t))), needed)
             }
 
-            stay.charge == null || needed == null -> unsure(stay, t, t.wishPercent, needed)
+            stay.charge == null -> unsure(stay, t, t.wishPercent, needed)
 
-            else -> withoutCharge(t, needed)
+            // Driving there without a charger comes out of what is left on arriving, way back or not.
+            needed == null -> {
+                val kept = if (around > 0) max(t.wishPercent, reach(t, around) ?: around) else t.wishPercent
+                unsure(stay, t, min(kept, max(t.wishPercent, MAX_RAISED_PERCENT)), null)
+            }
+
+            else -> withoutCharge(t, needed, around)
         }
     }
 
@@ -146,7 +161,7 @@ object DestinationCharge {
     fun wayBackPercent(stay: DestinationStay, t: Trip): Double? {
         val back = t.returnPercent?.takeIf { stay.returnPlanned } ?: return null
         val onSite = if (stay.charge == OnSiteCharge.YES) onSitePercent(stay, t) ?: return null else 0.0
-        return max(0.0, needed(back, t) - onSite)
+        return max(0.0, needed(back, t) + around(stay, t) - onSite)
     }
 
     /** Level to arrive with when the car charges on site and [enough] leaves a way out if that charger is broken. */
@@ -158,6 +173,11 @@ object DestinationCharge {
     }
 
     private fun needed(back: Double, t: Trip) = back + t.wishPercent + if (t.returnRough) ROUGH_RETURN_PERCENT else 0.0
+
+    private fun around(stay: DestinationStay, t: Trip) = (stay.aroundKm ?: 0) * t.perKmPercent
+
+    /** To drive [around] there, then reach a public charger; null when none is known. */
+    private fun reach(t: Trip, around: Double) = t.toPublicPercent?.let { it + t.stationMinPercent + around }
 
     /** Nothing says what the site gives: the way back is covered only by what is left on arriving. */
     private fun unsure(stay: DestinationStay, t: Trip, arrival: Double, needed: Double?): Advice = when {
@@ -185,14 +205,14 @@ object DestinationCharge {
         return Advice(base, leaving(arrival), Return.NEEDS_CHARGE)
     }
 
-    private fun withoutCharge(t: Trip, needed: Double): Advice {
+    private fun withoutCharge(t: Trip, needed: Double, around: Double): Advice {
         val wish = t.wishPercent
         if (t.withoutStopPercent >= needed) return Advice(wish, null, Return.COVERED, needed)
         // The trip stops to charge anyway: a longer charge there spares a stop on the way back.
         val worth = t.withoutStopPercent < wish && needed <= MAX_RAISED_PERCENT
         if (worth) return Advice(needed, null, Return.COVERED, needed)
         // Otherwise only what it takes to reach a public charger from there.
-        val reach = t.toPublicPercent?.let { it + t.stationMinPercent } ?: min(needed, MAX_RAISED_PERCENT)
+        val reach = reach(t, around) ?: min(needed, MAX_RAISED_PERCENT)
         return Advice(max(wish, min(reach, MAX_RAISED_PERCENT)), null, Return.NEEDS_CHARGE)
     }
 
@@ -214,6 +234,14 @@ object DestinationCharge {
         if (t.withoutStopPercent >= yes && t.withoutStopPercent < advise(stay, t).arrivalPercent) return true
         return max(yes, t.withoutStopPercent) + WORTH_ASKING_PERCENT <= no
     }
+
+    /**
+     * Whether what comes after a long trip is worth a question: the battery does not cover both ways, so that charging
+     * there, or not, decides where the car charges, before the way back at the latest.
+     */
+    @JvmStatic
+    fun decidesWhatFollows(stay: DestinationStay, t: Trip): Boolean = stay.charge == null &&
+        (t.withoutStopPercent < (t.returnPercent ?: 0.0) + t.wishPercent || worthAsking(stay, t))
 
     /** The same road driven back: climbs become descents. Its weather is that of the way out, the only one known. */
     @JvmStatic

@@ -172,7 +172,11 @@ class VoltA6ChoiceScreenshots {
         },
         "88-charger-details" to { a ->
             val step = VoltTripSamples.royanInput().sheet!!.steps.filterIsInstance<TripSheet.Step.Charge>().first()
-            dialog(a) { VoltTripPanel.showDetails(a, step) }
+            dialog(a) { VoltStopSheet.show(a, step) }
+        },
+        "88b-charger-more" to { a ->
+            val step = VoltTripSamples.royanInput().sheet!!.steps.filterIsInstance<TripSheet.Step.Charge>().first()
+            dialog(a) { VoltStopSheet.show(a, step, full = true) }
         },
         "89-replace" to { a ->
             dialog(a) { VoltReplaceDialog.present(a, "ion", "Ionity Aire de Poitiers Sud", replacements) {} }

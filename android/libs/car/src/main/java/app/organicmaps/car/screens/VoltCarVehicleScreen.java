@@ -46,6 +46,7 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
     SUMMARY,
     QUESTION,
     VEHICLES,
+    CORRECTIONS,
     LEVEL
   }
 
@@ -93,6 +94,13 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
   /// The question can change or be answered on the phone. Its figures move all the time: only a new text redraws.
   private Unit onQuestionChanged()
   {
+    // Its text stays the one that was tapped: the list closes with its question, for any reason.
+    if (mPage == Page.CORRECTIONS)
+    {
+      if (!(VoltCarQuestion.current() instanceof DriverQuestion.CheckLevel))
+        finish();
+      return Unit.INSTANCE;
+    }
     if (!Objects.equals(questionText(), mShownQuestion))
       invalidate();
     return Unit.INSTANCE;
@@ -133,6 +141,7 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
     case SUMMARY -> list.setHeader(header(summaryTitle())).setSingleList(createSummary());
     case QUESTION -> list.setHeader(header(summaryTitle())).setSingleList(createQuestion());
     case VEHICLES -> list.setHeader(header(R.string.volt_car_vehicle_choose)).setSingleList(createVehicles());
+    case CORRECTIONS -> list.setHeader(header(correctionsTitle())).setSingleList(createCorrections());
     case LEVEL -> list.setHeader(header(R.string.volt_car_battery_correct)).setSingleList(createLevel());
     }
     return new MapWithContentTemplate.Builder()
@@ -150,7 +159,13 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
   @NonNull
   private Header header(@StringRes int title)
   {
-    return new Header.Builder().setStartHeaderAction(Action.BACK).setTitle(getCarContext().getString(title)).build();
+    return header(getCarContext().getString(title));
+  }
+
+  @NonNull
+  private static Header header(@NonNull String title)
+  {
+    return new Header.Builder().setStartHeaderAction(Action.BACK).setTitle(title).build();
   }
 
   @NonNull
@@ -159,8 +174,7 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
     final ItemList.Builder rows = new ItemList.Builder();
     final DriverQuestion question = VoltCarQuestion.current();
     if (question != null)
-      rows.addItem(
-          questionRow(question).setBrowsable(true).setOnClickListener(() -> open(Page.QUESTION, null)).build());
+      rows.addItem(questionRow(question).setBrowsable(true).setOnClickListener(() -> openQuestion(question)).build());
     addNextCharge(rows);
     final List<VoltCarVehicle.Item> vehicles = mSource.vehicles();
     final Row.Builder vehicle =
@@ -258,12 +272,41 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
     final VoltCarQuestion.Words words = Objects.requireNonNull(VoltCarQuestion.words());
     for (DriverChoice choice : question.getChoices())
     {
-      rows.addItem(new Row.Builder()
-                       .setTitle(words.button(question, choice))
-                       .setOnClickListener(
-                           VoltCarQuestion.onChoice(question, choice, asked -> open(Page.LEVEL, asked), this::finish))
-                       .build());
+      // Its corrections at once: one more list could be the host's fifth screen.
+      if (choice == DriverChoice.CORRECT && question instanceof DriverQuestion.CheckLevel level)
+        level.getCorrections().forEach(correction -> rows.addItem(choiceRow(words, question, correction)));
+      else
+        rows.addItem(choiceRow(words, question, choice));
     }
+    return rows.build();
+  }
+
+  @NonNull
+  private Row choiceRow(@NonNull VoltCarQuestion.Words words, @NonNull DriverQuestion question,
+                        @NonNull DriverChoice choice)
+  {
+    return new Row.Builder()
+        .setTitle(words.button(question, choice))
+        .setOnClickListener(VoltCarQuestion.onChoice(question, choice, asked -> open(Page.LEVEL, asked), this::finish))
+        .build();
+  }
+
+  @NonNull
+  private String correctionsTitle()
+  {
+    final VoltCarQuestion.Words words = VoltCarQuestion.words();
+    return words == null || mAsked == null ? getCarContext().getString(R.string.volt_car_battery_correct)
+                                           : words.title(mAsked);
+  }
+
+  /// One tap each, nothing to type: allowed on the move.
+  @NonNull
+  private ItemList createCorrections()
+  {
+    final ItemList.Builder rows = new ItemList.Builder();
+    final VoltCarQuestion.Words words = VoltCarQuestion.words();
+    if (words != null && mAsked instanceof DriverQuestion.CheckLevel level)
+      level.getCorrections().forEach(correction -> rows.addItem(choiceRow(words, level, correction)));
     return rows.build();
   }
 
@@ -322,13 +365,34 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
     return getCarContext().getString(R.string.volt_car_battery_percent, level);
   }
 
-  /// Opens the level page for a question asked over the guidance.
+  /// Opens the level page for a question asked over the guidance, or the few corrections of a level to check.
   static void askLevel(@NonNull BaseMapScreen from, @NonNull Renderer renderer, @NonNull DriverQuestion question)
   {
     final VoltCarVehicle.Source source = VoltCarVehicle.get();
-    if (source != null && from.getScreenManager().getTop() == from)
-      from.getScreenManager().push(new VoltCarVehicleScreen(from.getCarContext(), from.getOrganicMapsContext(),
-                                                            renderer, source, Page.LEVEL, question));
+    if (source == null || from.getScreenManager().getTop() != from)
+      return;
+    final boolean corrects = question instanceof DriverQuestion.CheckLevel;
+    if (corrects)
+    {
+      leaveTimeFor(question);
+      // Left without a choice, the driver does not want the alert back.
+      DriverQuestions.alert.closed(question.getId());
+    }
+    from.getScreenManager().push(new VoltCarVehicleScreen(from.getCarContext(), from.getOrganicMapsContext(), renderer,
+                                                          source, corrects ? Page.CORRECTIONS : Page.LEVEL, question));
+  }
+
+  private void openQuestion(@NonNull DriverQuestion question)
+  {
+    leaveTimeFor(question);
+    open(Page.QUESTION, null);
+  }
+
+  /// A level to check goes away by itself after a moment, unless the driver is choosing.
+  private static void leaveTimeFor(@NonNull DriverQuestion question)
+  {
+    if (question instanceof DriverQuestion.CheckLevel)
+      DriverQuestions.board.open(question.getId());
   }
 
   private void open(@NonNull Page page, @Nullable DriverQuestion asked)

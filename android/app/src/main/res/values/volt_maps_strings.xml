@@ -90,4 +90,9 @@
     <item quantity="one">This map is no longer offered. You can still look at it, but VoltNav does not guide there and it will not be updated.</item>
     <item quantity="other">These maps are no longer offered. You can still look at them, but VoltNav does not guide there and they will not be updated.</item>
   </plurals>
+  <string name="volt_nearby_elsewhere">elsewhere</string>
+  <plurals name="volt_nearby_elsewhere_updates">
+    <item quantity="one">%1$d map, further away, has an update.</item>
+    <item quantity="other">%1$d maps, further away, have an update.</item>
+  </plurals>
 </resources>

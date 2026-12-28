@@ -34,7 +34,8 @@ data class ResumeCard(
             remainingKm = s.remainingKm,
             remainingS = s.remainingS?.roundToLong(),
             chargesLeft = s.chargeStopsLeft,
-            battery = (level as? ResumeLevel.Used)?.let {
+            // With a charge open, any level but one read on the car is from before or during it: no longer true.
+            battery = (level as? ResumeLevel.Used)?.takeIf { charge == null || it.origin == DataOrigin.MEASURED }?.let {
                 Battery(it.socPercent.roundToInt(), it.origin == DataOrigin.ESTIMATED)
             },
             charge = charge?.let { Charge(it.startMs, it.targetSoc.roundToInt()) },

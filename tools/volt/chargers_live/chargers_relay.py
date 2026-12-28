@@ -47,10 +47,11 @@ OPERATOR = 5
 
 FREE, OCCUPIED, OUT, UNKNOWN = range(4)
 DAY_S = 24 * 3600
-# A state that cannot last that long was left behind by its network: unknown, not repeated.
+# A free or occupied state that has not changed for longer is unknown, even while its network reports: nothing proves it
+# any more. « Out of service » has no limit: a charger broken for a week must not be proposed again as merely unknown.
+STATE_MAX_S = 2 * DAY_S
+# No car charges fast for that long: the state was left behind by its network.
 OCCUPIED_FAST_MAX_S = 6 * 3600
-OCCUPIED_MAX_S = 3 * DAY_S
-FREE_MAX_S = 30 * DAY_S
 # A network silent for longer is left out: nothing it said is used.
 NETWORK_MAX_S = DAY_S
 # Clocks differ a little; further in the future, a time is wrong.
@@ -61,7 +62,7 @@ MIN_SHARE = 0.5
 DATA_FILE = re.compile(r"chargers-FR-[0-9]{1,12}\.tsv\.gz")
 PARIS = ZoneInfo("Europe/Paris")
 COLUMNS = ["station", "free", "occupied", "out", "unknown", "fast_free", "fast_occupied", "fast_out", "fast_unknown",
-           "changed_min", "network_min"]
+           "changed_min", "network_min", "fast_changed_min"]
 
 Report = collections.namedtuple("Report", "at state feed")
 
@@ -124,9 +125,9 @@ def read_static(lines):
 
 def believed(report, fast, now):
     age = now - report.at
-    if report.state == OCCUPIED and age > (OCCUPIED_FAST_MAX_S if fast else OCCUPIED_MAX_S):
+    if report.state == OCCUPIED and fast and age > OCCUPIED_FAST_MAX_S:
         return UNKNOWN
-    if report.state == FREE and age > FREE_MAX_S:
+    if report.state in (FREE, OCCUPIED) and age > STATE_MAX_S:
         return UNKNOWN
     return report.state
 
@@ -139,11 +140,12 @@ def stations_of(points, feeds, static, now):
         if place is None:
             continue
         station, fast = place
-        row = rows.setdefault(station, [0] * 8 + [0, now])
+        row = rows.setdefault(station, [0] * 8 + [0, now, 0])
         state = believed(report, fast, now)
         row[state] += 1
         if fast:
             row[4 + state] += 1
+            row[10] = max(row[10], report.at)
         row[8] = max(row[8], report.at)
         row[9] = min(row[9], feeds[report.feed])
     # The points of the station that nobody reports on are not known: « 1 free of 1 » would hide the others.
@@ -153,7 +155,7 @@ def stations_of(points, feeds, static, now):
             if fast:
                 rows[station][4 + UNKNOWN] += 1
     # Ages when the file was made, in minutes and never rounded down: shorter than times, and no clock to compare.
-    return {station: row[:8] + [-((row[8] - now) // 60), -((row[9] - now) // 60)]
+    return {station: row[:8] + [-((at - now) // 60) if at else 0 for at in row[8:]]
             for station, row in rows.items() if now - row[9] <= NETWORK_MAX_S}
 
 

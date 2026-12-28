@@ -441,32 +441,39 @@ object VoltTripPanel {
 
             is StatusShown.TooFarAhead -> ctx.getString(R.string.volt_trip_availability_too_far)
 
-            is StatusShown.Reported -> {
-                val reported = age(ctx, s.ageMs)
-                val points = s.points
-                when (s.availability) {
-                    Availability.AVAILABLE -> points?.let { freeOf(ctx, it, reported) }
-                        ?: ctx.getString(R.string.volt_trip_availability_free, reported)
-
-                    Availability.OCCUPIED -> points?.takeIf { it.points > 1 }?.let { freeOf(ctx, it, reported) }
-                        ?: ctx.getString(R.string.volt_trip_availability_busy, reported)
-
-                    Availability.OUT_OF_SERVICE -> ctx.getString(R.string.volt_trip_availability_out, reported)
-
-                    Availability.UNKNOWN -> ctx.getString(R.string.volt_trip_availability_unknown)
-                }
-            }
+            is StatusShown.Reported -> s.points?.takeIf { s.availability != Availability.UNKNOWN }
+                ?.let { live(ctx, it, s.ageMs) } ?: ctx.reported(s.availability, age(ctx, s.ageMs))
         }
 
-    /** « 3 prises rapides libres sur 4, signalé il y a 4 min »: what the station last said, never a promise. */
-    private fun freeOf(ctx: Context, s: StationStatus, reported: String): String {
+    private fun Context.reported(availability: Availability, age: String): String = when (availability) {
+        Availability.AVAILABLE -> getString(R.string.volt_trip_availability_free, age)
+        Availability.OCCUPIED -> getString(R.string.volt_trip_availability_busy, age)
+        Availability.OUT_OF_SERVICE -> getString(R.string.volt_trip_availability_out, age)
+        Availability.UNKNOWN -> getString(R.string.volt_trip_availability_unknown)
+    }
+
+    /**
+     * « 3 prises rapides signalées libres sur 4 · dernier changement à 14:10 · réseau actualisé il y a 2 min »: an old
+     * state must not pass for a fresh one because its network reports about other chargers.
+     */
+    private fun live(ctx: Context, s: StationStatus, networkAgeMs: Long): String {
         val fast = s.live?.fastOnly == true
-        if (s.free == 0) {
-            val none = if (fast) R.string.volt_live_none_fast else R.string.volt_live_none
-            return ctx.getString(none, s.points, reported)
+        val said = when {
+            s.free > 0 -> ctx.resources.getQuantityString(
+                if (fast) R.plurals.volt_live_free_fast else R.plurals.volt_live_free,
+                s.free,
+                s.free,
+                s.points,
+            )
+
+            s.occupied > 0 ->
+                ctx.getString(if (fast) R.string.volt_live_none_fast else R.string.volt_live_none, s.points)
+
+            else -> ctx.getString(R.string.volt_live_out)
         }
-        val some = if (fast) R.plurals.volt_live_free_fast else R.plurals.volt_live_free
-        return ctx.resources.getQuantityString(some, s.free, s.free, s.points, reported)
+        val now = System.currentTimeMillis()
+        val changed = VoltBatteryUi.whenText(ctx, s.reportedAtMs, now)
+        return ctx.getString(R.string.volt_live_ages, said, changed, age(ctx, networkAgeMs))
     }
 
     /** « 6 min ago », « yesterday at 10:06 »: when a report was made, the same words as a battery level. */

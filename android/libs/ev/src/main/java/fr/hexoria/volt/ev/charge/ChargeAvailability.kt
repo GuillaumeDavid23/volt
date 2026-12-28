@@ -108,11 +108,12 @@ object LiveChargers {
     const val FORMAT = "volt-chargers-1"
     private val COLUMNS = listOf(
         "station", "free", "occupied", "out", "unknown",
-        "fast_free", "fast_occupied", "fast_out", "fast_unknown", "changed_min", "network_min",
+        "fast_free", "fast_occupied", "fast_out", "fast_unknown", "changed_min", "network_min", "fast_changed_min",
     )
     private const val FAST = 4
     private const val CHANGED = 8
     private const val NETWORK = 9
+    private const val FAST_CHANGED = 10
     private const val MS_PER_S = 1000L
     private const val MS_PER_MIN = 60_000L
 
@@ -133,7 +134,8 @@ object LiveChargers {
 
     private fun status(n: List<Int>, madeMs: Long): StationStatus {
         val changedMs = madeMs - n[CHANGED] * MS_PER_MIN
-        val fast = StationStatus(n[FAST], n[FAST + 1], n[FAST + 2], n[FAST + 3], changedMs).takeIf { it.points > 0 }
+        val fastChangedMs = madeMs - n[FAST_CHANGED] * MS_PER_MIN
+        val fast = StationStatus(n[FAST], n[FAST + 1], n[FAST + 2], n[FAST + 3], fastChangedMs).takeIf { it.points > 0 }
         val live = StationStatus.Live(madeMs - n[NETWORK] * MS_PER_MIN, fast)
         return StationStatus(n[0], n[1], n[2], n[3], changedMs, live)
     }
@@ -145,12 +147,16 @@ object LiveChargers {
  * - « free » or « occupied » is shown only for a report at most [SHOW_MAX_AGE_MS] old, as « signalée libre il y a
  *   N min », never as a guarantee, and only for a stop the car reaches within [SHOW_MAX_ETA_S];
  * - everything else is « disponibilité inconnue ».
- * The age is the one of the station's network when VoltNav's server tells it ([StationStatus.Live]).
+ * With VoltNav's server ([StationStatus.Live]) there are two ages, never one for the other: the network must have
+ * reported recently, and « free » or « occupied » must have changed within [STATE_MAX_MS].
  */
 object AvailabilityPolicy {
     const val OUT_OF_SERVICE_MAX_AGE_MS = 2 * 60 * 60 * 1000L
     const val SHOW_MAX_AGE_MS = 15 * 60 * 1000L
     const val SHOW_MAX_ETA_S = 30 * 60.0
+
+    /** Unchanged for longer, a state proves nothing any more, even on a network that reports. */
+    const val STATE_MAX_MS = 48 * 60 * 60 * 1000L
 
     /** Broken down for a day already: not repaired in the hours to come. */
     const val LASTING_FAULT_MS = 24 * 60 * 60 * 1000L
@@ -171,6 +177,9 @@ object AvailabilityPolicy {
     fun lastingFault(status: StationStatus?, nowMs: Long): Boolean =
         status?.live != null && nowMs - status.reportedAtMs >= LASTING_FAULT_MS && outOfService(status, nowMs)
 
+    private fun outlived(s: StationStatus, nowMs: Long): Boolean =
+        s.live != null && s.free + s.occupied > 0 && nowMs - s.reportedAtMs > STATE_MAX_MS
+
     /** The status to show for a stop reached in [etaS], or [Availability.UNKNOWN]. */
     fun shown(status: StationStatus?, nowMs: Long, etaS: Double): Availability =
         (explain(status, loaded = true, nowMs = nowMs, etaS = etaS) as? StatusShown.Reported)?.availability
@@ -186,13 +195,22 @@ object AvailabilityPolicy {
         if (!loaded) return StatusShown.NotChecked
         val s = status ?: return StatusShown.NoReport
         val age = ageMs(s, nowMs) ?: return StatusShown.NoReport
-        fun reported(availability: Availability) = StatusShown.Reported(availability, age, s.takeIf { it.live != null })
+        val live = s.takeIf { it.live != null }
+        fun reported(availability: Availability) = StatusShown.Reported(availability, age, live)
         return when {
             age > SHOW_MAX_AGE_MS -> StatusShown.TooOld(age)
+
             etaS > SHOW_MAX_ETA_S -> StatusShown.TooFarAhead(age)
+
+            outlived(s, nowMs) ->
+                reported(Availability.UNKNOWN)
+
             s.free > 0 -> reported(Availability.AVAILABLE)
+
             s.occupied > 0 -> reported(Availability.OCCUPIED)
+
             s.outOfService > 0 && s.unknown == 0 -> reported(Availability.OUT_OF_SERVICE)
+
             else -> reported(Availability.UNKNOWN)
         }
     }
@@ -215,8 +233,9 @@ sealed interface StatusShown {
     /** A recent report for a near stop, shown with its age, never as a promise. */
     data class Reported(
         val availability: Availability,
+        /** Age of the report, or of the last news of the network when [points] is given. */
         val ageMs: Long,
-        /** The points behind it, when they are known one by one. */
+        /** The points behind it, from VoltNav's server; last change: [StationStatus.reportedAtMs]. */
         val points: StationStatus? = null,
     ) : StatusShown
 }

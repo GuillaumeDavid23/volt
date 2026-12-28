@@ -78,6 +78,23 @@ class RelayTest(unittest.TestCase):
         self.assertEqual(1, named(found["FREE"])["unknown"])
         self.assertEqual(1, named(found["OUT"])["out"])
 
+    def test_a_free_state_of_more_than_48_hours_is_unknown_on_an_active_network(self):
+        fresh = "FRAAAE9,en_service,libre,2027-01-15 11:59:00+00:00,"
+        found = rows(
+            [fresh, "FRAAAE1,en_service,libre,2027-01-13 12:01:00+00:00,",
+             "FRAAAE2,en_service,libre,2027-01-13 11:59:00+00:00,",
+             "FRAAAE3,en_service,occupe,2027-01-13 11:59:00+00:00,"],
+            ["YOUNG,FRAAAE1,150", "OLD,FRAAAE2,150", "BUSY,FRAAAE3,22"])
+        self.assertEqual((1, 0), (named(found["YOUNG"])["fast_free"], named(found["YOUNG"])["unknown"]))
+        self.assertEqual((0, 1, 1), (named(found["OLD"])["fast_free"], named(found["OLD"])["fast_unknown"],
+                                     named(found["OLD"])["network_min"]))
+        self.assertEqual((0, 1), (named(found["BUSY"])["occupied"], named(found["BUSY"])["unknown"]))
+
+    def test_the_change_of_a_slow_plug_is_not_the_one_of_the_fast_plugs(self):
+        found = rows(["FRAAAE1,en_service,libre,2027-01-15 05:00:00+00:00,",
+                      "FRAAAE2,en_service,libre,2027-01-15 11:58:00+00:00,"], ["A,FRAAAE1,150", "A,FRAAAE2,22"])
+        self.assertEqual((2, 2, 420), tuple(named(found["A"])[c] for c in cr.COLUMNS[9:]))
+
     def test_the_points_nobody_reports_on_are_unknown(self):
         found = rows(["FRAAAE1,en_service,libre,2027-01-15 11:59:00+00:00,"],
                      ["A,FRAAAE1,150", "A,FRAAAE2,150000", "A,FRAAAE3,"])
@@ -104,7 +121,7 @@ class RelayTest(unittest.TestCase):
             self.assertEqual((0, "OK 1 stations, age 60 s"), cr.check(out, NOW + 60))
             with gzip.open(os.path.join(out, index["file"]), "rt", encoding="utf-8") as f:
                 self.assertEqual(["#volt-chargers-1\tproduced_s=%d" % NOW, "\t".join(cr.COLUMNS),
-                                  "A\t1\t0\t0\t0\t1\t0\t0\t0\t1\t1"], f.read().splitlines())
+                                  "A\t1\t0\t0\t0\t1\t0\t0\t0\t1\t1\t1"], f.read().splitlines())
             again = cr.Relay(out, state, fetch)
             again.cycle(NOW + 180)
             self.assertEqual([cr.STATIC, cr.DYNAMIC, cr.DYNAMIC], asked)

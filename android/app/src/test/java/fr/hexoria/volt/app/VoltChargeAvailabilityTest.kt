@@ -39,7 +39,7 @@ class VoltChargeAvailabilityTest {
 
     private fun serve(vararg rows: String, sha: String? = null, madeMs: Long = now) {
         val text = "#volt-chargers-1\tproduced_s=${madeMs / 1000}\nstation\tfree\toccupied\tout\tunknown\tfast_free\t" +
-            "fast_occupied\tfast_out\tfast_unknown\tchanged_min\tnetwork_min\n" +
+            "fast_occupied\tfast_out\tfast_unknown\tchanged_min\tnetwork_min\tfast_changed_min\n" +
             rows.joinToString("\n") { it.replace(' ', '\t') }
         val data = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(text.toByteArray()) } }
             .toByteArray()
@@ -82,19 +82,38 @@ class VoltChargeAvailabilityTest {
 
     @Test
     fun theStopSaysHowManyFastPlugsAreFreeAndSinceWhenItIsKnown() {
-        serve("A 5 1 0 0 3 1 0 0 420 2", "B 2 2 0 0 0 2 0 0 5 2", "C 1 0 0 0 0 0 0 0 5 2", "D 3 1 0 0 3 1 0 0 1 90")
+        serve(
+            "A 5 1 0 0 3 1 0 0 420 2 420",
+            "B 2 2 0 0 0 2 0 0 5 2 5",
+            "C 1 0 0 0 0 0 0 0 5 2 5",
+            "D 3 1 0 0 3 1 0 0 1 90 1",
+        )
         assertTrue(load())
-        assertTrue(words("A").startsWith("3 prises rapides signalées libres sur 4 ("))
-        assertTrue(words("B").startsWith("aucune prise rapide signalée libre sur 2 ("))
-        assertTrue(words("C").startsWith("1 prise signalée libre sur 1 ("))
+        assertTrue(words("A").startsWith("3 prises rapides signalées libres sur 4 · dernier changement "))
+        assertTrue(words("B").startsWith("aucune prise rapide signalée libre sur 2 · "))
+        assertTrue(words("C").startsWith("1 prise signalée libre sur 1 · "))
         assertTrue("its network went silent", words("D").startsWith("statut trop ancien"))
         assertEquals("disponibilité inconnue", words("E"))
         assertTrue("reached too late to say", words("A", km = 200).startsWith("statut non utilisé"))
     }
 
+    /** Second review of 6.2: a state of several weeks was shown « 2 min ago » because its network was active. */
+    @Test
+    fun anOldStateOnAnActiveNetworkNeverPassesForFresh() {
+        serve("A 3 1 0 0 3 1 0 0 180 2 180", "B 3 1 0 0 3 1 0 0 2 2 43200", "C 0 0 2 0 0 0 2 0 180 2 180")
+        load()
+        val seen = words("A")
+        val changed = seen.substringAfter(" · dernier changement ").substringBefore(" · ")
+        assertTrue(seen, seen.startsWith("3 prises rapides signalées libres sur 4 · dernier changement "))
+        assertTrue(seen, seen.endsWith(" · réseau actualisé il y a 2 min"))
+        assertFalse("three hours, not two minutes: $seen", "2 min" in changed)
+        assertEquals("a month ago, on an active network", "disponibilité inconnue", words("B"))
+        assertTrue(words("C"), words("C").startsWith("signalée hors service · dernier changement "))
+    }
+
     @Test
     fun aBrokenChargerIsLeftOutOfThePlan() {
-        serve("A 1 0 2 0 0 0 2 0 30 1", "B 2 0 0 0 2 0 0 0 30 1")
+        serve("A 1 0 2 0 0 0 2 0 30 1 30", "B 2 0 0 0 2 0 0 0 30 1 30")
         load()
         val marked = VoltChargeAvailability.mark(listOf(on("A"), on("B"), on("C")))
         assertEquals(
@@ -108,7 +127,7 @@ class VoltChargeAvailabilityTest {
 
     @Test
     fun theFileIsReadAgainOnlyOnceItIsOld() {
-        serve("A 1 0 0 0 1 0 0 0 1 1")
+        serve("A 1 0 0 0 1 0 0 0 1 1 1")
         val before = VoltChargeAvailability.planVersion
         load()
         assertEquals(2, asked.size)
@@ -135,7 +154,7 @@ class VoltChargeAvailabilityTest {
         assertEquals("disponibilité inconnue", words("A"))
         load(System.currentTimeMillis() + 6 * 60_000)
         assertEquals("a server that does not answer is left alone for a while", 1, asked.size)
-        serve("A 1 0 0 0 1 0 0 0 1 1", sha = "0".repeat(64))
+        serve("A 1 0 0 0 1 0 0 0 1 1 1", sha = "0".repeat(64))
         assertFalse("a damaged file", load(System.currentTimeMillis() + 16 * 60_000))
         assertFalse(VoltChargeAvailability.live)
     }

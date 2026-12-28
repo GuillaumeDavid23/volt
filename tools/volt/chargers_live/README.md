@@ -8,8 +8,9 @@ whole country, read the same way on Android and iOS. Standard library only.
   `attribution`.
 - `chargers-FR-<produced_s>.tsv.gz`, immutable, about 300 kB: line 1 `#volt-chargers-1<TAB>produced_s=…`, line 2 the
   column names, then one station per line: `station` (id of the app's pack), number of points `free occupied out
-  unknown`, the same for the points of 50 kW or more (`fast_…`), `changed_min` (last change of a point) and
-  `network_min` (last news of the network), both as ages in minutes when the file was made.
+  unknown`, the same for the points of 50 kW or more (`fast_…`), `changed_min` (last change of a point),
+  `network_min` (last news of the network) and `fast_changed_min` (last change of a fast point), as ages in minutes
+  when the file was made. The app shows both ages: « dernier changement il y a 3 h · réseau actualisé il y a 2 min ».
 - The app asks only while a trip with charges is on screen or driven, at most every 5 minutes. It sends no position,
   destination, station or identifier. Without the relay it says « disponibilité inconnue » and offers the national
   file on demand, as before.
@@ -26,7 +27,9 @@ whole country, read the same way on Android and iOS. Standard library only.
   minutes.
 
 ## Rules kept by the relay
-- A state that cannot last becomes unknown: occupied for 6 h (fast) or 3 days, free for 30 days. Networks silent for a
+- A free or occupied state that has not changed for 48 h becomes unknown, even on an active network; an occupied fast
+  plug after 6 h. « Out of service » stays, so that a charger broken for long is not proposed again. On 28/12/2026 the
+  48 h limit turned 158 of the 7,071 fast stations with a free plug into stations without one. Networks silent for a
   day are left out. Points that nobody reports on count as unknown, never as absent.
 - A download that fails, or that loses half of the stations, publishes nothing: the last file grows old and the app
   stops believing it (age of the network over 15 minutes).

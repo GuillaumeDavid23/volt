@@ -537,7 +537,13 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     // Saved route points are loaded after this screen is created.
     if (mMapObject == null)
       mMapObject = Objects.requireNonNull(mRoutingController.getEndPoint());
-    if (ResultCodesHelper.isDownloadable(lastResultCode, lastMissingMaps.length))
+    if (ResultCodesHelper.isMoreMapsNeeded(lastResultCode) && mRoutingController.isBuilt())
+    {
+      // Volt: the trip is there, more maps could only improve it. The driver came for the trip.
+      CarToast.makeText(getCarContext(), R.string.volt_car_maps_optional, CarToast.LENGTH_LONG).show();
+      invalidate();
+    }
+    else if (ResultCodesHelper.isDownloadable(lastResultCode, lastMissingMaps.length))
       // The download, then its possible failure, come on top.
       withRoomFor(2, place -> place.offerMaps(lastResultCode, lastMissingMaps));
     else
@@ -557,11 +563,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
             .build(),
         (result) -> {
           if (Boolean.FALSE.equals(result))
-          {
-            // Declining maps for a found route only gives up a better one.
-            if (!mRoutingController.isBuilt())
-              CarToast.makeText(getCarContext(), R.string.unable_to_calc_alert_title, CarToast.LENGTH_LONG).show();
-          }
+            CarToast.makeText(getCarContext(), R.string.unable_to_calc_alert_title, CarToast.LENGTH_LONG).show();
           else
             mRoutingController.checkAndBuildRoute();
           invalidate();

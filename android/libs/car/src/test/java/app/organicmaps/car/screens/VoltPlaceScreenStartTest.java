@@ -45,6 +45,7 @@ import app.organicmaps.sdk.car.RoutingHelpers;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationListener;
+import app.organicmaps.sdk.routing.ResultCodes;
 import app.organicmaps.sdk.routing.RouteMarkData;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
@@ -285,6 +286,13 @@ public class VoltPlaceScreenStartTest
     assertEquals(2, header().getEndHeaderActions().size());
     press(header().getEndHeaderActions().get(0));
     assertTrue(mContext.getCarService(ScreenManager.class).getTop() instanceof VoltCarRoutesScreen);
+  }
+
+  @Test
+  public void mapsThatWouldOnlyImproveTheTripDoNotHideIt()
+  {
+    mScreen.onCommonBuildError(ResultCodes.NEED_MORE_MAPS, new String[] {"France_Upper Normandy"});
+    assertEquals(mScreen, mContext.getCarService(ScreenManager.class).getTop());
   }
 
   @Test

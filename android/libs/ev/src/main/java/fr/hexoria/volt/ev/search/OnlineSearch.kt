@@ -71,6 +71,15 @@ object OnlineSearchPolicy {
 
     fun isReady(lastOkMs: Long, nowMs: Long): Boolean = lastOkMs > 0 && nowMs - lastOkMs in 0..READY_FOR_MS
 
+    /**
+     * From the start of a search to its online rows on screen, connection, sending and reading included: past it,
+     * the answer is dropped (the relay gives the IGN 1.5 s of it).
+     */
+    const val TOTAL_BUDGET_MS = 2_000L
+
+    /** What is left of [TOTAL_BUDGET_MS] for a search started at [startMs]; 0 or less = too late, drop it. */
+    fun remainingMs(startMs: Long, nowMs: Long): Long = TOTAL_BUDGET_MS - (nowMs - startMs)
+
     private const val SEARCH_PATH = "/v1/search"
     private const val HTTP_OK = 200
 }

@@ -30,9 +30,10 @@ data class ResultRow<T>(
  *   the engine's order, once: the place asked for comes first even when it arrives after other rows (the town
  *   « abbeville » comes with the maps, after the packs' shops; pinning the first rows put it 4th, 23/12). Once the
  *   user touched or scrolled the list during the search, the last batch only adds below: rows being read stay.
- * - Online results come without the ones the list already has (SearchDedup). Relevance before provenance: one
- *   named as typed goes before the first local row named less so ([HybridOrder]); the others follow the local
- *   ones. Local rows keep their order among themselves, and a list the user touched keeps the rows read.
+ * - Online results come without the ones the list already has (SearchDedup). Their arrival never moves a shown
+ *   row: before the engine's last batch and after it, they come below. Only the single reorder of the last batch
+ *   places them by relevance: one named as typed goes before the first local row named less so ([HybridOrder]),
+ *   the others follow the local ones, and local rows keep their order among themselves.
  * - While the finger is on the list ([hold]), nothing changes; the latest state is applied on release.
  * - [rowAt] gives the row that is shown, never what an index means in a newer batch.
  */
@@ -44,6 +45,9 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
     private var held = false
     private var pending = false
     private var finished = false
+
+    /** The last local batch was shown in its final order: later online rows only come below. */
+    private var finalShown = false
 
     /** The user touched or scrolled the list during this search: its last batch no longer reorders it. */
     var touched = false
@@ -82,6 +86,7 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
         online = emptyList()
         firstBatchAtMs = -1
         finished = false
+        finalShown = false
         touched = held
         if (!held) seen = -1
         if (held) {
@@ -144,7 +149,7 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
         }
         val found = distinct(HybridOrder.merge(queryText, local, extra))
         val published = when {
-            touched -> publishKeepingShown(found)
+            touched || finalShown -> publishKeepingShown(found)
             !finished -> publishAppending(found)
             else -> publishFinal(found)
         }
@@ -152,7 +157,10 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
     }
 
     /** The engine's order, with the online rows named as typed among the local ones ([HybridOrder]). */
-    private fun publishFinal(found: List<ResultRow<T>>): Boolean = show(found)
+    private fun publishFinal(found: List<ResultRow<T>>): Boolean {
+        finalShown = true
+        return show(found)
+    }
 
     /**
      * Any batch of a list the user touched: every row the user could see ([seen]) stays where it is, with its newest

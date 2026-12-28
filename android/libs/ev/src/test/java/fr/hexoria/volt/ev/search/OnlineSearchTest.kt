@@ -122,4 +122,13 @@ class OnlineSearchTest {
             ),
         )
     }
+
+    @Test
+    fun theOnlineAnswerHasTwoSecondsFromTheStartOfTheSearch() {
+        assertEquals(2_000L, OnlineSearchPolicy.TOTAL_BUDGET_MS)
+        assertEquals(2_000L, OnlineSearchPolicy.remainingMs(10_000, 10_000))
+        assertEquals(500L, OnlineSearchPolicy.remainingMs(10_000, 11_500))
+        assertFalse(OnlineSearchPolicy.remainingMs(10_000, 12_000) > 0)
+        assertFalse(OnlineSearchPolicy.remainingMs(10_000, 14_000) > 0)
+    }
 }

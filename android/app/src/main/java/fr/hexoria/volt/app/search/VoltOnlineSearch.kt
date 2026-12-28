@@ -3,6 +3,7 @@ package fr.hexoria.volt.app.search
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
@@ -110,6 +111,7 @@ object VoltOnlineSearch {
         onResults: (Array<SearchResult>) -> Unit,
     ) {
         cancel()
+        val startMs = SystemClock.elapsedRealtime()
         val app = context.applicationContext
         val online = ConnectionState.INSTANCE.isConnected
         if (!isActive(app) || !OnlineSearchPolicy.shouldAskAtStart(query, enabled = true, online = online)) return
@@ -119,12 +121,15 @@ object VoltOnlineSearch {
         worker.execute {
             if (generation.get() != mine || !isActive(app)) return@execute
             val body = OnlineSearchJson.request(text, lat, lon)
-            val results = runCatching { post(url, body) }
+            val results = runCatching { post(url, body, startMs) }
                 .onFailure { Log.w(TAG, "Online search failed: ${it.javaClass.simpleName}") }
                 .getOrDefault(emptyList())
             if (results.isEmpty()) return@execute
             val rows = results.map { toSearchResult(app, it) }.toTypedArray()
-            main.post { if (generation.get() == mine && isActive(app)) onResults(rows) }
+            main.post {
+                val inTime = OnlineSearchPolicy.remainingMs(startMs, SystemClock.elapsedRealtime()) > 0
+                if (inTime && generation.get() == mine && isActive(app)) onResults(rows)
+            }
         }
     }
 
@@ -138,19 +143,23 @@ object VoltOnlineSearch {
         }
     }
 
-    private fun post(endpoint: String, body: String): List<OnlineResult> {
+    /** Every wait is bounded by what is left of the search's budget; an answer read too late is dropped. */
+    private fun post(endpoint: String, body: String, startMs: Long): List<OnlineResult> {
+        fun left() = OnlineSearchPolicy.remainingMs(startMs, SystemClock.elapsedRealtime())
+        if (left() <= 0) return emptyList()
         val connection = URL(endpoint).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
             connection.instanceFollowRedirects = false
-            connection.connectTimeout = TIMEOUT_MS
-            connection.readTimeout = TIMEOUT_MS
+            connection.connectTimeout = left().coerceAtLeast(1).toInt()
+            connection.readTimeout = left().coerceAtLeast(1).toInt()
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             connection.setRequestProperty("User-Agent", USER_AGENT)
             connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             if (connection.responseCode != HttpURLConnection.HTTP_OK) return emptyList()
             val bytes = connection.inputStream.use { it.readNBytesCompat(MAX_BODY_BYTES) }
+            if (left() <= 0) return emptyList()
             return OnlineSearchJson.results(String(bytes, Charsets.UTF_8))
         } finally {
             connection.disconnect()

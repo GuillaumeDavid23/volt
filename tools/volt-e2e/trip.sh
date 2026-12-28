@@ -177,8 +177,8 @@ if [ "${VOLT_STORY:-}" = drain ]; then
 fi
 if [ "${VOLT_STORY:-}" = update ]; then
   # Google Play updates the app during the guidance: the trip is offered again by the new version.
-  # The level told lags behind the fast part, by 3 points in 10 km: a minute at the speed of the road first.
-  drive go 10 && drive cruise 1 && drive levels && drive leave || exit
+  # At the speed of the road: ten fast kilometres cost 13 points, told late.
+  drive cruise 8 && drive levels && drive leave || exit
   sleep 40
   update
   flow "the trip is resumed after the update" interruptions/resume.yaml DEST="$DEST" || exit

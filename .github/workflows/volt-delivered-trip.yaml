@@ -18,7 +18,7 @@ on:
     paths: ['.github/workflows/volt-delivered-trip.yaml', 'tools/volt-e2e/**']
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.sha || inputs.commit }}
   cancel-in-progress: true
 
 permissions:
@@ -29,7 +29,7 @@ env:
   VOLT_PKG: fr.hexoria.volt
   # What a pull request with the label "delivered-fix" checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
-  FIX: 7c289969a1f8eade43bb22f82f4e7b339d750c8c 26cacc04410d07747092f4bf247e3cfb5dbd693b df20a4af7441935781aa2267632da6b0928a0de9
+  FIX: 82990d2485973b9847fdfa0e7c62b4e9624a7e72
 
 jobs:
   new:

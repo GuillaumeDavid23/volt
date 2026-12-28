@@ -29,6 +29,7 @@ Prototype. Batterie lue en OBD2 et affichée dans les réglages et dans Android 
 - [NOTIFICATIONS.md](NOTIFICATIONS.md) : notification de navigation, Live Updates, futures alertes électriques
 - [DECISIONS.md](DECISIONS.md) : décisions et limites connues
 - [ROADMAP.md](ROADMAP.md)
+- [REMOTE_UPDATES.md](REMOTE_UPDATES.md) : ce qui se met à jour sans Google Play, publication, retour arrière, mises à jour Google Play dans l'app
 - [USER_FEEDBACK.md](USER_FEEDBACK.md) : registre des retours utilisateurs (identifiants, chantiers, critères d'acceptation, non-régression)
 - [VISION_PRODUCT.md](VISION_PRODUCT.md) : vision produit, principes exigés, benchmark, différenciation
 - [ALPHA3_PLAN.md](ALPHA3_PLAN.md) : plan de l'Alpha 3 (inventaire, périmètre, dépendances, sources et licences, scénarios de référence)

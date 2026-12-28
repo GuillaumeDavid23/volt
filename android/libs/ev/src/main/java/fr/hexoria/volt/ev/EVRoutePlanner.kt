@@ -8,6 +8,8 @@ import fr.hexoria.volt.ev.charge.PassingTimes
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.refuel.LocalTime
+import fr.hexoria.volt.ev.tables.RemoteNumber
+import fr.hexoria.volt.ev.tables.RemoteSettings
 import fr.hexoria.volt.ev.trip.Meal
 import fr.hexoria.volt.ev.trip.MealBreak
 import fr.hexoria.volt.ev.trip.MealStop
@@ -42,12 +44,12 @@ data class PlannerPreferences(
     /** Day of departure, 1 Monday to 7 Sunday; with the minute, the hours of the chargers are read when passing. */
     val departureWeekday: Int? = null,
     /** Plug-in, payment, walking back to the car: real time, counted in the trip duration. */
-    val stopOverheadS: Double = 5 * 60.0,
+    val stopOverheadS: Double = RemoteSettings.current.number(RemoteNumber.STOP_OVERHEAD_S),
     /**
      * Perceived cost of one more stop, used to choose between plans but never added to the trip duration: a driver
      * prefers four stops to five even when five are about ten minutes faster (Rural start to Royan, e-208: +11 min).
      */
-    val extraStopPenaltyS: Double = 20 * 60.0,
+    val extraStopPenaltyS: Double = RemoteSettings.current.number(RemoteNumber.EXTRA_STOP_PENALTY_S),
     val detourSpeedKmh: Double = 50.0,
     /**
      * Chargers the driver chose to replace one of the plan's (« Remplacer »): a driver's choice, so every later plan

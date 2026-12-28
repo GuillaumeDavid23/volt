@@ -5,10 +5,12 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.annotation.VisibleForTesting
+import fr.hexoria.volt.app.tables.VoltTables
 import fr.hexoria.volt.ev.IrvePackChecks
 import fr.hexoria.volt.ev.IrvePackUpdater
 import fr.hexoria.volt.ev.LoadedPack
 import fr.hexoria.volt.ev.PackCandidate
+import fr.hexoria.volt.ev.tables.DataTable
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -23,8 +25,8 @@ import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
 
 /**
- * Where the IRVE station pack comes from: the one bundled in the APK, or a newer one the user downloaded
- * from Réglages > Véhicule électrique. The download streams the consolidated CSV (about 130 MB) through
+ * Where the IRVE station pack comes from: the one of [VoltTables] (the APK or our server), or a newer one the user
+ * downloaded from Réglages > Véhicule électrique. The download streams the consolidated CSV (about 130 MB) through
  * [IrvePackUpdater] and keeps only the pack (about 1 MB); the CSV is never stored.
  *
  * The update state lives here, not in a screen, so any screen instance can observe an update started by
@@ -32,7 +34,6 @@ import java.util.concurrent.Executors
  */
 object IrvePackStore {
     private const val TAG = "VoltIrve"
-    private const val ASSET = "volt/irve_stations.pack"
     private const val FILE = "volt/irve_stations.pack"
 
     /** Consolidated, deduplicated static IRVE (docs/volt/CHARGING_DATA.md). */
@@ -102,7 +103,7 @@ object IrvePackStore {
         updater(context).cleanLeftovers()
         val candidates = buildList {
             if (file.exists()) add(PackCandidate("downloaded") { file.inputStream() })
-            add(PackCandidate("bundled") { context.assets.open(ASSET) })
+            add(PackCandidate("bundled") { VoltTables.open(context, DataTable.CHARGERS) })
         }
         return IrvePackChecks.loadNewest(candidates) { name, error ->
             Log.w(TAG, "Skipping the $name station pack", error)

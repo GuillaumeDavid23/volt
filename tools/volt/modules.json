@@ -56,6 +56,7 @@
         "energy",
         "fuel",
         "map",
+        "maps",
         "obd",
         "routing",
         "search",
@@ -174,6 +175,7 @@
         "delivery",
         "energy",
         "fuel",
+        "maps",
         "navigation",
         "routing",
         "search",
@@ -245,6 +247,7 @@
       ],
       "uses": [
         "common",
+        "maps",
         "routing",
         "vehicle"
       ]
@@ -317,6 +320,7 @@
         "charge",
         "energy",
         "map",
+        "maps",
         "routing",
         "testers",
         "trip",
@@ -396,6 +400,9 @@
       "paths": [
         "ev:maps/**",
         "ev:packs/**",
+        "ev:tables/**",
+        "app:tables/**",
+        "app:updates/**",
         "app:maps/**",
         "app:data/**",
         "libs/storage/**",
@@ -416,6 +423,7 @@
         "alerts",
         "charge",
         "common",
+        "cost",
         "fuel",
         "search",
         "telemetry",
@@ -584,10 +592,11 @@
     },
     {
       "id": "updates",
-      "title": "Mises à jour privées",
+      "title": "Mises à jour de l'application",
       "paths": [
         "ev:update/**",
         "app:update/**",
+        "app:playupdate/**",
         "android/libs/ev/src/test/resources/update/**",
         "tools/volt/update_manifest.py",
         "tools/volt/updates_invite.py",
@@ -600,6 +609,7 @@
         "common",
         "telemetry",
         "testers",
+        "trip",
         "ui"
       ]
     },

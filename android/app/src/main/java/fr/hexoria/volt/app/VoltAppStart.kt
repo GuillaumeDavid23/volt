@@ -35,6 +35,7 @@ object VoltAppStart {
         VoltTables.start(app) // before anything reads a table
         VoltSetup.start(app)
         VoltRouteCharging.init(app)
+        VoltMapChargers.init(app)
         VoltChargeTariffs.init(app)
         VoltMealBreak.init(app)
         VoltTripPrep.init(app)
@@ -70,5 +71,6 @@ object VoltAppStart {
         VoltTelemetryHost.onCoreReady(app)
         VoltFuelPrices.update(app)
         fr.hexoria.volt.app.traffic.TrafficCenter.warmUp(app)
+        VoltMapChargers.onCoreReady()
     }
 }

@@ -101,6 +101,28 @@ public class VoltCarTripTest
     assertNull(line.icon());
   }
 
+  /// The words of the phone and of its notification, and never a level.
+  @Test
+  public void aLostLevelIsSaidAndShowsNoFigureOfTheBattery()
+  {
+    final NextStop next = new NextStop("Lidl", 85.0, null, null, 1800L);
+    for (CardsPlace place : new CardsPlace[] {CardsPlace.BARS, CardsPlace.NARROW_COLUMN, CardsPlace.UNKNOWN})
+    {
+      final VoltCarTrip.Shown shown = VoltCarTrip.levelLost(mContext, 120, next, place);
+      assertEquals(List.of("Niveau de batterie inconnu", "Batterie inconnue"), variants(shown.line()));
+      assertEquals(List.of(), shown.badges());
+    }
+    final VoltCarTrip.Shown beside = VoltCarTrip.levelLost(mContext, 120, next, CardsPlace.LEFT_COLUMN);
+    assertNull(beside.line());
+    assertEquals(List.of(TripBadge.Kind.BATTERY, TripBadge.Kind.CHARGING_STOP),
+                 beside.badges().stream().map(TripBadge::kind).toList());
+    assertEquals("Batterie", beside.badges().get(0).text());
+    assertEquals("Niveau inconnu", beside.badges().get(0).label());
+    assertEquals("85\u00A0km", beside.badges().get(1).text());
+    assertEquals(1, VoltCarTrip.levelLost(mContext, 120, null, CardsPlace.LEFT_COLUMN).badges().size());
+    assertEquals(VoltCarTrip.Shown.NOTHING, VoltCarTrip.levelLost(mContext, 0.3, null, CardsPlace.LEFT_COLUMN));
+  }
+
   @Test
   public void aShortfallIsRed()
   {

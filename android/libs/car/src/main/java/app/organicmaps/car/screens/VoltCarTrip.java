@@ -74,6 +74,8 @@ final class VoltCarTrip
       return Shown.NOTHING;
     // Precise distance (the displayed one is rounded to the km): the arrival must not jump every kilometre.
     final double remainingKm = VoltVehicle.remainingKm(VoltCarUi.toKm(info.distToTarget), info.completionPercent);
+    if (VoltCarTripSource.levelLost(info))
+      return levelLost(context, remainingKm, VoltCarTripSource.nextStop(info), place);
     final RouteMarkData nextStop = nextChargingStop();
     // One battery reading for the estimate and its origin tag.
     final VehicleTelemetry telemetry =
@@ -84,6 +86,30 @@ final class VoltCarTrip
       return Shown.NOTHING;
     return show(context, text, remainingKm, nextStop == null ? null : VoltCarTripSource.nextStop(info),
                 VoltCarTripSource.arrivalAfterCharges(), place);
+  }
+
+  /// As the phone and its notification: said rather than left empty, and no level at all. The distance to the next
+  /// charger does not depend on the battery.
+  @VisibleForTesting
+  @NonNull
+  static Shown levelLost(@NonNull Context context, double remainingKm, @Nullable NextStop next,
+                         @Nullable CardsPlace place)
+  {
+    if (remainingKm < ARRIVAL_USEFUL_KM)
+      return Shown.NOTHING;
+    final String unknown = context.getString(R.string.volt_car_level_lost);
+    if (place != CardsPlace.LEFT_COLUMN)
+      return new Shown(VoltCarTripLine.of(VoltCarIcons.tinted(context, R.drawable.ic_volt_car_battery, CarColor.YELLOW),
+                                          unknown, context.getString(R.string.volt_car_level_lost_short)),
+                       List.of());
+    final List<TripBadge> badges = new ArrayList<>();
+    badges.add(new TripBadge(TripBadge.Kind.BATTERY, 0, context.getString(R.string.volt_car_battery),
+                             context.getString(R.string.volt_car_level_lost_label), YELLOW, WHITE));
+    if (next != null && next.getKm() != null)
+      badges.add(new TripBadge(TripBadge.Kind.CHARGING_STOP, 0,
+                               context.getString(R.string.volt_car_step_km, Math.round(next.getKm())),
+                               context.getString(R.string.volt_car_at_charger), GREEN, WHITE));
+    return new Shown(null, badges);
   }
 
   /// At the door, the level on arrival is the one the driver already sees in the action strip.

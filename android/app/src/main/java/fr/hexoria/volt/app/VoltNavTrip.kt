@@ -108,6 +108,12 @@ object VoltNavTrip {
         }
     }
 
+    /** What the panel and the notification say of the level, for Android Auto ([Panel.levelLost]). */
+    fun levelLost(context: Context, info: RoutingInfo): Boolean {
+        val now = System.currentTimeMillis()
+        return summary(context, info, now)?.let { levelLost(context, it.stopsAhead, now) } ?: false
+    }
+
     /**
      * An electric trip whose level is lost on the road: nothing about the battery is told but that. The plan's figures
      * would come back otherwise, better than the last ones known. Not at a charger, where the level now says nothing of

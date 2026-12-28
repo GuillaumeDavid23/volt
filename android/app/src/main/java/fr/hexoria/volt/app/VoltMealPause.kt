@@ -47,7 +47,10 @@ object VoltMealPause {
         app = context
         VoltTripPrep.addListener { look() }
         RoutingController.get().addRouteBuiltListener { main.post { look() } }
-        RoutingController.get().addNavigationStateListener { withdraw() }
+        RoutingController.get().addNavigationStateListener { active ->
+            withdraw()
+            if (!active) DriverQuestions.alert.forget(QUESTION_ID)
+        }
     }
 
     /** Another answer, or another trip. */

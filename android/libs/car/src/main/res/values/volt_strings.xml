@@ -122,4 +122,7 @@
   <!-- Android Auto: the trip of the phone, taken up in the car. -->
   <string name="volt_car_prepared_start">Start the prepared trip</string>
   <string name="volt_car_guidance_resume">Resume navigation</string>
+  <string name="volt_car_level_lost">Battery level unknown</string>
+  <string name="volt_car_level_lost_short">Battery unknown</string>
+  <string name="volt_car_level_lost_label">Level unknown</string>
 </resources>

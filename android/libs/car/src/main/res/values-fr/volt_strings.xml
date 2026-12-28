@@ -118,4 +118,7 @@
   <!-- Android Auto : le trajet du téléphone, repris dans la voiture. -->
   <string name="volt_car_prepared_start">Démarrer le trajet préparé</string>
   <string name="volt_car_guidance_resume">Reprendre la navigation</string>
+  <string name="volt_car_level_lost">Niveau de batterie inconnu</string>
+  <string name="volt_car_level_lost_short">Batterie inconnue</string>
+  <string name="volt_car_level_lost_label">Niveau inconnu</string>
 </resources>

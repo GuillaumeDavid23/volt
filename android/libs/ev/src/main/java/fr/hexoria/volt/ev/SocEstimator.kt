@@ -32,6 +32,9 @@ class SocEstimator(
 ) : BaseVehicleDataProvider() {
     private var anchorSoc = Double.NaN
     private var anchorUncertainty = 0.0
+
+    /** Error of the drive followed before a [resume]: it adds to the uncertainty, it does not end the estimate. */
+    private var anchorFollowed = 0.0
     private var anchorMs = 0L
 
     /** Time of the reliable reading the estimate comes from, carried through restarts and vehicle switches. */
@@ -125,8 +128,15 @@ class SocEstimator(
         },
     )
 
-    /** One GPS fix. Gaps longer than [MAX_FIX_GAP_MS] add uncertainty instead of distance. */
-    fun onFix(speedMps: Double, timeMs: Long) = emit(synchronized(this) { fixLocked(speedMps, timeMs) })
+    /**
+     * One GPS fix. A gap longer than [MAX_FIX_GAP_MS] adds uncertainty; the way between the two positions [at], as the
+     * crow flies, is counted too: a car out of a tunnel used to have more battery than one that drove above it.
+     */
+    fun onFix(speedMps: Double, timeMs: Long, at: Position? = null) =
+        emit(synchronized(this) { fixLocked(speedMps, timeMs, at) })
+
+    /** Where a fix is, in degrees. */
+    data class Position(val lat: Double, val lon: Double)
 
     /** Re-evaluates the uncertainty (time without GPS counts too). */
     override fun refresh() = emit(synchronized(this) { if (anchorSoc.isFinite()) update(clock()) else null })
@@ -169,6 +179,7 @@ class SocEstimator(
         anchorReading = reading
         anchorCapacity = BatteryCapacity.of(capacityKwh(), reading)
         anchorSoc = reading.socPercent
+        anchorFollowed = 0.0
         anchorUncertainty = when (reading.trust) {
             DataTrust.VALIDATED_ON_VEHICLE -> MEASURED_POINTS
             DataTrust.APPROVED_BY_DRIVER -> APPROVED_POINTS
@@ -183,6 +194,7 @@ class SocEstimator(
         unknownMs = maxOf(0L, now - reading.timestampMs)
         unseenSinceMs = now
         lastFixMs = null
+        lastPosition = null
         lastFixAtMs = null
         lastPublished = null
         return update(now)
@@ -203,7 +215,8 @@ class SocEstimator(
             anchorReading = null
             anchorCapacity = estimate.capacity
             anchorSoc = estimate.socPercent
-            anchorUncertainty = error
+            anchorUncertainty = (estimate.unseenPoints ?: error).coerceIn(0.0, error)
+            anchorFollowed = error - anchorUncertainty
             anchorMs = estimate.timestampMs
             anchorSourceMs = estimate.sourceTimeMs
             usedKwh = 0.0
@@ -213,6 +226,7 @@ class SocEstimator(
             unknownMs = now - estimate.timestampMs
             unseenSinceMs = now
             lastFixMs = null
+            lastPosition = null
             lastFixAtMs = null
             lastPublished = null
             update(now)
@@ -220,29 +234,43 @@ class SocEstimator(
         emit(published)
     }
 
-    private fun fixLocked(speedMps: Double, timeMs: Long): BatteryState? {
+    private fun fixLocked(speedMps: Double, timeMs: Long, at: Position?): BatteryState? {
         if (!anchorSoc.isFinite() || !speedMps.isFinite() || speedMps < 0) return null
         val last = lastFixMs
+        val from = lastPosition
         lastFixMs = timeMs
+        lastPosition = at
         lastFixAtMs = clock()
         if (last != null && timeMs > last) {
             val dt = timeMs - last
             if (dt <= MAX_FIX_GAP_MS) {
-                val stepKm = speedMps * dt / MS_PER_S / M_PER_KM
-                km += stepKm
-                if (stepKm > 0) {
-                    usedKwh += kwhFor(stepKm, speedMps * KMH_PER_MPS).coerceAtLeast(0.0)
-                    rawKwhFor?.let { rawKwh += it(stepKm, speedMps * KMH_PER_MPS).coerceAtLeast(0.0) }
-                    driveS += dt / MS_PER_S
-                }
+                drove(speedMps * dt / MS_PER_S / M_PER_KM, dt)
             } else {
                 unknownMs += dt
+                if (from != null && at != null) unseen(Geo.distanceKm(from.lat, from.lon, at.lat, at.lon), dt)
             }
         }
         return update(clock())
     }
 
+    private fun unseen(wayKm: Double, dt: Long) {
+        val kmh = wayKm / (dt / MS_PER_HOUR)
+        // Under the noise of two positions the car stayed; faster than a car, it was carried or the position jumped.
+        if (wayKm > POSITION_NOISE_KM && kmh <= MAX_CAR_KMH) drove(wayKm, dt)
+    }
+
+    private fun drove(stepKm: Double, dt: Long) {
+        km += stepKm
+        if (stepKm <= 0) return
+        val kmh = stepKm / (dt / MS_PER_HOUR)
+        usedKwh += kwhFor(stepKm, kmh).coerceAtLeast(0.0)
+        rawKwhFor?.let { rawKwh += it(stepKm, kmh).coerceAtLeast(0.0) }
+        driveS += dt / MS_PER_S
+    }
+
     private var lastPublished: BatteryState? = null
+
+    private var lastPosition: Position? = null
 
     /** The new estimate, or null when nothing visible changed (refresh() runs on every read). */
     private fun update(now: Long): BatteryState? {
@@ -259,7 +287,7 @@ class SocEstimator(
         val parkedHours = maxOf(0L, now - anchorMs) / MS_PER_HOUR
         // Never more than the whole battery: beyond it the figure means nothing (and is stale long before).
         val unfollowed = anchorUncertainty + unseen * UNKNOWN_POINTS_PER_MIN + parkedHours * PARKED_POINTS_PER_HOUR
-        val uncertainty = (unfollowed + usedPoints * MODEL_ERROR).coerceAtMost(MAX_REPORTED_POINTS)
+        val uncertainty = (unfollowed + anchorFollowed + usedPoints * MODEL_ERROR).coerceAtMost(MAX_REPORTED_POINTS)
         val lost = unfollowed > limit.maxUncertaintyPoints
         val soc = (anchorSoc - usedPoints).coerceIn(0.0, 100.0)
         val reading = BatteryState(
@@ -271,6 +299,7 @@ class SocEstimator(
             validUntilMs = if (lost) anchorMs else null,
             trust = DataTrust.ESTIMATED,
             uncertaintyPoints = uncertainty,
+            unseenPoints = unfollowed,
             capacity = carried,
             sourceAtMs = anchorSourceMs,
         )
@@ -326,11 +355,14 @@ class SocEstimator(
         const val MAX_REPORTED_POINTS = 100.0
 
         const val MAX_FIX_GAP_MS = 30_000L
+
+        /** Two positions of a parked car may be that far apart. */
+        private const val POSITION_NOISE_KM = 0.2
+        private const val MAX_CAR_KMH = 160.0
         private const val PUBLISH_STEP_POINTS = 0.1
         private const val MS_PER_S = 1000.0
         private const val MS_PER_MIN = 60_000.0
         private const val MS_PER_HOUR = 3_600_000.0
         private const val M_PER_KM = 1000.0
-        private const val KMH_PER_MPS = 3.6
     }
 }

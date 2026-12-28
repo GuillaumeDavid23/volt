@@ -615,7 +615,7 @@ object VoltVehicle {
         val now = "${battery.socPercent.roundToInt()} %" + if (t.usable) "" else " ?"
         val tag = when (battery.origin) {
             DataOrigin.SIMULATED -> "SIM "
-            DataOrigin.MANUAL, DataOrigin.ESTIMATED -> "✎ "
+            DataOrigin.MANUAL, DataOrigin.ESTIMATED -> TYPED_TAG
             else -> ""
         }
         val arrival = t.arrival
@@ -629,6 +629,14 @@ object VoltVehicle {
      */
     @JvmStatic
     fun shortLabel(telemetry: VehicleTelemetry): String? = shortLabelOf(telemetry)
+
+    /** The level alone for a screen that draws where it comes from ([isMeasured]): "62 %", "62 % ?", "SIM 62 %". */
+    @JvmStatic
+    fun levelLabel(t: VehicleTelemetry): String? = shortLabelOf(t.copy(arrival = null))?.removePrefix(TYPED_TAG)
+
+    /** Read on the car, not typed nor estimated. */
+    @JvmStatic
+    fun isMeasured(t: VehicleTelemetry): Boolean = t.battery?.origin == DataOrigin.MEASURED
 
     private fun arrivalSuffix(arrival: ArrivalEstimate): String = when (arrival) {
         is ArrivalEstimate.ChargingPlanned -> " → ⚡"
@@ -657,6 +665,7 @@ object VoltVehicle {
     private fun isUsable(value: Double) = value.isFinite() && value >= 0
 
     private const val PERCENT = 100.0
+    private const val TYPED_TAG = "✎ "
 
     /** The cabin warm-up is spread evenly over this start of a trip: an order of magnitude, a few kW of heating. */
     private const val CABIN_WARM_UP_MS = 10 * 60_000.0

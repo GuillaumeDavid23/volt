@@ -2533,6 +2533,12 @@ void RoutingManager::SetVehicleEnergy(df::VehicleEnergy energy)
   ApplyMapContext();
 }
 
+void RoutingManager::SetAppDrawsChargers(bool draws)
+{
+  m_mapContextTracker.SetAppDrawsChargers(draws);
+  ApplyMapContext();
+}
+
 void RoutingManager::UpdateMapContext(double speedMps, location::RouteMatchingInfo const & routeMatchingInfo)
 {
   auto const * route = m_routingSession.IsFollowing() ? m_routingSession.GetRoute() : nullptr;

@@ -3,6 +3,10 @@
 #include "map/destination_street.hpp"
 #include "map/map_context_tracker.hpp"
 #include "map/traffic_event_mark.hpp"
+#include "map/volt_charger_mark.hpp"
+
+#include "indexer/classificator.hpp"
+#include "indexer/classificator_loader.hpp"
 
 #include "platform/platform.hpp"
 
@@ -138,5 +142,68 @@ UNIT_TEST(TrafficEvent_SymbolsAreDrawn)
       TEST_NOT_EQUAL(skin.find("\"" + symbol + "\""), std::string::npos, (symbol));
     }
   }
+}
+UNIT_TEST(VoltCharger_Symbol)
+{
+  TEST_EQUAL(GetVoltChargerSymbol({.m_powerKw = 150}), "volt-charger-fast", ());
+  TEST_EQUAL(GetVoltChargerSymbol({.m_powerKw = 50}), "volt-charger-fast", ());
+  TEST_EQUAL(GetVoltChargerSymbol({.m_powerKw = 22}), "volt-charger-medium", ());
+  TEST_EQUAL(GetVoltChargerSymbol({.m_powerKw = 3.4}), "volt-charger-slow", ());
+  TEST_EQUAL(GetVoltChargerSymbol({.m_powerKw = 0}), "volt-charger-unknown", ());
+  TEST_EQUAL(GetVoltChargerSymbol({.m_powerKw = 3.4, .m_toConfirm = true}), "volt-charger-slow-doubt", ());
+}
+
+UNIT_TEST(VoltCharger_Zoom)
+{
+  auto const zoom = [](VoltCharger const & charger) { return GetVoltChargerMinZoom(charger); };
+  TEST_LESS(zoom({.m_powerKw = 50}), zoom({.m_powerKw = 22}), ());
+  TEST_LESS(zoom({.m_powerKw = 22}), zoom({.m_powerKw = 7}), ());
+  TEST_EQUAL(zoom({.m_powerKw = 7}), zoom({.m_powerKw = 0}), ());
+  // The map of OpenStreetMap showed every car charger from zoom 14.
+  TEST_LESS_OR_EQUAL(zoom({.m_powerKw = 7}), 14, ());
+  TEST_LESS(zoom({.m_powerKw = 50}), zoom({.m_powerKw = 50, .m_toConfirm = true}), ());
+}
+
+UNIT_TEST(VoltCharger_SymbolsAreDrawn)
+{
+  std::string skin;
+  ReaderPtr<Reader>(GetPlatform().GetReader("symbols/xxhdpi/light/symbols.xml")).ReadAsString(skin);
+  for (double const kw : {0.0, 3.0, 22.0, 50.0})
+  {
+    for (bool const toConfirm : {false, true})
+    {
+      auto const symbol = GetVoltChargerSymbol({.m_powerKw = kw, .m_toConfirm = toConfirm});
+      TEST_NOT_EQUAL(skin.find("\"" + symbol + "\""), std::string::npos, (symbol));
+    }
+  }
+}
+
+UNIT_TEST(MapContext_AppChargersHideThoseOfTheMap)
+{
+  classificator::Load();
+  auto const & c = classif();
+  uint32_t const car = c.GetTypeByPath({"amenity", "charging_station", "motorcar"});
+  uint32_t const unsaid = c.GetTypeByPath({"amenity", "charging_station"});
+  uint32_t const bicycle = c.GetTypeByPath({"amenity", "charging_station", "bicycle"});
+  uint32_t const fuel = c.GetTypeByPath({"amenity", "fuel"});
+
+  df::MapContext const app{.m_appDrawsChargers = true};
+  TEST(df::IsLabelHidden(app, car), ());
+  TEST(df::IsLabelHidden(app, unsaid), ());
+  TEST(!df::IsLabelHidden(app, bicycle), ());
+  TEST(!df::IsLabelHidden(app, fuel), ());
+  TEST(!df::IsLabelHidden({}, car), ());
+  TEST(!df::IsLabelHidden({}, unsaid), ());
+}
+
+UNIT_TEST(MapContextTracker_KeepsTheAppChargersAfterATrip)
+{
+  MapContextTracker tracker;
+  tracker.SetAppDrawsChargers(true);
+  double timeSec = 0.0;
+  Drive(tracker, timeSec, 50.0, false /* isMotorway */, 5000.0, 10);
+  tracker.StopNavigation();
+  TEST(tracker.GetContext().m_appDrawsChargers, ());
+  TEST(!tracker.GetContext().m_isNavigating, ());
 }
 }  // namespace map_context_tests

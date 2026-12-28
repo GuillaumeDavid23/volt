@@ -7,7 +7,8 @@
   drive.py plan [kept]     notes the charging stops ahead, there must be one; kept: they are those noted
   drive.py via N      at least N stops of any kind are ahead on the route
   drive.py cruise MIN MIN minutes at the speed the phone reads: the levels ahead must follow the level now
-  drive.py drain PCT  so fast (430 km/h) that the battery falls to PCT in minutes: its level must be said all along,
+  drive.py drain PCT [M/S]  so fast (430 km/h by default) that the battery falls to PCT in minutes: its
+                      level must be said all along,
                       and the levels ahead never climb back to those of the plan
   drive.py alert MIN  within MIN minutes at that speed, the driver is told that the battery may not be enough
   drive.py levels [lower]  notes the battery levels said; lower: now and at the next stop went down since
@@ -46,7 +47,7 @@ TOWN_MPS = 12
 REAL = os.environ.get("VOLT_REAL") == "yes"
 REAL_MPS, REAL_LATE_S = 36, 3  # 130 km/h; a slow answer of the app is not made up for in one leap
 KT_PER_MPS = 1.944
-DRAIN_MPS, DRAIN_S, CLIMB_POINTS = 120, 600, 8
+DRAIN_MPS, DRAIN_M, CLIMB_POINTS = 120, 72000, 8
 SHORT_BATTERY = re.compile("batterie risque de ne pas suffire|battery may not", re.I)  # volt_a6_ask_risk
 PACE_M, NEW_ROUTE_S = 2000, 60
 DRIFT_POINTS = 3  # what the level planned may move by on a way driven as planned
@@ -455,11 +456,12 @@ class Drive:
         steady = all(d <= DRIFT_POINTS for d in drift)  # false without a level: nan compares false
         return say("PASS" if steady and seen[-1][0] < seen[0][0] else "FAIL", text)
 
-    def drain(self, floor):
+    def drain(self, floor, mps=DRAIN_MPS):
         seen, best, begun, wrong = [], {}, time.time(), []
-        while time.time() - begun < DRAIN_S and self.route.length - self.m > 5000:
-            self.m += DRAIN_MPS
-            self.fix(self.route.place(self.m), DRAIN_MPS * KT_PER_MPS)
+        end = min(self.m + DRAIN_M, self.route.length - 5000)
+        while self.m < end:
+            self.m += mps
+            self.fix(self.route.place(self.m), mps * KT_PER_MPS)
             if self.said.get("state") != "navigating":
                 return say("FAIL", f"drain: the guidance stopped ({self.said.get('state')})")
             now = {k: percent(str(self.said.get(k))) for k in ("now", "next", "dest")}
@@ -558,7 +560,7 @@ def main(args):
     if what == "cruise":
         return drive.cruise(float(args[1]))
     if what == "drain":
-        return drive.drain(args[1])
+        return drive.drain(args[1], *map(float, args[2:]))
     if what == "alert":
         return drive.alert(float(args[1]))
     if what == "walk":

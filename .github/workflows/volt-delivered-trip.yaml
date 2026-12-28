@@ -7,7 +7,8 @@ name: VoltNav delivered app
 # "delivered-restart", the guidance stopped then started again after a charge (restart.sh);
 # "delivered-energy", the level at the end after a charge, driven at real speed (charge-energy.sh);
 # "delivered-toll", the tolls of the routes (toll.sh); "delivered-new", a new phone, then a charge ended with less than at
-# the start; "delivered-freeze", the last three with the battery drained: a candidate frozen before its delivery.
+# the start; "delivered-low", the battery alone, from 20 % at the speed of the road and from 100 % much faster;
+# "delivered-freeze", a candidate frozen before its delivery: the battery, the charges, a new phone, the update.
 # Not covered: arm64, the bundle split by Google Play, its signature.
 on:
   workflow_dispatch:
@@ -53,6 +54,7 @@ jobs:
       || contains(github.event.pull_request.labels.*.name, 'delivered-new')
       || contains(github.event.pull_request.labels.*.name, 'delivered-battery')
       || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-low')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -343,6 +345,7 @@ jobs:
     if: >-
       contains(github.event.pull_request.labels.*.name, 'delivered-battery')
       || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-low')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:

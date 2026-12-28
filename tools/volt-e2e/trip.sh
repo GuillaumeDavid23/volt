@@ -166,7 +166,8 @@ memory guidance
 if [ "${VOLT_STORY:-}" = energy ]; then . "$DIR/charge-energy.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = drain ]; then
   drive levels
-  drive drain 8
+  # From a low level the fast drain would take it all at once: at the speed of the road then.
+  if [ "${VOLT_START:-100}" -le 30 ]; then drive drain 8 36; else drive drain 8; fi
   say INFO "warnings searched: $(grep -aoE 'Search [A-Z]+: .*' "$VOLT_OUT/logcat.txt" | head -3 | tr '\n' ';')"
   exit
 fi

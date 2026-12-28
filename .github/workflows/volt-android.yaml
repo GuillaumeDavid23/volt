@@ -19,11 +19,11 @@ on:
   # fixes for a published alpha (e.g. release/alpha-1): same rules as main.
   # The 6.1 candidate receives merges by push: the merged result is checked there, once per batch (concurrency below).
   push:
-    branches: [main, 'integration/**', 'release/**', 'claude/voltnav-61-candidate']
+    branches: [main, 'integration/**', 'release/**', 'claude/voltnav-*-candidate']
   # The Alpha 6 integration branch and the 6.1 Google Play candidate: every thread's pull request into them is checked,
   # with the native build whenever libs/, data/ or the build change (plan below). A frozen head is built by one manual run.
   pull_request:
-    branches: [main, 'integration/**', 'release/**', 'claude/project-thread-gm7j0x', 'claude/voltnav-61-candidate']
+    branches: [main, 'integration/**', 'release/**', 'claude/project-thread-gm7j0x', 'claude/voltnav-*-candidate']
     types: [opened, synchronize, reopened, ready_for_review]
 
 env:
@@ -33,7 +33,7 @@ env:
   # so without them every build resolved its plugins from the Gradle portal again, which fails at times.
   WRITE_CACHES: >-
     ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/')
-    || startsWith(github.ref, 'refs/heads/release/') || github.ref == 'refs/heads/claude/voltnav-61-candidate' }}
+    || startsWith(github.ref, 'refs/heads/release/') || (startsWith(github.ref, 'refs/heads/claude/voltnav-') && endsWith(github.ref, '-candidate')) }}
 
 # One group per event, so a manual run no longer cancels the build of a merge into main.
 # Pull requests cancel superseded runs; each pushed commit (main, integration/**) gets its own group and is always built.
@@ -710,6 +710,7 @@ jobs:
           - { part: flows-1/2, name: screens 1 }
           - { part: flows-2/2, name: screens 2 }
           - { part: routing, name: routes }
+          - { part: scenarios, name: scenarios }
           - { part: interruptions, name: interruptions }
     steps:
       - uses: actions/checkout@v6

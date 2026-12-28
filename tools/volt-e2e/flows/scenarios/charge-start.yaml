@@ -1,0 +1,35 @@
+# From the home screen: a charging stop starts, the level when plugging in given.
+appId: fr.hexoria.volt.debug
+name: A charge starts
+tags: [reroute]
+---
+- launchApp
+- runFlow: ../sub/home.yaml
+- runFlow: ../sub/vehicle.yaml
+- tapOn:
+    id: menu_button
+- tapOn: ^My garage$
+- scrollUntilVisible:
+    element:
+      id: volt_start_charge
+- tapOn:
+    id: volt_start_charge
+- extendedWaitUntil:
+    visible:
+      id: volt_charge_main
+    timeout: 10000
+- tapOn:
+    id: volt_charge_main
+- runFlow:
+    when:
+      visible:
+        id: volt_battery_picker_ok
+    commands:
+      - tapOn:
+          id: volt_battery_picker_ok
+- extendedWaitUntil:
+    visible:
+      id: volt_charge_state
+      text: Charging.*
+    timeout: 10000
+- takeScreenshot: charge-before-reboot

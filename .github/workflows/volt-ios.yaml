@@ -4,7 +4,7 @@ name: VoltNav iOS
 on:
   workflow_dispatch:
   push:
-    branches: ['integration/**', 'claude/voltnav-61-candidate']
+    branches: ['integration/**', 'claude/voltnav-*-candidate']
     paths: &ios-paths
       - .github/workflows/volt-ios.yaml
       - .gitmodules
@@ -66,7 +66,7 @@ jobs:
           LABEL: ${{ github.event.label.name }}
           FULL: >-
             ${{ github.event_name != 'pull_request'
-            || (!github.event.pull_request.draft && github.base_ref != 'claude/voltnav-61-candidate') }}
+            || (!github.event.pull_request.draft && !(startsWith(github.base_ref, 'claude/voltnav-') && endsWith(github.base_ref, '-candidate'))) }}
           SIMULATOR: ${{ contains(github.event.pull_request.labels.*.name, 'ios-build') }}
           DEVICE: ${{ contains(github.event.pull_request.labels.*.name, 'ios-device') }}
         run: |

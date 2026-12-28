@@ -7,6 +7,7 @@
 #   scenario receiver of the debug build added (.github/workflows/volt-delivered-trip.yaml).
 #   VOLT_PICK=B: guidance on the second route of the comparison, 10 km only. VOLT_OLD_APK: first run in that version, then
 #   the APK installed over it.
+#   VOLT_STORY=charge: the charging stop, played whole (charge-stop.sh).
 #   VOLT_FROM="lat lon", VOLT_DEST: another trip. VOLT_LANG: language of the app (fr-FR).
 # Reports in $VOLT_OUT: summary.txt, drive.tsv, memory.tsv, screenshots, logcat.txt. Exit 0 when everything passed.
 set -uo pipefail
@@ -109,6 +110,7 @@ if [ -n "$(find "$VOLT_OUT/maestro" -name 14-other-route-chosen.png)" ]; then
 else say "INFO no other route to choose from"; fi
 memory guidance
 "$DIR/guidance_look.sh" || fail=1
+if [ "${VOLT_STORY:-}" = charge ]; then . "$DIR/charge-stop.sh"; exit; fi
 if [ "${VOLT_PICK:-A}" = B ]; then
   drive go 10 && flow "guidance on the route chosen" interruptions/position-back.yaml
   exit
@@ -124,11 +126,13 @@ drive go 5
 open_app
 flow "guidance back on the screen" interruptions/position-back.yaml
 
+drive leave || exit
 # SIGKILL, as Android does when it needs memory: a force-stop would also cancel services and alarms.
 adb root > /dev/null 2>&1; adb wait-for-device
 killed=$(pid); adb shell kill -9 "$killed"
 for _ in $(seq 1 50); do [ "$(pid)" != "$killed" ] && break; sleep 0.2; done
 flow "the trip is resumed after the process was killed" interruptions/resume.yaml DEST="$DEST" || exit
+drive resumed
 adb shell cmd uimode night yes
 drive go 10 && adb exec-out screencap -p > "$VOLT_OUT/night.png"
 adb shell cmd uimode night no

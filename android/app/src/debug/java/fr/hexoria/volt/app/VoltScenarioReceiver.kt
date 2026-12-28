@@ -12,6 +12,7 @@ import app.organicmaps.sdk.routing.RoutingInfo
 import app.organicmaps.sdk.util.Distance
 import fr.hexoria.volt.ev.ChargeStop
 import java.io.File
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -30,7 +31,7 @@ import org.json.JSONObject
 class VoltScenarioReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.getStringExtra(EXTRA_ASK)) {
-            ASK_GUIDANCE -> return setResultData(guidance().toString())
+            ASK_GUIDANCE -> return setResultData(guidance(context).toString())
             ASK_ROUTE -> return setResultData(writeRoute(context).toString())
         }
         VoltTripPrep.stopObject = VoltStopObjects::of
@@ -51,7 +52,7 @@ class VoltScenarioReceiver : BroadcastReceiver() {
         Log.i(TAG, "scenario slow repair: delay $delayMs ms, all=${scenario.all}")
     }
 
-    private fun guidance(): JSONObject {
+    private fun guidance(context: Context): JSONObject {
         val routing = RoutingController.get()
         val state = when {
             routing.isNavigating -> "navigating"
@@ -59,8 +60,20 @@ class VoltScenarioReceiver : BroadcastReceiver() {
             else -> "none"
         }
         val info = if (routing.isNavigating) Framework.nativeGetRouteFollowingInfo() else null
-        return JSONObject().put("state", state).also { json -> info?.let { describe(it, json) } }
+        return JSONObject().put("state", state).also { json ->
+            info?.let { describe(it, json) }
+            info?.let { VoltNavTrip.panel(context, it) }?.let { levels(it, json) }
+            if (state != "none") json.put("stops", chargingStops())
+            VoltChargeStore.active(context)?.let { json.put("charging", it.startMs) }
+        }
     }
+
+    /** The charging stops of the route, in its order. */
+    private fun chargingStops() = JSONArray(
+        Framework.nativeGetRoutePoints().filter { VoltAutoStops.isChargingStop(it) }.map {
+            JSONObject().put("lat", it.mLat).put("lon", it.mLon).put("passed", it.mIsPassed)
+        },
+    )
 
     /** The number of points written, 0 without a route. */
     private fun writeRoute(context: Context): Int {
@@ -109,6 +122,12 @@ class VoltScenarioReceiver : BroadcastReceiver() {
             .put("limit_mps", info.speedLimitMps)
             .put("lanes", info.lanes?.size ?: 0)
             .put("junction", info.junctionView != null)
+
+        /** The battery levels as the panel writes them: now, at the next charging stop, at the destination. */
+        fun levels(panel: VoltNavTrip.Panel, json: JSONObject): JSONObject = json
+            .putOpt("now", panel.socNow)
+            .putOpt("next", panel.nextCellValue)
+            .putOpt("dest", panel.socDest)
 
         fun metres(d: Distance): Double = when (d.mUnits) {
             Distance.Units.Meters -> d.mDistance

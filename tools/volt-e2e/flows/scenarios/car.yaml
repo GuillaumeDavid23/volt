@@ -1,0 +1,114 @@
+# A car that is not in the catalogue, typed by hand in an empty garage: ENERGY, CONSUMPTION, TANK, KWH for a plug-in one.
+appId: fr.hexoria.volt.debug
+name: A car typed by hand
+tags: [reroute]
+env:
+  KWH: ${KWH || ""}
+---
+- launchApp
+- runFlow: ../sub/home.yaml
+- tapOn:
+    id: menu_button
+- tapOn: Settings
+- tapOn: ^My garage$
+- tapOn: My vehicles
+- scrollUntilVisible:
+    element:
+      id: volt_garage_add
+- tapOn:
+    id: volt_garage_add
+- extendedWaitUntil:
+    visible:
+      id: volt_picker_query
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: volt_picker_manual
+- tapOn:
+    id: volt_picker_manual
+- extendedWaitUntil:
+    visible:
+      id: volt_garage_manual_name
+    timeout: 10000
+- tapOn:
+    id: volt_garage_manual_energy
+- tapOn: ^${ENERGY}$
+- tapOn:
+    id: volt_garage_manual_name
+- inputText: Essai
+- hideKeyboard
+# Only what this car has is asked.
+- runFlow:
+    when:
+      true: ${KWH == ""}
+    commands:
+      - assertNotVisible:
+          id: volt_garage_manual_battery
+- runFlow:
+    when:
+      true: ${KWH != ""}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: volt_garage_manual_battery
+      - tapOn:
+          id: volt_garage_manual_battery
+      - inputText: ${KWH}
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: volt_garage_manual_consumption
+- tapOn:
+    id: volt_garage_manual_consumption
+- inputText: ${CONSUMPTION}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: volt_garage_manual_tank
+- tapOn:
+    id: volt_garage_manual_tank
+- inputText: ${TANK}
+- hideKeyboard
+- assertNotVisible:
+    id: volt_garage_manual_dc
+- takeScreenshot: ${ENERGY}-form
+- tapOn: ^Save$
+- extendedWaitUntil:
+    visible:
+      id: volt_garage_name
+      text: Essai
+    timeout: 10000
+# A figure not kept would say « To fill in ».
+- scrollUntilVisible:
+    element: ${CONSUMPTION} l/.*
+- assertNotVisible: To fill in
+- scrollUntilVisible:
+    element:
+      id: volt_garage_enter_level
+    direction: UP
+- tapOn:
+    id: volt_garage_enter_level
+- runFlow:
+    when:
+      true: ${KWH == ""}
+    commands:
+      - tapOn: ^Half$
+      - assertVisible:
+          id: volt_garage_level
+          text: 20 l
+      - assertVisible:
+          id: volt_garage_range
+          text: ≈ [0-9]+ km
+- runFlow:
+    when:
+      true: ${KWH != ""}
+    commands:
+      - tapOn:
+          id: volt_battery_picker_ok
+      - assertVisible:
+          id: volt_garage_level
+          text: "[0-9]+.%"
+- takeScreenshot: ${ENERGY}-garage
+- back
+- back
+- back

@@ -2,7 +2,8 @@ name: VoltNav delivered app
 # The app as Google Play receives it (googlePlaytest: R8, unused resources removed), built for the emulator, signed with
 # the public debug key and driven by tools/volt-e2e/trip.sh. Before a delivery: by hand, or with the label "delivered" on
 # a pull request (its base is built then, against the last version delivered). The scenario receiver of the debug build is
-# added: it gives the route to drive along. Not covered: arm64, the bundle split by Google Play, its signature.
+# added: it gives the route to drive along. The label "delivered-fix" plays the check of a small fix only: the update, then
+# an electric trip taken up after the app was killed, with its charge (charge-stop.sh). Not covered: arm64, the bundle split by Google Play, its signature.
 on:
   workflow_dispatch:
     inputs:
@@ -26,36 +27,68 @@ permissions:
 env:
   JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
   VOLT_PKG: fr.hexoria.volt
+  # What a pull request with the label "delivered-fix" checks: the commit about to be delivered.
+  FIX: 598e5a2f9a4b2af6057d9b3f6871e001b6884fa2
 
 jobs:
   new:
     name: Delivered app (R8, x86_64)
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'delivered')
+    if: >-
+      github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'delivered')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-fix')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      COMMIT: ${{ inputs.commit || github.event.pull_request.base.sha }}
+      WANTED: ${{ inputs.commit || (contains(github.event.pull_request.labels.*.name, 'delivered') && github.event.pull_request.base.sha) || '' }}
       APK: new
     steps: &build
-      - name: Free disk space
-        run: sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
-
-      - run: sudo apt-get update -y && sudo apt-get install -y ninja-build
-
       - uses: actions/checkout@v6
         with:
+          sparse-checkout: |
+            android/app/src/debug/java/fr/hexoria/volt/app
+            tools/volt-e2e
+
+      # The receiver is the one of this branch: drive.py asks it what an older commit did not say yet.
+      - name: What to build
+        id: what
+        run: |
+          mkdir -p "$RUNNER_TEMP/receiver" && cp android/app/src/debug/java/fr/hexoria/volt/app/VoltScenarioReceiver.kt "$RUNNER_TEMP/receiver"
+          commit=${WANTED:-$FIX}
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "key=delivered-$commit-$(sha256sum "$RUNNER_TEMP/receiver/VoltScenarioReceiver.kt" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: App already built
+        id: built
+        uses: actions/cache@v6
+        with:
+          path: signed
+          key: ${{ steps.what.outputs.key }}
+
+      - name: Free disk space
+        if: steps.built.outputs.cache-hit != 'true'
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      - if: steps.built.outputs.cache-hit != 'true'
+        run: sudo apt-get update -y && sudo apt-get install -y ninja-build
+
+      - uses: actions/checkout@v6
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
           fetch-depth: 200
-          ref: ${{ env.COMMIT }}
+          ref: ${{ steps.what.outputs.commit }}
 
       - name: Set up Gradle
+        if: steps.built.outputs.cache-hit != 'true'
         uses: ./.github/actions/setup-gradle
         with:
           cache-build-outputs: true
 
       - name: Submodules
+        if: steps.built.outputs.cache-hit != 'true'
         run: git submodule update --depth 1 --init --recursive --jobs=20
 
       - name: Configure ccache
+        if: steps.built.outputs.cache-hit != 'true'
         uses: hendrikmuhs/ccache-action@v1.2.24
         with:
           key: volt-google-playtest-x86_64
@@ -63,10 +96,11 @@ jobs:
           save: true
 
       - name: Scenario receiver of the debug build
+        if: steps.built.outputs.cache-hit != 'true'
         run: |
           file=java/fr/hexoria/volt/app/VoltScenarioReceiver.kt
           mkdir -p "android/app/src/playtest/$(dirname $file)"
-          cp android/app/src/debug/$file android/app/src/playtest/$file
+          cp "$RUNNER_TEMP/receiver/VoltScenarioReceiver.kt" android/app/src/playtest/$file
           python3 - <<'PY'
           from pathlib import Path
           manifest = Path("android/app/src/playtest/AndroidManifest.xml")
@@ -79,6 +113,7 @@ jobs:
           PY
 
       - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
         working-directory: android
         env:
           CMAKE_C_COMPILER_LAUNCHER: ccache
@@ -86,12 +121,16 @@ jobs:
         run: ./gradlew -Px86_64 -Pvolt.mapsBaseUrl=https://volt.hexoria.fr/ :app:assembleGooglePlaytest
 
       - name: Sign with the public debug key
+        if: steps.built.outputs.cache-hit != 'true'
         run: |
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          mkdir out
-          "$tools/zipalign" -P 16 4 android/app/build/outputs/apk/google/playtest/*.apk "out/$APK.apk"
-          "$tools/apksigner" sign --ks android/app/debug.keystore --ks-key-alias debug --ks-pass pass:12345678 "out/$APK.apk"
-          "$tools/aapt2" dump badging "out/$APK.apk" | head -1 | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p signed
+          "$tools/zipalign" -P 16 4 android/app/build/outputs/apk/google/playtest/*.apk signed/app.apk
+          "$tools/apksigner" sign --ks android/app/debug.keystore --ks-key-alias debug --ks-pass pass:12345678 signed/app.apk
+          "$tools/aapt2" dump badging signed/app.apk | head -1 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Named for this run
+        run: mkdir out && cp signed/app.apk "out/$APK.apk"
 
       - uses: actions/upload-artifact@v7
         with:
@@ -102,17 +141,20 @@ jobs:
 
   previous:
     name: Version already on the phones (R8, x86_64)
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'delivered')
+    if: >-
+      github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'delivered')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-fix')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      COMMIT: ${{ inputs.previous || '89521fcbdb01a5f9354185b10f2eb6f92ed7b36c' }} # 30519988, 28/12
+      WANTED: ${{ inputs.previous || '89521fcbdb01a5f9354185b10f2eb6f92ed7b36c' }} # 30519988, 28/12
       APK: old
     steps: *build
 
   trip:
     name: Delivered app, ${{ matrix.name }}
     needs: new
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'delivered')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -174,6 +216,7 @@ jobs:
   update:
     name: Delivered app, installed over the previous one
     needs: [new, previous]
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'delivered')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -181,4 +224,21 @@ jobs:
       VOLT_PICK: B
       VOLT_OLD_APK: apk/old.apk
       REPORT: update
+    steps: *drive
+
+  charge:
+    name: Delivered app, update then trip with a charge (parked ${{ matrix.park }} m away)
+    needs: [new, previous]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        park: [0, 50]
+    env:
+      CAR: electric
+      VOLT_STORY: charge
+      VOLT_PARK_M: ${{ matrix.park }}
+      VOLT_OLD_APK: apk/old.apk
+      REPORT: charge-${{ matrix.park }}
     steps: *drive

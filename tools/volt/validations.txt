@@ -11,7 +11,7 @@
 4.6 | voiture | V3 | ColdBatteryLearningTest, ObdProviderTest | Se lit dans le journal du même trajet.
 4.8 4.9 4.13 | voiture | V3 | HeaterChoiceTest, InTripEnergyTest, ConsumptionLearnerTest, LearnedFuelTest | Calcul couvert ; la justesse se lit dans le journal du même trajet.
 4.14 | automatique |  | SteadyArrivalTest, InTripReplayTest | Écart maximal contrôlé au rejeu de trajets enregistrés.
-4.15 | à écrire |  | InTripEnergyTest, ArrivalEstimateTest, scenario:drive | Trajet simulé du départ à l'arrivée.
+4.15 | automatique |  | InTripEnergyTest, ArrivalEstimateTest, scenario:drive | Trajet simulé du départ à l'arrivée.
 4.17 | voiture | V3 | EnergyCorpusTest, ObdE208RealReadingTest | Même trajet que 4.2.
 5.6 | automatique |  | SocEstimatorTest, RangeAuditTest | La justesse est comptée une fois, en 4.2.
 5.9 | voiture | V1 | PriorityVehicleDataProviderTest, ManualAndPriorityTest | Le passage est simulé ; une fois avec le vrai boîtier.
@@ -27,7 +27,7 @@
 6.16 | automatique |  | EnergyTripTelemetryTest, TelemetryServerTest | L'envoi va jusqu'au vrai code du serveur.
 7.17 | automatique |  | ChargeReplannerTest, VoltChargeReplanTest |
 7.19 | voiture | V4 | VoltChargeResumeTest, ChargeSessionTest, ChargeDepartureTest | Une vraie recharge.
-8.1 8.2 8.3 | à écrire |  | EnRouteChargePlannerTest, DriverQuestionBoardTest, VoltQuestionButtonsTest, scenario:drive | Trajet simulé avec un niveau qui baisse trop vite.
+8.1 8.2 8.3 | automatique |  | EnRouteChargePlannerTest, DriverQuestionBoardTest, VoltQuestionButtonsTest, scenario:drive | Trajet simulé avec un niveau qui baisse trop vite.
 8.6 | automatique |  | DestinationChargeTest |
 9.5 9.9 9.10 | automatique |  | FuelModelTest, LearnedFuelTest, FuelMeterTest, RefuelTest | Justesse jamais mesurée : aucun véhicule essence disponible, limite à dire.
 10.8 | automatique |  | FuelModelTest, TripEnergyPlannerTest | Même limite.
@@ -53,7 +53,7 @@
 27.12 | serveur |  | ArrivalCheckRecorderTest, EnergyTripTelemetryTest | Se lit au back-office après le trajet V3.
 32.21 | voiture | V1 | ObdProviderTest, flow:obd-sim | Même geste que 6.3.
 2.3 2.4 2.12 | automatique |  | volt_routing_tests, RouteVariantTest | Cas de péage et de doublon fixés dans le moteur.
-2.7 9.8 | à écrire |  | EconomyChoiceTest, scenario:thermal |
+2.7 9.8 | automatique |  | EconomyChoiceTest, scenario:thermal |
 2.11 | automatique |  | RoutingPlanOptionsTest, volt_routing_tests |
 2.13 | automatique |  | VoltRouteCardsTest, VoltTripVariantsTest, RouteOptionTest |
 3.2 3.10 3.11 | automatique |  | NationalTrafficTest, SignalAvailabilityTest, RoadEventsAheadTest, traffic_relay_test, VoltRoadEventTextTest |
@@ -63,16 +63,16 @@
 7.8 7.9 7.10 7.11 | automatique |  | ChargeChoiceTest, RoadDetoursTest, PlannerTest |
 7.13 | automatique |  | StationAccessTest, RouteCorridorFarSideTest |
 7.14 | automatique |  | ChargerHoursTest, ClosedChargersTest, VoltChargerHoursTest |
-7.21 | à écrire |  | VoltChargeStoreTest, scenario:reboot | Redémarrage de l'émulateur pendant une charge.
+7.21 | automatique |  | VoltChargeStoreTest, scenario:reboot | Redémarrage de l'émulateur pendant une charge.
 8.4 8.5 | automatique |  | DestinationChargeTest, VoltTopUpTest |
 8.7 | automatique |  | ReserveChoiceTest, ChargeChoiceTest |
-9.4 9.6 | à écrire |  | FuelModelTest, TripCostEngineTest, scenario:thermal |
+9.4 9.6 | automatique |  | FuelModelTest, TripCostEngineTest, scenario:thermal |
 9.11 | automatique |  | StandardObdTest, FuelMeterTest |
 9.15 9.16 9.17 9.20 | automatique |  | FuelStopsTest, FuelPricesTest |
 9.21 | plus tard |  | VoltCarFuelTest, VoltCarPlacesTest | Écran vrai d'Android Auto : voir la limite DHU.
-10.1 10.2 10.10 | à écrire |  | GarageTest, VoltGarageFormTest, scenario:hybrid |
+10.1 10.2 10.10 | automatique |  | GarageTest, VoltGarageFormTest, scenario:hybrid |
 10.3 10.5 10.6 10.7 | automatique |  | FuelModelTest, TripEnergyPlannerTest, FourProfilesTripTest |
-10.4 32.20 | à écrire |  | FuelModelTest, FourProfilesTripTest, scenario:hybrid |
+10.4 32.20 | automatique |  | FuelModelTest, FourProfilesTripTest, scenario:hybrid |
 10.9 | automatique |  | NearestStopsTest, VoltNearestChargersTest |
 11.4 11.6 | automatique |  | GarageFileTest, ConsumptionLearnerTest |
 12.13 12.19 12.20 12.29 13.9 | automatique |  | volt_places_tests, volt_national_index_tests, tools/volt/search_bench |
@@ -81,8 +81,8 @@
 14.12 | automatique |  | UnknownAreaTest, cross_border_graph_tests |
 14.20 | automatique |  | DataPackTransactionTest |
 15.9 15.15 15.18 | plus tard |  | tools/volt/compare_screens.py | Image de la carte à comparer : demande des captures de référence.
-16.4 | à écrire |  | VoltMapCoversTest, scenario:night | Passage en nuit pendant le guidage.
-18.7 | à écrire |  | NavDisplayTest, scenario:thermal |
+16.4 | automatique |  | VoltMapCoversTest, scenario:night | Passage en nuit pendant le guidage.
+18.7 | automatique |  | NavDisplayTest, scenario:thermal |
 18.12 | automatique |  | VoltMapChromeTest, NavDisplayTest |
 20.5 20.7 20.8 | automatique |  | TripResumeTest, ResumeOriginTest, TripKeeperRestoreTest, VoltTripResumeGlueTest |
 20.9 | automatique |  | TripResumeLifecycleTest, RemainingDistanceTest |
@@ -122,7 +122,7 @@
 19.3 19.4 19.5 19.10 19.11 19.12 | automatique |  | VoltWholeTripButtonTest, my_position_controller_tests, VoltTurnedLayoutsTest, VoltGuidanceReturnTest, tools/volt-e2e/interruptions.sh |
 19.9 | automatique |  | my_position_controller_tests, HeadingPolicyTest | L'application se consacre à la voiture : à pied, le test suffit.
 20.1 20.2 20.4 20.6 20.10 20.11 20.13 20.14 20.16 | automatique |  | TripResumeTest, TripKeeperRestoreTest, TripKillCyclesTest, VoltTripResumeGlueTest, TripPromptPolicyTest, tools/volt-e2e/interruptions.sh |
-20.3 | à écrire |  | TripResumeLifecycleTest, scenario:reboot | Redémarrage de l'émulateur en plein guidage.
+20.3 | automatique |  | TripResumeLifecycleTest, scenario:reboot | Redémarrage de l'émulateur en plein guidage.
 22.2 22.3 22.5 22.12 | automatique |  | NavVoiceTest, VoltNavVoiceTest, VoiceTest, TtsPlayerTest, release_content_test |
 22.4 22.6 22.7 | téléphone | T4 | UtteranceTrackerTest, VoiceScenarioTest, turns_sound_test | Une minute d'écoute : l'oreille ne s'automatise pas.
 23.1 23.2 23.6 23.8 | automatique |  | NavigationNotificationTest, DrivingAlertEngineTest, DownloaderNotifierTest, VoltNavigationServiceTest |

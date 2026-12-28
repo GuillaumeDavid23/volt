@@ -4,6 +4,13 @@
   drive.py go KM      that many kilometres further, one fix a second, 600 m apart (a two hour trip in five minutes)
   drive.py exit       to the next motorway exit, then through it at real speed, with captures of the screen
   drive.py miss       to the next motorway exit, then straight on: a new route must come from where the car is
+  drive.py plan [kept]     notes the charging stops ahead, there must be one; kept: they are those noted
+  drive.py levels [lower]  notes the battery levels said; lower: now and at the next stop went down since
+  drive.py charging   the charge is still open, and its stop is behind
+  drive.py leave      notes the way left, before the app is killed
+  drive.py resumed    the way left is the one noted, once the trip is resumed
+  drive.py charge [M] to the next charging stop, then parked M metres beside it, with the battery levels said on the way
+  drive.py walk M     the phone carried M metres away on foot and back, the car staying at its charger
   drive.py arrive     to the destination, the last kilometre at real speed: the guidance must end by itself
 
 The route is the one of the app (VoltScenarioReceiver, debug build), so any map, vehicle or variant can be driven. Needs
@@ -28,10 +35,13 @@ GPS = Path(os.environ.get("VOLT_GPS_STATE")
 FAST_M, FAST_KT = 600, 70
 ROAD_MPS = 28  # about 100 km/h, on an exit or missing it
 TOWN_MPS = 12
+WALK_MPS = 1.2
 MISSED_MPS = 12  # in heavy traffic: the straight line it is given must stay on a motorway that bends
 SLOW_BEFORE_EXIT_M = 1300
 REROUTE_S = 120
 LEFT_LEAP_M = 20_000  # a detour adds some, the whole route much more
+LEFT_ROUNDING_M = 2_000  # a long distance is said to the kilometre
+LEFT_FILE, STOPS_FILE, LEVELS_FILE = "left-before.txt", "stops-before.json", "levels-before.json"
 LATE_M = SLOW_BEFORE_EXIT_M + 4 * FAST_M  # what a late answer can hide
 SETTLE_FIXES = 10
 SHOTS_M = (1000, 500, 250, 100)
@@ -97,6 +107,12 @@ def problem(said, left_m):
     if abs(said["left_m"] - left_m) > 2 * FAST_M + 0.02 * left_m:
         return f"{said['left_m'] / 1000:.1f} km left said, {left_m / 1000:.1f} km really"
     return None
+
+
+def percent(text):
+    """The level in « ≈ 14 % », NaN without any: no comparison holds then."""
+    found = re.search(r"(\d+) ?%", text)
+    return int(found[1]) if found else math.nan
 
 
 def adb(*args, **kwargs):
@@ -239,11 +255,14 @@ class Drive:
             if not self.step(min(ROAD_MPS, at - 40 - self.m), ROAD_MPS * 1.944):
                 return False
         old, begun, left = self.route, time.time(), self.said.get("left_m", 0)
-        blind = 0
+        blind, unseen = 0, None
         for i in range(1, REROUTE_S):
             here = old.straight_on(at - 40, i * MISSED_MPS)
             self.fix(here, MISSED_MPS * 1.944)
-            blind += self.said.get("turn_m", -1) < 0
+            if self.said.get("turn_m", -1) < 0:
+                blind += 1
+                # The old route is dropped here: before, the car was still taken for being on it.
+                unseen = unseen or (time.time() - begun, i * MISSED_MPS - 40, old.nearest(here)[1])
             # Until the new route comes, the way left is the last one known, never the whole route.
             if self.said.get("left_m", left) > left + LEFT_LEAP_M:
                 shot("missed-exit-wrong-left")
@@ -258,6 +277,9 @@ class Drive:
                 more, after = (route.length - self.m - (old.length - at)) / 1000, time.time() - begun
                 if not self.guided_again():
                     return False
+                if unseen:
+                    say("INFO", f"missed exit: seen after {unseen[0]:.0f} s and {unseen[1]} m at {MISSED_MPS} m/s, "
+                                f"{unseen[2]:.0f} m beside the old route; the rest is the calculation")
                 return say("PASS", f"missed exit: new route {after:.0f} s after, {more:+.1f} km, {blind} fixes "
                                    "without an instruction")
         shot("missed-exit-no-route")
@@ -273,6 +295,107 @@ class Drive:
                 return True
         shot("missed-exit-not-guided")
         return say("FAIL", f"missed exit: not guided on the new route, {wrong or 'no next turn'}")
+
+    def charge(self, beside_m=0):
+        stops = [s for s in guidance().get("stops", []) if not s["passed"]]
+        if not stops:
+            return say("FAIL", "charge: no charging stop ahead on the route")
+        stop = stops[0]["lat"], stops[0]["lon"]
+        at, off = self.route.nearest(stop)
+        if off > 300:
+            return say("FAIL", f"charge: the route goes no closer than {off:.0f} m to the stop")
+        levels = []
+        while self.m < at:
+            left = at - self.m
+            near = left <= SLOW_BEFORE_EXIT_M
+            by = min(TOWN_MPS, left) if near else min(FAST_M, left - SLOW_BEFORE_EXIT_M + 1)
+            if not self.step(by, TOWN_MPS * 1.944 if near else FAST_KT):
+                return False
+            now = [self.said.get(k) for k in ("now", "next", "dest")]
+            if not levels or levels[-1] != now:
+                levels.append(now)
+        say("INFO", "charge: levels now, at the stop, at the end: "
+                    + ", ".join("/".join(str(v).replace("\xa0", "") for v in line) for line in levels))
+        # A car park is beside the road, not on it.
+        here = self.route.place(at)
+        lat = here[0] + beside_m / 111_320
+        for _ in range(5):
+            self.fix((lat, here[1]), 0)
+        shot("charge-arrived")
+        if self.said.get("state") != "navigating":
+            return say("FAIL", f"charge: the guidance stopped ({self.said.get('state')})")
+        passed = [s["passed"] for s in self.said.get("stops", []) if metres((s["lat"], s["lon"]), stop) < 5]
+        if passed != [True]:
+            return say("FAIL", f"charge: parked {beside_m:.0f} m beside the stop, it is not reached")
+        if len({line[0] for line in levels}) < 2:
+            return say("FAIL", f"charge: the level now never moved on the way ({levels[0][0]})")
+        return say("PASS", f"charge: stop reached, parked {beside_m:.0f} m beside it")
+
+    def walk(self, m):
+        lat, lon = map(float, (GPS / "pos").read_text().split()[:2])
+        before, points = guidance(), self.route.points
+        steps = int(m / WALK_MPS)
+        away = [i * WALK_MPS for i in range(1, steps + 1)]
+        for d in away + [m] * 20 + away[::-1] + [0] * 5:
+            self.fix((lat - d / 111_320, lon), 0 if d in (0, m) else WALK_MPS * 1.944)
+            if self.said.get("state") != "navigating":
+                return say("FAIL", f"walk: the guidance stopped {d:.0f} m away")
+            if self.said.get("charging") != before.get("charging"):
+                return say("FAIL", f"walk: the charge was closed {d:.0f} m away")
+        shot("walk-back")
+        if app_route().points != points:
+            return say("FAIL", "walk: the route was worked out again while the car was parked")
+        return say("PASS", f"walk: {m:.0f} m on foot and back, same route, still charging")
+
+    def plan(self, kept=""):
+        self.fix(self.route.place(self.m), 0)
+        stops = [[s["lat"], s["lon"]] for s in self.said.get("stops", []) if not s["passed"]]
+        noted = OUT / STOPS_FILE
+        if kept:
+            before = json.loads(noted.read_text())
+            if [[round(x, 4) for x in s] for s in stops] != [[round(x, 4) for x in s] for s in before]:
+                return say("FAIL", f"plan: charging stops {before} before, {stops} now")
+            return say("PASS", f"plan: the {len(stops)} charging stop(s) ahead are kept")
+        noted.write_text(json.dumps(stops))
+        return say("PASS" if stops else "FAIL", f"plan: {len(stops)} charging stop(s) ahead")
+
+    def levels(self, lower=""):
+        for _ in range(4):  # the panel is written again every second or two
+            self.fix(self.route.place(self.m), 0)
+        now = {k: str(self.said.get(k)).replace("\xa0", "") for k in ("now", "next", "dest")}
+        noted, text = OUT / LEVELS_FILE, "now {now}, next stop {next}, arrival {dest}".format(**now)
+        before = json.loads(noted.read_text()) if noted.exists() else {}
+        noted.write_text(json.dumps(now))
+        if not lower:
+            return say("INFO", f"levels: {text}")
+        stuck = [k for k in ("now", "next") if not percent(now[k]) < percent(before[k])]
+        return say("FAIL" if stuck else "PASS", f"levels: {text}; before " + "/".join(before.values())
+                   + (f", stuck: {', '.join(stuck)}" if stuck else ""))
+
+    def charging(self):
+        self.fix(self.route.place(self.m), 0)
+        ahead = [s for s in self.said.get("stops", []) if not s["passed"]
+                 and metres((s["lat"], s["lon"]), self.route.place(self.m)) < 300]
+        if "charging" not in self.said:
+            return say("FAIL", "charging: no charge open any more")
+        return say("FAIL" if ahead else "PASS",
+                   "charging: still open" + (", but its stop is ahead again" if ahead else ", its stop is behind"))
+
+    def leave(self):
+        self.fix(self.route.place(self.m), 0)
+        if "left_m" not in self.said:
+            return say("FAIL", "leave: the guidance says nothing")
+        (OUT / LEFT_FILE).write_text(str(self.said["left_m"]))
+        return True
+
+    def resumed(self):
+        before = float((OUT / LEFT_FILE).read_text())
+        for _ in range(SETTLE_FIXES):
+            self.fix(self.route.place(self.m), 0)
+            now = self.said.get("left_m")
+            if now is not None and abs(now - before) <= LEFT_ROUNDING_M:
+                return say("PASS", f"resumed: {now / 1000:.0f} km left, {before / 1000:.0f} km before")
+        return say("FAIL", f"resumed: {self.said.get('left_m')} m left, {before:.0f} m before")
 
     def arrive(self):
         while self.route.length - self.m > 1000:
@@ -298,8 +421,12 @@ def main(args):
     what = args[0] if args else ""
     if what == "go":
         return drive.go(float(args[1]))
-    if what in ("exit", "miss", "arrive"):
-        return getattr(drive, what)()
+    if what == "charge":
+        return drive.charge(float(args[1]) if len(args) > 1 else 0)
+    if what == "walk":
+        return drive.walk(float(args[1]))
+    if what in ("exit", "miss", "plan", "levels", "charging", "leave", "resumed", "arrive"):
+        return getattr(drive, what)(*args[1:])
     raise SystemExit(__doc__)
 
 

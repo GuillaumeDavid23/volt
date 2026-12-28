@@ -3,17 +3,21 @@
 
   adb exec-out screencap | guidance_look.py     (guidance on a phone screen, portrait)
 
+  adb exec-out screencap | guidance_look.py --blank     (is there a map at all, by day or by night?)
+
 Says what is missing and exits 1. Seen on 25/12/2026: right instructions over a map without route, not following the car.
 """
 
 import struct
 import sys
+from collections import Counter
 
 # Shares of the width: inside the « My position » button (its arrow is blue only while following), its white right edge,
 # and the map between the controls.
 BUTTON, EDGE, MAP = (0.88, 0.954), 0.963, (0.167, 0.833)
 MAP_TOP = 0.175
 BUTTON_MIN, MAP_MIN = 0.03, 0.002
+BLANK_BOTTOM, BLANK_SHARE = 0.55, 0.97
 
 
 def pixels_of(raw):
@@ -47,6 +51,17 @@ def share(width, pixels, across, rows, is_blue):
     return found / ((right - left) * (bottom - top))
 
 
+def is_blank(raw):
+    """One colour almost everywhere between the banner and the sheet: no road, no name, no route."""
+    width, height, pixels = pixels_of(raw)
+    left, right = (int(s * width) for s in MAP)
+    colours = Counter()
+    for y in range(int(MAP_TOP * height), int(BLANK_BOTTOM * height), 4):
+        row = pixels[(y * width + left) * 4:(y * width + right) * 4]
+        colours.update(zip(row[0::16], row[1::16], row[2::16]))
+    return colours.most_common(1)[0][1] >= BLANK_SHARE * colours.total()
+
+
 def missing(raw):
     width, height, pixels = pixels_of(raw)
     button = button_rows(width, height, pixels)
@@ -61,6 +76,9 @@ def missing(raw):
 
 
 if __name__ == "__main__":
-    said = missing(sys.stdin.buffer.read())
+    capture = sys.stdin.buffer.read()
+    if sys.argv[1:] == ["--blank"]:
+        sys.exit(is_blank(capture))
+    said = missing(capture)
     print(", ".join(said) or "route drawn, car followed")
     sys.exit(bool(said))

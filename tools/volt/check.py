@@ -33,7 +33,7 @@ WORK = ROOT / "android/build/volt-checks"
 STORE = Path(os.environ.get("VOLT_CHECKS_STORE", Path.home() / ".cache/volt-checks/passed.json"))
 ENGINE = Path(os.environ.get("BUILD", next((str(p.parent) for p in sorted(ROOT.glob("build*/build.ninja"))),
                                           str(ROOT / "build/engine-tests"))))
-CANDIDATE = "origin/claude/voltnav-61-candidate"
+CANDIDATE = "origin/claude/voltnav-611-candidate"
 QUICK_TEST_S = 20  # time of tests that quick accepts to play, by their last known duration
 PROJECTS = {  # Gradle project: (folder, test task)
     ":app": ("android/app", "testGoogleDebugUnitTest"),

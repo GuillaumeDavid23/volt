@@ -38,6 +38,8 @@ class Phone:
             return '{"state":"none"}'
         if off > 50 and self.whole_route_left:
             return f'{{"state":"navigating","left_m":{self.route.length + 100_000},"turn":"NoTurn","turn_m":-1}}'
+        if off > 50:
+            return f'{{"state":"navigating","left_m":{left},"turn":"NoTurn","turn_m":-1}}'
         turn = drive.Route(EAST).length - m
         name = "ExitHighwayToRight" if turn > 0 else "ReachedYourDestination"
         return (f'{{"state":"navigating","left_m":{left},"left_s":60,"turn":"{name}",'
@@ -71,6 +73,12 @@ class DriveTest(unittest.TestCase):
     def test_a_missed_exit_then_the_new_route_to_the_end(self):
         self.assertEqual([True, True], self.drive(Phone(self.out), "miss", "arrive"))
         self.assertIn("missed exit: new route", self.said())
+        self.assertRegex(self.said(), r"seen after \d+ s and \d+ m at 12 m/s, (5\d|6\d) m beside the old route")
+
+    def test_a_resumed_trip_says_the_way_left_before(self):
+        self.assertEqual([True] * 3, self.drive(Phone(self.out), "go 3", "leave", "resumed"))
+        (self.out / drive.LEFT_FILE).write_text("60000")
+        self.assertEqual([False], self.drive(Phone(self.out), "resumed"))
 
     def test_the_exit_is_seen_from_where_it_is_said_with_late_answers(self):
         phone, seen = Phone(self.out, late=2), {}

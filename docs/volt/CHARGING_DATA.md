@@ -35,7 +35,7 @@ Depuis l'app : Réglages > Véhicule électrique > « Mettre à jour les bornes 
 
 Les bornes OSM du fond de carte restent affichées.
 
-**V2, temps réel indicatif.** À la demande, Volt récupère le CSV dynamique et le joint par `id_pdc_itinerance`. L'écran affiche l'âge de l'information. `inconnu` reste « inconnu », jamais « libre ».
+**V2, temps réel indicatif.** Le serveur VoltNav réduit le fichier national dynamique à un fichier de 300 ko par station (`tools/volt/chargers_live/README.md`, format et mesures) ; l'app le lit seule pendant qu'un trajet avec recharge est préparé, et `LiveChargers` (`libs/ev`) l'interprète. L'heure d'un point est celle de son dernier changement : c'est le silence du réseau qui rend un état trop ancien, pas l'âge du changement. Seules les prises utiles à la voiture sont comptées (« 3 prises rapides signalées libres sur 4 »). `inconnu` reste « inconnu », et « libre » reste un signalement, jamais une promesse. Sans le serveur, le bouton télécharge le fichier QualiCharge (7 Mo), joint par `id_pdc_itinerance`. Au 28/12/2026 : service non déployé, rien vu sur un téléphone.
 
 Open Charge Map n'apporte rien de plus en France et impose une clé API : écarté pour la V1.
 

@@ -1,0 +1,43 @@
+# Charger relay (IRVE dynamique)
+
+`chargers_relay.py` reads the national file of charger states every 3 minutes and publishes one small file for the
+whole country, read the same way on Android and iOS. Standard library only.
+
+## What the app downloads
+- `chargers-FR.json` (index): `format` = `volt-chargers-1`, `file`, `size`, `sha256`, `produced_s`, `stations`,
+  `attribution`.
+- `chargers-FR-<produced_s>.tsv.gz`, immutable, about 300 kB: line 1 `#volt-chargers-1<TAB>produced_s=…`, line 2 the
+  column names, then one station per line: `station` (id of the app's pack), number of points `free occupied out
+  unknown`, the same for the points of 50 kW or more (`fast_…`), `changed_min` (last change of a point) and
+  `network_min` (last news of the network), both as ages in minutes when the file was made.
+- The app asks only while a trip with charges is on screen or driven, at most every 5 minutes. It sends no position,
+  destination, station or identifier. Without the relay it says « disponibilité inconnue » and offers the national
+  file on demand, as before.
+
+## What the source says and does not say (measured on 28/12/2026)
+- 142,873 rows, 126,458 points, 178 operator prefixes, 10.5 MB (1.9 MB compressed).
+- The time of a point is its last **change**, not its last check: a charger free since the morning is normal. Between
+  two files 3 minutes apart, 996 points had changed and 1 had changed state without a new time; changes were
+  published 1.6 minutes late (median). So an old state can be believed as long as its network still reports, and
+  that is what `network_min` carries.
+- 35,861 rows give a time without an offset: it is Paris time (points published twice differ by exactly one hour from
+  their UTC row), and that source was about 70 minutes late. Read as UTC they would look an hour fresher.
+- Of the 11,401 fast stations of the app's pack, 9,553 have a state and 8,143 have a network heard in the last 15
+  minutes.
+
+## Rules kept by the relay
+- A state that cannot last becomes unknown: occupied for 6 h (fast) or 3 days, free for 30 days. Networks silent for a
+  day are left out. Points that nobody reports on count as unknown, never as absent.
+- A download that fails, or that loses half of the stations, publishes nothing: the last file grows old and the app
+  stops believing it (age of the network over 15 minutes).
+- No archive (3 files, an hour at most) and no access log.
+
+## Run
+    python3 chargers_relay_test.py
+    python3 -I chargers_relay.py once --out /tmp/chargers/out --state /tmp/chargers/state
+    python3 -I chargers_relay.py check --out /tmp/chargers/out      # 0 OK, 1 warning, 2 failure
+
+Server: `deploy.sh install`, then import `chargers.caddy` in the site block and reload Caddy; check
+`https://volt.hexoria.fr/bornes/chargers-FR.json`. Back: `deploy.sh rollback`, and remove the import. The page
+« Confidentialité » of the site must say that the relay is asked automatically before a version of the app that does
+it is given out.

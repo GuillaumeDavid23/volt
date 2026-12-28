@@ -48,6 +48,7 @@ import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.charge.ChoiceReason
 import fr.hexoria.volt.ev.charge.PriceOrigin
+import fr.hexoria.volt.ev.charge.StationStatus
 import fr.hexoria.volt.ev.charge.StatusShown
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.EnergyTariffs
@@ -442,14 +443,31 @@ object VoltTripPanel {
 
             is StatusShown.Reported -> {
                 val reported = age(ctx, s.ageMs)
+                val points = s.points
                 when (s.availability) {
-                    Availability.AVAILABLE -> ctx.getString(R.string.volt_trip_availability_free, reported)
-                    Availability.OCCUPIED -> ctx.getString(R.string.volt_trip_availability_busy, reported)
+                    Availability.AVAILABLE -> points?.let { freeOf(ctx, it, reported) }
+                        ?: ctx.getString(R.string.volt_trip_availability_free, reported)
+
+                    Availability.OCCUPIED -> points?.takeIf { it.points > 1 }?.let { freeOf(ctx, it, reported) }
+                        ?: ctx.getString(R.string.volt_trip_availability_busy, reported)
+
                     Availability.OUT_OF_SERVICE -> ctx.getString(R.string.volt_trip_availability_out, reported)
+
                     Availability.UNKNOWN -> ctx.getString(R.string.volt_trip_availability_unknown)
                 }
             }
         }
+
+    /** « 3 prises rapides libres sur 4, signalé il y a 4 min »: what the station last said, never a promise. */
+    private fun freeOf(ctx: Context, s: StationStatus, reported: String): String {
+        val fast = s.live?.fastOnly == true
+        if (s.free == 0) {
+            val none = if (fast) R.string.volt_live_none_fast else R.string.volt_live_none
+            return ctx.getString(none, s.points, reported)
+        }
+        val some = if (fast) R.plurals.volt_live_free_fast else R.plurals.volt_live_free
+        return ctx.resources.getQuantityString(some, s.free, s.free, s.points, reported)
+    }
 
     /** « 6 min ago », « yesterday at 10:06 »: when a report was made, the same words as a battery level. */
     private fun age(ctx: Context, ms: Long): String {

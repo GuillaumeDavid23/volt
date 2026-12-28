@@ -120,4 +120,23 @@ class MotorwayTripWithoutObdTest {
         val verdicts = short.map { (_, arrival) -> watch.update(arrival, null) }
         assertTrue("$verdicts", ChargeWatch.Verdict.PROPOSE in verdicts)
     }
+
+    /**
+     * Emulator: left at 100 %, the level was dropped at 17 %, 14 km before the charger, and the guidance went back to
+     * the figures of the plan, higher than its own. It must last, and warn, down to an empty battery.
+     */
+    @Test
+    fun aFullBatteryIsFollowedDownToTheEnd() {
+        VoltVehicle.use(hub, kona)
+        VoltVehicle.useEnergyModel(EnergyParamsCatalog.forProfile(kona), LearnedConsumption())
+        type(100.0)
+        val points = VoltVehicle.estimator.segmentKwh(RouteSegment(1.0, 125.0)) / kona.usableCapacityKwh * 100
+        val seen = drive(97 / points, 125.0)
+        seen.zipWithNext { a, b -> assertTrue("$a then $b", b.first.socPercent < a.first.socPercent + 0.1) }
+        seen.forEach { assertEquals(seen.first().second.percent, it.second.percent, 2.0) }
+        val level = seen.last().first
+        assertTrue("$level", level.socPercent < 6)
+        val watch = ChargeWatch(10.0, 10.0)
+        assertTrue(ChargeWatch.Verdict.PROPOSE in seen.map { watch.update(it.second, null) })
+    }
 }

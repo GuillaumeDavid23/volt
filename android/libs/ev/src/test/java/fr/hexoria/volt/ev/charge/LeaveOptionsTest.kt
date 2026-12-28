@@ -3,6 +3,7 @@ package fr.hexoria.volt.ev.charge
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.EnergyConsumptionEstimator
+import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.VehicleProfile
@@ -47,7 +48,9 @@ class LeaveOptionsTest {
         val options = LeaveOption.of(session(), 40.0, trip(150))
         assertFalse(options.first().outcome.reached)
         val best = LeaveOption.earliest(options)!!
-        assertEquals(options.first { it.outcome.reached }, best)
+        assertEquals(options.first { it.outcome.keepsReserve }, best)
+        val reserve = PlannerPreferences().arrivalMinSocPercent
+        assertTrue("never a departure under the reserve", best.outcome.arrival >= reserve)
         assertTrue(best.minutes > 0)
         assertNull(LeaveOption.earliest(LeaveOption.of(session(), 40.0, trip(600))))
     }

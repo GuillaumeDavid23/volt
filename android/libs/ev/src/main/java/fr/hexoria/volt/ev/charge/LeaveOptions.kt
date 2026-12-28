@@ -37,6 +37,8 @@ class RestOfTrip(
         val laterCharges: Int,
         val laterS: Double,
         val reached: Boolean,
+        /** It arrives with the reserve the driver asked for. */
+        val keepsReserve: Boolean = reached,
     ) {
         val arrivalPercent: Int get() = floor(arrival).toInt()
     }
@@ -53,6 +55,7 @@ class RestOfTrip(
             charges.size,
             check.chargeTimeS,
             check.feasible,
+            check.feasible && check.arrivalSocPercent >= prefs.arrivalMinSocPercent,
         )
     }
 }
@@ -79,9 +82,9 @@ data class LeaveOption(val minutes: Int, val leaveAt: Int, val outcome: RestOfTr
                 .map { (min, soc) -> LeaveOption(min, soc.toInt(), trip.leavingAt(soc)) }
         }
 
-        /** The one that arrives first among those that arrive; null when none does. */
+        /** The one that arrives first among those that keep the driver's reserve; null when none does. */
         fun earliest(options: List<LeaveOption>): LeaveOption? =
-            options.filter { it.outcome.reached }.minByOrNull { it.totalS }
+            options.filter { it.outcome.keepsReserve }.minByOrNull { it.totalS }
 
         /**
          * A charge longer than the target worth advising ([ChargeCompromise]), null to say nothing: the target is good

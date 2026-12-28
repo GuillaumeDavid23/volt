@@ -30,6 +30,7 @@ import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.trip.BatteryInput
 import fr.hexoria.volt.ev.trip.ChargeSessions
 import fr.hexoria.volt.ev.trip.OpenSession
+import fr.hexoria.volt.ev.trip.PrepState
 import fr.hexoria.volt.ev.trip.RestoredRoute
 import fr.hexoria.volt.ev.trip.ResumeCard
 import fr.hexoria.volt.ev.trip.ResumeLevel
@@ -253,7 +254,8 @@ object VoltTripResume {
     internal fun mayStart(): Boolean {
         val ctx = appContext ?: return true
         val refused = when {
-            VoltTripPrep.isWorking() -> R.string.volt_start_preparing
+            VoltTripPrep.isWorking() || VoltTripPrep.state() is PrepState.WaitingForStations ->
+                R.string.volt_start_preparing
 
             waitsForPosition() -> {
                 startFromHere(ctx)
@@ -532,7 +534,8 @@ object VoltTripResume {
         return if (sameVehicle) {
             // A level that would leave the guidance soon after is asked again instead of announced.
             val lasts = t.battery?.let(VoltSetup.estimate::carriesOn) ?: false
-            ResumeLevelHold.decide(t.battery, t.usable && lasts, now())
+            val level = ResumeLevel.sinceTyped(t.battery, VoltSetup.estimate.lastBattery, now())
+            ResumeLevelHold.decide(level, t.usable && lasts, now())
         } else {
             ResumeLevelHold(ResumeLevel.Asked(null, null), now())
         }

@@ -1,6 +1,7 @@
 package app.organicmaps.car.screens;
 
 import android.content.Context;
+import android.text.format.DateFormat;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -10,6 +11,7 @@ import androidx.car.app.model.CarColor;
 import app.organicmaps.car.R;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.car.renderer.CardsPlace;
+import app.organicmaps.sdk.car.renderer.FoldedTrip;
 import app.organicmaps.sdk.car.renderer.TripBadge;
 import app.organicmaps.sdk.routing.RouteMarkData;
 import app.organicmaps.sdk.routing.RouteMarkType;
@@ -24,6 +26,7 @@ import fr.hexoria.volt.ev.VoltVehicle;
 import fr.hexoria.volt.ev.nav.NavDisplay;
 import fr.hexoria.volt.ev.nav.NextStop;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -108,6 +111,18 @@ final class VoltCarTrip
       return new TripBadge(TripBadge.Kind.ARRIVAL, (int) Math.round(arrival.getSocPercent()), figure(context, text),
                            low ? yellow : green, low ? yellow : neutral, dark);
     return new TripBadge(TripBadge.Kind.CHARGING_STOP, 0, figure(context, text), green, neutral, dark);
+  }
+
+  /// The line in place of the host's card: the time left, the hour of arrival and the battery then.
+  @VisibleForTesting
+  @NonNull
+  static FoldedTrip fold(@NonNull CarContext context, int seconds, @Nullable TripBadge battery)
+  {
+    final long minutes = Math.max(1, Math.round(seconds / 60.0));
+    final String remaining = minutes < 60 ? context.getString(R.string.volt_car_minutes, minutes)
+                                          : context.getString(R.string.volt_car_hours, minutes / 60, minutes % 60);
+    final Date arrival = new Date(System.currentTimeMillis() + seconds * 1000L);
+    return new FoldedTrip(remaining, DateFormat.getTimeFormat(context).format(arrival), battery, context.isDarkMode());
   }
 
   /// The host draws no icon of ours there: a flag and a bolt it can write.

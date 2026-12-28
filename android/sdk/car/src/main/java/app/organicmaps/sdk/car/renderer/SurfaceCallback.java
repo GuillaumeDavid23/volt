@@ -2,6 +2,7 @@ package app.organicmaps.sdk.car.renderer;
 
 import android.graphics.Rect;
 import android.hardware.display.VirtualDisplay;
+import android.os.SystemClock;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.car.app.CarContext;
@@ -51,8 +52,11 @@ final class SurfaceCallback extends SurfaceCallbackBase
   private TripBadge mTripBadge;
   private int mSurfaceWidth;
   private int mSurfaceHeight;
-  @NonNull
-  private CardsPlace mCardsPlace = CardsPlace.UNKNOWN;
+  private final HostCards mHostCards = new HostCards();
+  @Nullable
+  private FoldedTrip mFoldedTrip;
+  @Nullable
+  private Runnable mHostCardsListener;
 
   public SurfaceCallback(@NonNull CarContext carContext, @NonNull LifecycleOwner lifecycleOwner,
                          @NonNull LocationHelper locationHelper, @NonNull MapRenderingListener mapRenderingListener,
@@ -76,7 +80,7 @@ final class SurfaceCallback extends SurfaceCallbackBase
 
     mSurfaceWidth = surfaceContainer.getWidth();
     mSurfaceHeight = surfaceContainer.getHeight();
-    updateCardsPlace();
+    updateHostCards();
 
     if (mVirtualDisplay == null)
     {
@@ -102,7 +106,7 @@ final class SurfaceCallback extends SurfaceCallbackBase
   public void onVisibleAreaChanged(@NonNull Rect visibleArea)
   {
     super.onVisibleAreaChanged(visibleArea);
-    updateCardsPlace();
+    updateHostCards();
     if (mPresentation != null)
       mPresentation.setVisibleArea(visibleArea);
   }
@@ -180,15 +184,36 @@ final class SurfaceCallback extends SurfaceCallbackBase
   @NonNull
   CardsPlace getCardsPlace()
   {
-    return mCardsPlace;
+    return mHostCards.getPlace();
   }
 
-  private void updateCardsPlace()
+  boolean canFoldTrip()
   {
-    mCardsPlace = CardsPlace.of(mVisibleArea.left, mVisibleArea.bottom, mSurfaceWidth, mSurfaceHeight);
-    DiagnosticSink.state(
-        "aa.area", mVisibleArea.toShortString() + " of " + mSurfaceWidth + "x" + mSurfaceHeight + " " + mCardsPlace);
+    return mHostCards.canFold();
+  }
+
+  void setFoldedTrip(@Nullable FoldedTrip trip)
+  {
+    mFoldedTrip = trip;
+    mHostCards.setFolded(trip != null, SystemClock.elapsedRealtime());
+    if (mPresentation != null)
+      mPresentation.setFoldedTrip(trip);
+  }
+
+  void setHostCardsListener(@Nullable Runnable listener)
+  {
+    mHostCardsListener = listener;
+  }
+
+  private void updateHostCards()
+  {
+    final boolean changed = mHostCards.update(mVisibleArea.left, mVisibleArea.right, mVisibleArea.bottom, mSurfaceWidth,
+                                              mSurfaceHeight, SystemClock.elapsedRealtime());
+    DiagnosticSink.state("aa.area", mVisibleArea.toShortString() + " of " + mSurfaceWidth + "x" + mSurfaceHeight + " "
+                                        + mHostCards.getPlace());
     showTripBadge();
+    if (changed && mHostCardsListener != null)
+      mHostCardsListener.run();
   }
 
   // Only right of a column of cards: elsewhere there is no trip card at its left. The host changes its cards before
@@ -196,7 +221,7 @@ final class SurfaceCallback extends SurfaceCallbackBase
   private void showTripBadge()
   {
     if (mPresentation != null)
-      mPresentation.setTripBadge(mCardsPlace == CardsPlace.LEFT_COLUMN ? mTripBadge : null);
+      mPresentation.setTripBadge(mHostCards.getPlace() == CardsPlace.LEFT_COLUMN ? mTripBadge : null);
   }
 
   private void createPresentation()
@@ -213,6 +238,7 @@ final class SurfaceCallback extends SurfaceCallbackBase
     mPresentation.setSpeedLimitSignType(mSpeedLimitSignType);
     mPresentation.setAlertForced(mAlertForced);
     showTripBadge();
+    mPresentation.setFoldedTrip(mFoldedTrip);
   }
 
   private void clearPresentation()

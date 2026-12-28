@@ -34,4 +34,12 @@
         android:layout_marginBottom="28dp" />
   </FrameLayout>
 
+  <!-- Volt: where the host's trip card is when it shows it. -->
+  <app.organicmaps.sdk.car.renderer.FoldedTripView
+      android:id="@+id/volt_folded_trip"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_gravity="bottom|left"
+      android:layout_margin="16dp" />
+
 </FrameLayout>

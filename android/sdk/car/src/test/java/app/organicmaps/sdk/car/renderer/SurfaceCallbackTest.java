@@ -17,6 +17,7 @@ import static org.mockito.Mockito.when;
 
 import android.graphics.Rect;
 import android.hardware.display.VirtualDisplay;
+import android.os.SystemClock;
 import androidx.car.app.CarContext;
 import androidx.car.app.SurfaceContainer;
 import androidx.core.content.ContextCompat;
@@ -41,12 +42,14 @@ public class SurfaceCallbackTest
   private MockedConstruction<CarPresentation> mPresentations;
   private MockedStatic<ContextCompat> mContextServices;
   private MockedStatic<Logger> mLogger;
+  private MockedStatic<SystemClock> mClock;
 
   @Before
   public void setUp()
   {
     mRects = mockConstruction(Rect.class);
     mLogger = mockStatic(Logger.class);
+    mClock = mockStatic(SystemClock.class);
     mContextServices = mockStatic(ContextCompat.class);
     mPresentations = mockConstruction(CarPresentation.class);
     final CarContext carContext = mock(CarContext.class);
@@ -67,6 +70,7 @@ public class SurfaceCallbackTest
     mCallback.destroy();
     mPresentations.close();
     mContextServices.close();
+    mClock.close();
     mLogger.close();
     mRects.close();
   }
@@ -249,6 +253,35 @@ public class SurfaceCallbackTest
     final InOrder replay = inOrder(second);
     replay.verify(second).create();
     replay.verify(second).setTripBadge(badge);
+  }
+
+  /// Volt: the screen of the guidance hears of a touch, and its line survives a new display.
+  @Test
+  public void theFoldedTripIsReplayedAndATouchIsTold()
+  {
+    final FoldedTrip trip = new FoldedTrip("32 min", "10:52", null, true);
+    final Runnable listener = mock(Runnable.class);
+    when(mSurface.getWidth()).thenReturn(960);
+    when(mSurface.getHeight()).thenReturn(480);
+    mCallback.onSurfaceAvailable(mSurface);
+    mCallback.setHostCardsListener(listener);
+    mCallback.onVisibleAreaChanged(area(380, 870, 480));
+    clearInvocations(listener);
+    mCallback.onVisibleAreaChanged(area(380, 944, 480));
+    verify(listener).run();
+    mCallback.setFoldedTrip(trip);
+    verify(mPresentations.constructed().get(0)).setFoldedTrip(trip);
+
+    mCallback.destroy();
+    mCallback.onSurfaceAvailable(mSurface);
+    verify(mPresentations.constructed().get(1)).setFoldedTrip(trip);
+  }
+
+  private static Rect area(int left, int right, int bottom)
+  {
+    final Rect area = area(left, bottom);
+    area.right = right;
+    return area;
   }
 
   private static Rect area(int left, int bottom)

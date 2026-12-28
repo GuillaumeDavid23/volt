@@ -93,6 +93,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   private final VoltCarTrip mVoltTrip = new VoltCarTrip();
   @NonNull
   private VoltCarTrip.Shown mVoltShown = VoltCarTrip.Shown.NOTHING;
+  private boolean mTripFolded;
   private final VoltCarSpeedAssist mVoltSpeedAssist = new VoltCarSpeedAssist();
   private final VoltCarQuestion mVoltQuestion;
   private final VoltCarJunction mVoltJunction;
@@ -130,7 +131,8 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
         UiHelpers.createMapActionStrip(getCarContext(), getSurfaceRenderer(), getLocationHelper()));
 
     final TravelEstimate destinationTravelEstimate = getDestinationTravelEstimate();
-    if (destinationTravelEstimate != null)
+    // Volt: without a recent touch, VoltNav draws a smaller line instead.
+    if (destinationTravelEstimate != null && !mTripFolded)
       builder.setDestinationTravelEstimate(destinationTravelEstimate);
 
     builder.setNavigationInfo(getNavigationInfo());
@@ -157,6 +159,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     mNavigationCancelled = true;
     mRoutingController.cancel(false);
     updateSpeedLimit(null);
+    updateTripDrawing();
   }
 
   /**
@@ -237,14 +240,16 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   {
     super.onStart(owner);
     mVoltQuestion.start();
-    updateTripBadge();
+    getSurfaceRenderer().setHostCardsListener(() -> updateTrip(/* location */ null));
+    updateTripDrawing();
   }
 
   @Override
   public void onStop(@NonNull LifecycleOwner owner)
   {
     mVoltQuestion.stop();
-    getSurfaceRenderer().setTripBadge(null);
+    getSurfaceRenderer().setHostCardsListener(null);
+    updateTripDrawing();
     super.onStop(owner);
   }
 
@@ -466,11 +471,20 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     return place == CardsPlace.LEFT_COLUMN || place == CardsPlace.BARS;
   }
 
-  // Not over the map of another screen, nor from a position that is no longer known.
-  private void updateTripBadge()
+  // Not over the map of another screen, nor from a position that is no longer known. The host's card stays when it has
+  // something to say, and with the image of a fork, that takes the place of the line.
+  private void updateTripDrawing()
   {
-    final boolean visible = getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED) && !mPositionLost;
-    getSurfaceRenderer().setTripBadge(visible ? mVoltShown.badge() : null);
+    final Renderer renderer = getSurfaceRenderer();
+    final RoutingInfo info = mLastRoutingInfo;
+    final boolean visible =
+        mHostNavigationActive && !mPositionLost && getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED);
+    mTripFolded = visible && info != null && !mTrip.isLoading() && renderer.canFoldTrip() && tripLine() == null
+               && mVoltJunction.getImage() == null;
+    renderer.setFoldedTrip(
+        mTripFolded ? VoltCarTrip.fold(getCarContext(), VoltCarTripSource.destinationSeconds(info), mVoltShown.badge())
+                    : null);
+    renderer.setTripBadge(visible && !mTripFolded ? mVoltShown.badge() : null);
   }
 
   /// @return the line next to the arrival time: a lost position, then a danger zone being crossed, then the battery.
@@ -493,7 +507,6 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     mLastRoutingInfo = info;
     // Volt: arrival and remaining time count the planned charging, like the phone panel and notification.
     mVoltShown = mVoltTrip.show(getCarContext(), info, getSurfaceRenderer().getCardsPlace());
-    updateTripBadge();
     final VoltCarTripLine line = tripLine();
     mTrip =
         RoutingUtils.createTrip(getCarContext(), info, RoutingController.get().getEndPoint(), Colors.DISTANCE,
@@ -509,6 +522,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
       mNavigationManager.updateTrip(mTrip);
     updateSpeedLimit(mPositionLost ? null : info);
     mVoltJunction.update(mPositionLost ? null : info);
+    updateTripDrawing();
     invalidate();
   }
 

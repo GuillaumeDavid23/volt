@@ -14,8 +14,8 @@ import androidx.annotation.VisibleForTesting;
 /// Volt: draws a TripBadge as a small card, in the colors of the host's own.
 public final class TripBadgeView extends TextView
 {
-  private static final int CARD_DARK = 0xFF1F242B;
-  private static final int CARD_LIGHT = 0xFFFFFFFF;
+  static final int CARD_DARK = 0xFF1F242B;
+  static final int CARD_LIGHT = 0xFFFFFFFF;
   private static final int ICON_DP = 36;
 
   @Nullable

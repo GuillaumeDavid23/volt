@@ -35,4 +35,13 @@ public interface Renderer
   /** Volt: where the host's cards are now. */
   @NonNull
   CardsPlace getCardsPlace();
+
+  /** Volt: true while the host shows its trip card without a recent touch, and is known to tell the next one. */
+  boolean canFoldTrip();
+
+  /** Volt: draws this line where the host's trip card was; null when the host has its card. */
+  void setFoldedTrip(@Nullable FoldedTrip trip);
+
+  /** Volt: called when getCardsPlace() or canFoldTrip() change. */
+  void setHostCardsListener(@Nullable Runnable listener);
 }

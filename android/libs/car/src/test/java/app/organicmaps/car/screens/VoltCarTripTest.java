@@ -16,6 +16,7 @@ import androidx.car.app.navigation.model.TravelEstimate;
 import androidx.car.app.testing.TestCarContext;
 import app.organicmaps.car.R;
 import app.organicmaps.sdk.car.renderer.CardsPlace;
+import app.organicmaps.sdk.car.renderer.FoldedTrip;
 import app.organicmaps.sdk.car.renderer.TripBadge;
 import fr.hexoria.volt.ev.CarTripText;
 import fr.hexoria.volt.ev.nav.NextStop;
@@ -120,6 +121,18 @@ public class VoltCarTripTest
       assertFalse(text, text.contains("≈"));
     }
     assertEquals(TripBadge.Kind.ARRIVAL, badge(low).kind());
+  }
+
+  @Test
+  public void theFoldedLineSaysTheTimeLeftTheHourAndTheBattery()
+  {
+    final TripBadge battery = badge(arrival(48, false, MEASURED));
+    final FoldedTrip trip = VoltCarTrip.fold(mCar, 32 * 60 + 10, battery);
+    assertEquals("32\u00A0min", trip.remaining());
+    assertTrue(trip.arrival(), trip.arrival().matches("\\d{1,2}:\\d{2}.*"));
+    assertEquals(battery, trip.battery());
+    assertEquals("1\u00A0h\u00A005", VoltCarTrip.fold(mCar, 65 * 60, null).remaining());
+    assertEquals("1\u00A0min", VoltCarTrip.fold(mCar, 5, null).remaining());
   }
 
   /// Never a row of the host's card only for the battery, unless it runs out.

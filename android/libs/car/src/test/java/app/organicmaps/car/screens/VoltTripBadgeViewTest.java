@@ -8,6 +8,8 @@ import android.graphics.Canvas;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import app.organicmaps.sdk.car.renderer.FoldedTrip;
+import app.organicmaps.sdk.car.renderer.FoldedTripView;
 import app.organicmaps.sdk.car.renderer.TripBadge;
 import app.organicmaps.sdk.car.renderer.TripBadgeView;
 import java.io.File;
@@ -46,10 +48,15 @@ public class VoltTripBadgeViewTest
   private Bitmap draw(TripBadge badge)
   {
     mView.setBadge(badge);
-    mView.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-    mView.layout(0, 0, mView.getMeasuredWidth(), mView.getMeasuredHeight());
-    final Bitmap bitmap = Bitmap.createBitmap(mView.getWidth(), mView.getHeight(), Bitmap.Config.ARGB_8888);
-    mView.draw(new Canvas(bitmap));
+    return draw(mView);
+  }
+
+  private static Bitmap draw(View view)
+  {
+    view.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+    view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
+    final Bitmap bitmap = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
+    view.draw(new Canvas(bitmap));
     return bitmap;
   }
 
@@ -86,10 +93,36 @@ public class VoltTripBadgeViewTest
   }
 
   @Test
+  public void theFoldedTripIsOneLineWithOrWithoutABattery()
+  {
+    final FoldedTripView view = new FoldedTripView(RuntimeEnvironment.getApplication(), null);
+    view.setLayoutParams(mView.getLayoutParams());
+    assertEquals(View.GONE, view.getVisibility());
+    view.setTrip(new FoldedTrip("32 min", "10:52", arrival(48), true));
+    final Bitmap full = draw(view);
+    assertTrue(count(full, GREEN) > 0);
+    view.setTrip(new FoldedTrip("32 min", "10:52", null, true));
+    final Bitmap plain = draw(view);
+    assertEquals(0, count(plain, GREEN));
+    assertEquals(full.getHeight(), plain.getHeight());
+    assertTrue(plain.getWidth() < full.getWidth());
+    view.setTrip(null);
+    assertEquals(View.GONE, view.getVisibility());
+  }
+
+  @Test
   public void picturesAreKeptOnDemand() throws IOException
   {
     final String folder = System.getenv("VOLT_BADGES");
     int index = 0;
+    if (folder != null)
+      try (FileOutputStream out = new FileOutputStream(new File(folder, "folded.png")))
+      {
+        final FoldedTripView view = new FoldedTripView(RuntimeEnvironment.getApplication(), null);
+        view.setLayoutParams(mView.getLayoutParams());
+        view.setTrip(new FoldedTrip("32 min", "10:52", arrival(48), true));
+        draw(view).compress(Bitmap.CompressFormat.PNG, 100, out);
+      }
     for (TripBadge badge :
          new TripBadge[] {arrival(48), new TripBadge(TripBadge.Kind.ARRIVAL, 8, "8 %", 0xFFFFC83D, 0xFFFFC83D, true),
                           new TripBadge(TripBadge.Kind.CHARGING_STOP, 0, "85 km", GREEN, 0xFFFFFFFF, true),

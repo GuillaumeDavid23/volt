@@ -80,4 +80,22 @@ final class SurfaceRenderer extends RendererImpl
   {
     return mSurfaceCallback.getCardsPlace();
   }
+
+  @Override
+  public boolean canFoldTrip()
+  {
+    return mSurfaceCallback.canFoldTrip();
+  }
+
+  @Override
+  public void setFoldedTrip(@Nullable FoldedTrip trip)
+  {
+    mSurfaceCallback.setFoldedTrip(trip);
+  }
+
+  @Override
+  public void setHostCardsListener(@Nullable Runnable listener)
+  {
+    mSurfaceCallback.setHostCardsListener(listener);
+  }
 }

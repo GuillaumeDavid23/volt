@@ -137,6 +137,11 @@ final class CarPresentation extends Presentation
     this.<TripBadgeView>findViewById(R.id.volt_trip_badge).setBadge(badge);
   }
 
+  void setFoldedTrip(@Nullable FoldedTrip trip)
+  {
+    this.<FoldedTripView>findViewById(R.id.volt_folded_trip).setTrip(trip);
+  }
+
   void setVisibleArea(@NonNull Rect visibleArea)
   {
     mVisibleArea.set(visibleArea);
@@ -154,6 +159,13 @@ final class CarPresentation extends Presentation
     layoutParams.topMargin = mVisibleArea.top;
     layoutParams.gravity = Gravity.NO_GRAVITY;
     mVisibleAreaContainer.setLayoutParams(layoutParams);
+
+    // Volt: above what the host may show at the bottom.
+    final View foldedTrip = findViewById(R.id.volt_folded_trip);
+    final FrameLayout.LayoutParams foldedParams = (FrameLayout.LayoutParams) foldedTrip.getLayoutParams();
+    final int hidden = getResources().getDisplayMetrics().heightPixels - mVisibleArea.bottom;
+    foldedParams.bottomMargin = Math.max(foldedParams.leftMargin, hidden);
+    foldedTrip.setLayoutParams(foldedParams);
   }
 
   void destroy()

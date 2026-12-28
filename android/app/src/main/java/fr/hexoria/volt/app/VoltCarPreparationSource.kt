@@ -20,8 +20,6 @@ import kotlin.math.roundToInt
 
 /** The phone's trip preparation for the car: the same rule for Start, in words short enough for its screen. */
 class VoltCarPreparationSource(private val context: Context) : VoltCarPreparation.Source {
-    private val listeners = mutableMapOf<Runnable, () -> Unit>()
-
     override fun state(): VoltCarPreparation.State = state(
         context,
         VoltTripPrep.state(),
@@ -96,6 +94,12 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
     }
 
     companion object {
+        private val listeners = mutableMapOf<Runnable, () -> Unit>()
+
+        /** The driver left the trip on the phone: the preparation, which has none any more, does not tell it. */
+        @JvmStatic
+        fun onClosedOnPhone() = listeners.keys.toList().forEach(Runnable::run)
+
         /** All the work in progress is one text: the car is redrawn for a result, not for each step. */
         @VisibleForTesting
         internal fun state(

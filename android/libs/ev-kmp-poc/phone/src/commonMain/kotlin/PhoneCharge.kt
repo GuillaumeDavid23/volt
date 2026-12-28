@@ -527,6 +527,9 @@ class PhoneCharge internal constructor(
     /** « Non », it was not charged. */
     fun no(question: PhoneLevelQuestion) = answer(question, DriverAnswer.No)
 
+    /** The car is, or was just, plugged in: a level given now is the one of the charge. */
+    internal val pluggedIn: Boolean get() = open != null || (asked is LevelWatch.Ask.AfterCharge && !doubted)
+
     /** The driver gave the level, here or on another screen: nothing left to ask. */
     internal fun levelGiven() = withdraw()
 

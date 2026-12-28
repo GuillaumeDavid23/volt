@@ -143,13 +143,13 @@ class VoltEnergyCoherenceTest {
 
     private fun percent(text: String?) = text?.let { FIGURE.find(it)?.value }
 
-    private fun look(drivenKm: Double, vararg before: RouteMarkData): Triple<Said, Said, Said> {
+    private fun look(drivenKm: Double, vararg before: RouteMarkData, afterMs: Long = 3000): Triple<Said, Said, Said> {
         val passed = drivenKm >= CHARGER_KM
         val stop =
             RouteMarkData("⚡ Borne A", "", RouteMarkType.Intermediate, 0, true, false, passed, lat(CHARGER_KM), 2.0)
         core.`when`<Array<RouteMarkData>> { Framework.nativeGetRoutePoints() }.thenReturn(arrayOf(*before, stop))
         val info = info(drivenKm)
-        ShadowSystemClock.advanceBy(Duration.ofSeconds(3))
+        ShadowSystemClock.advanceBy(Duration.ofMillis(afterMs))
         VoltEnRouteCharge.onNavigationUpdate(app, info)
         val panel = VoltNavTrip.panel(app, info)!!
         val phone = Said(percent(panel.socNow), percent(panel.nextCellValue), percent(panel.socDest))
@@ -242,14 +242,17 @@ class VoltEnergyCoherenceTest {
             longitude = 2.0
         }
         `when`(phone.savedLocation).thenReturn(here)
-        val passed = RouteMarkData("⚡ Borne", "", RouteMarkType.Intermediate, 0, true, false, true, lat(10.0), 2.0)
+        fun first(passed: Boolean) =
+            RouteMarkData("⚡ Borne", "", RouteMarkType.Intermediate, 0, true, false, passed, lat(10.0), 2.0)
+        val passed = first(passed = true)
         val station = ChargingStation("b", "Borne B", lat(10.0), 2.0, 150.0, setOf(Connector.CCS), source = "test")
         val charge = ChargeStop(StationOnRoute(station, 10.0, 0.0), 17.0, 80.0, 1200.0)
         VoltAutoStops.put(lat(10.0), 2.0, VoltAutoStops.Entry("b", charge, 1))
         battery.read(18.0, DataOrigin.ESTIMATED)
 
         here.speed = 114 / 3.6f
-        val (screen, notification, _) = look(10.0, passed)
+        look(9.9, first(passed = false))
+        val (screen, notification, _) = look(10.0, passed, afterMs = 100)
         assertEquals(Said("18", "0", null), screen)
         assertEquals(screen, notification)
         assertEquals("Recharge nécessaire avant l'arrivée", VoltNavTrip.panel(app, info(10.0))!!.trioDestLabel)

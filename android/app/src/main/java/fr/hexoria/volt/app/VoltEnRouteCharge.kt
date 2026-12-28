@@ -74,6 +74,9 @@ object VoltEnRouteCharge {
     private var corridor: RouteCorridor? = null
     private var watch: ChargeWatch? = null
     private var lastTickMs = 0L
+
+    /** The next charging stop at the last update, null without one. */
+    private var tickedStop: String? = null
     private var search: Search? = null
     private var searching = false
     private var searchedAtMs = 0L
@@ -122,8 +125,12 @@ object VoltEnRouteCharge {
     @JvmStatic
     fun onNavigationUpdate(context: Context, info: RoutingInfo) {
         val now = SystemClock.elapsedRealtime()
-        if (now - lastTickMs < TICK_MS) return
+        val nextStop = Framework.nativeGetRoutePoints()
+            .firstOrNull { !it.mIsPassed && VoltAutoStops.isChargingStop(it) }?.let { VoltNavTrip.stopId(it) }
+        // At once for another stop: what is known is about the last one, and the plan showed through until then.
+        if (now - lastTickMs < TICK_MS && nextStop == tickedStop) return
         lastTickMs = now
+        tickedStop = nextStop
         listen()
         val app = context.applicationContext
         voice.flush(now, speedMps(app), DriverAnnouncements::submit)

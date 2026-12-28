@@ -1,0 +1,30 @@
+# Subflow: a level is asked; FULL=yes sets it at 100 %, the thumb dragged first, then the last points one by one.
+appId: fr.hexoria.volt.debug
+env:
+  FULL: ${FULL || ""}
+---
+- runFlow:
+    when:
+      true: ${FULL == "yes"}
+    commands:
+      - swipe:
+          from:
+            id: volt_battery_picker_slider
+          direction: RIGHT
+          duration: 600
+      - copyTextFrom:
+          id: volt_battery_picker_value
+      - evalScript: ${output.full = parseInt(maestro.copiedText)}
+      - repeat:
+          while:
+            true: ${output.full < 100}
+          times: 60
+          commands:
+            - tapOn:
+                id: volt_battery_picker_plus
+                waitToSettleTimeoutMs: 50
+            - copyTextFrom:
+                id: volt_battery_picker_value
+            - evalScript: ${output.full = parseInt(maestro.copiedText)}
+      - assertTrue: ${output.full == 100}
+      - takeScreenshot: full-battery

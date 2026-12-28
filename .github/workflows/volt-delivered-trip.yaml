@@ -256,6 +256,7 @@ jobs:
     env:
       CAR: electric
       VOLT_STORY: restart
+      VOLT_DEST: Caen
       REPORT: restart
     steps: *drive
 

@@ -112,14 +112,15 @@ if [ -n "${VOLT_OLD_APK:-}" ]; then
 fi
 
 if [ "${VOLT_STORY:-}" = toll ]; then . "$DIR/toll.sh"; exit; fi
-EAT=
+EAT="" FULL=""
+[ "${VOLT_STORY:-}" = restart ] && FULL=yes # leaves the charger with less than at the start
 if [ "${VOLT_STORY:-}" = meal ]; then
   adb root > /dev/null 2>&1; adb wait-for-device
   adb shell settings put global auto_time 0
   adb shell date "$(adb shell date +%m%d | tr -d '\r')1120" > /dev/null
   EAT=yes
 fi
-flow "search, map downloaded on the way, route, start" trip/start.yaml DEST="$DEST" PICK="${VOLT_PICK:-A}" EAT="$EAT" || exit
+flow "search, map downloaded on the way, route, start" trip/start.yaml DEST="$DEST" PICK="${VOLT_PICK:-A}" EAT="$EAT" FULL="$FULL" || exit
 if [ -n "$(find "$VOLT_OUT/maestro" -name 14-other-route-chosen.png)" ]; then
   say "PASS another route chosen$([ "${VOLT_PICK:-A}" = B ] || echo ", then the first one")"
 else say "INFO no other route to choose from"; fi

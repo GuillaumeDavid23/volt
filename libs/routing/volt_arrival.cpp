@@ -102,9 +102,9 @@ ArrivalStatus ArrivalDetector::Evaluate(ArrivalFix const & fix, m2::PointD const
     }
   }
 
+  bool const beside = fix.m_fromRouteM > std::max(kArrivalBesideRoadM, fix.m_accuracyM);
   if (m_still && distM <= kArrivalParkedRadiusM && fix.m_remainingRouteM <= kArrivalParkedRouteLeftM)
   {
-    bool const beside = fix.m_fromRouteM > std::max(kArrivalBesideRoadM, fix.m_accuracyM);
     if (stillSec >= (beside ? kArrivalParkedBesideDwellSec : kArrivalParkedOnRoadDwellSec))
       return ArrivalStatus::Confirmed;
   }
@@ -112,7 +112,8 @@ ArrivalStatus ArrivalDetector::Evaluate(ArrivalFix const & fix, m2::PointD const
   if (m_still && stillSec >= kArrivalProbableDwellSec && distM <= kArrivalProbableRadiusM &&
       (!fix.m_onRoute || fix.m_remainingRouteM <= kArrivalProbableRouteLeftM))
   {
-    return ArrivalStatus::Probable;
+    return stillSec >= (beside ? kArrivalNearbyBesideDwellSec : kArrivalNearbyOnRoadDwellSec) ? ArrivalStatus::Confirmed
+                                                                                              : ArrivalStatus::Probable;
   }
 
   return ArrivalStatus::None;

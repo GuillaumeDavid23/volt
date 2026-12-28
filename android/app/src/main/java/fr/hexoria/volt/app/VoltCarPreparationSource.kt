@@ -11,6 +11,7 @@ import fr.hexoria.volt.app.ui.VoltTripSheetView
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.cost.RouteVariant
+import fr.hexoria.volt.ev.toll.TollEstimate
 import fr.hexoria.volt.ev.trip.PrepState
 import fr.hexoria.volt.ev.trip.TripDistance
 import fr.hexoria.volt.ev.trip.TripOption
@@ -52,7 +53,9 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
     override fun trip(): VoltCarPreparation.Trip? {
         if (!VoltTripPrep.applies()) return VoltCarPreparation.Trip(plainRoutes(), emptyList())
         if (!VoltTripPrep.canStart()) return null
-        val sheet = TripSheet.of(VoltTripPrep.options, null, emptyList(), VoltRouteAlternatives.ways)
+        val sheet = TripSheet.of(VoltTripPrep.options, null, emptyList(), VoltRouteAlternatives.ways) {
+            VoltTolls.of(context, it)
+        }
         return sheet?.let { trip(context, it) }
     }
 
@@ -193,7 +196,8 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
                     VoltRouteCards.way(context, card)
                         ?.replaceFirstChar { if (card.tag == null) it else it.lowercaseChar() },
                     // « Sans péage » once is enough.
-                    VoltRouteCards.tollCard(context, o.toll).takeIf { card.tag !in VoltRouteCards.TOLL_TAGS },
+                    VoltRouteCards.tollCard(context, o.toll, o.tollPrice)
+                        .takeIf { card.tag !in VoltRouteCards.TOLL_TAGS || o.tollPrice is TollEstimate.Priced },
                     (o.energyCost as? Money.Known)?.let { VoltRouteCards.cost(context, it) },
                 ).joinToString(SEPARATOR),
                 if (warning) "⚠ $energy" else listOfNotNull(energy, arrival).joinToString(SEPARATOR),

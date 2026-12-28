@@ -93,8 +93,15 @@
   <string name="volt_cost_energy">≈ %1$s d\'énergie</string>
   <string name="volt_cost_energy_missing">Coût de l\'énergie inconnu</string>
   <string name="volt_cost_no_toll">sans péage</string>
-  <string name="volt_cost_toll">péage ≈ %1$s (grille APRR/AREA)</string>
-  <string name="volt_cost_toll_unknown">péage sur %1$d km, prix inconnu (hors APRR/AREA)</string>
+  <string name="volt_toll_priced">péage %1$s</string>
+  <string name="volt_toll_varies">péage ≈ %1$s selon l\'heure</string>
+  <string name="volt_toll_sources">%1$s (%2$s)</string>
+  <string name="volt_toll_total">total ≈ %1$s</string>
+  <string name="volt_toll_trade">%1$d min gagnées pour %2$s de plus, soit %3$s par minute</string>
+  <string name="volt_toll_saved">%1$s économisés pour %2$d min de plus</string>
+  <string name="volt_toll_no_time">Le péage ne fait gagner aucun temps et coûte %1$s de plus</string>
+  <string name="volt_toll_no_dearer">Péage compris, la route à péage coûte %1$s de moins</string>
+  <string name="volt_cost_toll_unknown">péage sur %1$d km, prix inconnu</string>
   <string name="volt_cost_toll_unchecked">péages non vérifiés</string>
   <string name="volt_cost_hint_estimated">Prix indicatifs · touchez pour mettre les vôtres</string>
   <string name="volt_cost_hint_own">Vos prix · touchez pour les modifier</string>

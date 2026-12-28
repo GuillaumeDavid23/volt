@@ -101,8 +101,15 @@
   <string name="volt_cost_energy">≈ %1$s of energy</string>
   <string name="volt_cost_energy_missing">Energy cost unknown</string>
   <string name="volt_cost_no_toll">no toll</string>
-  <string name="volt_cost_toll">toll ≈ %1$s (APRR/AREA grid)</string>
-  <string name="volt_cost_toll_unknown">toll on %1$d km, price unknown (not APRR/AREA)</string>
+  <string name="volt_toll_priced">toll %1$s</string>
+  <string name="volt_toll_varies">toll ≈ %1$s depending on the time</string>
+  <string name="volt_toll_sources">%1$s (%2$s)</string>
+  <string name="volt_toll_total">total ≈ %1$s</string>
+  <string name="volt_toll_trade">%1$d min saved for %2$s more, that is %3$s per minute</string>
+  <string name="volt_toll_saved">%1$s saved for %2$d min more</string>
+  <string name="volt_toll_no_time">The toll saves no time and costs %1$s more</string>
+  <string name="volt_toll_no_dearer">Toll included, the toll route costs %1$s less</string>
+  <string name="volt_cost_toll_unknown">toll on %1$d km, price unknown</string>
   <string name="volt_cost_toll_unchecked">tolls not checked</string>
   <string name="volt_cost_hint_estimated">Indicative prices · tap to use yours</string>
   <string name="volt_cost_hint_own">Your prices · tap to change them</string>

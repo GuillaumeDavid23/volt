@@ -487,8 +487,11 @@ void WriteGeoJson(Bench & bench, RouteBase const & route, Scenario const & sc, b
     out << R"(,{"type":"Feature","properties":{"cls":")" << bench.GetType(seg) << R"(","fid":)" << seg.GetFeatureId()
         << R"(,"seg":)" << seg.GetSegmentIdx() << R"(,"fwd":)" << seg.IsForward() << R"(,"turn":")"
         << DebugPrint(s.GetTurn().m_turn) << R"(","t":)" << std::setprecision(1) << s.GetTimeFromBeginningSec()
-        << std::setprecision(6) << R"(},"geometry":{"type":"Point","coordinates":[)" << ll.m_lon << "," << ll.m_lat
-        << "]}}";
+#ifndef VOLT_BASELINE
+        << R"(,"cruise_t":)" << s.GetTimeFromBeginningSec() - s.GetVoltEtaExtraSec()
+#endif
+        << R"(,"d":)" << s.GetDistFromBeginningMeters() << std::setprecision(6)
+        << R"(},"geometry":{"type":"Point","coordinates":[)" << ll.m_lon << "," << ll.m_lat << "]}}";
   }
   out << "]}\n";
 }

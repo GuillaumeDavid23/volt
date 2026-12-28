@@ -1,8 +1,10 @@
 package app.organicmaps.car.screens
 
 import android.app.Application
+import android.location.Location
 import androidx.car.app.testing.TestCarContext
 import androidx.test.core.app.ApplicationProvider
+import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.car.renderer.CardsPlace
 import app.organicmaps.sdk.car.renderer.TripBadge
@@ -31,6 +33,7 @@ import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.TelemetrySource
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.charge.ChargeNeed
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import java.time.Duration
 import org.junit.After
@@ -60,6 +63,7 @@ import org.robolectric.shadows.ShadowSystemClock
 )
 class VoltEnergyCoherenceTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
+    private val phone get() = MwmApplication.from(app).locationHelper
     private val routing = mock(RoutingController::class.java)
     private val mocks = mutableListOf<MockedStatic<*>>()
     private lateinit var core: MockedStatic<Framework>
@@ -110,8 +114,8 @@ class VoltEnergyCoherenceTest {
         VoltCarTripSource.set(null)
         VoltCarVehicle.set(null)
         VoltAutoStops.clear()
-        VoltEnRouteCharge.nextStopArrival = null
-        VoltEnRouteCharge.arrivalAfterCharges = null
+        VoltEnRouteCharge.reset()
+        `when`(phone.savedLocation).thenReturn(null)
         VoltVehicle.setNavigating(false)
         VoltVehicle.use(null)
         VoltGarage.resetForTests()
@@ -139,11 +143,11 @@ class VoltEnergyCoherenceTest {
 
     private fun percent(text: String?) = text?.let { FIGURE.find(it)?.value }
 
-    private fun look(drivenKm: Double): Triple<Said, Said, Said> {
+    private fun look(drivenKm: Double, vararg before: RouteMarkData): Triple<Said, Said, Said> {
         val passed = drivenKm >= CHARGER_KM
         val stop =
             RouteMarkData("⚡ Borne A", "", RouteMarkType.Intermediate, 0, true, false, passed, lat(CHARGER_KM), 2.0)
-        core.`when`<Array<RouteMarkData>> { Framework.nativeGetRoutePoints() }.thenReturn(arrayOf(stop))
+        core.`when`<Array<RouteMarkData>> { Framework.nativeGetRoutePoints() }.thenReturn(arrayOf(*before, stop))
         val info = info(drivenKm)
         ShadowSystemClock.advanceBy(Duration.ofSeconds(3))
         VoltEnRouteCharge.onNavigationUpdate(app, info)
@@ -200,8 +204,72 @@ class VoltEnergyCoherenceTest {
         assertTrue("Recharge" !in badges())
     }
 
-    private fun badges() = VoltCarTrip().show(TestCarContext.createCarContext(app), info(0.0), CardsPlace.LEFT_COLUMN)
-        .badges().map { it.text() }
+    /**
+     * Seen on the simulated car: the road leaves for the charger and comes back by the same way, its distance could
+     * not be told, and VoltNav counted no stop at all: a second charge asked, and the plan's figures ahead.
+     */
+    @Test
+    fun aChargerThatCannotBePlacedIsStillAStop() {
+        core.`when`<DoubleArray> { Framework.nativeGetRouteEnergyProfile() }.thenReturn(passingThreeTimes())
+        VoltEnRouteCharge.onRouteBuilt()
+        battery.read(95.0, DataOrigin.ESTIMATED)
+        repeat(20) { look(0.0) }
+        val (phone, notification, car) = look(0.0)
+        assertEquals(Said("95", null, null), phone)
+        assertEquals(phone, notification)
+        assertEquals(phone, car)
+        assertEquals("no second charge looked for", ChargeNeed.NONE, VoltEnRouteCharge.need)
+        assertEquals("Niveau inconnu", VoltNavTrip.panel(app, info(0.0))!!.trioDestLabel)
+
+        battery.read(15.0, DataOrigin.ESTIMATED)
+        repeat(20) { look(0.0) }
+        assertEquals("not reached even at the nearest", ChargeNeed.BREAKDOWN, VoltEnRouteCharge.need)
+
+        core.`when`<DoubleArray> { Framework.nativeGetRouteEnergyProfile() }.thenReturn(profile())
+        VoltEnRouteCharge.onRouteBuilt()
+        battery.read(90.0, DataOrigin.ESTIMATED)
+        assertTrue("known again on the next route", look(0.0).first.let { it.charger != null && it.end != null })
+    }
+
+    /**
+     * Emulator, 28/12: a planned charger passed at 114 km/h without charging. For 25 s, 13 % at the next one and 15 %
+     * at the destination, as planned, instead of a charge needed; the same just after stopping there.
+     */
+    @Test
+    fun aChargerPassedWithoutChargingNeverBringsThePlanBack() {
+        val here = Location("test").apply {
+            latitude = lat(10.0)
+            longitude = 2.0
+        }
+        `when`(phone.savedLocation).thenReturn(here)
+        val passed = RouteMarkData("⚡ Borne", "", RouteMarkType.Intermediate, 0, true, false, true, lat(10.0), 2.0)
+        val station = ChargingStation("b", "Borne B", lat(10.0), 2.0, 150.0, setOf(Connector.CCS), source = "test")
+        val charge = ChargeStop(StationOnRoute(station, 10.0, 0.0), 17.0, 80.0, 1200.0)
+        VoltAutoStops.put(lat(10.0), 2.0, VoltAutoStops.Entry("b", charge, 1))
+        battery.read(18.0, DataOrigin.ESTIMATED)
+
+        here.speed = 114 / 3.6f
+        val (screen, notification, _) = look(10.0, passed)
+        assertEquals(Said("18", "0", null), screen)
+        assertEquals(screen, notification)
+        assertEquals("Recharge nécessaire avant l'arrivée", VoltNavTrip.panel(app, info(10.0))!!.trioDestLabel)
+        assertTrue("Recharge" in badges(10.0))
+
+        here.speed = 0f
+        val standing = look(10.1, passed)
+        val nothingAhead = Said("18", null, null)
+        assertEquals(Triple(nothingAhead, nothingAhead, nothingAhead), standing)
+        assertEquals("Niveau inconnu", VoltNavTrip.panel(app, info(10.1))!!.trioDestLabel)
+    }
+
+    /** Up to km 160, down to km 140, up again: three passes at the charger, 10 km apart. */
+    private fun passingThreeTimes() = (0..ROUTE_KM.toInt()).flatMap {
+        val north = if (it <= 160) it else maxOf(320 - it, 140) + maxOf(it - 180, 0)
+        listOf(lat(north.toDouble()), 2.0, it * 1000.0, it / KMH * 3600, 50.0)
+    }.toDoubleArray()
+
+    private fun badges(drivenKm: Double = 0.0) = VoltCarTrip()
+        .show(TestCarContext.createCarContext(app), info(drivenKm), CardsPlace.LEFT_COLUMN).badges().map { it.text() }
 
     private companion object {
         /** The space before % does not break. */

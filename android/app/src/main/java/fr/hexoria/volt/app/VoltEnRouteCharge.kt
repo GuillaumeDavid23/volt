@@ -61,6 +61,8 @@ object VoltEnRouteCharge {
         val need: ChargeNeed,
         val excluded: Set<String>,
         val afterCharges: Double? = null,
+        /** The arrival is at the nearest place the stop can be: good for an alert, never told as the level there. */
+        val nearestOnly: Boolean = false,
     )
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -91,6 +93,18 @@ object VoltEnRouteCharge {
     internal var arrivalAfterCharges: Double? = null
         @VisibleForTesting set
 
+    /**
+     * The route has a charging stop ahead whose distance cannot be told (the road passes near it more than once): the
+     * levels after it are not known, and the plan's are of before leaving.
+     */
+    private var stopUnplaced = false
+
+    /** At a charger, or just gone, without a charge followed: the plan counts on one, the level now knows of none. */
+    private var waitingCharge = false
+
+    /** The levels ahead cannot be told now: the plan's figures would pass for them, and are often better. */
+    internal val aheadUnknown: Boolean get() = stopUnplaced || waitingCharge
+
     /** The energy counted on for the way back, watched apart: never a breakdown. */
     private var returnWatch: ReturnWatch? = null
 
@@ -117,7 +131,7 @@ object VoltEnRouteCharge {
         if (VoltStopAdder.busy) return VoltRoadLevel.withdraw()
         val prefs = VoltDestinationCharge.whileDriving(VoltChargeTariffs.plannerPrefs(app))
         val job = job(app, info, prefs, now)
-        nextStopArrival = job?.arrival?.takeIf { it.atStop }
+        nextStopArrival = job?.arrival?.takeIf { it.atStop && !job.nearestOnly }
         arrivalAfterCharges = job?.afterCharges
         if (job == null) withdraw() else decide(app, job, prefs, now)
         val reserve = if (job?.arrival?.atStop == true) prefs.stationMinSocPercent else prefs.arrivalMinSocPercent
@@ -151,11 +165,14 @@ object VoltEnRouteCharge {
         withdraw()
     }
 
-    private fun reset() {
+    @VisibleForTesting
+    internal fun reset() {
         generation++
         corridor = null
         nextStopArrival = null
         arrivalAfterCharges = null
+        stopUnplaced = false
+        waitingCharge = false
         watch = null
         returnWatch = null
         search = null
@@ -177,15 +194,22 @@ object VoltEnRouteCharge {
             if (km != null && charge != null) ChargeAhead(km, charge.departureSocPercent) else null
         }.takeIf { it.size == stops.size }
 
-    /** The first of [stops] whose place on the route is known: its id and how far it is. */
-    private fun firstPlaced(route: RouteCorridor, stops: List<RouteMarkData>, remainingKm: Double) =
-        stops.firstNotNullOfOrNull { stop ->
-            route.kmAhead(stop.mLat, stop.mLon, remainingKm)?.let { VoltNavTrip.stopId(stop) to it }
-        }
+    /** The first time the route passes near [stop]: it is not reached before. Null when that is behind the car. */
+    private fun kmAtLeast(route: RouteCorridor, stop: RouteMarkData, drivenKm: Double): Double? =
+        route.kmOfStops(listOf(stop.mLat to stop.mLon))?.first()?.minus(drivenKm)?.takeIf { it > 0 }
 
-    /** The trip as it stands, or null when there is nothing to judge: not an electric trip, no level, charging. */
+    /**
+     * The trip as it stands, or null when there is nothing to judge: not an electric trip, no level, charging. A stop
+     * that cannot be placed is still a stop: without it, a charge already added was asked again.
+     */
     private fun job(context: Context, info: RoutingInfo, prefs: PlannerPreferences, now: Long): Job? {
-        if (!isElectricTrip(context) || charging(context)) return null
+        stopUnplaced = false
+        waitingCharge = false
+        if (!isElectricTrip(context)) return null
+        if (charging(context)) {
+            waitingCharge = VoltChargeStore.active(context) == null
+            return null
+        }
         val remainingKm = VoltNavBattery.remainingKm(info) ?: return null
         val route = corridor ?: Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) }
             ?.also { corridor = it } ?: return null
@@ -199,22 +223,37 @@ object VoltEnRouteCharge {
         val shown = shownPercent(info) ?: range.centralSocPercent
         val destination = ArrivalNow(now, remainingKm, shown, range.prudentSocPercent)
         val stops = Framework.nativeGetRoutePoints().filter { !it.mIsPassed && VoltAutoStops.isChargingStop(it) }
-        val nextStop = firstPlaced(route, stops, remainingKm)
         val excluded = VoltDriverChoices.choices.excluded + failed
         val need = watch?.need ?: ChargeNeed.NONE
-        val driven = route.lengthKm - remainingKm
-        if (nextStop == null) return Job(route, driven, rest, planner, destination, need, excluded)
-        // With a charge planned ahead, the only question is whether the car reaches it: the rest is planned from there.
-        val (nextStopId, nextStopKm) = nextStop
-        val toStop = planner.at(rest, nextStopKm, destination).copy(stopId = nextStopId)
-        val afterCharges = chargesAhead(route, stops, remainingKm)?.let { planner.afterCharges(rest, it, destination) }
-        val leg = EnRouteChargePlanner.until(rest, nextStopKm)
-        val legPlanner = EnRouteChargePlanner(
-            VoltVehicle.planningProfile(),
-            VoltVehicle.estimator.withTripRatio(VoltVehicle.inTripRatio()),
-            prefs.copy(arrivalMinSocPercent = prefs.stationMinSocPercent),
+        val job = Job(route, route.lengthKm - remainingKm, rest, planner, destination, need, excluded)
+        return if (stops.isEmpty()) job else toNextStop(job, stops, prefs)
+    }
+
+    /**
+     * [trip] with charges planned ahead: the only question is whether the car reaches the first one, the rest is
+     * planned from there. Null when the route already went past every place it can be.
+     */
+    private fun toNextStop(trip: Job, stops: List<RouteMarkData>, prefs: PlannerPreferences): Job? {
+        val remainingKm = trip.arrival.remainingKm
+        val kms = stops.map { trip.corridor.kmAhead(it.mLat, it.mLon, remainingKm) }
+        stopUnplaced = null in kms
+        val km = kms.first() ?: kmAtLeast(trip.corridor, stops.first(), trip.drivenKm) ?: return null
+        val charges = chargesAhead(trip.corridor, stops, remainingKm)
+        return Job(
+            trip.corridor,
+            trip.drivenKm,
+            EnRouteChargePlanner.until(trip.rest, km),
+            EnRouteChargePlanner(
+                VoltVehicle.planningProfile(),
+                VoltVehicle.estimator.withTripRatio(VoltVehicle.inTripRatio()),
+                prefs.copy(arrivalMinSocPercent = prefs.stationMinSocPercent),
+            ),
+            trip.planner.at(trip.rest, km, trip.arrival).copy(stopId = VoltNavTrip.stopId(stops.first())),
+            trip.need,
+            trip.excluded,
+            charges?.let { trip.planner.afterCharges(trip.rest, it, trip.arrival) },
+            nearestOnly = kms.first() == null,
         )
-        return Job(route, driven, leg, legPlanner, toStop, need, excluded, afterCharges)
     }
 
     /**

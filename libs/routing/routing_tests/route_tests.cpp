@@ -673,6 +673,43 @@ UNIT_TEST(RouteNameTest)
   TEST_EQUAL(roadNameInfo.m_name, "Street2", (roadNameInfo.m_name));
 }
 
+UNIT_TEST(Volt_MotorwayIsShownByItsNumber)
+{
+  RouteSegment::RoadNameInfo motorway("Gourhent");
+  motorway.m_ref = "A 39";
+  motorway.m_isNumberedMotorway = true;
+  auto tail = motorway;
+  tail.ClearUselessStringsForTailSegments();
+  RouteSegment::RoadNameInfo link;
+  link.m_isLink = true;
+  RouteSegment::RoadNameInfo street("Rue");
+  street.m_ref = "D 905";
+
+  Route route;
+  route.SetGeometry(kTestGeometry.begin(), kTestGeometry.end());
+  vector<RouteSegment> segments;
+  GetTestRouteSegments(kTestGeometry, kTestTurns, {street, link, motorway, tail, street}, {}, segments);
+  // The name still tells whether the road goes on.
+  TEST_EQUAL(segments[3].GetRoadNameInfo().m_name, "Gourhent", ());
+  route.SetRouteSegments(std::move(segments));
+
+  auto const at = [&route](size_t i)
+  {
+    RouteSegment::RoadNameInfo info;
+    route.GetClosestStreetNameAfterIdx(i, info);
+    return info;
+  };
+  TEST_EQUAL(at(0).m_name, "Rue", ());
+  TEST_EQUAL(at(1).m_name, "", ());
+  TEST_EQUAL(at(1).m_destination_ref, "A 39", ());
+  for (size_t const i : {2, 3})
+  {
+    TEST_EQUAL(at(i).m_name, "", ());
+    TEST_EQUAL(at(i).m_ref, "A 39", ());
+  }
+  TEST_EQUAL(at(4).m_name, "Rue", ());
+}
+
 // Builds a Route whose junctions sit at the given path points along the equator. |path[0]| must
 // equal |path[1]| per FillSegmentInfo's convention (segment 0 carries dist=0). One Segment per
 // (path.size()-1).

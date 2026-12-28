@@ -553,6 +553,10 @@ object VoltTripResume {
         if (charging && context is Activity) {
             context.startActivity(VoltChargeActivity.intent(context))
         }
+        // Killed on the road a moment ago: « Reprendre » is enough, the driver has nothing to look at again.
+        if (context is Activity && fromPosition == null && ResumePolicy.wasJustGuided(s, now())) {
+            VoltGuidanceReturn.afterInterruption(context)
+        }
     }
 
     /**
@@ -598,7 +602,10 @@ object VoltTripResume {
                     }
 
                     // Without a route yet, the wait goes on: it may still fail.
-                    ResumeOrigin.Step.READY -> if (c.isBuilt) stopWaiting()
+                    ResumeOrigin.Step.READY -> if (c.isBuilt) {
+                        stopWaiting()
+                        VoltGuidanceReturn.later()
+                    }
                 }
             }
         }

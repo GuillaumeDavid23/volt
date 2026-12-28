@@ -208,6 +208,9 @@ object ResumePolicy {
     const val MAX_AGE_CHARGING_MS = 36L * 3_600_000
     const val ARRIVED_KM = 0.5
 
+    /** Longer ago, the driver may have stopped somewhere: they look at the trip before it starts. */
+    const val JUST_GUIDED_MS = 30L * 60_000
+
     /** Farther than this from the last position and not on the way: probably another trip. */
     const val MOVED_AWAY_KM = 150.0
 
@@ -247,6 +250,11 @@ object ResumePolicy {
         val lon = s.lastLon ?: return false
         return s.stops.any { it.chargeId != null && Geo.distanceKm(lat, lon, it.lat, it.lon) <= km }
     }
+
+    /** The guidance was running when VoltNav closed, a moment ago: the driver is still on the way. */
+    @JvmStatic
+    fun wasJustGuided(s: TripSnapshot, nowMs: Long): Boolean =
+        s.guiding && !s.charging && nowMs - s.lastActivityMs in 0..JUST_GUIDED_MS
 
     private fun maxAge(s: TripSnapshot) = if (s.charging) MAX_AGE_CHARGING_MS else MAX_AGE_MS
 

@@ -580,8 +580,10 @@ void RoutingSession::GetRouteFollowingInfo(FollowingInfo & info) const
   if (!IsNavigable())
   {
     info = FollowingInfo();
-    info.m_distToTarget = platform::Distance::CreateFormatted(m_route->GetTotalDistanceMeters());
+    // Volt: what is left from the last point on the route while another one is built, not the whole trip.
+    info.m_distToTarget = platform::Distance::CreateFormatted(m_route->GetCurrentDistanceToEndMeters());
     info.m_time = static_cast<int>(m_route->GetCurrentTimeToEndSec());
+    info.m_completionPercent = GetCompletionPercent();
     return;
   }
 
@@ -727,6 +729,28 @@ std::string RoutingSession::GenerateTrackApproachNotification()
   return text;
 }
 
+namespace
+{
+/// VoltNav: what the road sign of the next turn says (number of the exit, road, first two towns), empty when the map
+/// has no sign there. Unlike the names of the streets, it is announced by default: it is what the driver looks for.
+RouteSegment::RoadNameInfo GetVoltSign(Route const & route)
+{
+  RouteSegment::RoadNameInfo sign;
+  route.GetNextTurnStreetName(sign);
+  if (!sign.HasExitTextInfo())
+    return {};
+
+  sign.m_name.clear();
+  sign.m_ref.clear();
+  auto end = sign.m_destination.find_first_of(",;");
+  if (end != std::string::npos)
+    end = sign.m_destination.find_first_of(",;", end + 1);
+  if (end != std::string::npos)
+    sign.m_destination.erase(end);
+  return sign;
+}
+}  // namespace
+
 void RoutingSession::GenerateNotifications(std::vector<std::string> & notifications, bool announceStreets)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
@@ -763,6 +787,8 @@ void RoutingSession::GenerateNotifications(std::vector<std::string> & notificati
     // only populate nextStreetInfo if TtsStreetNames is enabled
     if (announceStreets)
       m_route->GetNextTurnStreetName(nextStreetInfo);
+    else if (m_turnNotificationsMgr.AreSignsAnnounced())
+      nextStreetInfo = GetVoltSign(*m_route);
 
     m_turnNotificationsMgr.GenerateTurnNotifications(turns, notifications, nextStreetInfo);
   }

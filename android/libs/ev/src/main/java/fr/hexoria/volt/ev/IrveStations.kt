@@ -82,12 +82,15 @@ object IrvePack {
             // Optional eleventh column (packs built since Alpha 4 campaign 3).
             town = f.getOrNull(TOWN)?.trim()?.ifEmpty { null },
             // Optional twelfth column (packs built since 6.1). Nearly all are the same text: kept once.
+            // Optional thirteenth column (packs built since 27/12/2026).
+            fastPointCount = f.getOrNull(FAST)?.trim()?.toIntOrNull(),
             hours = f.getOrNull(HOURS)?.trim()?.ifEmpty { null }?.let { if (it == ALWAYS) ALWAYS else it },
         )
     }
 
     private const val TOWN = 10
     private const val HOURS = 11
+    private const val FAST = 12
     private const val ALWAYS = "24/7"
 }
 

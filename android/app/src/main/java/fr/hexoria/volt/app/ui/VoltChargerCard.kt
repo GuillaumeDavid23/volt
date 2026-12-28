@@ -13,6 +13,7 @@ import fr.hexoria.volt.app.VoltRouteCharging
 import fr.hexoria.volt.app.VoltStationClock
 import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.ChargerSummary
+import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.VoltVehicle
 import java.util.Locale
@@ -37,6 +38,13 @@ object VoltChargerCard {
         if (summary != null) render(card, summary, VoltRouteCharging.packDate)
     }
 
+    /** « 6, dont 2 de 50 kW ou plus »: a count of points, never of free ones. */
+    fun points(ctx: Context, station: ChargingStation): String? =
+        station.pointCount?.let { listOfNotNull("$it", fastPoints(ctx, station)).joinToString(", ") }
+
+    private fun fastPoints(ctx: Context, station: ChargingStation): String? =
+        station.fastAmongPoints?.let { ctx.getString(R.string.volt_charger_points_fast, it) }
+
     @JvmStatic
     fun render(card: View, summary: ChargerSummary, packDate: String?) {
         val ctx = card.context
@@ -47,6 +55,9 @@ object VoltChargerCard {
         card.findViewById<TextView>(R.id.volt_charger_power_class).setText(powerClassLabel(summary.powerClass))
         card.findViewById<TextView>(R.id.volt_charger_points).text =
             summary.pointCount?.toString() ?: ctx.getString(R.string.volt_value_unknown)
+        card.findViewById<TextView>(R.id.volt_charger_points_label).text =
+            listOfNotNull(ctx.getString(R.string.volt_charger_points_label), fastPoints(ctx, summary.station))
+                .joinToString(", ")
         renderConnectors(card.findViewById(R.id.volt_charger_connectors), summary.connectors)
         renderCompatibility(card.findViewById(R.id.volt_charger_compatibility), summary)
         renderVehicleLimit(card.findViewById(R.id.volt_charger_vehicle_limit), summary)

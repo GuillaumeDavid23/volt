@@ -25,6 +25,7 @@
 "go_straight":"مستقیم بروید.",
 "exit":"خروج.",
 "onto":"ﺐﻫ",
+"toward":"NULL",
 "take_exit_number":"خروجﺐﻫ",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"محاسبه مجدد مسیر",

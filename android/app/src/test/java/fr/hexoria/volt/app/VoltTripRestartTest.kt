@@ -1,5 +1,6 @@
 package fr.hexoria.volt.app
 
+import android.app.Activity
 import android.content.DialogInterface
 import android.location.Location
 import android.os.Looper
@@ -29,6 +30,7 @@ import fr.hexoria.volt.ev.trip.LevelWatch
 import fr.hexoria.volt.ev.trip.ResumeLevel
 import fr.hexoria.volt.ev.trip.SavedStop
 import fr.hexoria.volt.ev.trip.TripSnapshot
+import java.lang.ref.WeakReference
 import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -64,6 +66,7 @@ import org.robolectric.shadows.ShadowToast
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = VoltAppStartTest.NoCoreApplication::class, qualifiers = "fr-rFR-w412dp-h915dp-xxhdpi")
+@Suppress("LargeClass") // One killed trip for every scenario.
 class VoltTripRestartTest {
     private val app get() = RuntimeEnvironment.getApplication() as MwmApplication
     private val prefs get() = PreferenceManager.getDefaultSharedPreferences(app)
@@ -106,6 +109,7 @@ class VoltTripRestartTest {
         prefs.edit(commit = true) { clear().putString(KEY, trip.toJson()) }
         VoltChargeStore.forgetCacheForTests()
         VoltTripResume.useContextForTests(app)
+        VoltGuidanceReturn.resetForTests()
         VoltTripResume.saveRoutePointsNow = {}
         VoltTripResume.replaceStart = { _, lat, lon -> starts += lat to lon }
         VoltTripResume.mapHasPosition = { mapHasPosition }
@@ -259,8 +263,45 @@ class VoltTripRestartTest {
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
 
+    /** The guidance ran a minute ago: « Resume » is the driver's word, nothing else is asked. */
     @Test
-    fun aResumedTripIsStartedByTheDriverOnly() {
+    fun aTripKilledAMomentAgoIsGuidedAgainFromTheCar() {
+        onScreen()
+        val listener = resumedFrom(MapObject.createMapObject(MapObject.MY_POSITION, "", "", 46.9, 4.8))
+        listener.onLocationUpdated(fix(46.9, 4.8, ageMs = 60_000))
+        VoltGuidanceReturn.later()
+        idle()
+        verify(routing, never()).start()
+        `when`(routing.startPoint).thenReturn(fromCar)
+        listener.onLocationUpdated(fix(47.1, 5.0))
+        idle()
+        verify(routing, times(1)).start()
+    }
+
+    @Test
+    fun anotherRouteChosenAfterResumeIsStartedByTheDriver() {
+        onScreen()
+        val listener = resumedFrom(fromCar)
+        VoltGuidanceReturn.onRouteChosen()
+        listener.onLocationUpdated(fix(47.1, 5.0))
+        idle()
+        verify(routing, never()).start()
+    }
+
+    /** Kept here: the application only holds it weakly. */
+    private var shown: AppCompatActivity? = null
+
+    private fun onScreen() {
+        shown = screen()
+        MwmApplication::class.java.getDeclaredField("mTopActivity").apply { isAccessible = true }
+            .set(app, WeakReference<Activity>(shown))
+    }
+
+    @Test
+    fun aTripStoppedForAWhileIsStartedByTheDriverOnly() {
+        onScreen()
+        val old = trip.copy(lastActivityMs = System.currentTimeMillis() - 2 * HOUR_MS)
+        prefs.edit(commit = true) { putString(KEY, old.toJson()) }
         val listener = resumedFrom(fromCar)
         repeat(3) { listener.onLocationUpdated(fix(47.1, 5.0)) }
         idle()

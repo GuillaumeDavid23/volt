@@ -12,6 +12,7 @@ import fr.hexoria.volt.app.VoltChargeActivity
 import fr.hexoria.volt.app.VoltChargeFragment
 import fr.hexoria.volt.app.VoltChargeStore
 import fr.hexoria.volt.app.VoltGarage
+import fr.hexoria.volt.app.VoltRoadAhead
 import fr.hexoria.volt.ev.BaseVehicleDataProvider
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ConnectionState
@@ -23,6 +24,7 @@ import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
+import fr.hexoria.volt.ev.charge.RoadAhead
 import fr.hexoria.volt.ev.cost.ChargerKind
 import fr.hexoria.volt.ev.garage.GarageEntries
 import fr.hexoria.volt.ev.garage.GarageFile
@@ -66,10 +68,14 @@ class VoltA451ChargeScreenshots {
         val battery: (Long) -> BatteryState? = { null },
         val session: ((Long) -> ChargeSession)? = null,
         val target: Double? = null,
+        val road: RoadAhead? = null,
     )
+
+    private val onRoute = VoltRoadAhead.now
 
     @After
     fun tearDown() {
+        VoltRoadAhead.now = onRoute
         VoltChargeStore.end(RuntimeEnvironment.getApplication(), null)
         VoltVehicle.use(null)
         VoltGarage.resetForTests()
@@ -113,6 +119,7 @@ class VoltA451ChargeScreenshots {
         val battery = scene.battery(now)
         VoltVehicle.use(battery?.let(::Fixed), VehicleProfile.PEUGEOT_E208_2020)
         scene.session?.let { VoltChargeStore.start(app, it(now)) }
+        VoltRoadAhead.now = { scene.road }
         val controller = Robolectric.buildActivity(AppCompatActivity::class.java)
         controller.get().setTheme(R.style.MwmTheme)
         val activity = controller.setup().get()
@@ -166,6 +173,12 @@ class VoltA451ChargeScreenshots {
             session = { now -> session(38.0, now - 90 * MIN_MS) },
         ),
         Scene("c9-sans-vehicule", vehicle = false),
+        Scene(
+            "c10-en-cours-arrivee",
+            battery = { now -> typed(52.0, now - 3 * MIN_MS) },
+            session = { now -> session(38.0, now - 14 * MIN_MS) },
+            road = RoadAhead(41.3, 3.2, toNextCharge = false),
+        ),
     )
 
     private fun session(startSoc: Double, startMs: Long) = ChargeSession(

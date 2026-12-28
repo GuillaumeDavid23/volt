@@ -25,6 +25,7 @@
 "go_straight":"Siga em frente.",
 "exit":"Saia.",
 "onto":"para",
+"toward":"NULL",
 "take_exit_number":"Siga pela saída",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Recalculando itinerário",

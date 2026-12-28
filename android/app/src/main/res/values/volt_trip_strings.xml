@@ -49,7 +49,7 @@
   <string name="volt_trip_alt_toll_unknown">tolls unknown</string>
   <string name="volt_trip_timeline_title">Trip</string>
   <string name="volt_trip_start_line">Departure · %1$d %%</string>
-  <string name="volt_trip_stop_car_max">car takes %1$d kW at most</string>
+  <string name="volt_trip_stop_car_max">charge worked out at %1$d kW at most</string>
   <string name="volt_trip_availability_unknown">availability unknown</string>
   <string name="volt_trip_stop_no_charge">Arrive %1$d %% · no charge needed here</string>
   <string name="volt_trip_stop_levels">Arrive %1$d %% → leave %2$d %% · %3$s</string>

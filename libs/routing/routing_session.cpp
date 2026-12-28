@@ -369,6 +369,21 @@ void RoutingSession::Reset(bool keepTrip)
   ResetTrackGuidance();
 }
 
+bool RoutingSession::ReleaseMaps()
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  m_router->ClearState();
+  if (m_state != SessionState::RouteRebuilding)
+    return false;
+  // The cancelled calculation will not answer: left in RouteRebuilding, the session would never ask again.
+  if (IsRouteValid())
+  {
+    m_moveAwayCounter = 0;
+    SetState(SessionState::OnRoute);
+  }
+  return true;
+}
+
 bool RoutingSession::IsTrackRoute() const
 {
   return m_route && m_route->IsTrack();

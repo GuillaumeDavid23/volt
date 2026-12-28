@@ -185,7 +185,10 @@ public:
   void BuildRoute(uint32_t timeoutSec = routing::RouterDelegate::kNoTimeout);
   bool HaveRoutePlanningOptionsChanged() const;
   void SetUserCurrentPosition(m2::PointD const & position);
-  void ResetRoutingSession();
+  /// Volt: drops what routing holds of the maps, before one of them is replaced or deleted. A followed route stays.
+  /// \returns true when RebuildAfterMapChange must be called once the maps have changed: a calculation was lost.
+  bool ReleaseMaps();
+  void RebuildAfterMapChange();
   /// Volt: while set, a built route (not a followed track) leaves the camera to the platform, which knows its panels.
   void SetRouteFramedByPlatform(bool framed) { m_routeFramedByPlatform = framed; }
   // FollowRoute has a bug where the router follows the route even if the method hads't been called.

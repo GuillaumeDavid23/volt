@@ -11,7 +11,9 @@
   },
   "play_upload_certificate": "B2:43:51:54:3E:EF:10:EE:93:A2:CE:08:15:4A:52:1C:BD:CE:14:08:B4:59:23:D8:68:4D:C8:C8:30:31:C6:C8",
   "apks": [
-    {"name": "Google Play 30520375, VoltNav 6.1.1, test interne", "line": "play-internal", "kind": "experimental", "state": "current",
+    {"name": "Google Play 30520596, corrective batterie, test interne", "line": "play-internal", "kind": "experimental", "state": "current",
+     "version_code": 30520596, "commit": "562bed202b55643a77eb0308afca427111917c7a", "file": null},
+    {"name": "Google Play 30520375, VoltNav 6.1.1, test interne", "line": "play-internal", "kind": "experimental", "state": "obsolete",
      "version_code": 30520375, "commit": "128a417f59c119a8705ddc213ef38a6afbc02021", "file": null},
     {"name": "Google Play 30520250, correctif remis, publication non confirmée", "line": "play-internal", "kind": "experimental", "state": "obsolete",
      "version_code": 30520250, "commit": "82990d2485973b9847fdfa0e7c62b4e9624a7e72", "file": null},

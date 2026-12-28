@@ -216,6 +216,16 @@ class DriveTest(unittest.TestCase):
         self.assertIn("PASS parked 30 s at the charger, no charge", self.said())
         self.assertIn("a level told at the charger", self.said())
 
+    def test_levels_that_climb_while_standing_still_are_a_failure(self):
+        for there, result in (("17 %", True), ("22 %", False), ("D 927", False)):
+            self.timed(ElectricPhone(self.out), "levels", lambda said: said | {"next": "16 %"})
+            change = lambda said, there=there: said | {"next": there}
+            self.assertEqual(result, self.timed(ElectricPhone(self.out), "levels same", change), self.said())
+        self.assertIn("moved: next", self.said())
+        self.timed(ElectricPhone(self.out), "levels", lambda said: said | {"next": "D 675"})
+        self.assertTrue(self.timed(ElectricPhone(self.out), "levels same", lambda said: said | {"next": "D 927"}))
+        self.assertFalse(self.timed(ElectricPhone(self.out), "levels same", lambda said: said | {"dest": None}))
+
     def test_a_stop_added_on_the_way_is_placed_and_its_levels_told(self):
         self.assertTrue(self.timed(ElectricPhone(self.out), "axis", lambda said: said))
         self.assertTrue(self.timed(ElectricPhone(self.out), "added", lambda said: said))

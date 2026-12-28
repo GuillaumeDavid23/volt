@@ -9,6 +9,7 @@
 #   the APK installed over it.
 #   VOLT_STORY=charge: the charging stop, played whole (charge-stop.sh). meal: leaves at 11:20, eats on the way.
 #   restart: stopped after a charge with the destination kept, then started again (restart.sh).
+#   thirsty: a car that uses more than planned, whose stops change after the charge; stopped, started, killed, resumed.
 #   energy: to the charger and ten minutes after it, at real speed (charge-energy.sh). VOLT_START=100: 100 % at the start.
 #   toll: the routes and their tolls (toll.sh). added: a charge accepted on the way, where none was planned.
 #   drain: the battery down to 8 %; from 30 % or less, VOLT_PARK_S=30: 30 s at the first charger, no charge started.
@@ -181,7 +182,7 @@ if [ "${VOLT_STORY:-}" = added ]; then
   drive charge 0
   exit
 fi
-if [ "${VOLT_STORY:-}" = restart ]; then . "$DIR/restart.sh"; exit; fi
+if [ "${VOLT_STORY:-}" = restart ] || [ "${VOLT_STORY:-}" = thirsty ]; then . "$DIR/restart.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = charge ]; then . "$DIR/charge-stop.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = meal ]; then drive via 1 && drive go 25; exit; fi
 if [ "${VOLT_PICK:-A}" = B ]; then

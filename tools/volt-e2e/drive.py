@@ -14,7 +14,8 @@
   drive.py axis       notes the route, before a stop is added to it
   drive.py added      a charging stop was added since: the levels at it and at the end are said, its way off the route
   drive.py alert MIN  within MIN minutes at that speed, the driver is told that the battery may not be enough
-  drive.py levels [lower]  notes the battery levels said; lower: now and at the next stop went down since
+  drive.py levels [lower|same]  notes the battery levels said; lower: now and at the next stop went down since;
+                      same: none moved by more than 2 points since, the car standing still
   drive.py arrival PCT BY  the level said at the end is PCT, BY points apart at most, without a charge ahead
   drive.py charging   the charge is still open, and its stop is behind
   drive.py leave      notes the way left, before the app is killed
@@ -53,6 +54,7 @@ KT_PER_MPS = 1.944
 DRAIN_MPS, DRAIN_M, CLIMB_POINTS = 120, 72000, 8
 SHORT_BATTERY = re.compile("batterie risque de ne pas suffire|battery may not", re.I)  # volt_a6_ask_risk
 PACE_M, NEW_ROUTE_S = 2000, 60
+SAME_POINTS = 2
 DRIFT_POINTS = 3  # what the level planned may move by on a way driven as planned
 WALK_MPS = 1.2
 MISSED_MPS = 12  # in heavy traffic: the straight line it is given must stay on a motorway that bends
@@ -414,15 +416,22 @@ class Drive:
         noted.write_text(json.dumps(stops))
         return say("PASS" if stops else "FAIL", f"plan: {len(stops)} charging stop(s) ahead")
 
-    def levels(self, lower=""):
+    def levels(self, since=""):
         for _ in range(4):  # the panel is written again every second or two
             self.fix(self.route.place(self.m), 0)
         now = {k: str(self.said.get(k)).replace("\xa0", "") for k in ("now", "next", "dest")}
         noted, text = OUT / LEVELS_FILE, "now {now}, next stop {next}, arrival {dest}".format(**now)
         before = json.loads(noted.read_text()) if noted.exists() else {}
         noted.write_text(json.dumps(now))
-        if not lower:
+        if not since:
             return say("INFO", f"levels: {text}")
+        if since == "same":
+            # A level lost is a failure too: nan compares false. Without a stop left, "next" is a street both times.
+            street = math.isnan(percent(now["next"])) and math.isnan(percent(before["next"]))
+            moved = [k for k in now if not abs(percent(now[k]) - percent(before[k])) <= SAME_POINTS
+                     and not (k == "next" and street)]
+            return say("FAIL" if moved else "PASS", f"levels: {text}; before " + "/".join(before.values())
+                       + (f", moved: {', '.join(moved)}" if moved else ""))
         stuck = [k for k in ("now", "next") if not percent(now[k]) < percent(before[k])]
         return say("FAIL" if stuck else "PASS", f"levels: {text}; before " + "/".join(before.values())
                    + (f", stuck: {', '.join(stuck)}" if stuck else ""))

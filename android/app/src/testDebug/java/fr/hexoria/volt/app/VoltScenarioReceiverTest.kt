@@ -2,6 +2,7 @@ package fr.hexoria.volt.app
 
 import android.app.Application
 import app.organicmaps.sdk.bookmarks.data.MapObject
+import app.organicmaps.sdk.util.Distance
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
@@ -50,5 +51,12 @@ class VoltScenarioReceiverTest {
         val b = s.at(stop("b", 5.1))
         assertEquals(VoltScenarioReceiver.SEA_LAT, b.lat, 0.0)
         assertNotEquals(a.lon, b.lon, 0.001)
+    }
+
+    @Test
+    fun distancesAreToldInMetres() {
+        // The index of the unit is the one of the engine: metres, kilometres, feet, miles.
+        val told = listOf(0, 1, 2, 3).map { VoltScenarioReceiver.metres(Distance(2.0, "2", it.toByte())) }
+        assertEquals(listOf(2.0, 2000.0, 0.6096, 3218.688), told)
     }
 }

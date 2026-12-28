@@ -1,0 +1,21 @@
+# With the map of the destination on the phone: what a driver looks for there. Each search must answer with that town.
+appId: fr.hexoria.volt.debug
+name: Search an address, the station, a car park, fuel
+tags: [reroute]
+---
+- extendedWaitUntil:
+    visible:
+      id: volt_home_search
+    timeout: 60000
+- runFlow:
+    file: search-one.yaml
+    env: { QUERY: "12 rue de Paris ${DEST}", EXPECT: ".*${DEST}.*", SHOT: 20-search-address }
+- runFlow:
+    file: search-one.yaml
+    env: { QUERY: "gare ${DEST}", EXPECT: ".*${DEST}.*", SHOT: 21-search-station }
+- runFlow:
+    file: search-one.yaml
+    env: { QUERY: "parking ${DEST}", EXPECT: "(?i).*parking.*", SHOT: 22-search-parking }
+- runFlow:
+    file: search-one.yaml
+    env: { QUERY: "station-service", EXPECT: "(?i).*station.service.*", SHOT: 23-search-fuel }

@@ -270,8 +270,11 @@ UNIT_CLASS_TEST(AsyncGuiThreadTest, AlternativesFoundBeforeTheNextRequestAreDeli
   auto count = make_shared<atomic<int>>(0);
   async.SetAlternativesCallback([delivered, count](shared_ptr<RoutesResult> const & result)
   {
-    if (++*count == 1)
-      delivered->set_value(result->m_routes.size());
+    if (++*count != 1)
+      return;
+    delivered->set_value(result->m_routes.size());
+    // The next request is made while the app still handles them.
+    this_thread::sleep_for(100ms);
   });
   async.SetRouter(std::move(router), nullptr);
   SCOPE_GUARD(releaseRouter, [raw] { raw->Release(); });

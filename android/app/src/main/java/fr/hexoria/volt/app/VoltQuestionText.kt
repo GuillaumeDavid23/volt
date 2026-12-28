@@ -15,6 +15,7 @@ import fr.hexoria.volt.ev.ask.DriverChoice
 import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.charge.ChargeNeed
 import fr.hexoria.volt.ev.charge.ChargeProposal
+import fr.hexoria.volt.ev.charge.SlowChargers
 import fr.hexoria.volt.ev.refuel.FuelNeed
 import fr.hexoria.volt.ev.refuel.FuelProposal
 import kotlin.math.roundToInt
@@ -139,7 +140,9 @@ object VoltQuestionText {
         val stop = p.first ?: return context.getString(R.string.volt_a6_ask_no_station)
         val lines = mutableListOf(station(context, p, stop))
         val on = stop.stationOnRoute
+        val hidden = VoltGarage.selected(context)?.chargeChoice?.hideSlow == true
         val doubts = listOfNotNull(
+            context.getString(R.string.volt_slow_back).takeIf { hidden && SlowChargers.isSlow(on.station) },
             context.getString(R.string.volt_trip_access_to_confirm).takeIf { on.accessToConfirm },
             VoltChargerHoursText.atStop(context, stop),
             VoltTripPanel.availability(context, on.station.id, on.routeKm.roundToInt()),

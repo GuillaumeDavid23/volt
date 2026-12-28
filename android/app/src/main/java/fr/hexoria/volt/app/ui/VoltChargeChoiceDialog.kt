@@ -37,6 +37,8 @@ object VoltChargeChoiceDialog {
             ctx.resources.getStringArray(R.array.volt_choice_strategies).toList(),
             strategies.indexOf(c.strategy),
         )
+        val hideSlow = VoltForm.toggle(form, ctx.getString(R.string.volt_choice_hide_slow), c.hideSlow)
+        VoltForm.note(form, ctx.getString(R.string.volt_choice_hide_slow_note))
         val preferred = c.preferredNetworks.toMutableSet()
         val avoided = c.avoidedNetworks.toMutableSet()
         networks(form, R.string.volt_choice_preferred, preferred)
@@ -61,6 +63,7 @@ object VoltChargeChoiceDialog {
                     maxDetourMin = maxDetour.positive(),
                     arrivalReservePercent = reserve.positive()?.coerceAtMost(MAX_RESERVE_PERCENT),
                     strictReserve = strict.isChecked,
+                    hideSlow = hideSlow.isChecked,
                 )
                 VoltGarage.update(ctx) { garage ->
                     garage.edit(vehicle.id) { it.copy(chargeChoice = choice) }

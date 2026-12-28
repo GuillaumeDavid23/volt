@@ -1,5 +1,12 @@
 # Liste d'attente des futurs testeurs : étude
 
+> **Mise à jour du 28/12/2026.** L'étude ci-dessous date du 18/12 et décrit l'état d'alors. Depuis, la branche du site V5
+> contient une page `/devenir-testeur` avec un formulaire de candidature (option B de cette étude : formulaire vers notre
+> propre serveur, celui des testeurs), **fermé par défaut** : tant que `APPLICATIONS_OPEN=1` n'est pas posé sur le serveur,
+> la page ne montre que le lien `mailto:` (option A) et rien n'est collecté. Ce n'est plus une liste d'attente à prévenir
+> une fois, mais une candidature lue et décidée par Guillaume. Détail : `docs/v5/TESTEURS.md` et `docs/volt/TESTERS.md` §13.
+> Rien n'est en ligne ; les textes juridiques ajoutés restent à relire.
+
 18/12/2026. Demande de Guillaume : « Étudier une liste d'attente pour les futurs testeurs, sans activer de collecte avant
 validation. » **Rien n'est activé.** Le site ne contient aucun formulaire ni champ qui envoie quoi que ce soit : seule une
 phrase sur /assistance (#testeurs et FAQ « Comment devenir testeur ? ») annonce qu'une liste ouvrira plus tard.

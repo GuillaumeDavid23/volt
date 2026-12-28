@@ -10,6 +10,7 @@ name: VoltNav delivered app
 # the start, then a car that uses more than planned and changes its stops; "delivered-low", the battery alone: from 20 % at the speed of the road, from 100 % much faster,
 # a charger without a charge, a charge added on the way, the update;
 # "delivered-replan", the stops changed after a charge, the arrival under the reserve, the update during a trip;
+# "delivered-reference", the reference trips, each with a level corrected, no position, no network and the app killed;
 # "delivered-freeze", a candidate frozen before its delivery: the battery, the charges, a new phone, the update.
 # Not covered: arm64, the bundle split by Google Play, its signature.
 on:
@@ -58,6 +59,7 @@ jobs:
       || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
       || contains(github.event.pull_request.labels.*.name, 'delivered-low')
       || contains(github.event.pull_request.labels.*.name, 'delivered-replan')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-reference')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -419,6 +421,37 @@ jobs:
       VOLT_PICK: B
       VOLT_HURRY: 'yes'
       REPORT: hurry
+    steps: *drive
+
+  # Public places only: a trip of a real driver is never named here (tools/volt/trip_privacy_check.py).
+  reference:
+    name: Reference trip, ${{ matrix.name }}
+    needs: new
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'delivered-reference')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Abbeville to Hesdin, report: ref-hesdin, story: reference, from: 50.1055 1.8358, dest: 'Hesdin(-la-For.t)?', typed: Hesdin, start: 60, whole: 'yes', fresh: France_Nord-Pas-de-Calais_Pas-de-Calais }
+          - { name: Abbeville to Amiens, report: ref-amiens, story: reference, from: 50.1055 1.8358, dest: Amiens, start: 60, whole: 'yes', fresh: France_Picardy_Somme }
+          - { name: Abbeville to Le Havre, report: ref-le-havre, story: reference, from: 50.1055 1.8358, dest: Le Havre, start: 100, fresh: France_Upper Normandy }
+          - { name: Amiens to La Flèche, report: ref-la-fleche, story: reference, from: 49.8941 2.2957, dest: La Fl.che, typed: La Fleche, start: 100, fresh: France_Pays de la Loire_Sarthe }
+          - { name: Lille to Brussels, report: ref-bruxelles, story: abroad, from: 50.6366 3.0635, dest: Bruxelles, start: 100, fresh: Belgium }
+          - { name: Metz to Luxembourg, report: ref-luxembourg, story: abroad, from: 49.1193 6.1757, dest: Luxembourg, start: 40, fresh: Luxembourg }
+    env:
+      CAR: electric
+      VOLT_STORY: ${{ matrix.story }}
+      VOLT_FROM: ${{ matrix.from }}
+      VOLT_DEST: ${{ matrix.dest }}
+      VOLT_START: ${{ matrix.start }}
+      VOLT_WHOLE: ${{ matrix.whole }}
+      VOLT_TYPED: ${{ matrix.typed }}
+      VOLT_FRESH: ${{ matrix.fresh }}
+      REPORT: ${{ matrix.report }}
     steps: *drive
 
   untried:

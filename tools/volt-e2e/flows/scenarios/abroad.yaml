@@ -1,0 +1,74 @@
+# A trip to a country whose maps or chargers VoltNav does not have: what the app says is kept to be read, and it goes on
+# answering. SAID: the screenshots.
+appId: fr.hexoria.volt.debug
+name: A destination abroad
+tags: [reroute]
+---
+- tapOn:
+    id: .*permission_allow_button
+    optional: true
+- tapOn:
+    id: volt_home_search
+- inputText: ${DEST}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: fr\.hexoria\.volt.*:id/title
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: abroad-search
+- tapOn:
+    id: fr\.hexoria\.volt.*:id/title
+    text: ${DEST}.*
+    index: 0
+- extendedWaitUntil:
+    visible: ^(Itinéraire|Route)$
+    timeout: 20000
+- tapOn: ^(Itinéraire|Route)$
+- extendedWaitUntil:
+    visible:
+      id: (.*:id/)?(volt_maps_dl_main|start|volt_trip_ask_level|volt_quick_skip|android:id/button1)
+    timeout: 90000
+    optional: true
+- takeScreenshot: abroad-first-answer
+- runFlow:
+    when:
+      visible:
+        id: volt_maps_dl_main
+        text: ^(Télécharger|Download|Reprendre|Resume) .*
+    commands:
+      - tapOn:
+          id: volt_maps_dl_main
+      - extendedWaitUntil:
+          notVisible:
+            id: volt_maps_dl_main
+          timeout: 400000
+          optional: true
+      - takeScreenshot: abroad-maps
+- runFlow:
+    when:
+      visible:
+        id: volt_trip_ask_level|volt_quick_skip|start
+    commands:
+      - repeat:
+          while:
+            notVisible:
+              id: start
+              enabled: true
+          times: 8
+          commands:
+            - runFlow: ../sub/level.yaml
+            - extendedWaitUntil:
+                visible:
+                  id: start
+                  enabled: true
+                timeout: 10000
+                optional: true
+      - takeScreenshot: abroad-trip
+      - tapOn:
+          text: ^(Détails|Details)$
+          optional: true
+      - waitForAnimationToEnd
+      - takeScreenshot: abroad-details
+# No charger is known there: it must be written somewhere on the way to « Start ».
+      - assertVisible: (?s).*(hors de France|outside France).*

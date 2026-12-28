@@ -4,7 +4,7 @@ name: Guidance says that the position is lost
 tags: [reroute]
 ---
 - extendedWaitUntil:
-    visible: Position lost
+    visible: ^(Position lost|Position perdue).*
     timeout: 90000
 - assertVisible:
     id: nav_bottom_frame

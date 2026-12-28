@@ -20,6 +20,8 @@
 #   chargers: the state of the chargers, service cut, silent, then old (chargers-state.sh).
 #   arriving: a slow network, so that maps around the start arrive during the guidance.
 #   screens: position refused at the first start, then every row of the settings opened (settings_open.py).
+#   reference: a reference trip and what goes wrong on every trip (reference.sh). VOLT_WHOLE=yes: to the arrival.
+#   abroad: what the app says of a trip to a country it has no charger for.
 #   VOLT_CLOCK=1850: the phone is set to that hour first.
 #   VOLT_FROM="lat lon", VOLT_DEST: another trip. VOLT_LANG: language of the app (fr-FR).
 # Reports in $VOLT_OUT: summary.txt, drive.tsv, memory.tsv, screenshots, logcat.txt. Exit 0 when everything passed.
@@ -145,6 +147,7 @@ update() {
 if [ -n "${VOLT_OLD_APK:-}" ] && [ "${VOLT_STORY:-}" != update ]; then update; open_app; fi
 
 if [ "${VOLT_STORY:-}" = chargers ]; then . "$DIR/chargers-state.sh"; exit; fi
+if [ "${VOLT_STORY:-}" = abroad ]; then flow "a trip abroad: $DEST" scenarios/abroad.yaml DEST="$DEST" START="${VOLT_START:-}"; exit; fi
 [ "${VOLT_STORY:-}" = arriving ] && adb emu network speed 2000:2000 > /dev/null
 if [ "${VOLT_STORY:-}" = toll ]; then . "$DIR/toll.sh"; exit; fi
 EAT=""
@@ -162,7 +165,7 @@ if [ -n "${VOLT_CLOCK:-}" ]; then
   adb shell date "$(adb shell date +%m%d | tr -d '\r')$VOLT_CLOCK" > /dev/null
   say INFO "clock of the phone set to $(adb shell date +%R | tr -d '\r')"
 fi
-flow "search, map downloaded on the way, route, start" trip/start.yaml DEST="$DEST" PICK="${VOLT_PICK:-A}" EAT="$EAT" START="${VOLT_START:-}" || exit
+flow "search, map downloaded on the way, route, start" trip/start.yaml DEST="$DEST" TYPED="${VOLT_TYPED:-}" PICK="${VOLT_PICK:-A}" EAT="$EAT" START="${VOLT_START:-}" || exit
 downloaded() { grep -aqF "Registering downloaded file: $1 Map ; success: 1" "$VOLT_OUT/logcat.txt"; }
 if [ -n "${VOLT_FRESH:-}" ]; then
   if downloaded "$VOLT_FRESH"; then say "PASS map of the destination downloaded by the app: $VOLT_FRESH"
@@ -226,6 +229,7 @@ if [ "${VOLT_STORY:-}" = added ]; then
   exit
 fi
 if [ "${VOLT_STORY:-}" = restart ] || [ "${VOLT_STORY:-}" = thirsty ]; then . "$DIR/restart.sh"; exit; fi
+if [ "${VOLT_STORY:-}" = reference ]; then . "$DIR/reference.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = charge ]; then . "$DIR/charge-stop.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = meal ]; then drive via 1 && drive go 25; exit; fi
 if [ "${VOLT_PICK:-A}" = B ]; then

@@ -7,7 +7,8 @@ appId: fr.hexoria.volt.debug
     optional: true
 - tapOn:
     id: volt_home_search
-- inputText: ${DEST}
+# TYPED: what is typed when DEST is an expression (Maestro types no accent).
+- inputText: "${typeof TYPED !== 'undefined' && TYPED ? TYPED : DEST}"
 - pressKey: Enter
 # The town itself, « Le Havre (Havre-de-Grâce) » included: once its maps are on the phone, streets named after it are
 # listed first for a moment.

@@ -208,7 +208,7 @@ object VoltTripSamples {
             options.active!!.toll is TollInfo.Tolled
         },
         carMaxKw = 100,
-        stopCost = { "≈ 13,80 € à la borne (prix estimé)" },
+        stopCost = { "≈ 13,80 € (estimé)" },
         availability = { "disponibilité inconnue" },
     )
 }

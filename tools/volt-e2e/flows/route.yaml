@@ -31,6 +31,13 @@ tags: [e2e, maps]
     commands:
       - takeScreenshot: stop-cost-notice
       - tapOn: ^Keep$
+# The vehicle and level left by another flow may bring a charge, and its questions over the plan, sooner or later.
+- extendedWaitUntil:
+    visible:
+      id: volt_quick_skip
+    timeout: 30000
+    optional: true
+- runFlow: sub/questions.yaml
 - extendedWaitUntil:
     visible: (.|\n)*5[0-9].km(.|\n)*
     timeout: 60000

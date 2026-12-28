@@ -8,6 +8,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.sdk.Framework
@@ -38,8 +39,10 @@ import fr.hexoria.volt.ev.voice.SpeechQueue
 import fr.hexoria.volt.ev.voice.SpeechRequest
 import fr.hexoria.volt.ev.voice.SpeechSource
 import fr.hexoria.volt.ev.voice.SynthesisOutcome
+import fr.hexoria.volt.ev.voice.TripVoiceGuard
 import fr.hexoria.volt.ev.voice.TurnContext
 import fr.hexoria.volt.ev.voice.VoiceAvailability
+import java.io.File
 import java.util.Locale
 
 /**
@@ -50,7 +53,8 @@ import java.util.Locale
  * Whatever fails, the instruction is still spoken by the unchanged system path: engine not ready, no
  * offline voice for the language, engine error, no start in time (1.5 s for an instruction to act now,
  * 2.5 s at most); after two failures in a row the engine is set aside for 10 minutes
- * ([EngineCircuitBreaker]). Everything runs on the main thread.
+ * ([EngineCircuitBreaker]). The built-in voice is judged harder ([TripVoiceGuard]): stuck in a sentence, heard in
+ * pieces or failing twice, it leaves the rest of the trip to the system voice. Everything runs on the main thread.
  */
 object VoltNavVoice :
     TtsPlayer.Delegate,
@@ -91,9 +95,17 @@ object VoltNavVoice :
     private var choice = NavVoiceChoice()
     private var session: TtsEngineSession? = null
 
-    // VoltNav Natural (built-in voice), used instead of [session] when chosen; not retried after a failed load.
-    private var natural: NaturalEngine? = null
+    // VoltNav Natural (built-in voice), used instead of [session] when chosen; once it failed, not used again
+    // before the next trip.
+    private var natural: NavSpeechEngine? = null
     private var naturalFailed = false
+    private val naturalGuard = TripVoiceGuard()
+
+    /** Replaced in tests, which have no model. */
+    @VisibleForTesting
+    internal var openNaturalEngine: (File, NaturalEngine.Listener) -> NavSpeechEngine = { dir, listener ->
+        NaturalEngine(dir, NaturalVoice.pack, listener, maxRealTimeFactor = TripVoiceGuard.MAX_REAL_TIME_FACTOR)
+    }
 
     // Engine actually used to speak (the session once its offline voice is set; later VoltNav Natural).
     private var engine: NavSpeechEngine? = null
@@ -133,8 +145,13 @@ object VoltNavVoice :
 
     // Strong reference: SharedPreferences keeps its listeners weakly.
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key in KEYS) reload()
+        // One change of voice writes several keys: a single reload, or the model would be loaded several times.
+        if (key in KEYS) {
+            main.removeCallbacks(reloading)
+            main.post(reloading)
+        }
     }
+    private val reloading = Runnable { reload() }
     private val tick = object : Runnable {
         override fun run() = onTick()
     }
@@ -209,25 +226,45 @@ object VoltNavVoice :
             naturalFailed = true
             return
         }
-        natural = NaturalEngine(dir, NaturalVoice.pack, naturalListener)
+        if (guidanceLocale().language != Locale.FRENCH.language) {
+            trip.note("VoltNav Natural ne parle que français")
+            naturalFailed = true
+            return
+        }
+        if (NaturalVoice.isMemoryShort(ctx)) {
+            trip.note("mémoire insuffisante pour VoltNav Natural")
+            naturalFailed = true
+            return
+        }
+        natural = openNaturalEngine(dir, naturalListener)
+    }
+
+    private fun guidanceLocale(): Locale =
+        Locale.forLanguageTag(Config.TTS.getLanguage().ifEmpty { Locale.getDefault().language })
+
+    /** The system voice says everything until the end of the trip. */
+    private fun setNaturalAside(why: String) {
+        Log.w(TAG, "VoltNav Natural set aside for this trip: $why")
+        trip.note("VoltNav Natural écartée jusqu'à la fin du trajet : $why")
+        naturalFailed = true
+        engine = null
+        natural?.close()
+        natural = null
     }
 
     private val naturalListener = object : NaturalEngine.Listener, NavSpeechEngine.Callbacks by this {
-        override fun onReady(engine: NaturalEngine) {
+        override fun onReady(engine: NavSpeechEngine) {
             if (engine !== natural) return
             normalizer = SpeechNormalizer("fr", Phonemizer.SYSTEM_ENGINE)
             this@VoltNavVoice.engine = engine
             trip.engine = engine.engineId
             trip.coldStartMs = engine.coldStartMs
+            Log.i(TAG, "${engine.engineId} ready in ${engine.coldStartMs} ms")
         }
 
-        override fun onInitFailed(engine: NaturalEngine, reason: String) {
+        override fun onInitFailed(engine: NavSpeechEngine, reason: String) {
             if (engine !== natural) return
-            trip.note("VoltNav Natural n'a pas démarré : $reason")
-            breaker.onFailure(SystemClock.elapsedRealtime())
-            naturalFailed = true
-            natural = null
-            engine.close()
+            setNaturalAside("n'a pas démarré, $reason")
         }
     }
 
@@ -237,6 +274,7 @@ object VoltNavVoice :
         natural?.close()
         natural = null
         naturalFailed = false
+        naturalGuard.reset()
         session?.close()
         session = null
     }
@@ -246,8 +284,7 @@ object VoltNavVoice :
         val t = session.tts
         t.setAudioAttributes(NavAudioFocus.ATTRIBUTES)
         t.setSpeechRate(choice.rate)
-        val lang = Config.TTS.getLanguage().takeIf { it.isNotEmpty() } ?: Locale.getDefault().language
-        val locale = Locale.forLanguageTag(lang)
+        val locale = guidanceLocale()
         // Only voices that work without a connection: navigation must not depend on the network.
         val offline = runCatching { t.voices.orEmpty() }.getOrDefault(emptySet()).filter {
             it.locale.language == locale.language &&
@@ -260,8 +297,8 @@ object VoltNavVoice :
         val ok = voice != null && t.setVoice(voice) == TextToSpeech.SUCCESS
         if (!ok) {
             // No offline voice for the instructions' language: stay on the system voice.
-            Log.w(TAG, "${session.enginePackage} has no offline voice for $lang")
-            trip.note("pas de voix hors ligne $lang dans ${session.enginePackage}")
+            Log.w(TAG, "${session.enginePackage} has no offline voice for $locale")
+            trip.note("pas de voix hors ligne $locale dans ${session.enginePackage}")
             closeSession()
             return
         }
@@ -536,6 +573,7 @@ object VoltNavVoice :
             if (utteranceId == ownSystemId) {
                 log { "voix système : début signalé (logiciel) +${SystemClock.elapsedRealtime() - ownSystemAt} ms" }
                 trip.systemStart(SystemClock.elapsedRealtime() - ownSystemAt)
+                Log.i(TAG, "$utteranceId started by the system voice")
             } else if (gate.held && !heldBefore) {
                 // Organic Maps guidance on the system voice: nothing of ours starts over it. If ours was being
                 // said by the system voice, Organic Maps has just flushed it: forget it without stopping theirs.
@@ -587,6 +625,7 @@ object VoltNavVoice :
         val at = playStartedAt.remove(id) ?: return
         audibleIds += id
         trip.engineStart(SystemClock.elapsedRealtime() - at)
+        Log.i(TAG, "$id started by ${engine?.engineId} after ${SystemClock.elapsedRealtime() - at} ms")
         log { "moteur : début signalé (logiciel) +${SystemClock.elapsedRealtime() - at} ms" }
     }
 
@@ -596,6 +635,8 @@ object VoltNavVoice :
         audibleIds.remove(id)
         breaker.onSuccess()
         log { "moteur : fin" }
+        Log.i(TAG, "$id said by ${engine?.engineId}")
+        if (natural?.tooSlow == true) setNaturalAside("trop lente")
         lastSpeechEndAt = SystemClock.elapsedRealtime()
         trip.engineSpoken++
         execute(queue.onPlaybackDone(request.key))
@@ -607,7 +648,11 @@ object VoltNavVoice :
         val wasAudible = audibleIds.remove(id)
         log { "moteur : échec $outcome, voix système" }
         Log.w(TAG, "Utterance failed ($outcome) on ${engine?.engineId}, system voice takes over")
-        breaker.onFailure(SystemClock.elapsedRealtime())
+        if (natural == null) {
+            breaker.onFailure(SystemClock.elapsedRealtime())
+        } else if (naturalGuard.onFailure(outcome)) {
+            setNaturalAside(outcome.name)
+        }
         if (outcome == SynthesisOutcome.TIMEOUT) trip.timeouts++ else trip.failures++
         if (wasAudible) {
             // The engine was speaking: no overlap with the system voice.

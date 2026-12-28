@@ -61,6 +61,7 @@ object VoltTripQuestions {
     /** The preparation is over. */
     internal fun forget() {
         askedFor = null
+        VoltDestinationCharge.forgetPassed()
         leftOut = false
         flow?.end()
     }
@@ -175,10 +176,13 @@ object VoltTripQuestions {
             val ctx = context ?: return
             val step = TripQuestions.next(known(ctx, info.totalTimeInSeconds.toDouble()), done)
             val question = (step as? Step.Ask)?.question ?: return end()
-            answered(question) {}
+            answered(question) { if (question == TripQuestion.ARRIVAL) VoltDestinationCharge.pass(finish) }
         }
 
-        override fun closed() = end()
+        override fun closed() {
+            if (TripQuestion.ARRIVAL !in done) VoltDestinationCharge.pass(finish)
+            end()
+        }
     }
 
     private tailrec fun activityOf(context: Context?): Activity? = when (context) {

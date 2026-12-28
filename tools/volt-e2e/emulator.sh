@@ -72,11 +72,13 @@ case "${1:-start}" in
     done
     gpu=$(gpu_mode)
     snap="clean-$gpu"   # a snapshot only loads with the GPU mode it was taken with
-    opts=(-avd "$VOLT_AVD" $window -no-audio -no-boot-anim -memory "${VOLT_MEMORY:-2048}" -cores 3 -no-snapshot-save ${VOLT_PORT:+-port "$VOLT_PORT"})
-    env=()
+    # VOLT_WAV=<file>: what the speaker of the phone plays is written there.
+    audio=-no-audio; [ -n "${VOLT_WAV:-}" ] && audio=
+    opts=(-avd "$VOLT_AVD" $window $audio -no-boot-anim -memory "${VOLT_MEMORY:-2048}" -cores "${VOLT_CORES:-3}" -no-snapshot-save ${VOLT_PORT:+-port "$VOLT_PORT"})
+    env=(); [ -n "${VOLT_WAV:-}" ] && env=(QEMU_AUDIO_DRV=wav QEMU_WAV_PATH="$VOLT_WAV" QEMU_AUDIO_DAC_FIXED_FREQ=44100)
     if [ "$gpu" = host ]; then
       opts+=(-gpu host -feature -Vulkan)
-      env=(GALLIUM_DRIVER=d3d12 LD_LIBRARY_PATH=/usr/lib/wsl/lib)
+      env+=(GALLIUM_DRIVER=d3d12 LD_LIBRARY_PATH=/usr/lib/wsl/lib)
     else
       opts+=(-gpu swiftshader_indirect)
     fi

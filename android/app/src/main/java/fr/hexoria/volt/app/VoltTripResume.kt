@@ -21,6 +21,7 @@ import app.organicmaps.sdk.location.LocationState.PENDING_POSITION
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
+import app.organicmaps.sdk.routing.RoutingInfo
 import fr.hexoria.volt.app.maps.VoltMapsDownload
 import fr.hexoria.volt.app.maps.VoltNoMap
 import fr.hexoria.volt.app.ui.VoltResumeSheet
@@ -116,6 +117,9 @@ object VoltTripResume {
 
     /** `Framework.nativeGetRoutePoints`, replaced by JVM tests. */
     internal var routePoints: () -> Array<RouteMarkData> = { Framework.nativeGetRoutePoints() }
+
+    /** `Framework.nativeGetRouteFollowingInfo`, replaced by JVM tests. */
+    internal var guidance: () -> RoutingInfo? = { runCatching { Framework.nativeGetRouteFollowingInfo() }.getOrNull() }
 
     private const val KEY_ALIVE = "volt_alive_ms"
     private const val ALIVE_EVERY_MS = 60_000L
@@ -390,7 +394,8 @@ object VoltTripResume {
         if (RoutingController.get().isNavigating) RoutingController.get().saveRoute()
         val position = VoltCarPosition.last(ctx)
         val battery = VoltVehicle.snapshot().battery
-        val info = RoutingController.get().cachedRoutingInfo
+        // The cached one is from when the route was built: the whole route, not what is left.
+        val info = if (RoutingController.get().isNavigating) guidance() else RoutingController.get().cachedRoutingInfo
         val (pinned, excluded) = VoltDriverChoices.forSnapshot(TripKey.place(finish.mLat, finish.mLon))
         val snapshot = TripSnapshot(
             status = status,

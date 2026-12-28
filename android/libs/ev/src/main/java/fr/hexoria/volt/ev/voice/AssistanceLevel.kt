@@ -29,6 +29,8 @@ enum class AnnouncementKind(val priority: Int) {
     NOTICE(1),
     ;
 
+    val isManeuver: Boolean get() = this == MANEUVER_PREVIEW || this == MANEUVER_NOW
+
     /** An advice cut by an urgent instruction is said again afterwards if still valid. */
     val isAdvice: Boolean
         get() = this == EV_CHARGE_STOP || this == EV_ARRIVAL_BATTERY || this == EV_LOW_BATTERY || this == DRIVING_ALERT

@@ -140,6 +140,16 @@ Référence du 16/12/2026 (émulateur x86-64 de Guigui-pc, APK de debug) : de 0,
 
 Résultat du 16/12/2026 : 8 flows hors ligne, mesure et recalcul passés, puis le flow voix en ligne (`e2e.sh`, APK x86-64 707b321f).
 
+### Trajet complet sur un téléphone neuf (`trip.sh`)
+
+`trip.sh <apk> [none|thermal|electric]` joue ce que vit une personne qui découvre l'app, sans boîtier OBD2 : accueil, véhicule ou « Plus tard », autorisations demandées par Android, premières cartes téléchargées depuis le serveur VoltNav, destination dans une carte absente, proposée et téléchargée en route, choix d'un itinéraire, départ, sortie d'autoroute avec la vue 3D, coupure puis retour du réseau, app quittée puis tuée et trajet repris, sortie manquée, nouvel itinéraire, arrivée. Trajet par défaut : Amiens → Le Havre (`VOLT_FROM`, `VOLT_DEST`).
+
+- L'APK est une version debug compilée avec `-Pvolt.fastEngine -Pvolt.mapsBaseUrl=https://volt.hexoria.fr/` (moteur optimisé : sans cette option, un APK debug calcule plusieurs fois plus lentement et se ferme sur une erreur journalisée) ; l'app est en français.
+- `drive.py` avance sur l'itinéraire affiché par l'app elle-même (`VoltScenarioReceiver`, version debug seulement) : 600 m par seconde sur route, vitesse réelle à l'approche d'une sortie et de l'arrivée. À chaque position, il compare la distance restante annoncée à la vraie.
+- `$VOLT_OUT` : `summary.txt`, `drive.tsv` (ce que dit le guidage), `memory.tsv`, captures, `logcat.txt`. Un plantage ou une app qui ne répond plus fait échouer l'essai.
+- CI : tâches « Whole trip », après chaque fusion dans la candidate ou avec l'étiquette `trip`. L'APK est réutilisée tant que ses sources ne changent pas.
+- Ce n'est ni un essai sur téléphone ni un essai en voiture : le GPS est simulé et parfait, et le son n'est pas écouté.
+
 ### Interruptions du guidage (`interruptions.sh`)
 
 Pendant un guidage Amiens → Abbeville : tracé affiché et voiture suivie (`guidance_look.py`, lu sur l'écran car Maestro ne les voit pas), GPS coupé (`gps.sh silence` : l'app doit dire « Position lost ») puis rendu, réseau coupé puis rendu, app mise en arrière-plan, puis processus tué net. Au redémarrage, l'app doit proposer de reprendre le trajet, et le guidage doit repartir. Écrit le 25/12/2026.

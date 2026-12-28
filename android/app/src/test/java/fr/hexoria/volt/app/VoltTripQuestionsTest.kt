@@ -1,5 +1,6 @@
 package fr.hexoria.volt.app
 
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -24,6 +25,7 @@ import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.`when`
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 
@@ -119,8 +121,12 @@ class VoltTripQuestionsTest {
         prepared()
         tap("Passer")
         assertEquals("Pouvez-vous recharger sur place ?", question())
+        assertNull(VoltDestinationCharge.passedFor)
         tap("Passer")
         assertNull(question())
+        assertEquals("not asked again on the sheet", VoltTripPrep.finishKey(), VoltDestinationCharge.passedFor)
+        VoltTripQuestions.forget()
+        assertNull("but on another day", VoltDestinationCharge.passedFor)
     }
 
     @Test
@@ -140,6 +146,8 @@ class VoltTripQuestionsTest {
     fun closingTheSheetOrThePlanEndsTheQuestions() {
         prepared()
         ShadowDialog.getLatestDialog().cancel()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(VoltTripPrep.finishKey(), VoltDestinationCharge.passedFor)
         prepared()
         assertNull(question())
         goingTo(45.63)

@@ -16,6 +16,8 @@ class VoltCarTripPlan(private val context: Context) : VoltCarTripSource.Source {
 
     override fun arrivalAfterCharges(): Double? = VoltEnRouteCharge.arrivalAfterCharges?.takeIf { it > 0 }
 
+    override fun chargeOutOfReach(): Boolean = VoltEnRouteCharge.arrivalAfterCharges?.let { it <= 0 } == true
+
     internal fun live(summary: NavTripSummary): NavTripSummary =
         summary.copy(next = summary.next?.copy(plannedArrivalSocPercent = null))
             .following(VoltEnRouteCharge.nextStopArrival)

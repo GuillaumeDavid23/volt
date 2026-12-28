@@ -31,6 +31,12 @@ public final class VoltCarTripSource
     {
       return null;
     }
+
+    /// @return whether the battery is empty before one of the planned charges: the phone then asks for a charge.
+    default boolean chargeOutOfReach()
+    {
+      return false;
+    }
   }
 
   @Nullable
@@ -64,6 +70,12 @@ public final class VoltCarTripSource
   {
     final Source source = sSource;
     return source == null ? null : source.arrivalAfterCharges();
+  }
+
+  static boolean chargeOutOfReach()
+  {
+    final Source source = sSource;
+    return source != null && source.chargeOutOfReach();
   }
 
   /// The next charging stop of the guidance under way, null without one.

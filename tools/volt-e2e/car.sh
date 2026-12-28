@@ -148,18 +148,18 @@ end_guidance() {
   adb shell input tap $((w - 50)) 124
   tap 10 '^Arrêter le guidage$' && tap 10 '^Terminer$' && home 20
 }
-# The time left of an alert is a moving bar: `uiautomator` waits for a still screen and reads nothing until it is gone.
+# The time left of an alert is a moving bar in one of the two looks of the host: `uiautomator` waits for a still screen
+# and reads nothing until it is gone. The first button is then pressed where the captures show it.
 add_stop() {
-  local r
-  adb shell settings put global animator_duration_scale 0
-  sleep 33; adb exec-out screencap -p -d "$DISPLAY_ID" > "$VOLT_OUT/08-charge-offered.png" 2> /dev/null
-  tap 25 '^Ajouter'; r=$?
-  adb shell settings put global animator_duration_scale 1
-  return $r
+  local y=260
+  sleep 40; adb exec-out screencap -p -d "$DISPLAY_ID" > "$VOLT_OUT/08-charge-offered.png" 2> /dev/null
+  tap 1 '^Ajouter' && return 0
+  [ "${VOLT_SCREEN%%x*}" -gt 1100 ] || y=292
+  adb shell input tap 172 $y
 }
 # Offered once per trip, and the levels above have used it up: a new trip has its own. The car is parked, so only a
 # level that may not reach the destination is said (ChargeWatch: 30 s, against 2 min and 2 km under the reserve).
-charge_added() { end_guidance && search && route && start_guidance && scenario "--ei level 27" && add_stop && sleep 30 && guided; }
+charge_added() { end_guidance && search && route && start_guidance && scenario "--ei level 27" && add_stop && sleep 30 && adb logcat -d | grep "Stop added while driving" > /dev/null && guided; }
 
 step 01-home open_car
 step 01-electric-car electric 62

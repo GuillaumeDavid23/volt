@@ -584,6 +584,23 @@ UNIT_TEST(TurnsSound_RoundaboutInOneSentenceTest)
   manager.GenerateTurnNotifications(leave, said);
   TEST(said.empty(), ());
 
+  // A turn right after the exit is said with it: it has no time to be announced by itself.
+  auto const thenTurn = [&at](double gap)
+  {
+    auto turns = at(10, 80.0, 2);
+    turns.push_back({{14, CarDirection::TurnRight}, turns.back().m_distMeters + gap});
+    return turns;
+  };
+  manager.Reset();
+  manager.GenerateTurnNotifications(thenTurn(20.0), said);
+  manager.GenerateTurnNotifications(thenTurn(20.0), said);
+  TEST_EQUAL(said, (vector<string>{"Au rond-point, prenez la deuxième sortie.", "Puis Tournez à droite."}), ());
+  manager.Reset();
+  manager.GenerateTurnNotifications(thenTurn(120.0), said);
+  manager.GenerateTurnNotifications(thenTurn(120.0), said);
+  TEST_EQUAL(said, vector<string>{"Au rond-point, prenez la deuxième sortie."}, ());
+  manager.Reset();
+
   routing::RouteSegment::RoadNameInfo sign;
   sign.m_destination = "Dole, Lyon";
   manager.GenerateTurnNotifications(at(15, 415.0, 2), said, sign);

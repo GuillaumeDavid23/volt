@@ -158,6 +158,17 @@ void NotificationManager::GenerateTurnNotifications(std::vector<TurnItemDist> co
   {
     m_announcedRoundaboutExitIndex = turns[1].m_turnItem.m_index;
     m_turnNotificationWithThen = true;
+
+    // A turn right after the exit has no time to be announced by itself.
+    if (turns.size() > 2 && turns[2].m_turnItem.m_turn != CarDirection::ReachedYourDestination &&
+        turns[2].m_distMeters - turns[1].m_distMeters < kDistanceNotifyThresholdM)
+    {
+      auto const & turn = turns[2].m_turnItem;
+      std::string text = GenerateTurnText(0 /* distanceUnits */, turn.m_exitNum, true /* useThenInsteadOfDistance */,
+                                          turn, RouteSegment::RoadNameInfo{});
+      if (!text.empty())
+        turnNotifications.emplace_back(std::move(text));
+    }
     return;
   }
 

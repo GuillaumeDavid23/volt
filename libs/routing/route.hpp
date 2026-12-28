@@ -574,6 +574,7 @@ public:
   /// \brief Gets turn information after the turn next to the nearest one.
   bool GetNextTurn(double & distanceToTurnMeters, turns::TurnItem & nextTurn) const;
   /// \brief Extract information about zero, one or two nearest turns depending on current position.
+  /// VoltNav: and a third one, the turn after the exit, when the two nearest ones are a roundabout.
   bool GetNextTurns(std::vector<turns::TurnItemDist> & turns) const;
 
   void GetCurrentDirectionPoint(m2::PointD & pt) const;

@@ -27,7 +27,7 @@ Heures des fenêtres et seuils : `Meal` et `MealBreak` (`libs/ev`).
 
 ## Dans l'app
 
-`VoltMealBreak` donne à la préparation les repas à demander (`asked`), la dernière réponse (`last`) et relance le calcul (`answer`). La réponse reste sur le téléphone, 12 heures au plus. `VoltMealPause` propose l'arrêt sans recharge (`MealPauses`, `libs/ev`). `VoltMealText` écrit l'arrêt et la ligne des détails. Après une recharge, un repas prévu plus loin est gardé.
+`VoltMealBreak` donne à la préparation les repas à demander (`asked`), la dernière réponse (`last`) et relance le calcul (`answer`). La réponse reste sur le téléphone, 12 heures au plus. `VoltMealPause` propose l'arrêt sans recharge (`MealPauses`, `libs/ev`). `VoltMealText` écrit l'arrêt et la ligne des détails. Après une recharge, un repas prévu plus loin est gardé. `VoltStopOrder` pose l'arrêt, et les recharges d'un trajet qui a déjà des étapes du conducteur, à leur place le long de la route : le moteur ajoute sinon tout nouvel arrêt après les autres (test `VoltStopOrderTest`).
 
 ## Pas fait
 

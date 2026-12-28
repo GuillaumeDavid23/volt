@@ -3,6 +3,8 @@ package fr.hexoria.volt.app
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.widget.Toast
+import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.routing.RoutingController
@@ -31,9 +33,13 @@ object VoltMealPause {
     private var lookedFor: Any? = null
     private val settled = HashSet<Meal>()
 
-    /** The place the driver added, to say so in the trip details. */
-    var added: String? = null
-        private set
+    private var kept: MealPause? = null
+
+    /** The place the driver added, to say so in the trip details; null once taken off the route. */
+    val added: String?
+        get() = kept?.takeIf { p ->
+            Framework.nativeGetRoutePoints().any { VoltAutoStops.near(it.mLat, it.mLon, p.lat, p.lon) }
+        }?.stop?.place?.name
 
     /** Nothing suits along the road. */
     var none = false
@@ -48,9 +54,11 @@ object VoltMealPause {
 
     /** Another answer, or another trip. */
     internal fun forget() {
+        // The stop already on the route stays the meal, whatever is answered next.
+        kept = kept.takeIf { added != null }
         settled.clear()
+        kept?.let { settled += it.stop.meal }
         lookedFor = null
-        added = null
         none = false
         withdraw()
     }
@@ -74,7 +82,7 @@ object VoltMealPause {
             main.post {
                 if (key != lookedFor) return@post
                 none = found.isEmpty()
-                if (found.isEmpty()) withdraw() else ask(meal, found, 0)
+                if (found.isEmpty()) withdraw() else ask(meal, found, 0, corridor)
             }
         }
     }
@@ -88,15 +96,15 @@ object VoltMealPause {
         return VoltMealBreak.meals(context).firstOrNull { it !in eaten && it !in settled }
     }
 
-    private fun ask(meal: Meal, found: List<MealPause>, i: Int) {
+    private fun ask(meal: Meal, found: List<MealPause>, i: Int, corridor: RouteCorridor) {
         val pause = found[i]
         DriverQuestions.board.ask(DriverQuestion.MealStop(pause, found.size > 1)) { answer ->
             when (answer) {
-                DriverAnswer.Another -> ask(meal, found, (i + 1) % found.size)
+                DriverAnswer.Another -> ask(meal, found, (i + 1) % found.size, corridor)
 
                 DriverAnswer.Yes -> {
                     settled += meal
-                    add(pause)
+                    app?.let { add(it, pause, corridor) }
                 }
 
                 else -> settled += meal
@@ -104,19 +112,17 @@ object VoltMealPause {
         }
     }
 
-    private fun add(pause: MealPause) {
-        val context = app ?: return
-        if (!Framework.nativeCouldAddIntermediatePoint()) return
-        added = pause.stop.place.name
-        RoutingController.get().addStop(
-            MapObject.createMapObject(
-                MapObject.POI,
-                pause.stop.place.name,
-                context.getString(VoltMealText.name(pause.stop.place.kind)),
-                pause.lat,
-                pause.lon,
-            ),
-        )
+    /** Puts [pause] on the route where [corridor], the route it was found along, passes it, and builds again. */
+    internal fun add(context: Context, pause: MealPause, corridor: RouteCorridor) {
+        val place = pause.stop.place
+        val kind = context.getString(VoltMealText.name(place.kind))
+        val point = MapObject.createMapObject(MapObject.POI, place.name, kind, pause.lat, pause.lon)
+        if (VoltStopOrder.add(listOf(VoltStopOrder.Placed(point, pause.routeKm)), corridor) == 0) {
+            Toast.makeText(context, R.string.routing_max_stops_reached, Toast.LENGTH_LONG).show()
+            return
+        }
+        kept = pause
+        RoutingController.get().checkAndBuildRoute()
     }
 
     private fun withdraw() = DriverQuestions.board.withdraw(QUESTION_ID)

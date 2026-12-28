@@ -32,6 +32,21 @@ data class TripKey(
 ) {
     val request get() = TripRequest(start, finish, userStops, vehicleId, routing)
 
+    /**
+     * The trip of [older], asked again further on: the car moved, its estimated level went down with it or the charger
+     * list is newer, but the driver changed nothing.
+     */
+    fun furtherOn(older: TripKey): Boolean {
+        val sameLevel = socPercent == older.socPercent || (socPercent != null && socOrigin == DataOrigin.ESTIMATED)
+        return sameLevel && older == copy(
+            start = older.start,
+            socPercent = older.socPercent,
+            socOrigin = older.socOrigin,
+            variant = older.variant,
+            stationsVersion = older.stationsVersion,
+        )
+    }
+
     companion object {
         @JvmStatic
         fun place(lat: Double, lon: Double): String = String.format(Locale.ROOT, "%.4f,%.4f", lat, lon)

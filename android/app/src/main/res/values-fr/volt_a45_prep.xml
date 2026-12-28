@@ -62,8 +62,8 @@
   <string name="volt_quick_departure_hint">Arrivée, météo et horaires suivent cette heure.</string>
   <string name="volt_quick_departure_now">Maintenant</string>
   <string name="volt_quick_departure_later">Plus tard</string>
-  <string name="volt_quick_meal">Manger pendant la recharge ?</string>
-  <string name="volt_quick_meal_hint">Choisissez ce qui vous va, VoltNav cherche une borne à côté.</string>
+  <string name="volt_quick_meal">Une pause repas en route ?</string>
+  <string name="volt_quick_meal_hint">Choisissez ce qui vous va. VoltNav cherche où manger sur la route, près d\'une borne si vous rechargez.</string>
   <string name="volt_quick_arrival_hint">VoltNav peut vous éviter une recharge en route.</string>
   <string name="volt_quick_wait">Préparation des recharges de votre trajet…</string>
 </resources>

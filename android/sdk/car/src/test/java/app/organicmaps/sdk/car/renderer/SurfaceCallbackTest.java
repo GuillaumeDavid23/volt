@@ -17,7 +17,6 @@ import static org.mockito.Mockito.when;
 
 import android.graphics.Rect;
 import android.hardware.display.VirtualDisplay;
-import android.os.SystemClock;
 import androidx.car.app.CarContext;
 import androidx.car.app.SurfaceContainer;
 import androidx.core.content.ContextCompat;
@@ -42,14 +41,12 @@ public class SurfaceCallbackTest
   private MockedConstruction<CarPresentation> mPresentations;
   private MockedStatic<ContextCompat> mContextServices;
   private MockedStatic<Logger> mLogger;
-  private MockedStatic<SystemClock> mClock;
 
   @Before
   public void setUp()
   {
     mRects = mockConstruction(Rect.class);
     mLogger = mockStatic(Logger.class);
-    mClock = mockStatic(SystemClock.class);
     mContextServices = mockStatic(ContextCompat.class);
     mPresentations = mockConstruction(CarPresentation.class);
     final CarContext carContext = mock(CarContext.class);
@@ -70,7 +67,6 @@ public class SurfaceCallbackTest
     mCallback.destroy();
     mPresentations.close();
     mContextServices.close();
-    mClock.close();
     mLogger.close();
     mRects.close();
   }
@@ -225,63 +221,28 @@ public class SurfaceCallbackTest
     verify(presentation, never()).setAlertForced(true);
   }
 
-  /// Volt: beside a column of cards only, and still there after the display is recreated.
+  /// Volt: the screen of the guidance hears of the place of the cards, and its trip survives a new display.
   @Test
-  public void theTripBadgeIsShownOnlyBesideAColumnOfCards()
+  public void theDrawnTripIsReplayedAndThePlaceOfTheCardsIsTold()
   {
-    final TripBadge badge = new TripBadge(TripBadge.Kind.ARRIVAL, 48, "48 %", 0, 0, true);
-    when(mSurface.getWidth()).thenReturn(960);
-    when(mSurface.getHeight()).thenReturn(480);
-    mCallback.setTripBadge(badge);
-    mCallback.onSurfaceAvailable(mSurface);
-    final CarPresentation first = mPresentations.constructed().get(0);
-    verify(first, never()).setTripBadge(badge);
-
-    mCallback.onVisibleAreaChanged(area(380, 480));
-    assertEquals(CardsPlace.LEFT_COLUMN, mCallback.getCardsPlace());
-    verify(first).setTripBadge(badge);
-
-    clearInvocations(first);
-    mCallback.onVisibleAreaChanged(area(0, 390));
-    assertEquals(CardsPlace.BARS, mCallback.getCardsPlace());
-    verify(first).setTripBadge(null);
-
-    mCallback.onVisibleAreaChanged(area(380, 480));
-    mCallback.destroy();
-    mCallback.onSurfaceAvailable(mSurface);
-    final CarPresentation second = mPresentations.constructed().get(1);
-    final InOrder replay = inOrder(second);
-    replay.verify(second).create();
-    replay.verify(second).setTripBadge(badge);
-  }
-
-  /// Volt: the screen of the guidance hears of a touch, and its line survives a new display.
-  @Test
-  public void theFoldedTripIsReplayedAndATouchIsTold()
-  {
-    final FoldedTrip trip = new FoldedTrip("32 min", "10:52", null, true);
+    final DrawnTrip trip = new DrawnTrip("10:52", "32 min · 24 km", null, "", true);
     final Runnable listener = mock(Runnable.class);
     when(mSurface.getWidth()).thenReturn(960);
     when(mSurface.getHeight()).thenReturn(480);
     mCallback.onSurfaceAvailable(mSurface);
     mCallback.setHostCardsListener(listener);
-    mCallback.onVisibleAreaChanged(area(380, 870, 480));
-    clearInvocations(listener);
-    mCallback.onVisibleAreaChanged(area(380, 944, 480));
+    mCallback.onVisibleAreaChanged(area(380, 480));
+    assertEquals(CardsPlace.LEFT_COLUMN, mCallback.getCardsPlace());
     verify(listener).run();
-    mCallback.setFoldedTrip(trip);
-    verify(mPresentations.constructed().get(0)).setFoldedTrip(trip);
+    mCallback.setDrawnTrip(trip);
+    verify(mPresentations.constructed().get(0)).setDrawnTrip(trip);
+
+    mCallback.onVisibleAreaChanged(area(0, 390));
+    assertEquals(CardsPlace.BARS, mCallback.getCardsPlace());
 
     mCallback.destroy();
     mCallback.onSurfaceAvailable(mSurface);
-    verify(mPresentations.constructed().get(1)).setFoldedTrip(trip);
-  }
-
-  private static Rect area(int left, int right, int bottom)
-  {
-    final Rect area = area(left, bottom);
-    area.right = right;
-    return area;
+    verify(mPresentations.constructed().get(1)).setDrawnTrip(trip);
   }
 
   private static Rect area(int left, int bottom)

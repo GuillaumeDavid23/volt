@@ -16,12 +16,13 @@ import androidx.car.app.navigation.model.TravelEstimate;
 import androidx.car.app.testing.TestCarContext;
 import app.organicmaps.car.R;
 import app.organicmaps.sdk.car.renderer.CardsPlace;
-import app.organicmaps.sdk.car.renderer.FoldedTrip;
+import app.organicmaps.sdk.car.renderer.DrawnTrip;
 import app.organicmaps.sdk.car.renderer.TripBadge;
 import fr.hexoria.volt.ev.CarTripText;
 import fr.hexoria.volt.ev.nav.NextStop;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import org.junit.Test;
@@ -106,7 +107,7 @@ public class VoltCarTripTest
     assertEquals("SIM 48 %", badge(arrival(48, false, SIMULATED)).text());
     assertEquals("✎ 48 %", badge(arrival(48, false, NOT_MEASURED)).text());
     assertEquals("✎ 85\u00A0km", badge(new CarTripText.ChargingStop(85L, NOT_MEASURED)).text());
-    assertEquals(List.of("🏁 ✎ 48 %"), variants(shown(arrival(48, false, NOT_MEASURED), 12, CardsPlace.BARS).line()));
+    assertEquals(List.of("📍 ✎ 48 %"), variants(shown(arrival(48, false, NOT_MEASURED), 12, CardsPlace.BARS).line()));
   }
 
   @Test
@@ -117,22 +118,38 @@ public class VoltCarTripTest
     texts.addAll(variants(shown(low, 12, CardsPlace.BARS).line()));
     for (String text : texts)
     {
-      assertTrue(text, text.contains("🏁") || text.toLowerCase(Locale.FRENCH).contains("arrivée"));
+      assertTrue(text, text.contains("📍") || text.toLowerCase(Locale.FRENCH).contains("arrivée"));
       assertFalse(text, text.contains("≈"));
     }
     assertEquals(TripBadge.Kind.ARRIVAL, badge(low).kind());
   }
 
   @Test
-  public void theFoldedLineSaysTheTimeLeftTheHourAndTheBattery()
+  public void theDrawnTripSaysTheHourTheTimeAndDistanceLeftAndTheBattery()
   {
     final TripBadge battery = badge(arrival(48, false, MEASURED));
-    final FoldedTrip trip = VoltCarTrip.fold(mCar, 32 * 60 + 10, battery);
-    assertEquals("32\u00A0min", trip.remaining());
+    final DrawnTrip trip = VoltCarTrip.draw(mCar, 32 * 60 + 10, "24 km", battery);
+    assertEquals("32\u00A0min · 24 km", trip.left());
     assertTrue(trip.arrival(), trip.arrival().matches("\\d{1,2}:\\d{2}.*"));
     assertEquals(battery, trip.battery());
-    assertEquals("1\u00A0h\u00A005", VoltCarTrip.fold(mCar, 65 * 60, null).remaining());
-    assertEquals("1\u00A0min", VoltCarTrip.fold(mCar, 5, null).remaining());
+    assertEquals("À l'arrivée", trip.batteryLabel());
+    // 85 km with the words of the arrival would be a lie.
+    final TripBadge stop = badge(new CarTripText.ChargingStop(85L, MEASURED));
+    assertEquals("Prochaine recharge", VoltCarTrip.draw(mCar, 60, "24 km", stop).batteryLabel());
+    assertEquals("1\u00A0h\u00A005 · 90 km", VoltCarTrip.draw(mCar, 65 * 60, "90 km", null).left());
+    assertEquals("1\u00A0min · 90 m", VoltCarTrip.draw(mCar, 5, "90 m", null).left());
+  }
+
+  @Test
+  public void theColorOfTheArrivalFollowsTheMargin()
+  {
+    for (boolean dark : new boolean[] {true, false})
+    {
+      final int normal = VoltCarTrip.toBadge(mContext, arrival(48, false, MEASURED), dark).iconColor();
+      final int tight = VoltCarTrip.toBadge(mContext, arrival(12, true, MEASURED), dark).iconColor();
+      final int critical = VoltCarTrip.toBadge(mContext, arrival(3, true, MEASURED), dark).iconColor();
+      assertEquals(3, new HashSet<>(List.of(normal, tight, critical)).size());
+    }
   }
 
   /// Never a row of the host's card only for the battery, unless it runs out.
@@ -159,7 +176,7 @@ public class VoltCarTripTest
   @Test
   public void onASharedScreenTheArrivalContinuesTheMinutes()
   {
-    assertEquals(List.of("🏁 48 %"), variants(shown(arrival(48, false, MEASURED), 12, CardsPlace.BARS).line()));
+    assertEquals(List.of("📍 48 %"), variants(shown(arrival(48, false, MEASURED), 12, CardsPlace.BARS).line()));
     assertEquals(List.of("⚡ 85\u00A0km"),
                  variants(shown(new CarTripText.ChargingStop(85L, MEASURED), 12, CardsPlace.BARS).line()));
     assertNull(shown(arrival(48, false, MEASURED), 12, CardsPlace.BARS).badge());

@@ -11,7 +11,7 @@ import androidx.car.app.model.CarColor;
 import app.organicmaps.car.R;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.car.renderer.CardsPlace;
-import app.organicmaps.sdk.car.renderer.FoldedTrip;
+import app.organicmaps.sdk.car.renderer.DrawnTrip;
 import app.organicmaps.sdk.car.renderer.TripBadge;
 import app.organicmaps.sdk.routing.RouteMarkData;
 import app.organicmaps.sdk.routing.RouteMarkType;
@@ -37,6 +37,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 final class VoltCarTrip
 {
   private static final double ARRIVAL_USEFUL_KM = 0.5;
+  private static final double CRITICAL_PERCENT = 5;
 
   // Counts route builds (reroutes and added stops included), whichever screen owns the routing container.
   private static final AtomicInteger sRouteGeneration = new AtomicInteger();
@@ -76,8 +77,8 @@ final class VoltCarTrip
     return show(context, text, remainingKm, nextStop == null ? null : VoltCarTripSource.nextStop(info), place);
   }
 
-  /// On the full screen the host gives its line a whole large row: only a battery that runs out is worth it, the rest
-  /// goes beside the card. On a shared screen the line continues the minutes. At the door, the level on arrival is the
+  /// On the full screen the host gives its line a whole large row: only a battery that runs out is worth it, VoltNav
+  /// draws the rest. On a shared screen the line continues the minutes. At the door, the level on arrival is the
   /// one the driver already sees in the action strip.
   @VisibleForTesting
   @NonNull
@@ -98,41 +99,48 @@ final class VoltCarTrip
     return new Shown(toLine(context, text, next), null);
   }
 
-  /// Beside the card: "48 %" with the battery and its flag, or "85 km" with a bolt.
+  /// Beside the time left: "48 %" with the place and its gauge, or "85 km" with a bolt.
   @VisibleForTesting
   @NonNull
   static TripBadge toBadge(@NonNull Context context, @NonNull CarTripText text, boolean dark)
   {
-    final boolean low = text instanceof CarTripText.Arrival arrival && arrival.getLow();
     final int neutral = dark ? 0xFFFFFFFF : 0xFF12181F;
-    final int green = dark ? 0xFF35C46A : 0xFF14803C;
-    final int yellow = dark ? 0xFFFFC83D : 0xFF8A5A00;
+    final int green = dark ? 0xFF34D399 : 0xFF007D66;
     if (text instanceof CarTripText.Arrival arrival)
-      return new TripBadge(TripBadge.Kind.ARRIVAL, (int) Math.round(arrival.getSocPercent()), figure(context, text),
-                           low ? yellow : green, low ? yellow : neutral, dark);
-    return new TripBadge(TripBadge.Kind.CHARGING_STOP, 0, figure(context, text), green, neutral, dark);
+    {
+      final double level = arrival.getSocPercent();
+      final int yellow = dark ? 0xFFFFC83D : 0xFF8A5A00;
+      final int red = dark ? 0xFFFF7B72 : 0xFFC62828;
+      final int alert = level < CRITICAL_PERCENT ? red : yellow;
+      return new TripBadge(TripBadge.Kind.ARRIVAL, (int) Math.round(level), figure(context, text),
+                           arrival.getLow() ? alert : green, arrival.getLow() ? alert : neutral);
+    }
+    return new TripBadge(TripBadge.Kind.CHARGING_STOP, 0, figure(context, text), green, neutral);
   }
 
-  /// The line in place of the host's card: the time left, the hour of arrival and the battery then.
+  /// In place of the host's card: the hour of arrival, the time and distance left, and the battery.
   @VisibleForTesting
   @NonNull
-  static FoldedTrip fold(@NonNull CarContext context, int seconds, @Nullable TripBadge battery)
+  static DrawnTrip draw(@NonNull CarContext context, int seconds, @NonNull String distance, @Nullable TripBadge battery)
   {
     final long minutes = Math.max(1, Math.round(seconds / 60.0));
     final String remaining = minutes < 60 ? context.getString(R.string.volt_car_minutes, minutes)
                                           : context.getString(R.string.volt_car_hours, minutes / 60, minutes % 60);
     final Date arrival = new Date(System.currentTimeMillis() + seconds * 1000L);
-    return new FoldedTrip(remaining, DateFormat.getTimeFormat(context).format(arrival), battery, context.isDarkMode());
+    final boolean charging = battery != null && battery.kind() == TripBadge.Kind.CHARGING_STOP;
+    return new DrawnTrip(DateFormat.getTimeFormat(context).format(arrival), remaining + " · " + distance, battery,
+                         context.getString(charging ? R.string.volt_car_next_charge : R.string.volt_car_on_arrival),
+                         context.isDarkMode());
   }
 
-  /// The host draws no icon of ours there: a flag and a bolt it can write.
+  /// The host draws no icon of ours there: a place and a bolt it can write.
   @NonNull
   private static VoltCarTripLine toShortLine(@NonNull Context context, @NonNull CarTripText text)
   {
     if (text instanceof CarTripText.Arrival arrival)
       return VoltCarTripLine.of(batteryIcon(arrival.getSocPercent()),
                                 arrival.getLow() ? CarColor.YELLOW : CarColor.GREEN,
-                                arrival.getLow() ? CarColor.YELLOW : null, "🏁 " + figure(context, text));
+                                arrival.getLow() ? CarColor.YELLOW : null, "📍 " + figure(context, text));
     return VoltCarTripLine.of(R.drawable.ic_volt_car_bolt, CarColor.GREEN, null, "⚡ " + figure(context, text));
   }
 

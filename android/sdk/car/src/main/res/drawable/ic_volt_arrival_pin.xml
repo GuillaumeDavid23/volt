@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt: battery planned at the destination, drawn by Guillaume. The level is drawn over the track by ArrivalIcon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="24dp"
+  android:height="24dp"
+  android:viewportWidth="24"
+  android:viewportHeight="24">
+  <path
+    android:fillColor="#FFFFFFFF"
+    android:fillType="evenOdd"
+    android:pathData="M12,0.5a8.5,8.5 0,0 1,8.5 8.5c0,4.2 -4.1,8.3 -7.77,11.31a1.15,1.15 0,0 1,-1.46 0C7.6,17.3 3.5,13.2 3.5,9A8.5,8.5 0,0 1,12 0.5ZM13.79,3.48L7.8,9.56a0.5,0.5 0,0 0,0.36 0.85h3.06l-1.04,4.26a0.33,0.33 0,0 0,0.56 0.31l5.81,-6.19a0.5,0.5 0,0 0,-0.36 -0.84h-3l1.15,-4.15a0.33,0.33 0,0 0,-0.55 -0.32Z"
+    tools:targetApi="24"
+    xmlns:tools="http://schemas.android.com/tools" />
+  <path
+    android:fillAlpha="0.24"
+    android:fillColor="#FFFFFFFF"
+    android:pathData="M4,21.5H20a1,1 0,0 1,0 2H4a1,1 0,0 1,0 -2Z" />
+</vector>

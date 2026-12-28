@@ -132,14 +132,9 @@ final class CarPresentation extends Presentation
     mSpeedLimitController.setAlertForced(alertForced);
   }
 
-  void setTripBadge(@Nullable TripBadge badge)
+  void setDrawnTrip(@Nullable DrawnTrip trip)
   {
-    this.<TripBadgeView>findViewById(R.id.volt_trip_badge).setBadge(badge);
-  }
-
-  void setFoldedTrip(@Nullable FoldedTrip trip)
-  {
-    this.<FoldedTripView>findViewById(R.id.volt_folded_trip).setTrip(trip);
+    this.<DrawnTripView>findViewById(R.id.volt_drawn_trip).setTrip(trip);
   }
 
   void setVisibleArea(@NonNull Rect visibleArea)
@@ -161,7 +156,7 @@ final class CarPresentation extends Presentation
     mVisibleAreaContainer.setLayoutParams(layoutParams);
 
     // Volt: above what the host may show at the bottom.
-    final View foldedTrip = findViewById(R.id.volt_folded_trip);
+    final View foldedTrip = findViewById(R.id.volt_drawn_trip);
     final FrameLayout.LayoutParams foldedParams = (FrameLayout.LayoutParams) foldedTrip.getLayoutParams();
     final int hidden = getResources().getDisplayMetrics().heightPixels - mVisibleArea.bottom;
     foldedParams.bottomMargin = Math.max(foldedParams.leftMargin, hidden);

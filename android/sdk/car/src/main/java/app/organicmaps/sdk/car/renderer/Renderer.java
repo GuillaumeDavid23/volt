@@ -29,19 +29,13 @@ public interface Renderer
   /** Retains an alert override, e.g. when a speed-camera limit is exceeded. */
   void setAlertForced(boolean alertForced);
 
-  /** Volt: what is drawn beside the host's trip card, including while no presentation exists; null hides it. */
-  void setTripBadge(@Nullable TripBadge badge);
-
   /** Volt: where the host's cards are now. */
   @NonNull
   CardsPlace getCardsPlace();
 
-  /** Volt: true while the host shows its trip card without a recent touch, and is known to tell the next one. */
-  boolean canFoldTrip();
+  /** Volt: draws this in place of the host's trip card, including on a later presentation; null hides it. */
+  void setDrawnTrip(@Nullable DrawnTrip trip);
 
-  /** Volt: draws this line where the host's trip card was; null when the host has its card. */
-  void setFoldedTrip(@Nullable FoldedTrip trip);
-
-  /** Volt: called when getCardsPlace() or canFoldTrip() change. */
+  /** Volt: called when getCardsPlace() changes. */
   void setHostCardsListener(@Nullable Runnable listener);
 }

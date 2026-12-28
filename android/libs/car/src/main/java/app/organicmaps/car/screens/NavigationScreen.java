@@ -93,7 +93,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   private final VoltCarTrip mVoltTrip = new VoltCarTrip();
   @NonNull
   private VoltCarTrip.Shown mVoltShown = VoltCarTrip.Shown.NOTHING;
-  private boolean mTripFolded;
+  private boolean mTripDrawn;
   private final VoltCarSpeedAssist mVoltSpeedAssist = new VoltCarSpeedAssist();
   private final VoltCarQuestion mVoltQuestion;
   private final VoltCarJunction mVoltJunction;
@@ -131,8 +131,8 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
         UiHelpers.createMapActionStrip(getCarContext(), getSurfaceRenderer(), getLocationHelper()));
 
     final TravelEstimate destinationTravelEstimate = getDestinationTravelEstimate();
-    // Volt: without a recent touch, VoltNav draws a smaller line instead.
-    if (destinationTravelEstimate != null && !mTripFolded)
+    // Volt: VoltNav draws its own, smaller.
+    if (destinationTravelEstimate != null && !mTripDrawn)
       builder.setDestinationTravelEstimate(destinationTravelEstimate);
 
     builder.setNavigationInfo(getNavigationInfo());
@@ -319,8 +319,8 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   private ActionStrip createActionStrip()
   {
     final ActionStrip.Builder builder = new ActionStrip.Builder();
-    // Volt: no Stop here, Android Auto draws its own next to the arrival time (onStopNavigation). For a host without
-    // one, it is the first row of the settings.
+    // Volt: Android Auto draws a Stop on its trip card (onStopNavigation), so ours comes only without that card. It is
+    // also the first row of the settings.
     final Action batteryAction = VoltCarUi.createBatteryAction(this, getSurfaceRenderer(), mLastRoutingInfo,
                                                                !isArrivalByTheMinutes(getSurfaceRenderer()));
     if (batteryAction != null)
@@ -329,7 +329,16 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
       builder.addAction(createSimulateRouteAction());
     builder.addAction(createTtsAction());
     builder.addAction(UiHelpers.createSettingsActionForResult(this, getSurfaceRenderer(), this::onSettingsResult));
+    if (mTripDrawn)
+      builder.addAction(createStopAction());
     return builder.build();
+  }
+
+  @NonNull
+  private Action createStopAction()
+  {
+    final IconCompat icon = IconCompat.createWithResource(getCarContext(), R.drawable.ic_close);
+    return new Action.Builder().setIcon(new CarIcon.Builder(icon).build()).setOnClickListener(this::askToStop).build();
   }
 
   @Nullable
@@ -464,7 +473,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     updateTrip(/* location */ null);
   }
 
-  /// The level on arrival is by the minutes left, on the host's card or beside it, and not in the action strip.
+  /// The level on arrival is by the time left, on the host's card or on ours, and not in the action strip.
   private static boolean isArrivalByTheMinutes(@NonNull Renderer renderer)
   {
     final CardsPlace place = renderer.getCardsPlace();
@@ -472,19 +481,19 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   }
 
   // Not over the map of another screen, nor from a position that is no longer known. The host's card stays when it has
-  // something to say, and with the image of a fork, that takes the place of the line.
+  // something to say, and with the image of a fork, that takes the place of ours.
   private void updateTripDrawing()
   {
     final Renderer renderer = getSurfaceRenderer();
     final RoutingInfo info = mLastRoutingInfo;
     final boolean visible =
         mHostNavigationActive && !mPositionLost && getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED);
-    mTripFolded = visible && info != null && !mTrip.isLoading() && renderer.canFoldTrip() && tripLine() == null
-               && mVoltJunction.getImage() == null;
-    renderer.setFoldedTrip(
-        mTripFolded ? VoltCarTrip.fold(getCarContext(), VoltCarTripSource.destinationSeconds(info), mVoltShown.badge())
-                    : null);
-    renderer.setTripBadge(visible && !mTripFolded ? mVoltShown.badge() : null);
+    mTripDrawn = visible && info != null && info.distToTarget != null && info.distToTarget.isValid()
+              && !mTrip.isLoading() && renderer.getCardsPlace() == CardsPlace.LEFT_COLUMN && tripLine() == null
+              && mVoltJunction.getImage() == null;
+    renderer.setDrawnTrip(mTripDrawn ? VoltCarTrip.draw(getCarContext(), VoltCarTripSource.destinationSeconds(info),
+                                                        info.distToTarget.toString(getCarContext()), mVoltShown.badge())
+                                     : null);
   }
 
   /// @return the line next to the arrival time: a lost position, then a danger zone being crossed, then the battery.

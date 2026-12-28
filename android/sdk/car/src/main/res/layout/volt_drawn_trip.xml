@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt: hour of arrival first, then the battery, smaller. Sizes in dp, as the speed sign: the font size of the phone
+     does not apply to the screen of the car. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="SpUsage"
+    tools:parentTag="android.widget.LinearLayout">
+
+  <LinearLayout
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_gravity="center_vertical"
+      android:orientation="vertical"
+      android:paddingLeft="16dp"
+      android:paddingTop="6dp"
+      android:paddingRight="16dp"
+      android:paddingBottom="8dp">
+
+    <TextView
+        android:id="@+id/volt_trip_arrival"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textSize="26dp" />
+
+    <TextView
+        android:id="@+id/volt_trip_left"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textSize="17dp" />
+  </LinearLayout>
+
+  <View
+      android:id="@+id/volt_trip_divider"
+      android:layout_width="1dp"
+      android:layout_height="36dp"
+      android:layout_gravity="center_vertical" />
+
+  <LinearLayout
+      android:id="@+id/volt_trip_battery"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_gravity="center_vertical"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingLeft="12dp"
+      android:paddingRight="16dp">
+
+    <ImageView
+        android:id="@+id/volt_trip_battery_icon"
+        android:layout_width="26dp"
+        android:layout_height="26dp"
+        android:layout_marginRight="8dp"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+      <TextView
+          android:id="@+id/volt_trip_battery_value"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:fontFamily="sans-serif-medium"
+          android:includeFontPadding="false"
+          android:maxLines="1"
+          android:textSize="19dp" />
+
+      <TextView
+          android:id="@+id/volt_trip_battery_label"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="1dp"
+          android:includeFontPadding="false"
+          android:maxLines="1"
+          android:textSize="14dp" />
+    </LinearLayout>
+  </LinearLayout>
+</merge>

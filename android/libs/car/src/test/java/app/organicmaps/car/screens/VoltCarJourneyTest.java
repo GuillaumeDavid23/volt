@@ -1,7 +1,6 @@
 package app.organicmaps.car.screens;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -54,6 +53,7 @@ import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.car.RoutingHelpers;
 import app.organicmaps.sdk.car.RoutingUtils;
+import app.organicmaps.sdk.car.renderer.CardsPlace;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationListener;
@@ -64,6 +64,7 @@ import app.organicmaps.sdk.search.SearchResult;
 import app.organicmaps.sdk.sound.TtsPlayer;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.log.Logger;
+import java.lang.reflect.Field;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -284,20 +285,19 @@ public class VoltCarJourneyTest
     assertEquals(List.of(), toasts());
   }
 
-  /// Android Auto draws its own cross next to the arrival time: a second one in the action strip is a duplicate.
-  @Test
-  public void theStripHasNoCrossOfItsOwn()
+  private long crosses()
   {
-    startGuidance();
     final ActionStrip strip = ((NavigationTemplate) mHost.look()).getActionStrip();
-    for (Action action : Objects.requireNonNull(strip).getActions())
-      if (action.getIcon() != null)
-        assertNotEquals(R.drawable.ic_close, action.getIcon().getIcon().getResId());
+    return Objects.requireNonNull(strip)
+        .getActions()
+        .stream()
+        .filter(action -> action.getIcon() != null && action.getIcon().getIcon().getResId() == R.drawable.ic_close)
+        .count();
   }
 
-  /// Without a touch, a line drawn by VoltNav replaces the trip card; a touch brings the card back, with its cross.
+  /// Android Auto has a cross on its trip card: ours comes with our card only, or there would be two, or none.
   @Test
-  public void theTripCardFoldsWithoutATouch()
+  public void theDrawnTripReplacesTheCardOfTheHostWithItsCross() throws ReflectiveOperationException
   {
     final TravelEstimate estimate =
         new TravelEstimate.Builder(Distance.create(12, Distance.UNIT_KILOMETERS), ZonedDateTime.now()).build();
@@ -306,23 +306,32 @@ public class VoltCarJourneyTest
                 .addStep(new Step.Builder("Amiens").build(), estimate)
                 .build();
     startGuidance();
+    final var left = new app.organicmaps.sdk.util.Distance(
+        12, "12", (byte) app.organicmaps.sdk.util.Distance.Units.Kilometers.ordinal());
+    VoltPlaceScreenStartTest.Core.sInfo = mock(RoutingInfo.class);
+    final Field distance = RoutingInfo.class.getField("distToTarget");
+    distance.setAccessible(true);
+    distance.set(VoltPlaceScreenStartTest.Core.sInfo, left);
     assertNotNull(((NavigationTemplate) mHost.look()).getDestinationTravelEstimate());
+    assertEquals(0, crosses());
     final ArgumentCaptor<Runnable> cards = ArgumentCaptor.forClass(Runnable.class);
     verify(mRenderer, atLeastOnce()).setHostCardsListener(cards.capture());
 
-    when(mRenderer.canFoldTrip()).thenReturn(true);
+    when(mRenderer.getCardsPlace()).thenReturn(CardsPlace.LEFT_COLUMN);
     cards.getValue().run();
     assertNull(((NavigationTemplate) mHost.look()).getDestinationTravelEstimate());
-    verify(mRenderer).setFoldedTrip(notNull());
+    assertEquals(1, crosses());
+    verify(mRenderer).setDrawnTrip(notNull());
 
     clearInvocations(mRenderer);
-    when(mRenderer.canFoldTrip()).thenReturn(false);
+    when(mRenderer.getCardsPlace()).thenReturn(CardsPlace.BARS);
     cards.getValue().run();
     assertNotNull(((NavigationTemplate) mHost.look()).getDestinationTravelEstimate());
-    verify(mRenderer).setFoldedTrip(null);
+    assertEquals(0, crosses());
+    verify(mRenderer).setDrawnTrip(null);
 
     // A lost position is said on the card of the host.
-    when(mRenderer.canFoldTrip()).thenReturn(true);
+    when(mRenderer.getCardsPlace()).thenReturn(CardsPlace.LEFT_COLUMN);
     guidancePosition().onLocationUpdateTimeout();
     assertNotNull(((NavigationTemplate) mHost.look()).getDestinationTravelEstimate());
 
@@ -330,8 +339,8 @@ public class VoltCarJourneyTest
     guidancePosition().onLocationUpdated(new Location("gps"));
     clearInvocations(mRenderer);
     mHost.touchStop();
-    verify(mRenderer, atLeastOnce()).setFoldedTrip(null);
-    verify(mRenderer, never()).setFoldedTrip(notNull());
+    verify(mRenderer, atLeastOnce()).setDrawnTrip(null);
+    verify(mRenderer, never()).setDrawnTrip(notNull());
   }
 
   @Test

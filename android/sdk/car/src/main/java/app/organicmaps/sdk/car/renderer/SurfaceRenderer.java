@@ -68,12 +68,6 @@ final class SurfaceRenderer extends RendererImpl
     mSurfaceCallback.setAlertForced(alertForced);
   }
 
-  @Override
-  public void setTripBadge(@Nullable TripBadge badge)
-  {
-    mSurfaceCallback.setTripBadge(badge);
-  }
-
   @NonNull
   @Override
   public CardsPlace getCardsPlace()
@@ -82,15 +76,9 @@ final class SurfaceRenderer extends RendererImpl
   }
 
   @Override
-  public boolean canFoldTrip()
+  public void setDrawnTrip(@Nullable DrawnTrip trip)
   {
-    return mSurfaceCallback.canFoldTrip();
-  }
-
-  @Override
-  public void setFoldedTrip(@Nullable FoldedTrip trip)
-  {
-    mSurfaceCallback.setFoldedTrip(trip);
+    mSurfaceCallback.setDrawnTrip(trip);
   }
 
   @Override

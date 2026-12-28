@@ -1,19 +1,34 @@
 package app.organicmaps.sdk.car.renderer;
 
+import android.content.Context;
+import android.graphics.drawable.Drawable;
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
+import app.organicmaps.sdk.car.R;
+import java.util.Objects;
 
-/// Volt: the few words drawn on the map beside the host's trip card, which takes no picture of ours on its own line.
-/// @param levelPercent fills the battery; ignored for a charging stop.
-/// @param dark as the host's cards.
+/// Volt: what the drawn trip says of the battery.
+/// @param levelPercent fills the gauge; ignored for a charging stop.
 public record TripBadge(@NonNull Kind kind, int levelPercent, @NonNull String text, @ColorInt int iconColor,
-                        @ColorInt int textColor, boolean dark)
+                        @ColorInt int textColor)
 {
   public enum Kind
   {
-    /// A battery with a finish flag.
+    /// The battery planned at the destination (ArrivalIcon).
     ARRIVAL,
     /// A bolt.
     CHARGING_STOP,
+  }
+
+  @NonNull
+  Drawable icon(@NonNull Context context)
+  {
+    final Drawable icon =
+        kind == Kind.ARRIVAL
+            ? new ArrivalIcon(context, levelPercent)
+            : Objects.requireNonNull(ContextCompat.getDrawable(context, R.drawable.ic_volt_badge_bolt)).mutate();
+    icon.setTint(iconColor);
+    return icon;
   }
 }

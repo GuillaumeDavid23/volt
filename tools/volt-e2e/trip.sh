@@ -17,6 +17,9 @@
 #   VOLT_PHONE_DATA=<dir of phone_data.py>: the maps and packs of the destination are on the phone already; the first maps
 #   still come from our server. VOLT_FRESH=<map>: that map of the destination must have been downloaded by the app.
 #   VOLT_HURRY=yes: the route is asked for while the maps around the start still arrive.
+#   chargers: the state of the chargers, service cut, silent, then old (chargers-state.sh).
+#   arriving: a slow network, so that maps around the start arrive during the guidance.
+#   VOLT_CLOCK=1850: the phone is set to that hour first.
 #   VOLT_FROM="lat lon", VOLT_DEST: another trip. VOLT_LANG: language of the app (fr-FR).
 # Reports in $VOLT_OUT: summary.txt, drive.tsv, memory.tsv, screenshots, logcat.txt. Exit 0 when everything passed.
 set -uo pipefail
@@ -117,7 +120,7 @@ else say "FAIL no map downloaded after 5 min"; fail=1; fi
 # With the maps of the destination already there nothing makes the trip wait for the ones around, and a map that arrived
 # cancelled the route being worked out (seen on 30520596): the trip begins once they are all there, but with
 # VOLT_HURRY=yes, which checks that very case.
-if [ -n "${VOLT_PHONE_DATA:-}" ] && [ "${VOLT_HURRY:-}" != yes ]; then
+if [ -n "${VOLT_PHONE_DATA:-}" ] && [ -z "${VOLT_HURRY:-}" ]; then
   for _ in $(seq 1 100); do grep -aq "DownloaderService: .*onDestroy" "$VOLT_OUT/logcat.txt" && break; sleep 3; done
   if grep -aq "DownloaderService: .*onDestroy" "$VOLT_OUT/logcat.txt"; then
     say "PASS maps around the start downloaded: $(grep -ac "Registering downloaded file: .* success: 1" "$VOLT_OUT/logcat.txt") ($(($(date +%s) - t0)) s)"
@@ -133,6 +136,8 @@ update() {
 }
 if [ -n "${VOLT_OLD_APK:-}" ] && [ "${VOLT_STORY:-}" != update ]; then update; open_app; fi
 
+if [ "${VOLT_STORY:-}" = chargers ]; then . "$DIR/chargers-state.sh"; exit; fi
+[ "${VOLT_STORY:-}" = arriving ] && adb emu network speed 2000:2000 > /dev/null
 if [ "${VOLT_STORY:-}" = toll ]; then . "$DIR/toll.sh"; exit; fi
 EAT=""
 if [ "${VOLT_STORY:-}" = meal ]; then
@@ -172,6 +177,19 @@ if [ -n "$(find "$VOLT_OUT/maestro" -name 14-other-route-chosen.png)" ]; then
 else say "INFO no other route to choose from"; fi
 memory guidance
 "$DIR/guidance_look.sh" || fail=1
+if [ "${VOLT_STORY:-}" = arriving ]; then
+  registered() { grep -ac "Registering downloaded file: .* Map ; success: 1" "$VOLT_OUT/logcat.txt"; }
+  before=$(registered)
+  adb emu network speed full > /dev/null
+  drive go 5 || exit
+  # Then at the speed of the road until one is there, 6 min at most.
+  for _ in 1 2 3; do [ "$(registered)" -gt "$before" ] && break; drive cruise 2 || exit; done
+  got=$(($(registered) - before))
+  if [ "$got" -gt 0 ]; then say "PASS $got map(s) arrived during the guidance"
+  else say "FAIL no map arrived during the guidance: nothing is proven"; fail=1; exit; fi
+  drive go 10 && "$DIR/guidance_look.sh" || fail=1
+  exit
+fi
 if [ "${VOLT_STORY:-}" = energy ]; then . "$DIR/charge-energy.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = drain ]; then
   drive levels

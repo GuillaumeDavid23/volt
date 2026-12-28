@@ -1,0 +1,56 @@
+# The state of the chargers asked for from the details of the trip, or only looked at again (ASK=no): what the first stop
+# says of it is EXPECT, whatever the service answers. NAME: the screenshots.
+appId: fr.hexoria.volt.debug
+name: State of the chargers
+tags: [reroute]
+---
+- runFlow:
+    when:
+      visible: ^(Détails|Details)$
+    commands:
+      - tapOn: ^(Détails|Details)$
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      true: ${ASK != 'no'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: volt_trip_more
+          direction: DOWN
+          timeout: 40000
+      - runFlow:
+          when:
+            visible: ^(Plus de détails|More details)$
+          commands:
+            - tapOn:
+                id: volt_trip_more
+      - scrollUntilVisible:
+          element:
+            id: volt_trip_check_availability
+          direction: DOWN
+          timeout: 40000
+      - tapOn:
+          id: volt_trip_check_availability
+      - takeScreenshot: ${NAME + '-asked'}
+      # No answer at all: the app gives up by itself, and the trip can be started all along.
+      - assertVisible:
+          id: start
+          enabled: true
+      - extendedWaitUntil:
+          visible:
+            id: volt_trip_check_availability
+            enabled: true
+          timeout: 180000
+      - waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      text: (?s).*([Dd]isponibilité inconnue|signalée|statut|vailability unknown|reported|status).*
+    direction: UP
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: ${NAME + '-said'}
+- copyTextFrom:
+    text: (?s).*([Dd]isponibilité inconnue|signalée|statut|vailability unknown|reported|status).*
+- evalScript: ${console.log('CHARGER ' + maestro.copiedText)}
+- assertTrue: ${new RegExp(EXPECT).test(maestro.copiedText)}

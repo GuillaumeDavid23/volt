@@ -417,6 +417,29 @@ jobs:
       REPORT: hurry
     steps: *drive
 
+  untried:
+    name: Delivered app, ${{ matrix.name }}
+    needs: new
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-replan')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: a map that arrives during the guidance, report: arriving, story: arriving, start: 100, hurry: guided }
+          - { name: the state of the chargers cut or old, report: chargers, story: chargers, start: 20 }
+    env:
+      CAR: electric
+      VOLT_STORY: ${{ matrix.story }}
+      VOLT_DEST: Caen
+      VOLT_START: ${{ matrix.start }}
+      VOLT_HURRY: ${{ matrix.hurry }}
+      REPORT: ${{ matrix.report }}
+    steps: *drive
+
   battery-update:
     name: Battery fix, installed over the previous one
     needs: [new, previous]

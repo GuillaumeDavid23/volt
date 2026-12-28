@@ -7,20 +7,49 @@ import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.charge.FoodPlace
+import fr.hexoria.volt.ev.charge.MealKind
 import fr.hexoria.volt.ev.charge.PassingTimes
+import fr.hexoria.volt.ev.refuel.LocalTime
 import kotlin.math.abs
 import kotlin.math.max
 
+/** A meal of the day, [usual] being the hour VoltNav takes until the driver sets theirs ([MealTimes]). */
+enum class Meal(val usual: Int) { LUNCH(12 * 60 + 30), DINNER(19 * 60 + 45) }
+
+/** When the driver eats, in minutes after midnight. */
+data class MealTimes(val lunch: Int = Meal.LUNCH.usual, val dinner: Int = Meal.DINNER.usual) {
+    fun of(meal: Meal): Int = if (meal == Meal.LUNCH) lunch else dinner
+
+    /** A stop to eat makes sense within this. */
+    fun window(meal: Meal): IntRange = of(meal) - BEFORE..of(meal) + AFTER
+
+    /** The trip runs over the meal: left later, the driver has eaten; there earlier, they eat there. */
+    internal fun runsOver(meal: Meal, leaves: Int, arrives: Double): Boolean =
+        leaves <= of(meal) + LEFT_AFTER && arrives >= of(meal) + THERE_BY
+
+    private companion object {
+        const val BEFORE = 60
+        const val AFTER = 90
+        const val LEFT_AFTER = 15
+        const val THERE_BY = 45
+    }
+}
+
 /**
- * A meal of the day, in minutes after midnight.
- *
- * @param from [until] when a stop to eat makes sense, best at [ideal].
- * @param leaveBy leaving later, the driver has eaten or eats before leaving.
- * @param arriveAfter arriving earlier, the driver eats there.
+ * What the driver wants to eat: something of [kinds], at [brand] when a charge allows it without a long detour.
+ * Nothing at all when [kinds] is empty.
  */
-enum class Meal(val from: Int, val until: Int, val ideal: Int, val leaveBy: Int, val arriveAfter: Int) {
-    LUNCH(11 * 60 + 30, 14 * 60, 12 * 60 + 30, 12 * 60 + 45, 13 * 60 + 15),
-    DINNER(18 * 60 + 45, 21 * 60 + 15, 19 * 60 + 45, 20 * 60, 20 * 60 + 15),
+data class MealWish(
+    val kinds: Set<MealKind> = emptySet(),
+    val brand: String? = null,
+    val times: MealTimes = MealTimes(),
+) {
+    /** From the most wanted to the least: the brand alone, then anything of the kinds. */
+    internal val choices: List<(FoodPlace) -> Boolean>
+        get() = listOfNotNull(
+            brand?.let { b -> { p: FoodPlace -> p.name == b } },
+            { p: FoodPlace -> p.kind in kinds },
+        )
 }
 
 /** A charge that is also the [meal], at [place]. [open]: its declared hours say so; false when they are unknown. */
@@ -55,17 +84,18 @@ object MealBreak {
      * Empty: nothing to ask. In the order of the trip.
      */
     @JvmStatic
-    fun meals(departureMinuteOfDay: Int, durationS: Double): List<Meal> {
+    @JvmOverloads
+    fun meals(departureMinuteOfDay: Int, durationS: Double, times: MealTimes = MealTimes()): List<Meal> {
         val end = departureMinuteOfDay + durationS / S_PER_MIN
         return (0..1).flatMap { day -> Meal.entries.map { it to day * DAY } }
-            .filter { (m, day) -> departureMinuteOfDay <= day + m.leaveBy && end >= day + m.arriveAfter }
+            .filter { (meal, day) -> times.runsOver(meal, departureMinuteOfDay - day, end - day) }
             .map { it.first }
             .distinct()
     }
 
     /**
      * [plan] with a charge to eat at for each meal it runs over, when the driver wants to eat
-     * ([PlannerPreferences.mealKinds]): one it already has, else the charger that costs the least
+     * ([PlannerPreferences.meal]): one it already has, else the charger that costs the least
      * within [MAX_EXTRA_S]. A meal without any is in [ChargePlan.missedMeals]. Never adds a charge to a trip that
      * needs none.
      *
@@ -78,11 +108,11 @@ object MealBreak {
         prefs: PlannerPreferences,
         replan: (PlannerPreferences) -> ChargePlan,
     ): ChargePlan {
-        val departure = prefs.departure?.takeIf { prefs.food != null && prefs.mealKinds.isNotEmpty() } ?: return plan
+        val departure = prefs.departure?.takeIf { prefs.food != null && prefs.meal.kinds.isNotEmpty() } ?: return plan
         if (!plan.feasible || plan.stops.isEmpty()) return plan
         val search = Search(route, candidates, prefs, replan)
         val missed = LinkedHashSet<Meal>()
-        val withMeals = meals(departure.minute, plan.totalTimeS).fold(plan) { p, meal ->
+        val withMeals = meals(departure.minute, plan.totalTimeS, prefs.meal.times).fold(plan) { p, meal ->
             search.eatingAt(p, meal) ?: p.also { missed += meal }
         }
         return withMeals.copy(missedMeals = missed)
@@ -93,7 +123,7 @@ object MealBreak {
      * driver wants to eat.
      */
     fun during(stops: List<ChargeStop>, route: List<RouteSegment>, prefs: PlannerPreferences): List<ChargeStop> {
-        if (prefs.departure == null || prefs.mealKinds.isEmpty()) return stops
+        if (prefs.departure == null || prefs.meal.kinds.isEmpty()) return stops
         val search = Search(route, emptyList(), prefs) { error("Nothing is planned again") }
         val plan = ChargePlan(true, stops, 0.0, 0.0, 0.0)
         return Meal.entries.fold(plan) { p, meal -> search.planned(p, meal) ?: p }.stops
@@ -103,26 +133,50 @@ object MealBreak {
     fun eatingAt(stop: ChargeStop, meal: MealStop?): ChargeStop =
         if (meal == null) stop else stop.copy(meal = meal, chargeTimeS = max(stop.chargeTimeS, meal.stayS))
 
+    /** Where to eat next to [on] when the car is there [at]; null when it is not the time, or nothing suits. */
+    internal fun eating(
+        on: StationOnRoute,
+        meal: Meal,
+        at: LocalTime,
+        prefs: PlannerPreferences,
+        wanted: (FoodPlace) -> Boolean,
+    ): MealStop? {
+        if (at.minute !in prefs.meal.times.window(meal)) return null
+        val places = prefs.food?.near(on.station.id).orEmpty().filter { wanted(it) && it.isOpen(at) != false }
+        val place = places.firstOrNull { it.isOpen(at) == true } ?: places.firstOrNull() ?: return null
+        return MealStop(meal, place, place.isOpen(at) == true)
+    }
+
     private class Search(
         private val route: List<RouteSegment>,
         private val candidates: List<StationOnRoute>,
         private val prefs: PlannerPreferences,
         private val replan: (PlannerPreferences) -> ChargePlan,
     ) {
-        fun eatingAt(plan: ChargePlan, meal: Meal): ChargePlan? = planned(plan, meal)
-            ?: tried(plan, meal).mapNotNull { through(plan, it.on, meal) }.minByOrNull { it.second }?.first
+        fun eatingAt(plan: ChargePlan, meal: Meal): ChargePlan? = prefs.meal.choices.firstNotNullOfOrNull { wanted ->
+            planned(plan, meal, wanted) ?: tried(plan, meal, wanted)
+                .mapNotNull { through(plan, it.on, meal, wanted) }.minByOrNull { it.second }?.first
+        }
 
         /** [plan] eating at a charge it already has; null when none suits. */
-        fun planned(plan: ChargePlan, meal: Meal): ChargePlan? {
+        fun planned(plan: ChargePlan, meal: Meal): ChargePlan? =
+            prefs.meal.choices.firstNotNullOfOrNull { planned(plan, meal, it) }
+
+        private fun planned(plan: ChargePlan, meal: Meal, wanted: (FoodPlace) -> Boolean): ChargePlan? {
             val times = PassingTimes(route, plan.stops, prefs)
             return plan.stops.filter { it.meal == null }
-                .mapNotNull { option(it.stationOnRoute, meal, times) }
+                .mapNotNull { option(it.stationOnRoute, meal, times, wanted) }
                 .minByOrNull { it.minutesOff }
                 ?.let { marked(plan, it) }
         }
 
         /** [plan] made again with a charge at [on] to eat there, and what it costs in seconds; null when too much. */
-        private fun through(plan: ChargePlan, on: StationOnRoute, meal: Meal): Pair<ChargePlan, Double>? {
+        private fun through(
+            plan: ChargePlan,
+            on: StationOnRoute,
+            meal: Meal,
+            wanted: (FoodPlace) -> Boolean,
+        ): Pair<ChargePlan, Double>? {
             val eaten = plan.stops.filter { it.meal != null }.associate { it.stationOnRoute.station.id to it.meal }
             val next = replan(prefs.copy(pinnedStationIds = prefs.pinnedStationIds + eaten.keys + on.station.id))
             if (!next.feasible || next.pinnedDropped != plan.pinnedDropped) return null
@@ -131,33 +185,35 @@ object MealBreak {
             val extraS = same.totalTimeS - plan.totalTimeS
             if (on.station.id !in ids || !ids.containsAll(eaten.keys) || extraS > MAX_EXTRA_S) return null
             // Judged at the time this plan really gets there.
-            val option = option(on, meal, PassingTimes(route, same.stops, prefs)) ?: return null
+            val option = option(on, meal, PassingTimes(route, same.stops, prefs), wanted) ?: return null
             return marked(same, option) to extraS + option.minutesOff * S_PER_MIN / 2
         }
 
         /** The best few to try, spread along the road rather than all in the same shopping area. */
-        private fun tried(plan: ChargePlan, meal: Meal): List<Option> {
+        private fun tried(plan: ChargePlan, meal: Meal, wanted: (FoodPlace) -> Boolean): List<Option> {
             val times = PassingTimes(route, plan.stops, prefs)
             val taken = plan.stops.map { it.stationOnRoute.station.id }.toSet()
             val found = candidates
                 .filter { it.station.id !in taken && it.station.maxPowerKw >= prefs.minStationPowerKw }
                 .filter { it.station.availability != Availability.OUT_OF_SERVICE }
                 .filterNot { prefs.choice.isAvoided(it.station.network) || times.closed(it) }
-                .mapNotNull { option(it, meal, times) }
+                .mapNotNull { option(it, meal, times, wanted) }
                 .sortedBy { it.minutesOff + it.on.detourS(prefs.detourSpeedKmh) / S_PER_MIN }
             return found.groupBy { (it.on.routeKm / BUCKET_KM).toInt() }.values
                 .flatMap { it.take(PER_BUCKET) }
                 .take(TRIED)
         }
 
-        private fun option(on: StationOnRoute, meal: Meal, times: PassingTimes): Option? {
-            val at = times.at(on.routeKm)?.takeIf { it.minute in meal.from..meal.until } ?: return null
-            val places = prefs.food?.near(on.station.id).orEmpty()
-                .filter { it.kind in prefs.mealKinds && it.isOpen(at) != false }
-                .sortedBy { it.isOpen(at) == null }
-            val first = places.firstOrNull() ?: return null
-            val unknown = if (first.isOpen(at) == null) UNKNOWN_MIN else 0.0
-            return Option(on, MealStop(meal, first, first.isOpen(at) == true), abs(at.minute - meal.ideal) + unknown)
+        private fun option(
+            on: StationOnRoute,
+            meal: Meal,
+            times: PassingTimes,
+            wanted: (FoodPlace) -> Boolean,
+        ): Option? {
+            val at = times.at(on.routeKm) ?: return null
+            val stop = eating(on, meal, at, prefs, wanted) ?: return null
+            val unknown = if (stop.open) 0.0 else UNKNOWN_MIN
+            return Option(on, stop, abs(at.minute - prefs.meal.times.of(meal)) + unknown)
         }
 
         private fun marked(plan: ChargePlan, option: Option): ChargePlan = with(

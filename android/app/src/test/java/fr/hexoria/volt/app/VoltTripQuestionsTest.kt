@@ -146,7 +146,7 @@ class VoltTripQuestionsTest {
         assertEquals("Préparation des recharges de votre trajet…", question())
         trip = trip.copy(working = false, mealAsked = true)
         prepared()
-        assertEquals("Manger pendant la recharge ?", question())
+        assertEquals("Une pause repas en route ?", question())
         tap("Passer")
         assertNull(question())
     }

@@ -4,6 +4,7 @@ import android.content.Context
 import app.organicmaps.R
 import fr.hexoria.volt.app.ui.VoltChargerHoursText
 import fr.hexoria.volt.app.ui.VoltFuelText
+import fr.hexoria.volt.app.ui.VoltMealText
 import fr.hexoria.volt.app.ui.VoltTripPanel
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargerNames
@@ -35,6 +36,8 @@ object VoltQuestionText {
 
         is DriverQuestion.LevelAfterCharge -> context.getString(R.string.volt_a6_ask_after_charge)
 
+        is DriverQuestion.MealStop -> context.getString(R.string.volt_meal_ask_stop, question.pause.stop.place.name)
+
         is DriverQuestion.ChargeThere ->
             question.place?.let { context.getString(R.string.volt_a6_ask_charge_there, it) }
                 ?: context.getString(R.string.volt_a6_ask_charge_there_unnamed)
@@ -49,6 +52,8 @@ object VoltQuestionText {
             ?: context.getString(
                 if (question.proposal.noList) R.string.volt_fuel_no_list else R.string.volt_a6_ask_no_fuel,
             )
+
+        is DriverQuestion.MealStop -> VoltMealText.pause(context, question.pause)
 
         else -> null
     }
@@ -69,6 +74,8 @@ object VoltQuestionText {
 
             DriverChoice.NO ->
                 if (question is DriverQuestion.LevelAfterCharge) R.string.volt_a6_not_charged else R.string.volt_a6_no
+
+            DriverChoice.ANOTHER -> R.string.volt_meal_another
 
             DriverChoice.DO_NOT_KNOW -> R.string.volt_a6_do_not_know
 

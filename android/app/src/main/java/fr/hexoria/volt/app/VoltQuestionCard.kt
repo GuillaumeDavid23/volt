@@ -83,6 +83,8 @@ object VoltQuestionCard {
 
         is DriverQuestion.AddFuel, is DriverQuestion.FuelFilled -> R.drawable.ic_volt_a451_fuel
 
+        is DriverQuestion.MealStop -> R.drawable.ic_volt_meal
+
         is DriverQuestion.ConfirmLevel,
         is DriverQuestion.CheckLevel,
         is DriverQuestion.LevelAfterCharge,

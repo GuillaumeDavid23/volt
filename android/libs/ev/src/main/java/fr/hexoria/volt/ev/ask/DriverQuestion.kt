@@ -4,6 +4,7 @@ import fr.hexoria.volt.ev.charge.ChargeNeed
 import fr.hexoria.volt.ev.charge.ChargeProposal
 import fr.hexoria.volt.ev.refuel.FuelNeed
 import fr.hexoria.volt.ev.refuel.FuelProposal
+import fr.hexoria.volt.ev.trip.MealPause
 
 /**
  * One simple question VoltNav asks the driver, with the answers it takes. The logic decides when to ask and what an
@@ -83,6 +84,14 @@ sealed interface DriverQuestion {
         override val choices = listOf(DriverChoice.ENTER_LEVEL, DriverChoice.NO)
     }
 
+    /** « S'arrêter manger à … ? » : add it, see [another] place, or go on without. */
+    data class MealStop(val pause: MealPause, val another: Boolean) : DriverQuestion {
+        override val id = "meal-stop"
+        override val rank = 3
+        override val choices =
+            listOfNotNull(DriverChoice.ADD_STOP, DriverChoice.ANOTHER.takeIf { another }, DriverChoice.NO)
+    }
+
     /** « Pouvez-vous recharger sur place ? »: yes, no or [DriverAnswer.Unknown]. [place] is the destination's name. */
     data class ChargeThere(val place: String?) : DriverQuestion {
         override val id = "charge-there"
@@ -101,6 +110,7 @@ enum class DriverChoice(val answer: DriverAnswer?, val whileDriving: Boolean) {
     GO_ON(DriverAnswer.No, true),
     YES(DriverAnswer.Yes, true),
     NO(DriverAnswer.No, true),
+    ANOTHER(DriverAnswer.Another, true),
     DO_NOT_KNOW(DriverAnswer.Unknown, true),
     ENTER_LEVEL(null, false),
     CORRECT(null, true),
@@ -116,6 +126,9 @@ sealed interface DriverAnswer {
     data object No : DriverAnswer
 
     data object Unknown : DriverAnswer
+
+    /** Something else of the same kind. */
+    data object Another : DriverAnswer
 
     /** The level shown is wrong by [points]. */
     data class Correct(val points: Int) : DriverAnswer

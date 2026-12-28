@@ -794,7 +794,7 @@ object VoltTripPrep {
             }
             free
         }
-        val added = VoltAutoStops.addToRoute(placed.map { it.second })
+        val added = VoltStopOrder.addCharges(placed, planCorridor.takeIf { drivers.isNotEmpty() })
         if (added < placed.size) Log.w(TAG, "Only $added of ${placed.size} charging stops fit on the route")
         expected = Framework.nativeGetRoutePoints().filter { VoltAutoStops.isAuto(it) && !it.mIsPassed }
             .map { TripKey.place(it.mLat, it.mLon) }

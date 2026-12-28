@@ -675,6 +675,19 @@ double Route::GetPolySegAngle(size_t ind) const
   return (i == polySz) ? 0 : math::RadToDeg(ang::AngleTo(p1, p2));
 }
 
+double Route::GetDrivingBearing(double speedMps) const
+{
+  // A car starts to turn a bit before the corner that the map draws, and takes about this time to turn.
+  double constexpr kMinReachM = 6.0;
+  double constexpr kReachSec = 0.35;
+  double constexpr kSameDirectionPointEps = 1e-7;  // About a centimeter.
+  auto const direction = m_poly.GetDirectionAround(std::max(kMinReachM, speedMps * kReachSec));
+  // The two halves of a U-turn are on the same line.
+  if (direction.Length() < kSameDirectionPointEps)
+    return location::AngleToBearing(GetPolySegAngle(m_poly.GetCurrentIter().m_ind));
+  return location::AngleToBearing(math::RadToDeg(ang::AngleTo(m2::PointD::Zero(), direction)));
+}
+
 bool Route::MatchLocationToRoute(location::GpsInfo & location, location::RouteMatchingInfo & routeMatchingInfo) const
 {
   if (!IsValid())
@@ -693,7 +706,7 @@ bool Route::MatchLocationToRoute(location::GpsInfo & location, location::RouteMa
       location.m_latitude = mercator::YToLat(iter.m_pt.y);
       location.m_longitude = mercator::XToLon(iter.m_pt.x);
       if (m_routingSettings.m_matchRoute)
-        location.m_bearing = location::AngleToBearing(GetPolySegAngle(iter.m_ind));
+        location.m_bearing = GetDrivingBearing(location.m_speed);
       return true;
     }
 

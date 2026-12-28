@@ -683,6 +683,50 @@ UNIT_TEST(BearingBesideTheRoad)
   TEST(!match(GetGps(0.01, -0.01)).HasBearing(), ());
 }
 
+// The bearing shown for a car turns little by little around a corner, not at once on the vertex.
+UNIT_TEST(BearingAroundACorner)
+{
+  double const meter = mercator::MetersToMercator(1.0);
+  // 100 m to the north, then 100 m to the east, then back on the same street.
+  vector<m2::PointD> const geometry = {
+      {0.0, 0.0}, {0.0, 100.0 * meter}, {100.0 * meter, 100.0 * meter}, {50.0 * meter, 100.0 * meter}};
+  Route route;
+  route.SetRoutingSettings(GetRoutingSettings(VehicleType::Car));
+  route.SetGeometry(geometry.begin(), geometry.end());
+  vector<RouteSegment> routeSegments;
+  RouteSegmentsFrom({{0, 0, 0, true}, {0, 0, 1, true}, {0, 0, 2, true}}, geometry, {}, {}, routeSegments);
+  FillSegmentInfo({1.0, 2.0, 3.0}, routeSegments);
+  route.SetRouteSegments(std::move(routeSegments));
+
+  auto const getBearing = [&](double xM, double yM, double speed = 5.0)
+  {
+    auto info = GetGps(xM * meter, yM * meter);
+    info.m_speed = speed;
+    location::RouteMatchingInfo matchingInfo;
+    route.MoveIterator(info);
+    TEST(route.MatchLocationToRoute(info, matchingInfo), ());
+    return info.m_bearing;
+  };
+
+  double constexpr kEps = 0.1;
+  TEST_ALMOST_EQUAL_ABS(getBearing(0.0, 0.0), 0.0, kEps, ("The start has nothing behind"));
+  TEST_ALMOST_EQUAL_ABS(getBearing(0.0, 93.0), 0.0, kEps, ());
+  double previous = 0.0;
+  for (double y = 94.0; y < 100.0; y += 1.0)
+  {
+    double const bearing = getBearing(0.0, y);
+    TEST_GREATER_OR_EQUAL(bearing, previous, (y));
+    TEST_LESS(bearing - previous, 15.0, (y));
+    previous = bearing;
+  }
+  TEST_ALMOST_EQUAL_ABS(getBearing(0.01, 100.0), 45.0, 1.0, ("Half of the turn on the corner"));
+  TEST_ALMOST_EQUAL_ABS(getBearing(7.0, 100.0), 90.0, kEps, ());
+  TEST_GREATER(getBearing(7.0, 100.0, 30.0 /* speed */), 65.0, ("A fast car turns on a longer way"));
+  TEST_LESS(getBearing(7.0, 100.0, 30.0 /* speed */), 80.0, ());
+  // The exact end of a U-turn, where the two halves are on the same line.
+  TEST(math::is_finite(getBearing(100.0, 100.0)), ());
+}
+
 UNIT_TEST(RouteNameTest)
 {
   Route route;

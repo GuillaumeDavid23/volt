@@ -292,6 +292,7 @@ Essais réels du Mainteneur le 16/12/2026 sur l'Alpha 2 corrigée (#39). Les cau
 
 | Date | Événement |
 |---|---|
+| 29/12/2026 | Deux pertes du niveau de batterie sans OBD2 (PR 396) et un plantage des réglages, déjà corrigé dans la 6.2. Voir `CAHIER_DES_CHARGES_6.2.md` §4 et §5. |
 | 28/12/2026 | États du tableau relus dans le code de la candidate 6.2 : la preuve citée est un test ou une PR. Aucun retour n'est déclaré vérifié sur téléphone. |
 | 16/12/2026 | Lot 4 : FB-021 à FB-029, retours d'essais réels de l'Alpha 2 (chantier 7) ; diagnostic dans `reviews/ALPHA2_FIELD_FEEDBACK.md`. |
 | 16/12/2026 | Lot 3 : FB-020 (trafic à l'heure réelle de passage), futur chantier VoltNav Predictive Traffic inscrit à la roadmap (Alpha 3), rattaché au Routing Engine 2.0 et au Traffic Engine. |

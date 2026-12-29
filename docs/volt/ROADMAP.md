@@ -2,6 +2,25 @@
 
 ✅ fait et vérifié · 🟡 fait, non vérifié en conditions réelles · 🧪 expérimental, éteint par défaut, non vérifié · 🛠️ en cours · ⬜ à faire
 
+## 6.2 : trajet plus fiable (en cours, branche `claude/voltnav-62-candidate`)
+
+État détaillé, preuves et défauts ouverts : [`CAHIER_DES_CHARGES_6.2.md`](CAHIER_DES_CHARGES_6.2.md). Point au 29/12/2026. Rien n'est validé sur téléphone, en voiture ou sur le vrai Android Auto.
+
+| Lot | État |
+|---|---|
+| Batterie : erreur absolue, météo, pluie, apprentissages (PR 379, 385) | 🟡 ordinateur et émulateur ; limite de 2 points non tenue dans le froid ni contre chaque essai pris seul |
+| Batterie : niveau jamais perdu, arrêts changés sans couper le guidage (PR 394 à 396) | 🛠️ bloquant, hors de la candidate au moment de ce point |
+| Recharge suivie, « Quand repartir ? », +5 et +10 minutes (PR 362, 374, 375, 380) | 🟡 émulateur |
+| Bornes en direct et borne de remplacement (PR 366, 373) | 🟡 émulateur ; service en ligne |
+| Itinéraire choisi gardé, position perdue dite (PR 364, 387, 390) | 🟡 émulateur et voiture simulée |
+| Carte : voiture jamais figée, fermeture après 68 min, jour/nuit, voiture 3D (PR 371, 376, 377, 381, 382, 392) | 🟡 émulateur |
+| Heure d'arrivée : péages (PR 386) | 🟡 ordinateur |
+| Trafic partiel (PR 359) | 🧪 éteint par défaut |
+| Recherche en ligne (PR 285) | 🧪 fermée |
+| Android Auto : coupures, trajet entier, jauges (PR 340, 341, 360) | 🟡 voiture simulée ; DHU à jouer |
+| Surveillance du serveur (PR 384) | 🛠️ codée, aucun passage programmé |
+| APK et AAB de la 6.2 finale | ⬜ après la campagne complète |
+
 ## Alpha 2 (livrée pour essais le 16/12/2026)
 
 Décision du 16/12/2026 : une seule grosse Alpha 2 au lieu de versions 1.1, 1.2, 2 et 3. L'Alpha 1 (`main` à `ad48bc9f`, PR #15) reste la référence stable et la solution de retour arrière. Intégration progressive dans la branche `integration/alpha-2`. Plan complet, dépendances, vagues et critères d'acceptation : [`ALPHA2_PLAN.md`](ALPHA2_PLAN.md). Retours utilisateurs : `USER_FEEDBACK.md` (PR #18).

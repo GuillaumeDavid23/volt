@@ -79,6 +79,9 @@ object VoltChargeAvailability {
     var planVersion = 0
         private set
 
+    /** Main thread: the stations the plan was chosen from, and those of them left out as broken down. */
+    private var planned: Pair<List<String>, Set<String>>? = null
+
     /** The statuses come from VoltNav's server. */
     @Volatile
     var live = false
@@ -213,7 +216,7 @@ object VoltChargeAvailability {
             live = read.live
             madeAtMs = read.madeAtMs
             fetchedAtMs = System.currentTimeMillis()
-            if (nationalAsked) planVersion++
+            if (nationalAsked && changesPlan()) planVersion++
         }
         nationalAsked = false
         val answered = waiting.toList()
@@ -324,13 +327,27 @@ object VoltChargeAvailability {
         )
 
     /** One of the stations [ids] of a plan is now reported out of service. */
-    internal fun anyBroken(ids: Collection<String>, nowMs: Long = System.currentTimeMillis()): Boolean {
+    internal fun anyBroken(ids: Collection<String>, nowMs: Long = System.currentTimeMillis()): Boolean =
+        brokenAmong(ids, nowMs).isNotEmpty()
+
+    private fun brokenAmong(ids: Collection<String>, nowMs: Long = System.currentTimeMillis()): Set<String> {
         val fastCar = fastCar()
-        return ids.any { broken(statuses[it]?.seenBy(fastCar), nowMs, VoltDeparture.leadS()) }
+        val leadS = VoltDeparture.leadS()
+        return ids.filterTo(HashSet()) { broken(statuses[it]?.seenBy(fastCar), nowMs, leadS) }
     }
+
+    /** Main thread: a plan is being chosen among [stations]. */
+    internal fun plannedAmong(stations: List<StationOnRoute>) {
+        val ids = stations.map { it.station.id }
+        planned = ids to brokenAmong(ids)
+    }
+
+    /** A plan only knows which stations are broken down: free or occupied, it would be the same again. */
+    private fun changesPlan(): Boolean = planned?.let { (ids, left) -> brokenAmong(ids) != left } ?: true
 
     internal fun forgetForTests() {
         statuses = emptyMap()
+        planned = null
         fetchedAtMs = null
         madeAtMs = 0L
         current = null

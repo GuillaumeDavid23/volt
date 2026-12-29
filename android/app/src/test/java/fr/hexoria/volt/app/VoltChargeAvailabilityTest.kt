@@ -182,6 +182,38 @@ class VoltChargeAvailabilityTest {
         assertEquals("a file that came by itself never changes the plan", before, VoltChargeAvailability.planVersion)
     }
 
+    /** Emulator campaign, 29/12: « Démarrer » stayed grey for half a minute, the trip was planned again for nothing. */
+    @Test
+    fun askingPlansAgainOnlyWhenAStationOfTheTripBrokeDownOrIsBack() {
+        fun changes(vararg rows: String): Boolean {
+            serve(*rows)
+            val before = VoltChargeAvailability.planVersion
+            assertEquals(true, ask())
+            return VoltChargeAvailability.planVersion != before
+        }
+        val free = "A 2 0 0 0 2 0 0 0 5 1 5"
+        val broken = "B 0 0 2 0 0 0 2 0 30 1 30"
+        VoltChargeAvailability.plannedAmong(listOf(on("A"), on("B")))
+        assertFalse("the first statuses, nothing broken", changes(free))
+        val taken = "A 0 2 0 0 0 2 0 0 1 1 1"
+        assertFalse("taken since, one down elsewhere", changes(taken, "Z 0 0 1 0 0 0 1 0 5 1 5"))
+        assertTrue("one of the trip broke down", changes(free, broken))
+        VoltChargeAvailability.plannedAmong(listOf(on("A"), on("B")))
+        assertFalse("already left out", changes(free, broken))
+        assertTrue("it works again", changes(free, "B 2 0 0 0 2 0 0 0 1 1 1"))
+    }
+
+    /** What came by itself did not change the plan: the driver who asks next still gets it. */
+    @Test
+    fun aBreakdownReadWithoutAskingIsNotLostForTheDriverWhoAsks() {
+        VoltChargeAvailability.plannedAmong(listOf(on("A"), on("B")))
+        serve("A 0 0 2 0 0 0 2 0 30 1 30")
+        load()
+        val before = VoltChargeAvailability.planVersion
+        assertEquals(true, ask())
+        assertEquals(before + 1, VoltChargeAvailability.planVersion)
+    }
+
     @Test
     fun withoutTheServerNothingIsSaidNorAskedAgainAtOnce() {
         refuse()

@@ -460,7 +460,7 @@ object VoltTripPrep {
                     return@post
                 }
                 Log.i(TAG, "Resumed trip: checking its ${plan.stops.size} stops from here")
-                lastPlan = plan
+                lastPlan = plan.also { p -> VoltChargeAvailability.plannedAmong(p.stops.map { it.stationOnRoute }) }
                 lastCheck = null
                 if (prep.planned(gen, plan, accepted = true)) check(gen, corridor)
                 notifyListeners()
@@ -478,7 +478,7 @@ object VoltTripPrep {
         val ends = Framework.nativeGetRoutePoints().let { p ->
             (p.first().mLat to p.first().mLon) to (p.last().mLat to p.last().mLon)
         }
-        val guessed = VoltRouteCharging.stationsAlong(corridor)
+        val guessed = VoltRouteCharging.stationsAlong(corridor).also(VoltChargeAvailability::plannedAmong)
         val access = VoltStationAccess.ask(guessed)
         val pinned = VoltDriverChoices.pinnedAhead(ctx, guessed.map { it.station.id }.toSet())
         val priced = VoltChargeTariffs.plannerPrefs(ctx, prefs).copy(pinnedStationIds = pinned)

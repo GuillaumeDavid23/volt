@@ -38,9 +38,19 @@ env:
           optional: true
       # A level typed more than 30 min ago is asked again.
       - runFlow: ../sub/level.yaml
+      # The guidance usually starts by itself: a tap on the button still greyed out would land on what replaces it.
       - tapOn:
           id: start
+          enabled: true
           optional: true
+      - runFlow:
+          when:
+            visible:
+              id: volt_battery_picker_ok
+            notVisible:
+              id: start
+          commands:
+            - back
       - waitForAnimationToEnd
 - assertVisible:
     id: nav_bottom_frame

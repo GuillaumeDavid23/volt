@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import app.organicmaps.sdk.Framework
+import fr.hexoria.volt.app.smart.VoltSmart
 import fr.hexoria.volt.ev.EVRoutePlanner
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteCorridor
@@ -14,6 +15,7 @@ import fr.hexoria.volt.ev.cost.RouteVariant
 import fr.hexoria.volt.ev.cost.TariffDefaults
 import fr.hexoria.volt.ev.routing.EconomyCandidate
 import fr.hexoria.volt.ev.routing.RouteShape
+import fr.hexoria.volt.ev.smart.RoadFigures
 import fr.hexoria.volt.ev.trip.RouteValidation
 import fr.hexoria.volt.ev.trip.RouteWay
 import fr.hexoria.volt.ev.trip.TripOption
@@ -46,6 +48,10 @@ object VoltRouteAlternatives {
     /** Their shapes, in the same order; read only for the economic profile. */
     private var shapes: List<RouteShape?> = emptyList()
 
+    /** The kind of road at each point, in the same order; read only for the smart planner. */
+    private var kinds: List<IntArray?> = emptyList()
+    private var roads: List<RoadFigures?> = emptyList()
+
     /** Which way each of them goes, in the same order, for the cards. */
     internal var ways: List<RouteWay> = emptyList()
         private set
@@ -71,7 +77,21 @@ object VoltRouteAlternatives {
         cached = emptyList()
         profiles = emptyList()
         shapes = emptyList()
+        kinds = emptyList()
+        roads = emptyList()
         ways = emptyList()
+    }
+
+    /** What one of them drives on, for the smart planner; null when the map does not say. */
+    internal fun roads(option: TripOption): RoadFigures? = roads.getOrNull(option.variant)
+
+    internal fun kinds(option: TripOption): IntArray? = kinds.getOrNull(option.variant)
+
+    internal fun variant(option: TripOption): RouteVariant? = cached.getOrNull(option.variant)?.first
+
+    /** The roads of [variants] for a car that needs no plan, whose routes are not read by [refresh]. */
+    internal fun readShapes(variants: List<RouteVariant>) {
+        if (cached.map { it.first.copy(active = false) } != variants.map { it.copy(active = false) }) read(variants)
     }
 
     /** [option] for the economic choice, charging included; null when its geometry is not known. */
@@ -105,6 +125,9 @@ object VoltRouteAlternatives {
         cached = variants.indices.map { i -> variants[i] to profiles[i]?.let { RouteCorridor.fromFlat(it) } }
         ways = waysOf(variants)
         shapes = profiles.mapIndexed { i, profile -> VoltEconomyRoute.shape(i, profile) }
+        val smart = VoltTripPrep.appContext?.let(VoltSmart::isOn) == true
+        kinds = if (smart) variants.indices.map { Framework.nativeGetRouteVariantRoadProfile(it) } else emptyList()
+        roads = kinds.mapIndexed { i, k -> RoadFigures.of(profiles[i], k) }
     }
 
     /**
@@ -134,6 +157,7 @@ object VoltRouteAlternatives {
         val tariffs = TariffDefaults.filled(VoltGarage.selected(context)?.tariffs ?: EnergyTariffs())
         val priced = VoltChargeTariffs.plannerPrefs(context, prefs)
         val pricing = VoltChargeTariffs.pricing(VoltGarage.selected(context))
+        val smart = VoltSmart.isOn(context)
         worker.execute {
             val options = routes.mapIndexedNotNull { i, (v, corridor) ->
                 // A newer request replaced this one: its plans would be thrown away on the main thread anyway.
@@ -162,6 +186,8 @@ object VoltRouteAlternatives {
                     energy,
                     v.toll,
                     validation = validated,
+                    // As announced once the route is built: the speeds of its segments alone would flatter the others.
+                    etaS = v.facts.totalTimeS.takeIf { smart },
                 )
             }
             main.post {

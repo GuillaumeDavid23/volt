@@ -4,6 +4,8 @@ import android.content.Context
 import android.util.Log
 import android.widget.Toast
 import app.organicmaps.R
+import fr.hexoria.volt.app.smart.VoltSmart
+import fr.hexoria.volt.app.smart.VoltSmartTrip
 import fr.hexoria.volt.ev.cost.RouteVariant
 import fr.hexoria.volt.ev.trip.TripKey
 import fr.hexoria.volt.ev.trip.TripOption
@@ -66,6 +68,7 @@ internal object VoltPreferredRoute {
 
     /** The planning was closed: the same trip asked again later starts afresh. */
     fun forget() {
+        VoltSmartTrip.forget()
         autoFor = null
         revertedFor = null
         driverFor = null
@@ -80,7 +83,12 @@ internal object VoltPreferredRoute {
     fun toShow(tripKey: TripKey?, options: TripOptions): TripOption? {
         val key = keyOf(tripKey) ?: return null
         if (key == revertedFor || isDrivers()) return null
-        val better = VoltEconomyRoute.better(options, key == autoFor) ?: return null
+        val smart = VoltTripPrep.appContext?.takeIf(VoltSmart::isOn)
+        val better = if (smart != null) {
+            VoltSmartTrip.better(smart, options.all)
+        } else {
+            VoltEconomyRoute.better(options, key == autoFor)
+        } ?: return null
         if (key == autoFor) {
             if (!better.checked) return null
             revertedFor = key

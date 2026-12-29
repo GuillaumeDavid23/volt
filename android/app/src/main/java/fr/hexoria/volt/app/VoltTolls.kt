@@ -67,6 +67,9 @@ object VoltTolls {
         return profile?.let { estimate(context, it, VoltGarage.selected(context)?.effectiveTollClass()?.value) }
     }
 
+    /** A toll asked by [of] or [shown] is still being worked out. */
+    fun isWorking(): Boolean = done.containsValue(null)
+
     /** Runs the last [action] of [who] once, when the tolls being worked out are ready; nothing when none is. */
     fun whenReady(who: Any, action: () -> Unit) {
         if (done.containsValue(null)) waiting[who] = action

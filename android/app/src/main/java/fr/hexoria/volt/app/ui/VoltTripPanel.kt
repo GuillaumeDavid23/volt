@@ -38,6 +38,7 @@ import fr.hexoria.volt.app.VoltTripPrep
 import fr.hexoria.volt.app.VoltUnknownArea
 import fr.hexoria.volt.app.VoltWeather
 import fr.hexoria.volt.app.maps.VoltNoMap
+import fr.hexoria.volt.app.smart.VoltSmartPanel
 import fr.hexoria.volt.ev.Availability
 import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.ChargingStopMarks
@@ -84,7 +85,8 @@ object VoltTripPanel {
         if (!show) panel.findViewById<View>(R.id.volt_trip_energy).isVisible = false
         // Kept while a route is built again (a charging stop added): the sheet does not jump.
         compact.isVisible = electric && RoutingController.get().endPoint != null
-        if (!compact.isVisible) return false
+        if (!electric && VoltSmartPanel.hasDriveSheet(panel.context)) VoltSmartPanel.bindDrive(compact, info)
+        if (!electric || !compact.isVisible) return false
         val state = VoltTripPrep.state()
         if (info != null) {
             val input = advised(panel.context, input(panel.context, info, state))

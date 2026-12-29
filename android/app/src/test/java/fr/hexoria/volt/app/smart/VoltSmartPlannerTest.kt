@@ -1,0 +1,238 @@
+package fr.hexoria.volt.app.smart
+
+import android.os.Looper
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
+import app.organicmaps.R
+import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.routing.RouteMarkData
+import app.organicmaps.sdk.routing.RouteMarkType
+import app.organicmaps.sdk.routing.RoutingController
+import app.organicmaps.sdk.routing.RoutingOptions
+import app.organicmaps.sdk.util.Config as AppConfig
+import fr.hexoria.volt.app.VoltAppStartTest
+import fr.hexoria.volt.app.VoltCarPreparationSource
+import fr.hexoria.volt.app.VoltDeparture
+import fr.hexoria.volt.app.VoltDriveRoutes
+import fr.hexoria.volt.app.VoltGarage
+import fr.hexoria.volt.app.VoltPreferredRoute
+import fr.hexoria.volt.ev.smart.LiveProposal
+import fr.hexoria.volt.ev.smart.LiveTopic
+import fr.hexoria.volt.ev.smart.TripLimits
+import fr.hexoria.volt.ev.smart.TripStyle
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.MockedStatic
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.mockStatic
+import org.mockito.Mockito.`when`
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/** The smart planner wired in the app, for a car without any charge to plan; the engine is simulated. */
+@RunWith(RobolectricTestRunner::class)
+@Config(
+    sdk = [34],
+    application = VoltAppStartTest.NoCoreApplication::class,
+    qualifiers = "fr-rFR-w412dp-h915dp-xhdpi",
+    instrumentedPackages = ["app.organicmaps.sdk"],
+)
+class VoltSmartPlannerTest {
+    private val app get() = RuntimeEnvironment.getApplication()
+    private val mocks = mutableListOf<MockedStatic<*>>()
+    private val told = mutableListOf<Boolean>()
+    private val departures = mutableListOf<Long>()
+    private lateinit var framework: MockedStatic<Framework>
+
+    @Before
+    fun setUp() {
+        val routing = mock(RoutingController::class.java)
+        `when`(routing.isPlanning).thenReturn(true)
+        `when`(routing.isBuilt).thenReturn(true)
+        `when`(routing.isVehicleRouterType).thenReturn(true)
+        mocks += mockStatic(RoutingController::class.java).also {
+            it.`when`<RoutingController> { RoutingController.get() }.thenReturn(routing)
+        }
+        mocks += mockStatic(RoutingOptions::class.java)
+        mocks += mockStatic(AppConfig::class.java)
+        framework = mockStatic(Framework::class.java)
+        mocks += framework
+        to(47.0)
+        framework.`when`<Array<Array<String>>> { Framework.nativeGetRouteVariantRoads() }
+            .thenReturn(arrayOf(arrayOf("A 5"), arrayOf("N 6"), arrayOf("D 965")))
+        VoltSmart.tellEngine = { told += it }
+        VoltDeparture.tellEngine = { departures += it }
+        reset()
+    }
+
+    @After
+    fun tearDown() {
+        reset()
+        mocks.reversed().forEach { it.close() }
+    }
+
+    private fun reset() {
+        VoltGarage.resetForTests()
+        VoltDriveRoutes.resetForTests()
+        VoltPreferredRoute.forget()
+        VoltDeparture.forget()
+    }
+
+    private fun to(lat: Double) = framework.`when`<Array<RouteMarkData>> { Framework.nativeGetRoutePoints() }
+        .thenReturn(
+            arrayOf(
+                RouteMarkData("", "", RouteMarkType.Start, 0, true, true, false, 48.0, 5.0),
+                RouteMarkData("", "", RouteMarkType.Finish, 0, true, false, false, lat, 5.0),
+            ),
+        )
+
+    /** Minutes of each route with its tolled kilometres; the first one is shown. */
+    private fun routes(vararg routes: Pair<Int, Double>) {
+        val flat = routes.flatMapIndexed { i, (min, tollKm) ->
+            listOf(if (i == 0) 1.0 else 0.0, 120_000.0 + i * 1_000, min * 60.0, tollKm * 1000, tollKm * 1000)
+        }
+        framework.`when`<DoubleArray> { Framework.nativeGetRouteVariants() }.thenReturn(flat.toDoubleArray())
+    }
+
+    private class Shown(val compact: View, val panel: View)
+
+    private fun bind(): Shown {
+        val a = Robolectric.buildActivity(AppCompatActivity::class.java)
+            .also { it.get().setTheme(R.style.MwmTheme) }.setup().get()
+        val root = FrameLayout(a)
+        val inflater = LayoutInflater.from(a)
+        val compact = inflater.inflate(R.layout.volt_trip_compact, root, false).apply { isVisible = true }
+        val panel = inflater.inflate(R.layout.altitude_chart_panel, root, false)
+        VoltSmartPanel.bind(compact, panel)
+        return Shown(compact, panel)
+    }
+
+    @Test
+    fun aTapOnACardShowsItsRoute() {
+        routes(79 to 80.0, 100 to 0.0)
+        VoltSmart.setStyle(app, TripStyle.FAST)
+        val shown = bind()
+        val advice = requireNotNull(VoltSmartTrip.advice(app))
+        assertEquals(0, advice.recommended?.id?.variant)
+        assertTrue(shown.compact.findViewById<View>(R.id.volt_smart_strip).isVisible)
+        assertTrue(shown.panel.findViewById<View>(R.id.volt_smart_details).isVisible)
+        VoltSmartTrip.choose((advice.cards + advice.others).first { it.id.variant == 1 }.route.option)
+        framework.verify { Framework.nativeSelectRouteVariant(1) }
+    }
+
+    @Test
+    fun switchedOffThePreparationIsTheOneOfThe62() {
+        routes(79 to 80.0, 100 to 0.0)
+        VoltSmart.setOn(app, false)
+        val shown = bind()
+        assertNull(VoltSmartTrip.advice(app))
+        assertFalse(shown.compact.findViewById<View>(R.id.volt_smart_strip).isVisible)
+        assertFalse(shown.panel.findViewById<View>(R.id.volt_smart_details).isVisible)
+        assertFalse(VoltSmartPanel.hasDriveSheet(app))
+        assertEquals(listOf(false), told)
+    }
+
+    /** Without a car there is no fuel price: no total is made up. */
+    @Test
+    fun aMissingPriceIsSaidNotGuessed() {
+        routes(79 to 80.0, 100 to 0.0)
+        val shown = bind()
+        val words = texts(shown.panel.findViewById(R.id.volt_smart_details))
+        assertTrue(words.toString(), app.getString(R.string.volt_smart_cost_unknown) in words)
+        assertTrue(words.none { it.contains("0,00") })
+    }
+
+    private fun texts(v: View): List<String> = when {
+        !v.isVisible -> emptyList()
+        v is TextView -> listOf(v.text.toString())
+        v is ViewGroup -> (0 until v.childCount).flatMap { texts(v.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    @Test
+    fun theCarShowsTheRoutesOfThePhone() {
+        routes(79 to 80.0, 100 to 0.0, 104 to 0.0)
+        framework.`when`<Boolean> { Framework.nativeSelectRouteVariant(org.mockito.ArgumentMatchers.anyInt()) }
+            .thenReturn(true)
+        val source = VoltCarPreparationSource(app)
+        val advice = requireNotNull(VoltSmartTrip.advice(app))
+        val list = requireNotNull(source.trip()).routes()
+        if (advice.cards.size > 1) assertEquals(advice.cards.map { it.id.variant }, list.map { it.variant() })
+        assertEquals(1, list.count { it.shown() })
+        assertTrue(source.choose(list.first { !it.shown() }))
+        assertTrue(VoltPreferredRoute.isDrivers())
+    }
+
+    @Test
+    fun whatTheDriverSetIsKept() {
+        val limits = TripLimits(maxExtraMin = 20, maxTollEur = 10.0, maxStops = 0, avoidSmallRoads = true)
+        VoltSmart.setLimits(app, limits)
+        VoltSmart.setStyle(app, TripStyle.COMFORT)
+        assertEquals(limits, VoltSmart.limits(app))
+        assertEquals(TripStyle.COMFORT, VoltSmart.style(app))
+        VoltSmart.setLimits(app, TripLimits())
+        assertEquals(TripLimits(), VoltSmart.limits(app))
+    }
+
+    @Test
+    fun anArrivalAskedForSetsTheDeparture() {
+        val target = System.currentTimeMillis() + 5 * HOUR_MS
+        VoltArriveBy.set(target)
+        VoltArriveBy.onTrip(3600.0)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(target - HOUR_MS - 10 * MIN_MS, VoltDeparture.plannedMs)
+        assertEquals(target, VoltArriveBy.targetMs)
+        // The same trip told again asks for nothing.
+        val asked = departures.size
+        VoltArriveBy.onTrip(3600.0)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(asked, departures.size)
+        // A departure chosen by the driver replaces it.
+        VoltDeparture.set(null)
+        assertNull(VoltArriveBy.targetMs)
+    }
+
+    @Test
+    fun anArrivalOutOfReachIsSaid() {
+        VoltArriveBy.set(System.currentTimeMillis() + 30 * MIN_MS)
+        VoltArriveBy.onTrip(3600.0)
+        assertNotNull(VoltArriveBy.lateMs)
+        assertNull(VoltDeparture.plannedMs)
+    }
+
+    @Test
+    fun aRefusalOutlivesTheApp() {
+        val p = LiveProposal(LiveTopic.CHARGE_USELESS, "station")
+        assertFalse(VoltLiveAdvice.mayAsk(app, p, 0))
+        assertTrue(VoltLiveAdvice.mayAsk(app, p, 2 * MIN_MS))
+        // On screen, it stays there.
+        assertTrue(VoltLiveAdvice.mayAsk(app, p, 2 * MIN_MS + 10_000))
+        VoltLiveAdvice.refused(app, p, 3 * MIN_MS)
+        // Another trip in between: this one is read again from the disk.
+        to(46.0)
+        assertFalse(VoltLiveAdvice.mayAsk(app, p, 4 * MIN_MS))
+        to(47.0)
+        assertFalse(VoltLiveAdvice.mayAsk(app, p, 40 * MIN_MS))
+        assertFalse(VoltLiveAdvice.mayAsk(app, p, 60 * MIN_MS))
+    }
+
+    private companion object {
+        const val MIN_MS = 60_000L
+        const val HOUR_MS = 60 * MIN_MS
+    }
+}

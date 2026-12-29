@@ -43,7 +43,7 @@ object VoltTripSamples {
     }.timeInMillis
 
     @Suppress("LongParameterList")
-    private fun stop(
+    internal fun stop(
         id: String,
         name: String,
         network: String,
@@ -73,7 +73,7 @@ object VoltTripSamples {
     )
 
     @Suppress("LongParameterList")
-    private fun option(
+    internal fun option(
         variant: Int,
         active: Boolean,
         driveS: Double,
@@ -190,7 +190,7 @@ object VoltTripSamples {
         nowMs = at1643(),
     )
 
-    private fun input(
+    internal fun input(
         options: TripOptions,
         departure: Double,
         destination: String,

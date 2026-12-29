@@ -7,6 +7,7 @@ import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
 import fr.hexoria.volt.app.notification.VoltChargeNotification
 import fr.hexoria.volt.app.places.VoltPlacesStore
 import fr.hexoria.volt.app.radar.SpeedAssistCenter
+import fr.hexoria.volt.app.smart.VoltSmart
 import fr.hexoria.volt.app.tables.VoltTables
 import fr.hexoria.volt.app.telemetry.VoltTelemetryHost
 import fr.hexoria.volt.app.testers.VoltTesters
@@ -51,6 +52,7 @@ object VoltAppStart {
         VoltRouteSearch.init()
         VoltEconomyRoute.init(app)
         VoltDriveRoutes.init(app)
+        VoltSmart.init(app)
         VoltRouteVehicle.init(app)
         fr.hexoria.volt.app.ui.VoltTripFeedback.init(app)
         VoltNavVoice.init(app)

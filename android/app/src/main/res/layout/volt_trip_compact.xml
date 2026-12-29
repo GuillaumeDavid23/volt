@@ -50,6 +50,8 @@
       android:layout_height="wrap_content"
       android:orientation="vertical">
 
+      <include layout="@layout/volt_smart_strip" />
+
       <!-- When the trip starts (VoltDepartureSheet), and keeping it for later (the button of the bar,
            VoltCompactPanel): two quiet words, one under the other when they do not fit. -->
       <fr.hexoria.volt.app.ui.VoltAdaptiveRow

@@ -6,6 +6,7 @@ import androidx.annotation.VisibleForTesting
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
+import fr.hexoria.volt.app.smart.VoltLiveAdvice
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.RouteSegment
@@ -17,6 +18,8 @@ import fr.hexoria.volt.ev.charge.ArrivalNow
 import fr.hexoria.volt.ev.charge.SpareCharge
 import fr.hexoria.volt.ev.charge.SpareChargeFinder
 import fr.hexoria.volt.ev.charge.SpareChargeWatch
+import fr.hexoria.volt.ev.smart.LiveProposal
+import fr.hexoria.volt.ev.smart.LiveTopic
 
 /**
  * « Recharge plus nécessaire · 18 % à l'arrivée. Retirer l'arrêt ? » while driving, the other way round of
@@ -42,9 +45,20 @@ internal object VoltSpareCharge {
         }
         if (lookedMs?.let { now - it < LOOK_MS } == true) return
         lookedMs = now
-        val spare = watch.update(find(context, trip), now) ?: return withdraw()
+        val spare = watch.update(find(context, trip), now)
+        if (spare == null) {
+            VoltLiveAdvice.none(now)
+            return withdraw()
+        }
+        val proposal = LiveProposal(LiveTopic.CHARGE_USELESS, spare.stop.station.id)
+        if (!VoltLiveAdvice.mayAsk(context, proposal, now)) return withdraw()
         DriverQuestions.board.ask(DriverQuestion.DropCharge(spare)) { answer ->
-            if (answer == DriverAnswer.Yes) drop(spare) else keep(listOf(spare.stop.station.id))
+            if (answer == DriverAnswer.Yes) {
+                drop(spare)
+            } else {
+                keep(listOf(spare.stop.station.id))
+                VoltLiveAdvice.refused(context, proposal, now)
+            }
         }
     }
 

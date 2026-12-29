@@ -156,6 +156,9 @@
     </LinearLayout>
   </LinearLayout>
 
+  <!-- VoltNav: what the proposed route costs and how to do better, for every car (VoltSmartDetails). -->
+  <include layout="@layout/volt_smart_details" />
+
   <!-- VoltNav: rest of the electric trip summary, then the vehicle of the trip, full width. -->
   <include layout="@layout/volt_trip_summary" />
 

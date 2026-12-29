@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Smart planner (VoltNav 6.3, app/smart). « about » is said wherever a price is indicative. -->
+<resources>
+  <string name="volt_smart_role_recommended">Recommended</string>
+  <string name="volt_smart_role_fastest">Fastest</string>
+  <string name="volt_smart_role_cheapest">Cheapest</string>
+  <string name="volt_smart_role_chosen">Your choice</string>
+  <string name="volt_smart_price_unknown">Price unknown</string>
+  <string name="volt_smart_price_working">Price…</string>
+  <string name="volt_smart_about">about %1$s</string>
+  <string name="volt_smart_searching">Looking for other routes…</string>
+
+  <string name="volt_smart_saves_both">%1$s and %2$s saved.</string>
+  <string name="volt_smart_saves_money_same">Save %1$s for the same time.</string>
+  <string name="volt_smart_saves_money">Save %1$s for %2$s more.</string>
+  <string name="volt_smart_saves_money_free">Save %1$s without tolls, for %2$s more.</string>
+  <string name="volt_smart_saves_money_small">Save %1$s, but with %2$s more and %3$d km of small roads.</string>
+  <string name="volt_smart_saves_time">Save %1$s for %2$s more.</string>
+  <string name="volt_smart_saves_time_same">Save %1$s for the same price.</string>
+  <string name="volt_smart_saves_time_unknown">Save %1$s. The price difference is not known.</string>
+  <plurals name="volt_smart_fewer_stops">
+    <item quantity="one">Same time with one charge less.</item>
+    <item quantity="other">Same time with %1$d charges less.</item>
+  </plurals>
+  <string name="volt_smart_shorter_free">%1$d km less, without tolls.</string>
+  <string name="volt_smart_avoids_toll">Without tolls, for %1$s more.</string>
+  <string name="volt_smart_avoids_toll_same">Without tolls, for the same time.</string>
+  <string name="volt_smart_fewer_small">%1$d km of small roads less, for %2$s more.</string>
+  <string name="volt_smart_fewer_small_same">%1$d km of small roads less, for the same time.</string>
+  <string name="volt_smart_costs_more">%1$s more and %2$s more.</string>
+  <string name="volt_smart_costs_more_time">%1$s more, with nothing saved for sure.</string>
+  <string name="volt_smart_costs_more_money">%1$s more for the same time.</string>
+  <string name="volt_smart_equivalent">Same time and same price, within a little.</string>
+  <string name="volt_smart_best">The fastest and the cheapest.</string>
+  <string name="volt_smart_best_unpriced">The fastest. Some prices are not known.</string>
+  <string name="volt_smart_only">The only route worth taking for this trip.</string>
+  <string name="volt_smart_vs_recommended">Compared with the recommended route</string>
+  <string name="volt_smart_vs_fastest">Compared with the fastest route</string>
+  <string name="volt_smart_vs_cheapest">Compared with the cheapest route</string>
+  <string name="volt_smart_limits_broken">No route keeps all your limits. This one comes closest.</string>
+  <string name="volt_smart_toll_offer">With tolls: %1$s</string>
+
+  <string name="volt_smart_cost_title">Cost of the trip</string>
+  <string name="volt_smart_cost_energy">Energy used</string>
+  <string name="volt_smart_cost_toll">Tolls</string>
+  <string name="volt_smart_cost_total">Total</string>
+  <string name="volt_smart_cost_on_the_way">Of which to pay on the way</string>
+  <string name="volt_smart_cost_on_the_way_note">The rest is the energy already in the battery.</string>
+  <string name="volt_smart_cost_free">none</string>
+  <string name="volt_smart_cost_unknown">unknown</string>
+  <string name="volt_smart_cost_missing">Without this price, no total and no cheapest route can be given.</string>
+
+  <string name="volt_smart_charge_title">Other ways to charge</string>
+  <string name="volt_smart_charge_quickest">Shorter stops</string>
+  <string name="volt_smart_charge_fewer">Fewer stops</string>
+  <string name="volt_smart_charge_cheapest">Cheaper chargers</string>
+  <string name="volt_smart_charge_no_detour">Without a detour</string>
+  <string name="volt_smart_charge_there">Charge on arrival</string>
+  <string name="volt_smart_charge_applied">Charging stops changed</string>
+
+  <string name="volt_smart_speed_title">Speed on the motorway</string>
+  <string name="volt_smart_speed_usual">Usual speed</string>
+  <string name="volt_smart_speed_kmh">At %1$d km/h</string>
+  <string name="volt_smart_speed_note">Estimates on the motorway parts only, below the speed limit.</string>
+  <plurals name="volt_smart_speed_fewer_faster">
+    <item quantity="one">At %1$d km/h, you avoid a charge and arrive %3$d min earlier.</item>
+    <item quantity="other">At %1$d km/h, you avoid %2$d charges and arrive %3$d min earlier.</item>
+  </plurals>
+
+  <string name="volt_smart_others_title">Other routes</string>
+
+  <string name="volt_smart_prefs">My preferences: %1$s</string>
+  <string name="volt_smart_prefs_title">What matters to you</string>
+  <string name="volt_smart_style_fast">Fast</string>
+  <string name="volt_smart_style_fast_text">Arrive as early as possible.</string>
+  <string name="volt_smart_style_smart">Smart</string>
+  <string name="volt_smart_style_smart_text">The best balance between time and money.</string>
+  <string name="volt_smart_style_economy">Economical</string>
+  <string name="volt_smart_style_economy_text">Spend less, even if it takes longer.</string>
+  <string name="volt_smart_style_comfort">Comfortable</string>
+  <string name="volt_smart_style_comfort_text">Main roads, few turns and few stops.</string>
+  <string name="volt_smart_limits_title">My limits</string>
+  <string name="volt_smart_limit_extra">Longer than the fastest by at most</string>
+  <string name="volt_smart_limit_toll">Tolls</string>
+  <string name="volt_smart_limit_total">Total cost</string>
+  <string name="volt_smart_limit_stops">Charging stops</string>
+  <string name="volt_smart_limit_main_roads">Avoid small roads</string>
+  <string name="volt_smart_limit_none">No limit</string>
+  <string name="volt_smart_limit_min">%1$d min</string>
+  <string name="volt_smart_limit_eur">%1$d € at most</string>
+  <string name="volt_smart_limit_stops_max">%1$d at most</string>
+  <string name="volt_smart_enabled">Smart planner</string>
+  <string name="volt_smart_enabled_text">Off, the trip is prepared as in version 6.2.</string>
+
+  <string name="volt_smart_card_description">%1$s: %2$s, %3$s</string>
+
+  <string name="volt_departure_at_tab">Leave at</string>
+  <string name="volt_departure_by_tab">Arrive before</string>
+  <string name="volt_arrive_by_line">Departure %1$s to arrive before %2$s</string>
+  <string name="volt_arrive_by_late">Leaving now, you arrive at %1$s, after %2$s.</string>
+  <string name="volt_arrive_by_note">The departure is worked out from the planned trip, 10 minutes early. Future traffic is not known and may delay you.</string>
+</resources>

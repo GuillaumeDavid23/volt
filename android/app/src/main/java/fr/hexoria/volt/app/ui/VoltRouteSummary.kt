@@ -17,6 +17,7 @@ import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltMealStay
 import fr.hexoria.volt.app.VoltNavBattery
 import fr.hexoria.volt.app.VoltTripQuestions
+import fr.hexoria.volt.app.smart.VoltSmartPanel
 import fr.hexoria.volt.app.traffic.VoltRouteClosures
 import fr.hexoria.volt.ev.VoltVehicle
 
@@ -49,6 +50,7 @@ object VoltRouteSummary {
         bindDepartureTime(anchor, carPlanning && !panel)
         bindMeal(anchor, carPlanning && !panel)
         bindTotal(anchor.rootView, anchor, info?.takeIf { carPlanning && !panel })
+        bindSmart(anchor)
         if (carPlanning) VoltTripQuestions.onTrip(anchor, info)
         if (panel) {
             anchor.isVisible = false
@@ -58,6 +60,14 @@ object VoltRouteSummary {
         val arrival = info?.takeIf { controller.isVehicleRouterType && !controller.isFollowingTrack }
             ?.let { VoltNavBattery.arrivalLine(ctx, it) }
         bindBattery(row, anchor, info, arrival, carPlanning)
+    }
+
+    /** Last: it takes the place of what the rest says of the routes and of the price. */
+    private fun bindSmart(anchor: View) {
+        val panel = generateSequence(anchor) { it.parent as? View }.firstOrNull { it.id == R.id.altitude_chart_panel }
+        val compact = anchor.rootView.findViewById<View>(R.id.volt_trip_compact)
+            ?: anchor.context.hostActivity()?.findViewById(R.id.volt_trip_compact)
+        if (panel != null && compact != null) VoltSmartPanel.bind(compact, panel)
     }
 
     /** The time of a car without the trip sheet, in the headline: the line under the costs would repeat it. */

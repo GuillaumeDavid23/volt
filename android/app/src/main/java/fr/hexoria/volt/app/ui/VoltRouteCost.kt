@@ -18,6 +18,7 @@ import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltRouteSearch
 import fr.hexoria.volt.app.VoltTolls
+import fr.hexoria.volt.app.smart.VoltSmart
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.VoltVehicle
@@ -65,7 +66,7 @@ object VoltRouteCost {
         val why = outlook?.let { o -> VoltGarage.selected(ctx)?.let { VoltFuelText.why(ctx, it, o) } }
         val noConsumption = outlook != null && MissingFigure.CONSUMPTION in outlook.missing
         row.findViewById<TextView>(R.id.volt_route_cost_text).text =
-            listOfNotNull(fuel, why, describe(ctx, cost, facts)).joinToString("\n")
+            listOfNotNull(fuel, why, describe(ctx, cost, facts).takeUnless { VoltSmart.isOn(ctx) }).joinToString("\n")
         row.findViewById<TextView>(R.id.volt_route_cost_hint).text =
             ctx.getString(if (noConsumption) R.string.volt_cost_hint_vehicle else hint(cost.energy))
         bindRoutes(row, VoltDriveRoutes.cards(ctx))

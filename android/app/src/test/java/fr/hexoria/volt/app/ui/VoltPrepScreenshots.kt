@@ -22,6 +22,8 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = Application::class, qualifiers = "fr-rFR-w412dp-h915dp-xxhdpi")
 class VoltPrepScreenshots {
+    /** The scenes whose name starts so; all of them by default. */
+    private val only = System.getenv("VOLT_SCREENSHOTS_ONLY").orEmpty()
     private val outDir: File? = System.getenv("VOLT_SCREENSHOTS_DIR")?.let(::File)
 
     @Test
@@ -68,7 +70,9 @@ class VoltPrepScreenshots {
         val dir = outDir
         assumeTrue("VOLT_SCREENSHOTS_DIR not set", dir != null)
         dir!!.mkdirs()
-        VoltPrepScenes.scenes().forEach { (name, scene) ->
+        (VoltPrepScenes.scenes() + VoltSmartScenes.scenes()).filter {
+            it.first.startsWith(only)
+        }.forEach { (name, scene) ->
             val bitmap = scene(newActivity())
             File(dir, "$name-$variant.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }

@@ -6,6 +6,8 @@ import android.os.Looper
 import android.util.Log
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.smart.VoltSmart
+import fr.hexoria.volt.app.smart.VoltSmartTrip
 import fr.hexoria.volt.app.ui.VoltRouteCost
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.VoltVehicle
@@ -59,16 +61,25 @@ object VoltDriveRoutes {
     fun cards(context: Context): List<TripSheet.RouteCard> {
         if (!applies(context)) return emptyList()
         val variants = VoltRouteAlternatives.offered()
+        val options = if (variants.size < 2) emptyList() else priced(context, variants)
+        val shown = options.firstOrNull { it.active }
+        return shown?.let { TripSheet.cards(it, options, VoltRouteAlternatives.waysOf(variants)) }.orEmpty()
+    }
+
+    /** Every route of the trip with its price, a single one included; none when the trip is electric. */
+    internal fun current(context: Context): List<TripOption> =
+        if (applies(context)) priced(context, VoltRouteAlternatives.offered()) else emptyList()
+
+    private fun priced(context: Context, variants: List<RouteVariant>): List<TripOption> {
         val asked = Key(variants, VoltGarage.selected(context), VoltVehicle.freshBattery()?.socPercent?.roundToInt())
         if (asked != key) {
             key = asked
-            options = if (variants.size < 2) emptyList() else options(context, variants)
+            if (VoltSmart.isOn(context)) VoltRouteAlternatives.readShapes(variants)
+            options = options(context, variants)
         }
         // Outside the key: the tolls and the meal come a moment after the routes.
         val mealS = VoltMealStay.seconds().toDouble()
-        val options = options.map { it.copy(tollPrice = VoltTolls.of(context, it), mealS = mealS) }
-        val shown = options.firstOrNull { it.active }
-        return shown?.let { TripSheet.cards(it, options, VoltRouteAlternatives.waysOf(variants)) }.orEmpty()
+        return options.map { it.copy(tollPrice = VoltTolls.of(context, it), mealS = mealS) }
     }
 
     /** The driver's choice. */
@@ -90,9 +101,16 @@ object VoltDriveRoutes {
         val roads = VoltRouteAvoids.routingKey()
         val trip = Framework.nativeGetRoutePoints().joinToString { "${it.mLat} ${it.mLon}" } + roads
         if (trip == judged) return
-        judged = trip
-        val found = options(context, variants)
-        val better = TripOptions().apply { offer(found) }.preferred() ?: return
+        val better = if (VoltSmart.isOn(context)) {
+            val found = VoltSmartTrip.better(context, current(context))
+            // The whole price decides: judged once the tolls being worked out are known.
+            if (VoltTolls.isWorking()) return VoltTolls.whenReady(this) { considerPreferred(context) }
+            judged = trip
+            found
+        } else {
+            judged = trip
+            TripOptions().apply { offer(options(context, variants)) }.preferred()
+        } ?: return
         Log.i(TAG, "Route ${better.variant} is the better first one: showing it")
         main.post {
             if (trip == judged) {
@@ -103,7 +121,13 @@ object VoltDriveRoutes {
         }
     }
 
-    private fun applies(context: Context): Boolean {
+    /** The driver changed what matters to them: judged again. */
+    internal fun preferencesChanged(context: Context) {
+        judged = null
+        considerPreferred(context)
+    }
+
+    internal fun applies(context: Context): Boolean {
         val c = RoutingController.get()
         return c.isPlanning && c.isVehicleRouterType && !c.isFollowingTrack &&
             VoltGarage.selected(context)?.toEnergyProfile() == null

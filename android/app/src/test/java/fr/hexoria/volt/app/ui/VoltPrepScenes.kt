@@ -182,7 +182,7 @@ object VoltPrepScenes {
     }
 
     @Suppress("LongMethod", "LongParameterList", "CyclomaticComplexMethod")
-    private fun sheet(
+    internal fun sheet(
         a: AppCompatActivity,
         input: VoltTripSheetView.Input,
         expanded: Boolean,
@@ -190,6 +190,7 @@ object VoltPrepScenes {
         scrollToRoutes: Boolean = false,
         closure: Boolean = false,
         question: Boolean = false,
+        after: (View, View) -> Unit = { _, _ -> },
     ): Bitmap {
         val night = a.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
@@ -208,6 +209,7 @@ object VoltPrepScenes {
         list.layoutManager = LinearLayoutManager(a)
         list.adapter = ChartHeaderAdapter(panel)
         fill(planning, panel, input, openFirst)
+        after(planning, panel)
         if (closure) showClosure(panel)
         if (question) askCharge(planning, input.destination)
         bar.findViewById<TextView>(R.id.start).run {

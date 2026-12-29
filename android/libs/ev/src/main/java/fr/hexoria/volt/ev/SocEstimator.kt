@@ -139,6 +139,7 @@ class SocEstimator(
         synchronized(this) {
             if (!anchorSoc.isFinite()) return@synchronized null
             if (doubt) anchorReading = null
+            takenUp = null
             chargeDoubt = doubt
             update(clock())
         },
@@ -176,6 +177,7 @@ class SocEstimator(
         synchronized(this) {
             anchorSoc = Double.NaN
             chargeDoubt = false
+            takenUp = null
             anchorReading = null
             anchorCapacity = null
         }
@@ -217,6 +219,7 @@ class SocEstimator(
         anchorCapacity = BatteryCapacity.of(capacityKwh(), reading)
         anchorSoc = reading.socPercent
         chargeDoubt = false
+        takenUp = null
         anchorFollowed = 0.0
         anchorUncertainty = when (reading.trust) {
             DataTrust.VALIDATED_ON_VEHICLE -> MEASURED_POINTS
@@ -251,31 +254,59 @@ class SocEstimator(
             if (estimate.origin != DataOrigin.ESTIMATED || error == null || estimate.timestampMs > now) {
                 return@synchronized null
             }
-            anchorReading = null
-            anchorCapacity = estimate.capacity
-            anchorSoc = estimate.socPercent
-            chargeDoubt = estimate.toConfirm
-            anchorUncertainty = (estimate.unseenPoints ?: error).coerceIn(0.0, error)
-            anchorFollowed = error - anchorUncertainty
-            anchorMs = estimate.timestampMs
-            anchorSourceMs = estimate.sourceTimeMs
-            usedKwh = 0.0
-            rawKwh = 0.0
-            driveS = 0.0
-            km = 0.0
-            unknownMs = now - estimate.timestampMs
-            unseenSinceMs = now
-            lastFixMs = null
-            seen = seenAt
-            lastFixAtMs = null
-            lastPublished = null
+            takenUp = seenAt?.let { TakenUp(estimate, error, it, now) }
+            takeUp(estimate, error, seenAt, now)
             update(now)
         }
         emit(published)
     }
 
+    private class TakenUp(val estimate: BatteryState, val error: Double, val seenAt: Seen, val atMs: Long)
+
+    private var takenUp: TakenUp? = null
+
+    private fun takeUp(estimate: BatteryState, error: Double, seenAt: Seen?, now: Long) {
+        anchorReading = null
+        anchorCapacity = estimate.capacity
+        anchorSoc = estimate.socPercent
+        chargeDoubt = estimate.toConfirm
+        anchorUncertainty = (estimate.unseenPoints ?: error).coerceIn(0.0, error)
+        anchorFollowed = error - anchorUncertainty
+        anchorMs = estimate.timestampMs
+        anchorSourceMs = estimate.sourceTimeMs
+        usedKwh = 0.0
+        rawKwh = 0.0
+        driveS = 0.0
+        km = 0.0
+        unknownMs = now - estimate.timestampMs
+        unseenSinceMs = now
+        lastFixMs = null
+        seen = seenAt
+        lastFixAtMs = null
+        lastPublished = null
+    }
+
+    /**
+     * Just opened again, a phone may first give the position it had before VoltNav was closed, with its old time or as
+     * if it was new. No car drives from there to [at] in that time: the first true position is this one, and the way
+     * is counted again from where the car was last seen.
+     */
+    private fun openedElsewhere(at: Position?, timeMs: Long) {
+        val start = takenUp ?: return
+        val now = clock()
+        if (now - start.atMs > WAY_AWAITED_MS) takenUp = null
+        val from = seen?.at?.takeIf { takenUp != null } ?: return
+        val last = lastFixMs
+        if (at == null || last == null) return
+        val km = Geo.distanceKm(from.lat, from.lon, at.lat, at.lon)
+        val dt = timeMs - last
+        val driven = dt in 1..MAX_FIX_GAP_MS && km / (dt / MS_PER_HOUR) <= MAX_CAR_KMH
+        if (km > FOUND_WITHIN_KM && !driven) takeUp(start.estimate, start.error, start.seenAt, now)
+    }
+
     private fun fixLocked(speedMps: Double, timeMs: Long, at: Position?, stood: Stood?): BatteryState? {
         if (!anchorSoc.isFinite() || !speedMps.isFinite() || speedMps < 0) return null
+        openedElsewhere(at, timeMs)
         val last = lastFixMs
         val from = seen
         val unseenFromMs = lastFixAtMs ?: anchorMs
@@ -303,7 +334,8 @@ class SocEstimator(
     }
 
     /**
-     * The first position since the level was given or taken up again. VoltNav was closed meanwhile, maybe on the road:
+     * The first position since the level was given or taken up again. Where the car was last seen, it stood there
+     * meanwhile, as [Stood] says it. Elsewhere, VoltNav was closed on the road:
      * the way from where the car was last is taken off, or the level would come back better than it is. As the crow
      * flies times [ROAD_FACTOR], since the route followed then is no longer known.
      */
@@ -322,7 +354,8 @@ class SocEstimator(
             if (wayKm * ROAD_FACTOR >= tookMs / MS_PER_HOUR * ON_THE_ROAD_KMH) unknownMs = maxOf(0L, unknownMs - tookMs)
             chargeDoubt = true
         }
-        if (stood != null) foundAgain(stood, at, anchorMs, first = true)
+        val there = stood?.takeIf { near(it.at, at) } ?: from?.let { Stood(it.at, it.atMs) } ?: return
+        if (there === stood || clock() - there.sinceMs <= MAX_STOOD_MS) foundAgain(there, at, anchorMs, first = true)
     }
 
     /**
@@ -330,7 +363,7 @@ class SocEstimator(
      * ([first] fix) may carry the same time as an error.
      */
     private fun foundAgain(stood: Stood, at: Position, unseenFromMs: Long, first: Boolean) {
-        if (Geo.distanceKm(stood.at.lat, stood.at.lon, at.lat, at.lon) > FOUND_WITHIN_KM) return
+        if (!near(stood.at, at)) return
         val now = clock()
         val stoodMs = now - maxOf(stood.sinceMs, unseenFromMs)
         val sinceLevelMs = now - maxOf(stood.sinceMs, anchorSourceMs)
@@ -344,6 +377,8 @@ class SocEstimator(
         if (lost && maxOf(stoodMs, if (first) sinceLevelMs else 0L) > MAX_STOOD_MS) chargeDoubt = true
     }
 
+    private fun near(a: Position, b: Position) = Geo.distanceKm(a.lat, a.lon, b.lat, b.lon) <= FOUND_WITHIN_KM
+
     /**
      * The way driven with VoltNav closed as the route tells it, [km]: takes the place of the straight line, when both
      * can be of the same drive. Without it the level stays to confirm.
@@ -353,6 +388,7 @@ class SocEstimator(
             val way = openedWay ?: return
             if (km < way.straightKm || km > way.straightKm * MAX_ROAD_FACTOR) return
             openedWay = null
+            takenUp = null
             val more = km / (way.straightKm * ROAD_FACTOR) - 1
             usedKwh += way.kwh * more
             chargeDoubt = way.doubtBefore

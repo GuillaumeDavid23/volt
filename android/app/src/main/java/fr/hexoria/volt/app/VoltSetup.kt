@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import androidx.core.content.edit
@@ -351,22 +352,19 @@ object VoltSetup {
         obdLog.event("restart: estimate restored, ${back.socPercent.toInt()} %")
     }
 
-    private var estimateSavedAtMs = 0L
-
-    /** Keeps the active vehicle's estimate on disk, at most every [ESTIMATE_SAVE_EVERY_MS], for a restart. */
+    /**
+     * Keeps the active vehicle's estimate on disk for a restart, each time it changes (0.1 point, some 10 s on a
+     * motorway): the last step before a stop was lost when they were spaced out, and the level rose after a restart.
+     */
     private fun keepEstimate(app: Context, battery: BatteryState?) {
         if (battery?.origin != DataOrigin.ESTIMATED) return
         val now = System.currentTimeMillis()
-        if (now - estimateSavedAtMs < ESTIMATE_SAVE_EVERY_MS) return
         val id = VoltGarage.selected(app)?.id ?: return
-        estimateSavedAtMs = now
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
         val levels = ManualLevels.decode(prefs.getString(KEY_MANUAL_LEVELS, null))
             .leave(id, battery, estimate.lastSeen)
         prefs.edit { putString(KEY_MANUAL_LEVELS, levels.encode(now)) }
     }
-
-    private const val ESTIMATE_SAVE_EVERY_MS = 30_000L
 
     private fun createObdProvider(app: Context, profile: ObdVehicleProfile): ObdVehicleDataProvider? {
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
@@ -595,9 +593,12 @@ object VoltSetup {
         )
         // A typed level holds less while the car moves: with navigation, or when GPS speed says so without it.
         MwmApplication.from(app).locationHelper.addListener { location ->
-            if (location.hasSpeed()) {
-                // Monotonic time: a clock change cannot create or erase distance.
-                val t = location.elapsedRealtimeNanos / NANOS_PER_MS
+            // Monotonic time: a clock change cannot create or erase distance.
+            val t = location.elapsedRealtimeNanos / NANOS_PER_MS
+            // Opened again on the road, the phone first gives the position it had before.
+            val ageMs = SystemClock.elapsedRealtime() - t
+            VoltFirstPositions.note(location, ageMs, estimate)
+            if (location.hasSpeed() && ageMs <= SocEstimator.MAX_FIX_GAP_MS) {
                 val at = SocEstimator.Position(location.latitude, location.longitude)
                 estimate.onFix(location.speed.toDouble(), t, at, VoltLevelQuestions.stood(app))
                 VoltFuel.onFix(app, location.speed.toDouble(), t)

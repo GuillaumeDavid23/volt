@@ -166,6 +166,59 @@ class TripTakenUpTest {
         }
     }
 
+    /** Emulator: the first position is the one from before the closure, with its old time or given again as new. */
+    @Test
+    fun anOldPositionFirstChangesNothing() {
+        for (km in listOf(5, 15, 20)) {
+            for (offKm in listOf(0.0, 0.8)) {
+                for (old in listOf(true, false)) {
+                    val label = "$km km, $offKm km off, old time $old"
+                    val saved =
+                        BatteryState(87.0, now, DataOrigin.ESTIMATED, uncertaintyPoints = 2.2, unseenPoints = 2.2)
+                    val closedAt = now
+                    now += km * 33_333L // 108 km/h
+                    val e = estimator().apply { resume(saved, SocEstimator.Seen(home, closedAt)) }
+                    val before = SocEstimator.Position(home.lat + offKm / 111.195, home.lon)
+                    repeat(3) {
+                        now += 1000
+                        e.onFix(0.0, if (old) closedAt + it else now, before)
+                    }
+                    fun shown() = e.lastBattery!!
+                    fun usable() = shown().usableAt(now)
+                    val hold = ResumeLevelHold.decide(shown(), usable() && e.carriesOn(shown()), now)
+                    assertTrue("$label: ${hold.level}", hold.level is ResumeLevel.Used)
+                    val at = SocEstimator.Position(home.lat + km / 111.195 / 1.1, home.lon)
+                    repeat(3) {
+                        now += 1000
+                        e.onFix(0.0, now, at)
+                    }
+                    assertTrue("$label: the route will tell", shown().toConfirm && e.awaitsWay)
+                    e.wayDriven(km.toDouble())
+                    val real = saved.socPercent - km * 0.15 / 46 * 100
+                    assertEquals(label, real, shown().socPercent, 0.15)
+                    assertEquals(label, real, (hold.input(shown(), usable(), now) as BatteryInput.Use).socPercent, 1.1)
+                    assertTrue(label, e.carriesOn(shown()) && !shown().toConfirm)
+                }
+            }
+        }
+    }
+
+    /** A position far off for one second takes nothing off for good; nor does a car really found where it was. */
+    @Test
+    fun aWrongPositionJustOpenedIsForgotten() {
+        val saved = BatteryState(87.0, now, DataOrigin.ESTIMATED, uncertaintyPoints = 2.2, unseenPoints = 2.2)
+        val seen = SocEstimator.Seen(home, now)
+        now += 8 * 60_000L
+        val e = estimator().apply { resume(saved, seen) }
+        for (km in listOf(0.0, 15.0, 0.0, 0.0)) {
+            now += 1000
+            e.onFix(0.0, now, SocEstimator.Position(home.lat + km / 111.195, home.lon))
+        }
+        val level = e.lastBattery!!
+        assertEquals(87.0, level.socPercent, 0.01)
+        assertTrue("$level", e.carriesOn(level) && !level.toConfirm)
+    }
+
     /** No position comes: after a while the level is lost, and the one of the card with it. */
     @Test
     fun withoutAnyPositionTheLevelIsAsked() {

@@ -12,7 +12,7 @@ class SocEstimatorTest {
     private var now = 70_000_000L
 
     /** 0.15 kWh/km at any speed, 46 kWh usable: 1 km = 0.326 SoC points. */
-    private fun estimator() = SocEstimator({ km, _ -> 0.15 * km }, { 46.0 }, { now })
+    private fun estimator() = SocEstimator({ 0.15 * it.lengthKm }, { 46.0 }, { now })
 
     private fun obd(soc: Double) = BatteryState(
         soc,
@@ -282,7 +282,7 @@ class SocEstimatorTest {
     @Test
     fun aPlugInHybridStopsAtItsFloor() {
         val plugIn = VehicleProfile.GENERIC_EV.copy(usableCapacityKwh = 10.0, plugInHybrid = true)
-        val e = SocEstimator({ km, _ -> 0.2 * km }, { 10.0 }, { now }, limits = { SocEstimator.Limits.of(plugIn) })
+        val e = SocEstimator({ 0.2 * it.lengthKm }, { 10.0 }, { now }, limits = { SocEstimator.Limits.of(plugIn) })
         e.anchor(obd(90.0))
         fun drive(minutes: Int) = repeat(minutes * 60) {
             now += 1000

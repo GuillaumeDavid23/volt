@@ -5,6 +5,7 @@ import fr.hexoria.volt.ev.energy.EnergyEnvironment
 import fr.hexoria.volt.ev.energy.EnergyParamsCatalog
 import fr.hexoria.volt.ev.energy.EnergyPrediction
 import fr.hexoria.volt.ev.energy.EnergyReport
+import fr.hexoria.volt.ev.energy.FollowedRoad
 import fr.hexoria.volt.ev.energy.GaugeBehaviour
 import fr.hexoria.volt.ev.energy.GaugeTrip
 import fr.hexoria.volt.ev.energy.GaugeWatch
@@ -146,6 +147,8 @@ object VoltVehicle {
     @Volatile
     private var navigating = false
 
+    private val followedRoad = FollowedRoad()
+
     /** Remaining route segments for the arrival estimate, set by the app during navigation; null = flat estimate. */
     @Volatile
     @JvmStatic
@@ -216,6 +219,7 @@ object VoltVehicle {
     @JvmStatic
     fun setNavigating(active: Boolean, nowMs: Long = System.currentTimeMillis()) {
         navigating = active
+        followedRoad.on(null, nowMs)
         gaugeWatch.finish()?.let { trip -> onGaugeTrip?.invoke(trip) }
         forgetArrival()
         restartTripEnergy(nowMs)
@@ -226,6 +230,21 @@ object VoltVehicle {
         tripEnergy.reset()
         lastInTrip = null
         tripMemories.look(nowMs)?.let(tripEnergy::resume)
+    }
+
+    /**
+     * Energy of [step], just driven without a measure of the battery: what [SocEstimator] takes off the level. Counted
+     * as the arrival counts the route ([FollowedRoad]), so that only the driving makes a difference between the two.
+     *
+     * @param raw without what was learned on this vehicle, which the learning compares to.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun followedKwh(step: RouteSegment, raw: Boolean = false, nowMs: Long = System.currentTimeMillis()): Double {
+        val est = estimator
+        val here = followedRoad.placed(step, est.environment, nowMs)
+        val heat = if (navigating) FollowedRoad.warmUpKwh(est, here, nowMs) else 0.0
+        return heat + if (raw) est.rawSegmentKwh(here) else est.segmentKwh(here)
     }
 
     /** Departure time of a planned trip (forecast at the time of passage). */
@@ -545,7 +564,8 @@ object VoltVehicle {
             val ahead = routeAhead?.segmentsAhead(remainingKm)?.takeIf { it.isNotEmpty() }
             val flat = RouteSegment(remainingKm, remainingKm / (remainingS / S_PER_H))
             val next = ahead?.firstOrNull() ?: flat
-            val kwh = est.routeKwh(ahead ?: listOf(flat)) + cabinWarmUpLeftKwh(est, next)
+            lookAt(ahead)
+            val kwh = est.routeKwh(ahead ?: listOf(flat)) + warmUpLeftKwh(est, next)
             val capacity = BatteryCapacity.of(profile.usableCapacityKwh, battery).effectiveKwh
             val central = (battery.socPercent - kwh / capacity * PERCENT).takeIf { it.isFinite() } ?: return null
             if (est.physics == null) return central to central
@@ -553,6 +573,7 @@ object VoltVehicle {
             val share = est.planningShare(next) * if (ahead == null) NO_ROUTE_WIDENING else 1.0
             tripEnergy.levelFactor = est.levelFactor(next)
             tripEnergy.baseShare = share
+            tripEnergy.measured = !guessed(battery)
             val bands = byBand(est, ahead)
             watchGauge(battery)
             val trip = tripEnergy.observe(battery.socPercent, kwh, capacity / PERCENT, error, bands)
@@ -567,19 +588,15 @@ object VoltVehicle {
             return shown to shown - kwh.coerceAtLeast(0.0) * share / capacity * PERCENT - error
         }
 
-        /**
-         * Heat the cabin still needs in guidance: the warm-up the preparation counted at the start of the route, spent
-         * over the first [CABIN_WARM_UP_MS]. Dropped when guidance started, it made the arrival a point better there
-         * than in the preparation. The preparation counts it itself ([EnergyEnvironment.cabinCold]).
-         */
-        private fun cabinWarmUpLeftKwh(est: EnergyConsumptionEstimator, next: RouteSegment): Double {
-            val env = est.environment
-            if (est.physics == null || !navigating || env.cabinCold) return 0.0
-            val left = 1 - (nowMs - env.departureMs).coerceAtLeast(0L) / CABIN_WARM_UP_MS
-            if (left <= 0) return 0.0
-            val start = next.copy(startS = 0.0)
-            return left * (est.withEnvironment(env.copy(cabinCold = true)).segmentKwh(start) - est.segmentKwh(start))
+        private fun lookAt(ahead: List<RouteSegment>?) {
+            if (navigating) followedRoad.on(ahead?.firstOrNull(), nowMs)
         }
+
+        private fun guessed(battery: BatteryState) =
+            battery.origin == DataOrigin.ESTIMATED || battery.origin == DataOrigin.MANUAL
+
+        private fun warmUpLeftKwh(est: EnergyConsumptionEstimator, next: RouteSegment) =
+            if (navigating) FollowedRoad.warmUpLeftKwh(est, next, nowMs) else 0.0
 
         /** Energy of [segments] by [SpeedBand], which stands for the kind of road; null without a route. */
         private fun byBand(est: EnergyConsumptionEstimator, segments: List<RouteSegment>?): DoubleArray? {
@@ -689,8 +706,6 @@ object VoltVehicle {
     private const val PERCENT = 100.0
     private const val TYPED_TAG = "✎ "
 
-    /** The cabin warm-up is spread evenly over this start of a trip: an order of magnitude, a few kW of heating. */
-    private const val CABIN_WARM_UP_MS = 10 * 60_000.0
     private const val PACK_NOTE_MS = 10 * 60_000L
     private const val S_PER_H = 3600.0
 

@@ -104,6 +104,13 @@ class InTripEnergy(
     @Volatile
     var levelFactor: Double = 1.0
 
+    /**
+     * Whether the car itself says its level. One that is typed, then followed by VoltNav's own model, agrees with that
+     * model whatever the car uses: it proves nothing, and the doubt of the preparation stays whole.
+     */
+    @Volatile
+    var measured: Boolean = true
+
     // Predicted energy by kind of road, still ahead: at the window start, at the last reading, and driven so far.
     private var startBands: DoubleArray? = null
     private var lastBands: DoubleArray? = null
@@ -234,7 +241,7 @@ class InTripEnergy(
         // What is left unknown of the bias once this much of it was seen, on roads this close to the ones ahead. Until
         // it is smaller, the prudent figure stays the one of the preparation: a few frugal slow kilometres say little
         // of a motorway, and what they seem to save is not counted on.
-        val unknown = BIAS_SIGMA * sqrt(1 - evidence.weight * likeness.known)
+        val unknown = BIAS_SIGMA * sqrt(1 - if (measured) evidence.weight * likeness.known else 0.0)
         val share = unknown.coerceIn(minOf(MIN_SHARE, baseShare), baseShare + (1 - ratio).coerceAtLeast(0.0))
         val prudent = central - left * maxOf(ratio, 1.0) * share / kwhPerPoint - socErrorPoints
         val low = prudent < reservePercent

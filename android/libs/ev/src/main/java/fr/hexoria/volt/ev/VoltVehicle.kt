@@ -11,6 +11,7 @@ import fr.hexoria.volt.ev.energy.GaugeTrip
 import fr.hexoria.volt.ev.energy.GaugeWatch
 import fr.hexoria.volt.ev.energy.InTripEnergy
 import fr.hexoria.volt.ev.energy.InTripEstimate
+import fr.hexoria.volt.ev.energy.JammedRoad
 import fr.hexoria.volt.ev.energy.OutsideTemperature
 import fr.hexoria.volt.ev.energy.PhysicsEnergyModel
 import fr.hexoria.volt.ev.energy.ShownArrival
@@ -148,6 +149,7 @@ object VoltVehicle {
     private var navigating = false
 
     private val followedRoad = FollowedRoad()
+    private val jammedRoad = JammedRoad()
 
     /** Remaining route segments for the arrival estimate, set by the app during navigation; null = flat estimate. */
     @Volatile
@@ -159,10 +161,17 @@ object VoltVehicle {
     @JvmStatic
     var routeLengthKm: (() -> Double?)? = null
 
-    /** The distance left for the estimates: [displayedKm] of the router made precise with its [completionPercent]. */
+    /** What is driven of that same route (km), set by the app; null when unknown. */
+    @Volatile
     @JvmStatic
-    fun remainingKm(displayedKm: Double, completionPercent: Double): Double =
-        RemainingDistance.km(displayedKm, routeLengthKm?.invoke(), completionPercent)
+    var routeDrivenKm: (() -> Double?)? = null
+
+    /** The distance left for the estimates: [displayedKm] of the router made precise ([RemainingDistance]). */
+    @JvmStatic
+    fun remainingKm(displayedKm: Double, completionPercent: Double): Double {
+        val lengthKm = routeLengthKm?.invoke() ?: return displayedKm
+        return RemainingDistance.km(displayedKm, lengthKm, completionPercent, routeDrivenKm?.invoke())
+    }
 
     /** Starting correction from the driver's dashboard ([DashboardFigures]); 1.0 without. */
     private var dashboardPrior = 1.0
@@ -219,7 +228,7 @@ object VoltVehicle {
     @JvmStatic
     fun setNavigating(active: Boolean, nowMs: Long = System.currentTimeMillis()) {
         navigating = active
-        followedRoad.on(null, nowMs)
+        followedRoad.reset()
         gaugeWatch.finish()?.let { trip -> onGaugeTrip?.invoke(trip) }
         forgetArrival()
         restartTripEnergy(nowMs)
@@ -229,7 +238,8 @@ object VoltVehicle {
     private fun restartTripEnergy(nowMs: Long) {
         tripEnergy.reset()
         lastInTrip = null
-        tripMemories.look(nowMs)?.let(tripEnergy::resume)
+        val memory = tripMemories.look(nowMs)
+        if (memory == null) jammedRoad.reset() else tripEnergy.resume(memory)
     }
 
     /**
@@ -243,7 +253,8 @@ object VoltVehicle {
     fun followedKwh(step: RouteSegment, raw: Boolean = false, nowMs: Long = System.currentTimeMillis()): Double {
         val est = estimator
         val here = followedRoad.placed(step, est.environment, nowMs)
-        val heat = if (navigating) FollowedRoad.warmUpKwh(est, here, nowMs) else 0.0
+        if (navigating) followedRoad.drives(step, nowMs)
+        val heat = if (navigating) followedRoad.warmUpKwh(est, here, nowMs) else 0.0
         return heat + if (raw) est.rawSegmentKwh(here) else est.segmentKwh(here)
     }
 
@@ -590,12 +601,12 @@ object VoltVehicle {
             val ahead = routeAhead?.segmentsAhead(remainingKm)?.takeIf { it.isNotEmpty() }
             val flat = RouteSegment(remainingKm, remainingKm / (remainingS / S_PER_H))
             val next = ahead?.firstOrNull() ?: flat
-            lookAt(ahead)
+            lookAt(ahead, next, remainingKm)
             val kwh = est.routeKwh(ahead ?: listOf(flat)) + warmUpLeftKwh(est, next)
             val capacity = BatteryCapacity.of(profile.usableCapacityKwh, battery).effectiveKwh
             val central = (battery.socPercent - kwh / capacity * PERCENT).takeIf { it.isFinite() } ?: return null
             if (est.physics == null) return central to central
-            val error = readingErrorPoints(battery)
+            val error = battery.errorPoints
             val share = est.planningShare(next) * if (ahead == null) NO_ROUTE_WIDENING else 1.0
             tripEnergy.levelFactor = est.levelFactor(next)
             tripEnergy.baseShare = share
@@ -614,15 +625,19 @@ object VoltVehicle {
             return shown to shown - kwh.coerceAtLeast(0.0) * share / capacity * PERCENT - error
         }
 
-        private fun lookAt(ahead: List<RouteSegment>?) {
-            if (navigating) followedRoad.on(ahead?.firstOrNull(), nowMs)
+        private fun lookAt(ahead: List<RouteSegment>?, next: RouteSegment, remainingKm: Double) {
+            tripEnergy.jammedShare = 0.0
+            if (!navigating) return
+            followedRoad.on(ahead?.firstOrNull(), nowMs)
+            jammedRoad.at(remainingKm, next.speedKmh, nowMs)
+            tripEnergy.jammedShare = jammedRoad.share
         }
 
         private fun guessed(battery: BatteryState) =
             battery.origin == DataOrigin.ESTIMATED || battery.origin == DataOrigin.MANUAL
 
         private fun warmUpLeftKwh(est: EnergyConsumptionEstimator, next: RouteSegment) =
-            if (navigating) FollowedRoad.warmUpLeftKwh(est, next, nowMs) else 0.0
+            if (navigating) followedRoad.warmUpLeftKwh(est, next, nowMs) else 0.0
 
         /** Energy of [segments] by [SpeedBand], which stands for the kind of road; null without a route. */
         private fun byBand(est: EnergyConsumptionEstimator, segments: List<RouteSegment>?): DoubleArray? {
@@ -634,9 +649,6 @@ object VoltVehicle {
 
         /** The estimator with the outside temperature of this reading, when reliable and recent. */
         private fun estimatorFor(battery: BatteryState) = withOutside(estimator, battery, nowMs)
-
-        private fun readingErrorPoints(battery: BatteryState): Double =
-            battery.uncertaintyPoints ?: if (battery.origin == DataOrigin.MANUAL) MANUAL_ERROR_POINTS else 0.0
 
         fun arrival(
             battery: BatteryState,
@@ -735,9 +747,6 @@ object VoltVehicle {
 
     private const val PACK_NOTE_MS = 10 * 60_000L
     private const val S_PER_H = 3600.0
-
-    /** A typed level is read on a rounded gauge: about 2 points either way. */
-    private const val MANUAL_ERROR_POINTS = 2.0
 
     /** No route ahead (flat average-speed estimate, no climbs): the margin is widened. */
     private const val NO_ROUTE_WIDENING = 1.3

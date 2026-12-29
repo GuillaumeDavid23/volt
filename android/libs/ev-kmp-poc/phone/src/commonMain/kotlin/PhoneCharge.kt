@@ -404,13 +404,13 @@ class PhoneCharge internal constructor(
         if (open != null && now - aliveAtMs >= ALIVE_EVERY_MS) alive()
         if (phone.selected?.toEnergyProfile() == null) return
         val level = VoltVehicle.provider?.lastBattery
-        if (asked == null && level?.toConfirm == true) askAgain(level, now)
         followAsked(level, now)
         val speed = speed(latitude, longitude, speedMps, accuracyM, timeMs) ?: return unclear(latitude, longitude, accuracyM, now)
         // A level is typed at a real stop, never on the move nor at a red light.
         board.standing = !driving && speed < CREEPING_MPS
         val fix = LevelWatch.Fix(now, latitude, longitude, speed)
         val ask = watch.onFix(fix, level) { place(latitude, longitude) }
+        if (ask == null) askAgain(level, now)
         // Written when a stop begins or ends, not at every position.
         if (watch.stoppedSinceMs != savedStop || ask != null) {
             savedStop = watch.stoppedSinceMs
@@ -560,7 +560,8 @@ class PhoneCharge internal constructor(
     }
 
     /** VoltNav was closed, or the vehicle changed, before the driver said whether it charged. */
-    private fun askAgain(level: BatteryState, now: Long) {
+    private fun askAgain(level: BatteryState?, now: Long) {
+        if (asked != null || level?.toConfirm != true) return
         ask(LevelWatch.Ask.AfterCharge(level.socPercent), now)
         doubted = true
     }

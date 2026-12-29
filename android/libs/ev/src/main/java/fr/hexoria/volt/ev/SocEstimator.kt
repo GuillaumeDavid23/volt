@@ -158,9 +158,15 @@ class SocEstimator(
     /**
      * The car was seen standing at [at] since [sinceMs] (wall clock) and not leaving. Found there again after a time
      * without GPS, it did not drive meanwhile: a level typed 20 min before leaving, with VoltNav closed in between, was
-     * lost 2 min down the road. Only for [MAX_STOOD_MS]: it may have gone and come back.
+     * lost 2 min down the road. After [MAX_STOOD_MS] it may have gone and come back, or charged: the level goes on, to
+     * be confirmed.
      */
     data class Stood(val at: Position, val sinceMs: Long)
+
+    /** Where the car was last seen, at [atMs] (wall clock): kept with the estimate for [resume]. */
+    data class Seen(val at: Position, val atMs: Long)
+
+    val lastSeen: Seen? get() = synchronized(this) { seen }
 
     /** Re-evaluates the uncertainty (time without GPS counts too). */
     override fun refresh() = emit(synchronized(this) { if (anchorSoc.isFinite()) update(clock()) else null })
@@ -221,7 +227,7 @@ class SocEstimator(
         unknownMs = maxOf(0L, now - reading.timestampMs)
         unseenSinceMs = now
         lastFixMs = null
-        lastPosition = null
+        seen = null
         lastFixAtMs = null
         lastPublished = null
         return update(now)
@@ -230,9 +236,10 @@ class SocEstimator(
     /**
      * Carries on from an estimate this vehicle had before another one was selected (A7): same level, same
      * uncertainty, same time, still tagged as an estimate, its uncertainty growing from there. Not a reliable reading:
-     * no learning segment ends on it, and any reliable reading replaces it.
+     * no learning segment ends on it, and any reliable reading replaces it. With [seenAt], where the car was then, the
+     * way driven with VoltNav closed is taken off at the next position.
      */
-    fun resume(estimate: BatteryState) {
+    fun resume(estimate: BatteryState, seenAt: Seen? = null) {
         val published = synchronized(this) {
             val now = clock()
             val error = estimate.uncertaintyPoints
@@ -254,7 +261,7 @@ class SocEstimator(
             unknownMs = now - estimate.timestampMs
             unseenSinceMs = now
             lastFixMs = null
-            lastPosition = null
+            seen = seenAt
             lastFixAtMs = null
             lastPublished = null
             update(now)
@@ -265,50 +272,98 @@ class SocEstimator(
     private fun fixLocked(speedMps: Double, timeMs: Long, at: Position?, stood: Stood?): BatteryState? {
         if (!anchorSoc.isFinite() || !speedMps.isFinite() || speedMps < 0) return null
         val last = lastFixMs
-        val from = lastPosition
+        val from = seen
         val unseenFromMs = lastFixAtMs ?: anchorMs
         lastFixMs = timeMs
-        lastPosition = at
+        if (last == null && at != null) opened(from, at, stood)
+        seen = at?.let { Seen(it, clock()) }
         lastFixAtMs = clock()
-        if (last == null) {
-            if (at != null && stood != null) foundAgain(stood, at, unseenFromMs, first = true)
-        } else if (timeMs > last) {
+        if (last != null && timeMs > last) {
             val dt = timeMs - last
             if (dt <= MAX_FIX_GAP_MS) {
                 val stepKm = speedMps * dt / MS_PER_S / M_PER_KM
-                drove(stepKm, dt, from, at)
+                drove(stepKm, dt, from?.at, at)
                 stood(stepKm, dt, at)
             } else {
                 unknownMs += dt
-                if (from != null && at != null) unseen(from, at, dt)
-                if (at != null && stood != null) foundAgain(stood, at, unseenFromMs, first = false)
+                if (at != null) backAfter(dt, from, at, stood, unseenFromMs)
             }
         }
         return update(clock())
     }
 
+    private fun backAfter(dt: Long, from: Seen?, at: Position, stood: Stood?, unseenFromMs: Long) {
+        if (from != null) unseen(from.at, at, dt)
+        if (stood != null) foundAgain(stood, at, unseenFromMs, first = false)
+    }
+
     /**
-     * Back after a time without GPS, near where the car stood: it was parked, not driving. [first] fix since the level:
-     * the way from there was not counted, and an estimate taken up again may carry the same time as an error.
+     * The first position since the level was given or taken up again. VoltNav was closed meanwhile, maybe on the road:
+     * the way from where the car was last is taken off, or the level would come back better than it is. As the crow
+     * flies times [ROAD_FACTOR], since the route followed then is no longer known.
+     */
+    private fun opened(from: Seen?, at: Position, stood: Stood?) {
+        val waited = clock() - unseenSinceMs
+        if (waited > MAX_FIX_GAP_MS) unknownMs += waited
+        lastFixAtMs = clock()
+        val start = from ?: stood?.let { Seen(it.at, maxOf(it.sinceMs, anchorMs)) } ?: return
+        openedWay = null
+        val before = usedKwh
+        val wayKm = unseen(start.at, at, clock() - start.atMs, ROAD_FACTOR)
+        if (wayKm > MAX_GUESSED_KM) {
+            openedWay = OpenedWay(wayKm, usedKwh - before, chargeDoubt)
+            chargeDoubt = true
+        }
+        if (stood != null) foundAgain(stood, at, anchorMs, first = true)
+    }
+
+    /**
+     * Back after a time without GPS, near where the car stood: it was parked, not driving. An estimate taken up again
+     * ([first] fix) may carry the same time as an error.
      */
     private fun foundAgain(stood: Stood, at: Position, unseenFromMs: Long, first: Boolean) {
         if (Geo.distanceKm(stood.at.lat, stood.at.lon, at.lat, at.lon) > FOUND_WITHIN_KM) return
         val now = clock()
         val stoodMs = now - maxOf(stood.sinceMs, unseenFromMs)
-        unknownMs = maxOf(0L, unknownMs - stoodMs.coerceIn(0L, MAX_STOOD_MS))
-        if (!first) return
-        val sinceLevelMs = maxOf(0L, stood.sinceMs - anchorSourceMs) +
-            maxOf(0L, now - maxOf(stood.sinceMs, anchorSourceMs) - MAX_STOOD_MS)
-        val unseenPoints = sinceLevelMs / MS_PER_MIN * UNKNOWN_POINTS_PER_MIN
-        anchorUncertainty = minOf(anchorUncertainty, TYPED_POINTS + unseenPoints)
-        if (stoodMs > 0) unseen(stood.at, at, stoodMs)
+        val sinceLevelMs = now - maxOf(stood.sinceMs, anchorSourceMs)
+        if (maxOf(stoodMs, sinceLevelMs) > BatteryState.ESTIMATE_MAX_AGE_MS) return
+        val lost = unfollowedPoints(now) > limits().maxUncertaintyPoints
+        unknownMs = maxOf(0L, unknownMs - maxOf(0L, stoodMs))
+        if (first) {
+            val before = maxOf(0L, stood.sinceMs - anchorSourceMs) / MS_PER_MIN * UNKNOWN_POINTS_PER_MIN
+            anchorUncertainty = minOf(anchorUncertainty, TYPED_POINTS + before)
+        }
+        if (lost && maxOf(stoodMs, if (first) sinceLevelMs else 0L) > MAX_STOOD_MS) chargeDoubt = true
     }
 
-    private fun unseen(from: Position, to: Position, dt: Long) {
+    /**
+     * The way driven with VoltNav closed as the route tells it, [km]: takes the place of the straight line, when both
+     * can be of the same drive. Without it the level stays to confirm.
+     */
+    fun wayDriven(km: Double) = emit(
+        synchronized(this) {
+            val way = openedWay ?: return
+            if (km < way.straightKm || km > way.straightKm * MAX_ROAD_FACTOR) return
+            openedWay = null
+            val more = km / (way.straightKm * ROAD_FACTOR) - 1
+            usedKwh += way.kwh * more
+            chargeDoubt = way.doubtBefore
+            update(clock())
+        },
+    )
+
+    private class OpenedWay(val straightKm: Double, val kwh: Double, val doubtBefore: Boolean)
+
+    private var openedWay: OpenedWay? = null
+
+    /** @return the kilometres taken off, as the crow flies; 0 when the car stayed. */
+    private fun unseen(from: Position, to: Position, dt: Long, roadFactor: Double = 1.0): Double {
         val wayKm = Geo.distanceKm(from.lat, from.lon, to.lat, to.lon)
         val kmh = wayKm / (dt / MS_PER_HOUR)
         // Under the noise of two positions the car stayed; faster than a car, it was carried or the position jumped.
-        if (wayKm > POSITION_NOISE_KM && kmh <= MAX_CAR_KMH) drove(wayKm, dt, from, to)
+        if (wayKm <= POSITION_NOISE_KM || kmh > MAX_CAR_KMH) return 0.0
+        drove(wayKm * roadFactor, dt, from, to)
+        return wayKm
     }
 
     private fun drove(stepKm: Double, dt: Long, from: Position?, to: Position?) {
@@ -344,7 +399,7 @@ class SocEstimator(
 
     private var lastPublished: BatteryState? = null
 
-    private var lastPosition: Position? = null
+    private var seen: Seen? = null
 
     /** Since the car last drove. */
     private var standingMs = 0.0
@@ -359,11 +414,8 @@ class SocEstimator(
         val usedPoints = (usedKwh / capacity * 100).let {
             if (limit.floorPercent > 0) it.coerceAtMost(maxOf(0.0, anchorSoc - limit.floorPercent)) else it
         }
-        val since = lastFixAtMs?.let { maxOf(0L, now - it) } ?: maxOf(0L, now - unseenSinceMs)
-        val unseen = (unknownMs + if (since > MAX_FIX_GAP_MS) since else 0L) / MS_PER_MIN
-        val parkedHours = maxOf(0L, now - anchorMs) / MS_PER_HOUR
+        val unfollowed = unfollowedPoints(now)
         // Never more than the whole battery: beyond it the figure means nothing (and is stale long before).
-        val unfollowed = anchorUncertainty + unseen * UNKNOWN_POINTS_PER_MIN + parkedHours * PARKED_POINTS_PER_HOUR
         val uncertainty = (unfollowed + anchorFollowed + usedPoints * MODEL_ERROR).coerceAtMost(MAX_REPORTED_POINTS)
         val lost = unfollowed > limit.maxUncertaintyPoints
         val soc = (anchorSoc - usedPoints).coerceIn(0.0, 100.0)
@@ -373,7 +425,7 @@ class SocEstimator(
             origin = DataOrigin.ESTIMATED,
             source = TelemetrySource.ESTIMATE,
             // Too uncertain: kept for display with its age, out of calculations.
-            validUntilMs = if (lost) anchorMs else null,
+            validUntilMs = if (lost) minOf(anchorMs, now - 1) else null,
             trust = DataTrust.ESTIMATED,
             uncertaintyPoints = uncertainty,
             unseenPoints = unfollowed,
@@ -385,6 +437,13 @@ class SocEstimator(
         if (previous != null && sameAs(previous, reading)) return null
         lastPublished = reading
         return reading
+    }
+
+    private fun unfollowedPoints(now: Long): Double {
+        val since = maxOf(0L, now - (lastFixAtMs ?: unseenSinceMs))
+        val unseen = (unknownMs + if (since > MAX_FIX_GAP_MS) since else 0L) / MS_PER_MIN
+        val parkedHours = maxOf(0L, now - anchorMs) / MS_PER_HOUR
+        return anchorUncertainty + unseen * UNKNOWN_POINTS_PER_MIN + parkedHours * PARKED_POINTS_PER_HOUR
     }
 
     private fun sameAs(a: BatteryState, b: BatteryState): Boolean {
@@ -445,6 +504,15 @@ class SocEstimator(
 
         /** Two positions of a parked car may be that far apart. */
         private const val POSITION_NOISE_KM = 0.2
+
+        /** Roads are not straight: as [RouteCorridor] counts the way to a charger. */
+        private const val ROAD_FACTOR = 1.3
+
+        /** Longer than this for the same straight line, it is not the way that was driven. */
+        private const val MAX_ROAD_FACTOR = 2.0
+
+        /** A way guessed from a straight line is a point of battery off at most under this; to confirm over it. */
+        private const val MAX_GUESSED_KM = 3.0
         private const val MAX_CAR_KMH = 160.0
         private const val PUBLISH_STEP_POINTS = 0.1
         private const val MS_PER_S = 1000.0

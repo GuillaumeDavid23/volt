@@ -62,7 +62,6 @@ object VoltLevelQuestions {
         if (vehicle?.toEnergyProfile() == null) return
         val level = VoltVehicle.provider?.lastBattery
         val measured = level?.origin == DataOrigin.MEASURED && level.usableAt(now)
-        if (asked == null && level?.toConfirm == true) askAgain(context, level, now)
         followAsked(context, measured, level, now)
         val speed = speedOf(location) ?: return onUnclear(context, location, now)
         motion.onFix(speed, now)
@@ -71,6 +70,7 @@ object VoltLevelQuestions {
         val watch = watch(context)
         val fix = LevelWatch.Fix(now, location.latitude, location.longitude, speed)
         val ask = watch.onFix(fix, level) { place(context, location) }
+        if (ask == null) askAgain(context, level, now)
         // Written when a stop begins or ends, not at every fix.
         if (watch.stoppedSinceMs != savedStop || ask != null) {
             savedStop = watch.stoppedSinceMs
@@ -276,7 +276,8 @@ object VoltLevelQuestions {
     }
 
     /** VoltNav was closed, or the vehicle changed, before the driver said whether it charged. */
-    private fun askAgain(context: Context, level: BatteryState, now: Long) {
+    private fun askAgain(context: Context, level: BatteryState?, now: Long) {
+        if (asked != null || level?.toConfirm != true) return
         ask(context, LevelWatch.Ask.AfterCharge(level.socPercent), now)
         doubted = true
     }

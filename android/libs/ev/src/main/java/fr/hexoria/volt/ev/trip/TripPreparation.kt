@@ -44,6 +44,7 @@ data class TripKey(
             socOrigin = older.socOrigin,
             variant = older.variant,
             stationsVersion = older.stationsVersion,
+            prefs = prefs.copy(startErrorPercent = older.prefs.startErrorPercent),
         )
     }
 
@@ -256,9 +257,15 @@ class TripPreparation {
         else -> PrepState.WaitingForStations(gen)
     }
 
-    /** The planner answered. True when the router must now build the route through the chargers. */
-    fun planned(gen: Int, plan: ChargePlan): Boolean {
+    /**
+     * The planner answered. True when the router must now build the route through the chargers.
+     *
+     * @param accepted the driver has said yes to these stops. They were chosen with the doubt on the level counted: it
+     * is not held against them again, which leaves them that much to lose on the way.
+     */
+    fun planned(gen: Int, plan: ChargePlan, accepted: Boolean = false): Boolean {
         if (!isCurrent(gen)) return false
+        if (accepted) prefs = prefs.copy(startErrorPercent = 0.0)
         // The route check must judge the first leg with the margin the plan was made with.
         if (plan.lowFirstLeg) {
             prefs = prefs.copy(
@@ -360,6 +367,7 @@ class TripPreparation {
             state = PrepState.Ready(gen, finalizing.plan, check)
             return false
         }
+        prefs = prefs.copy(startErrorPercent = configured.startErrorPercent)
         if (otherRoute && otherRouteIn != gen) {
             // D7: the route through the chargers is not the road the plan was made on (Royan without motorways:
             // 10 km shorter but hungrier). Planned again on the road really built, once, before raising any margin.

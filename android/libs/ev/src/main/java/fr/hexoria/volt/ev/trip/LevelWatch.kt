@@ -102,7 +102,7 @@ class LevelWatch {
     }
 
     private fun doubtful(level: BatteryState, nowMs: Long) =
-        (level.uncertaintyPoints ?: 0.0) >= DOUBT_POINTS || !level.usableAt(nowMs)
+        (level.uncertaintyPoints ?: 0.0) >= DOUBT_POINTS || level.toConfirm || !level.usableAt(nowMs)
 
     private fun chargeMs(place: Place): Long = when (place) {
         Place.PLANNED_CHARGE -> SHORTEST_CHARGE_MS

@@ -65,6 +65,7 @@ internal object VoltSpareCharge {
         val planned = planned(ahead, trip)?.map { it.stationOnRoute } ?: return null
         val estimator = VoltVehicle.estimator.withTripRatio(VoltVehicle.inTripRatio())
         val prefs = VoltDestinationCharge.onRoute(VoltChargeTariffs.plannerPrefs(context))
+            .startingFrom(VoltVehicle.freshBattery())
         return SpareChargeFinder(VoltVehicle.planningProfile(), estimator, prefs)
             .find(trip.rest, trip.destination, planned, VoltDestinationCharge.returnNeedsPercent())
             ?.let { found ->

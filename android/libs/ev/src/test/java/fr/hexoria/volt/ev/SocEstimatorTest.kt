@@ -452,8 +452,10 @@ class SocEstimatorTest {
         assertEquals("the way driven is counted", 50.0 - used, kept.socPercent, 0.1)
         assertEquals("the doubt of a typed level", 2.2 + used * 0.15, kept.uncertaintyPoints!!, 0.4)
         // Opened again when already leaving: the first metres are counted too.
-        assertEquals(50.0 - used - 0.9 * 0.15 / 46 * 100, typedThenOpenedAgain(20, atKm = 0.9).socPercent, 0.1)
-        assertFalse("found elsewhere: it drove", typedThenOpenedAgain(20, atKm = 5.0).usableAt(now))
+        assertEquals(50.0 - used - 0.9 * 1.3 * 0.15 / 46 * 100, typedThenOpenedAgain(20, atKm = 0.9).socPercent, 0.1)
+        val moved = typedThenOpenedAgain(20, atKm = 5.0)
+        assertFalse("found elsewhere: it drove", moved.usableAt(now))
+        assertEquals("and used that much", 50.0 - used - 5 * 1.3 * 0.15 / 46 * 100, moved.socPercent, 0.1)
         assertFalse("never seen parked", typedThenOpenedAgain(20, seenParked = false).usableAt(now))
     }
 
@@ -489,9 +491,103 @@ class SocEstimatorTest {
         e.onFix(0.0, now, home, stood)
         assertTrue("${e.lastBattery}", e.lastBattery!!.usableAt(now))
         assertEquals(60.0, e.lastBattery!!.socPercent, 0.0)
+        assertFalse(e.lastBattery!!.toConfirm)
         now += 60 * 60_000L
         e.onFix(0.0, now, home, stood)
-        assertFalse("long enough to go and come back", e.lastBattery!!.usableAt(now))
+        assertTrue("${e.lastBattery}", e.lastBattery!!.usableAt(now))
+        assertTrue("long enough to go and come back", e.lastBattery!!.toConfirm)
+        now += 7 * 3_600_000L
+        e.onFix(0.0, now, home, stood)
+        assertFalse("the night", e.lastBattery!!.usableAt(now))
+    }
+
+    /** Typed at home, gone an hour later: to be confirmed, whether VoltNav was closed meanwhile or not. */
+    @Test
+    fun aLevelTypedAnHourBeforeLeavingIsToConfirm() {
+        fun leave(closed: Boolean): BatteryState {
+            var e = estimator()
+            e.anchor(ManualVehicleDataProvider { now }.apply { enter(50.0) }.lastBattery!!)
+            val stood = SocEstimator.Stood(home, now)
+            val saved = ManualLevels.EMPTY.leave("kona", e.lastBattery).encode(now)
+            now += 60 * 60_000L
+            if (closed) {
+                e = estimator()
+                e.resume(ManualLevels.decode(saved).estimateAfterRestart("kona", null, now)!!)
+                assertFalse(e.lastBattery!!.usableAt(now))
+            }
+            e.onFix(0.0, now, home, stood)
+            return e.lastBattery!!
+        }
+        listOf(true, false).map(::leave).forEach {
+            assertTrue("$it", it.toConfirm)
+            assertEquals(50.0, it.socPercent, 0.0)
+            assertNull("not lost", it.validUntilMs)
+        }
+    }
+
+    /** Killed on the road and opened again further on: the way driven meanwhile is not a gift. */
+    @Test
+    fun theWayDrivenWithTheAppClosedIsCounted() {
+        listOf(5.0 to 5, 20.0 to 15, 60.0 to 35).forEach { (km, minutes) ->
+            val e = estimator()
+            e.anchor(obd(80.0))
+            e.onFix(25.0, now, home)
+            val saved = ManualLevels.EMPTY.leave("kona", e.lastBattery, e.lastSeen).encode(now)
+            now += minutes * 60_000L
+            val levels = ManualLevels.decode(saved)
+            val again = estimator()
+            // Opened, closed again before any position, then opened for good.
+            again.resume(levels.estimateAfterRestart("kona", null, now)!!, levels.seenAt("kona"))
+            val twice = ManualLevels.decode(
+                ManualLevels.EMPTY.leave("kona", again.lastBattery, again.lastSeen).encode(now),
+            )
+            val last = estimator()
+            last.resume(twice.estimateAfterRestart("kona", null, now)!!, twice.seenAt("kona"))
+            last.onFix(25.0, now, SocEstimator.Position(home.lat + km / 111.195, home.lon))
+            val level = last.lastBattery!!
+            val road = km * 1.2 * 0.15 / 46 * 100
+            assertTrue("$km km: $level", level.socPercent in 80 - road * 1.15..80 - road)
+            val doubt = SocEstimator.APPROVED_POINTS + minutes * SocEstimator.UNKNOWN_POINTS_PER_MIN
+            assertTrue("$km km: the doubt stays", level.uncertaintyPoints!! >= doubt)
+            assertEquals("$km km", doubt < SocEstimator.MAX_UNCERTAINTY_POINTS, level.usableAt(now))
+        }
+    }
+
+    /** Closed while driving, 15 km further: the route left tells the way, the straight line only guesses it. */
+    @Test
+    fun theRouteTellsTheWayDrivenWhileClosed() {
+        fun reopened(): SocEstimator {
+            val level = BatteryState(
+                80.0,
+                now,
+                DataOrigin.ESTIMATED,
+                source = TelemetrySource.ESTIMATE,
+                uncertaintyPoints = 2.0,
+            )
+            val seen = SocEstimator.Seen(home, now)
+            now += 10 * 60_000L
+            return estimator().apply {
+                resume(level, seen)
+                onFix(25.0, now, SocEstimator.Position(home.lat + 15 / 111.195, home.lon))
+            }
+        }
+        fun after(km: Double) = 80 - km * 0.15 / 46 * 100
+        val guessed = reopened()
+        assertTrue(guessed.lastBattery!!.toConfirm)
+        assertEquals(after(15 * 1.3), guessed.lastBattery!!.socPercent, 0.1)
+        for (km in listOf(15.5, 17.0, 26.0)) {
+            val told = reopened().apply { wayDriven(km) }
+            assertFalse("$km", told.lastBattery!!.toConfirm)
+            assertEquals("$km", after(km), told.lastBattery!!.socPercent, 0.1)
+            told.wayDriven(20.0)
+            assertEquals("told once", after(km), told.lastBattery!!.socPercent, 0.1)
+        }
+        // Shorter than the straight line, or far longer: another route, it says nothing of this drive.
+        for (km in listOf(-5.0, 9.0, 45.0)) {
+            val other = reopened().apply { wayDriven(km) }
+            assertTrue("$km", other.lastBattery!!.toConfirm)
+            assertEquals("$km", after(15 * 1.3), other.lastBattery!!.socPercent, 0.1)
+        }
     }
 
     /** « Avez-vous rechargé ? » left without an answer took the battery away until the destination. */

@@ -48,7 +48,12 @@ internal object VoltGuidedStops {
     /** Takes any [points] still ahead off the route, whoever put them there, in the same way. */
     fun remove(context: Context, points: List<RouteMarkData>, onChanged: () -> Unit) {
         val ahead = VoltSpareCharge.pointsAhead()
-        val gone = ahead.filter { p -> points.any { it.mLat == p.mLat && it.mLon == p.mLon } }
+        fun same(a: RouteMarkData, b: RouteMarkData) = a.mLat == b.mLat && a.mLon == b.mLon
+        // A place the route goes through twice: only the visit meant.
+        val gone = ahead.filter { p ->
+            val once = ahead.count { same(it, p) } == 1
+            points.any { same(it, p) && (once || it.mIntermediateIndex == p.mIntermediateIndex) }
+        }
         VoltStopAdder.cancel()
         if (gone.isNotEmpty()) takeOff(context.applicationContext, ahead, gone, onChanged)
     }

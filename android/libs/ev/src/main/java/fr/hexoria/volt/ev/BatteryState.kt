@@ -76,7 +76,8 @@ enum class TelemetrySource(val usableForCalculations: Boolean, val maxAgeMs: Lon
  * @param sourceAtMs estimates only: time of the reliable reading the value was carried from. [timestampMs] is when
  * the estimate was computed; reading it again from a cache never makes the level newer ([sourceTimeMs]).
  * @param toConfirm the car probably charged since and nobody told: this is the level it has if it did not, the lowest
- * it can be. Used and shown as to be confirmed, until the driver or the car tells the level.
+ * it can be. Or it stood for long with VoltNav closed ([SocEstimator.Stood]). Used and shown as to be confirmed, until
+ * the driver or the car tells the level.
  * @param packTempReadingC battery temperature as the car answers it, even when its decoding is not validated
  * ([batteryTempC] is): only good to compare trips of the same car, never shown as a checked measure.
  */
@@ -107,6 +108,10 @@ data class BatteryState(
         require(socPercent in 0.0..100.0) { "SoC out of range: $socPercent" }
     }
 
+    /** How far [socPercent] may be off, in points: a typed level is read on a rounded gauge. 0 when the car says it. */
+    val errorPoints: Double
+        get() = uncertaintyPoints ?: if (origin == DataOrigin.MANUAL) MANUAL_ERROR_POINTS else 0.0
+
     fun ageMs(nowMs: Long): Long = nowMs - timestampMs
 
     /** When the level was last read from the car or typed: what the driver is shown as the level's time. */
@@ -129,6 +134,7 @@ data class BatteryState(
         BatteryCapacity.of(nominalUsableKwh, this).availableKwh(this)
 
     companion object {
+        const val MANUAL_ERROR_POINTS = 2.0
         const val DEFAULT_MAX_AGE_MS = 2 * 60 * 1000L
 
         /**

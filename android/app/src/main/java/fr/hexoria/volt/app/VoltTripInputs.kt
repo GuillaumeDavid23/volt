@@ -51,7 +51,8 @@ internal object VoltTripInputs {
             prefs = PlannerPreferences.of(vehicle?.chargeChoice ?: ChargeChoicePrefs())
                 .copy(keepLastTopUp = VoltTopUp.keeps(asked.finish))
                 .let { VoltDestinationCharge.applied(it, asked.finish) }
-                .copy(meal = VoltMealBreak.wish(ctx, asked.finish)),
+                .copy(meal = VoltMealBreak.wish(ctx, asked.finish))
+                .startingFrom(VoltVehicle.freshBattery().takeUnless { soc == null || soc.assumedFull }),
             stationsVersion = listOf(
                 VoltRouteCharging.packDate,
                 VoltChargeTariffs.generated,

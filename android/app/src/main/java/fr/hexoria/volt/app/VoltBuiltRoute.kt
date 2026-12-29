@@ -38,12 +38,14 @@ internal object VoltBuiltRoute {
     /** What the battery does not cover on [trip], null when all is well or nothing is to be checked. */
     fun gap(trip: VoltSpareCharge.Trip, prefs: PlannerPreferences): BuiltRouteCheck.Gap? {
         if (!toCheck) return null
-        val level = VoltVehicle.freshBattery()?.socPercent ?: return null
+        val now = System.currentTimeMillis()
+        val level = VoltVehicle.freshBattery(now)?.socPercent ?: return null
         val ahead = VoltSpareCharge.pointsAhead()
         val planned = VoltSpareCharge.planned(ahead, trip) ?: return null
-        val estimator = VoltVehicle.estimator.withTripRatio(VoltVehicle.inTripRatio())
+        // The weather of the hours to come, not of the start of the guidance.
+        val estimator = VoltVehicle.planningEstimator(now).goingOnAt(now)
         val result = BuiltRouteCheck(
-            VoltVehicle.planningProfile(),
+            VoltVehicle.planningProfile(now),
             estimator,
             prefs,
         ).run(trip.rest, planned, level, told)

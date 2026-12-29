@@ -48,9 +48,13 @@ internal object VoltGuidedStops {
     /** Takes any [points] still ahead off the route, whoever put them there, in the same way. */
     fun remove(context: Context, points: List<RouteMarkData>, onChanged: () -> Unit) {
         val ahead = VoltSpareCharge.pointsAhead()
-        val gone = ahead.filter { p -> points.any { it.mLat == p.mLat && it.mLon == p.mLon } }
+        // By index too: a trip may go twice by the same place.
+        val gone = ahead.filter { p ->
+            points.any { it.mIntermediateIndex == p.mIntermediateIndex && it.mLat == p.mLat && it.mLon == p.mLon }
+        }
         VoltStopAdder.cancel()
-        if (gone.isNotEmpty()) takeOff(context.applicationContext, ahead, gone, onChanged)
+        if (gone.isEmpty()) return tell(context, changed = false)
+        takeOff(context.applicationContext, ahead, gone, onChanged)
     }
 
     private fun takeOff(app: Context, ahead: List<RouteMarkData>, gone: List<RouteMarkData>, onChanged: () -> Unit) {
@@ -65,12 +69,16 @@ internal object VoltGuidedStops {
         Log.i(TAG, "The next $count stops taken off in guidance: $all")
         if (all) onChanged()
         VoltEnRouteCharge.onOtherRoute(building = true)
-        val (text, notice) = if (all) {
+        tell(app, all)
+    }
+
+    private fun tell(context: Context, changed: Boolean) {
+        val (text, notice) = if (changed) {
             R.string.volt_replan_stops_changed to DriverNotice.STOPS_CHANGED
         } else {
             R.string.volt_replan_stops_not_changed to DriverNotice.STOPS_NOT_CHANGED
         }
-        Toast.makeText(app, text, Toast.LENGTH_LONG).show()
+        Toast.makeText(context, text, Toast.LENGTH_LONG).show()
         DriverQuestions.board.tell(notice)
     }
 

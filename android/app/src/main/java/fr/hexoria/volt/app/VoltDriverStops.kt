@@ -1,9 +1,12 @@
 package fr.hexoria.volt.app
 
 import android.content.Context
+import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.bookmarks.data.MapObject
+import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
+import kotlin.math.abs
 
 /**
  * A stop the driver adds from the search or a place page, or takes off, while guided. The core goes back to the
@@ -27,19 +30,32 @@ object VoltDriverStops {
         return true
     }
 
-    /** @return false when [stop] is not a stop ahead of the guidance: the usual way applies. */
+    /**
+     * Its place page may have been opened before the last stop was reached or another one added: the stops are numbered
+     * again then. One no longer ahead is said so, the usual way would leave the guidance.
+     * @return false when [stop] is not a stop of the guidance: the usual way applies.
+     */
     @JvmStatic
     fun remove(context: Context, stop: MapObject): Boolean {
         val info = stop.routePointInfo ?: return false
         if (!applies(RoutingController.get()) || info.mMarkType != RouteMarkType.Intermediate) return false
-        val point = VoltSpareCharge.pointsAhead().firstOrNull { it.mIntermediateIndex == info.mIntermediateIndex }
-            ?: return false
         if (VoltStopAdder.busy) {
             VoltStopAdder.tellBusy(context.applicationContext)
         } else {
-            VoltGuidedStops.remove(context, listOf(point)) { changed() }
+            VoltGuidedStops.remove(context, listOfNotNull(ahead(stop, info.mIntermediateIndex))) { changed() }
         }
         return true
+    }
+
+    /** The stop at the place of [stop] still ahead: numbered [index], else the only one there. */
+    private fun ahead(stop: MapObject, index: Int): RouteMarkData? {
+        val here = Framework.nativeGetRoutePoints().filter {
+            it.mPointType == RouteMarkType.Intermediate &&
+                abs(it.mLat - stop.lat) < SAME_POINT_DEG && abs(it.mLon - stop.lon) < SAME_POINT_DEG
+        }
+        val shown = here.firstOrNull { it.mIntermediateIndex == index }
+            ?: here.filterNot { it.mIsPassed }.singleOrNull()
+        return shown?.takeUnless { it.mIsPassed }
     }
 
     private fun applies(routing: RoutingController) = routing.isNavigating && routing.isVehicleRouterType &&
@@ -50,4 +66,7 @@ object VoltDriverStops {
         VoltEnRouteCharge.onStopsChanged(null)
         VoltTripResume.onTripChanged()
     }
+
+    /** Some metres: the rounding of a position between the map and its place page. */
+    private const val SAME_POINT_DEG = 5e-5
 }

@@ -329,6 +329,25 @@ class VoltGuidedStopsTest {
     }
 
     @Test
+    fun removingTheSecondVisitKeepsTheFirstAtTheSameCoordinates() {
+        has("first", 50)
+        has("turn", 90)
+        has("return", 50)
+        VoltGuidedStops.remove(app, VoltSpareCharge.pointsAhead().takeLast(1)) { changed++ }
+        answer()
+        assertEquals(listOf("first", "turn"), names())
+    }
+
+    @Test
+    fun nothingToTakeOffIsSaid() {
+        has("a", 50)
+        VoltGuidedStops.remove(app, emptyList()) { changed++ }
+        assertEquals(listOf("a"), names())
+        assertEquals(0, changed)
+        assertEquals(DriverNotice.STOPS_NOT_CHANGED, told.last())
+    }
+
+    @Test
     fun aStopOfTheDriverIsTakenOffInTheSameWay() {
         has("a", 50)
         has("the driver's own", 90)

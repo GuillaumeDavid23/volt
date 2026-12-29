@@ -75,8 +75,8 @@ class VoltDriverStopsTest {
         mocks.asReversed().forEach { it.close() }
     }
 
-    private fun stop(index: Int, passed: Boolean) =
-        RouteMarkData("s$index", "", RouteMarkType.Intermediate, index, true, false, passed, 49.0 + index, 2.0)
+    private fun stop(index: Int, passed: Boolean, place: Int = index) =
+        RouteMarkData("s$index", "", RouteMarkType.Intermediate, index, true, false, passed, 49.0 + place, 2.0)
 
     private fun status(value: Int) = core.`when`<Int> { Framework.nativeVoltStopStatus() }.thenReturn(value)
 
@@ -116,6 +116,37 @@ class VoltDriverStopsTest {
         guidanceNeverLeft()
     }
 
+    private fun points(vararg points: RouteMarkData) =
+        core.`when`<Array<RouteMarkData>> { Framework.nativeGetRoutePoints() }.thenReturn(arrayOf(*points))
+
+    /** Reached while its place page was open: the usual way would take it off and leave the guidance. */
+    @Test
+    fun aStopReachedMeanwhileIsSaidAndTheGuidanceGoesOn() {
+        assertTrue(VoltDriverStops.remove(app, mark(0)))
+        assertEquals(0, passed)
+        assertEquals(listOf(DriverNotice.STOPS_NOT_CHANGED), told)
+        guidanceNeverLeft()
+    }
+
+    /** The stops reached go off the list when another is added: the others are numbered again. */
+    @Test
+    fun theStopShownIsTakenOffThoughNumberedAgain() {
+        // The page was opened on the stop then numbered 1; it is 0 now, and 1 is another one.
+        points(stop(0, passed = false, place = 1), stop(1, passed = false, place = 5))
+        assertTrue(VoltDriverStops.remove(app, mark(1)))
+        assertEquals("the next stop, the one shown", 1, passed)
+        assertEquals(listOf(DriverNotice.STOPS_CHANGED), told)
+    }
+
+    /** Twice by the same place, and no longer known which one: neither is taken off, and it is said. */
+    @Test
+    fun aStopInDoubtIsNotTakenOff() {
+        points(stop(0, false, place = 1), stop(1, false, place = 5), stop(2, false, place = 1))
+        assertTrue(VoltDriverStops.remove(app, mark(3, lat = 50.0)))
+        assertEquals(0, passed)
+        assertEquals(listOf(DriverNotice.STOPS_NOT_CHANGED), told)
+    }
+
     @Test
     fun aStopThatCannotBeTakenOffIsSaid() {
         passes = false
@@ -138,7 +169,6 @@ class VoltDriverStopsTest {
 
     @Test
     fun theUsualWayStaysOutsideTheGuidance() {
-        assertFalse("already passed", VoltDriverStops.remove(app, mark(0)))
         `when`(routing.isStopPointAllowed).thenReturn(false)
         assertFalse("too many stops, said by the core", VoltDriverStops.add(app, town))
         `when`(routing.isStopPointAllowed).thenReturn(true)
@@ -150,14 +180,18 @@ class VoltDriverStopsTest {
 
     companion object {
         /** The place page of the intermediate stop at [index]. */
-        fun mark(index: Int): MapObject {
+        fun mark(index: Int, lat: Double = 49.0 + index, lon: Double = 2.0): MapObject {
             val parcel = Parcel.obtain()
             parcel.writeInt(RouteMarkType.Intermediate.ordinal)
             parcel.writeInt(index)
             parcel.setDataPosition(0)
             val info = RoutePointInfo.CREATOR.createFromParcel(parcel)
             parcel.recycle()
-            return mock(MapObject::class.java).also { `when`(it.routePointInfo).thenReturn(info) }
+            return mock(MapObject::class.java).also {
+                `when`(it.routePointInfo).thenReturn(info)
+                `when`(it.lat).thenReturn(lat)
+                `when`(it.lon).thenReturn(lon)
+            }
         }
 
         private const val BUILDING = 1

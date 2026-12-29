@@ -282,7 +282,7 @@ class VoltBuiltRouteTest {
         val native = VoltChargeOffer.passStop
         VoltChargeOffer.passStop = { core.points.removeAt(1).let { true } }
         try {
-            assertTrue(VoltDriverStops.remove(app, VoltDriverStopsTest.mark(0)))
+            assertTrue(VoltDriverStops.remove(app, VoltDriverStopsTest.mark(0, lat(60), 0.0)))
         } finally {
             VoltChargeOffer.passStop = native
         }

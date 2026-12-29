@@ -1,5 +1,6 @@
 package fr.hexoria.volt.app
 
+import android.Manifest
 import android.location.Location
 import android.view.View
 import android.widget.TextView
@@ -26,6 +27,8 @@ import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.`when`
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** The guidance banner of the phone when there is nothing current to follow. */
@@ -73,6 +76,7 @@ class VoltGuidanceBannerTest {
 
     @Test
     fun aLostPositionReplacesTheDistanceAndHidesTheSpeed() {
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
         val live = VoltGuidanceSignalTest.info(300.0)
         core.`when`<RoutingInfo?> { Framework.nativeGetRouteFollowingInfo() }.thenReturn(live)
         banner.update(live)

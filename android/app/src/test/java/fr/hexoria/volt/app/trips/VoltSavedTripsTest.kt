@@ -93,6 +93,7 @@ class VoltSavedTripsTest {
 
     private fun route(start: RouteMarkData) {
         VoltAutoStops.restore(listOf(Triple(CHARGER.first, CHARGER.second, "FR*1")))
+        VoltTripResume.routePick = { -1 }
         VoltTripResume.routePoints = {
             arrayOf(
                 start,

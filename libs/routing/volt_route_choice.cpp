@@ -1,14 +1,24 @@
 #include "routing/volt_route_choice.hpp"
 
+#include "geometry/mercator.hpp"
+
 #include "base/assert.hpp"
 
 #include <algorithm>
+#include <mutex>
 #include <set>
+#include <utility>
 
 namespace routing::volt
 {
 namespace
 {
+// Saved with a few decimals of a degree.
+double constexpr kSameFinishM = 10.0;
+
+std::mutex g_resumedPickMutex;
+std::optional<std::pair<m2::PointD, RoutePick>> g_resumedPick;
+
 double Length(RouteCandidate const & r)
 {
   double sum = 0.0;
@@ -145,5 +155,23 @@ SwitchDecision DecideSwitch(SwitchInput const & in, SwitchParams const & params)
 bool RetryPickedVariantWithTolls(bool routeNotFound, bool variantAvoidsTolls, bool userAvoidsTolls)
 {
   return routeNotFound && variantAvoidsTolls && !userAvoidsTolls;
+}
+
+void SetResumedRoutePick(m2::PointD const & finish, std::optional<RoutePick> const & pick)
+{
+  std::lock_guard lock(g_resumedPickMutex);
+  if (pick)
+    g_resumedPick = {finish, *pick};
+  else
+    g_resumedPick.reset();
+}
+
+std::optional<RoutePick> TakeResumedRoutePick(m2::PointD const & finish)
+{
+  std::lock_guard lock(g_resumedPickMutex);
+  auto const resumed = std::exchange(g_resumedPick, std::nullopt);
+  if (!resumed || mercator::DistanceOnEarth(resumed->first, finish) > kSameFinishM)
+    return {};
+  return resumed->second;
 }
 }  // namespace routing::volt

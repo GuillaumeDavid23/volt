@@ -389,9 +389,11 @@ void IndexRouter::ClearRouteCalculationState()
   m_dataSource.FreeHandles();
 }
 
-void IndexRouter::RetireRoute()
+void IndexRouter::RetireRoute(bool driven)
 {
   ClearRouteCalculationState();
+  if (driven && m_trip)
+    m_trip->m_driven = true;
 
   // Drop the adjust-cache so a later (re)build can't accidentally AdjustRoute against state from a cancelled session.
   m_lastRoute.reset();
@@ -400,7 +402,7 @@ void IndexRouter::RetireRoute()
 
 void IndexRouter::ClearState()
 {
-  RetireRoute();
+  RetireRoute(false /* driven */);
   m_variants.clear();
   m_activeVariant = 0;
   m_pendingAlternatives.reset();
@@ -437,10 +439,14 @@ bool IndexRouter::SelectTripVariant(uint64_t tripId, size_t idx)
 
 bool IndexRouter::Trip::SameAs(Trip const & other) const
 {
-  return mercator::DistanceOnEarth(m_finish, other.m_finish) <= 1.0 &&
-         mercator::DistanceOnEarth(m_start, other.m_start) <= kVoltSameTripStartM && m_options == other.m_options &&
-         m_profile == other.m_profile && m_avoidMinorRoads == other.m_avoidMinorRoads && m_areas == other.m_areas &&
+  return SameRequest(other) && mercator::DistanceOnEarth(m_start, other.m_start) <= kVoltSameTripStartM &&
          m_departure == other.m_departure;
+}
+
+bool IndexRouter::Trip::SameRequest(Trip const & other) const
+{
+  return mercator::DistanceOnEarth(m_finish, other.m_finish) <= 1.0 && m_options == other.m_options &&
+         m_profile == other.m_profile && m_avoidMinorRoads == other.m_avoidMinorRoads && m_areas == other.m_areas;
 }
 
 bool IndexRouter::FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
@@ -549,21 +555,29 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     bool newTrip = false;
     auto const departure = GetVoltPlannedDeparture();
     bool const withStops = checkpoints.GetPoints().size() > 2;
-    if (m_vehicleType == VehicleType::Car && needAlternatives)
+    // The app was closed, or its maps replaced, on a route of this trip: it goes on.
+    auto const resumed = m_vehicleType == VehicleType::Car ? volt::TakeResumedRoutePick(finalPoint) : std::nullopt;
+    if (m_vehicleType == VehicleType::Car && (needAlternatives || resumed))
     {
       Trip trip{startPoint,        finalPoint,      m_requestRoutingOptions->GetOptions(),
                 profile,           avoidMinorRoads, std::move(requestedAreas),
                 result.m_routesId, departure};
-      newTrip = !m_trip || !m_trip->SameAs(trip);
+      newTrip = resumed || !m_trip || !m_trip->SameAs(trip);
       if (newTrip)
       {
+        // A stop added or removed on the way: the other routes are searched again from here, the picked one stays.
+        trip.m_driven = resumed || (m_trip && m_trip->m_driven && m_trip->SameRequest(trip));
         m_trip = std::move(trip);
         m_pendingAlternatives.reset();
         m_variants.clear();
         m_activeVariant = 0;
-        m_activeStrategy = RoadRoutingStrategy::Normal;
-        m_activeAvoidTolls = false;
-        m_activePenalized.reset();
+        if (resumed || !m_trip->m_driven)
+        {
+          auto const pick = resumed.value_or(volt::RoutePick());
+          m_activeStrategy = pick.m_shorter ? RoadRoutingStrategy::DistanceBiased : RoadRoutingStrategy::Normal;
+          m_activeAvoidTolls = pick.m_avoidTolls;
+          m_activePenalized.reset();
+        }
       }
     }
     else if (m_pendingAlternatives)
@@ -641,6 +655,16 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
       {
         LOG(LINFO, ("VoltNav: no route without tolls for the picked variant, building it with tolls"));
         m_requestRoutingOptions->Remove(RoutingOptions::Road::Toll);
+        code = DoCalculateRoute(checkpoints, startDirection, delegate, route);
+      }
+
+      // VoltNav: a stop only a toll road serves, while the driver follows the toll-free route without having excluded
+      // tolls: the stop is served, and the toll-free route goes on once it is passed.
+      if (code == RouterResultCode::RouteNotFound && m_activeAvoidTolls && !userAvoidsTolls && !delegate.IsCancelled())
+      {
+        LOG(LINFO, ("VoltNav: no toll-free route by these stops, tolls allowed"));
+        m_requestRoutingOptions->Remove(RoutingOptions::Road::Toll);
+        route = Route();
         code = DoCalculateRoute(checkpoints, startDirection, delegate, route);
       }
 
@@ -724,6 +748,8 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
       m_variants.clear();
       m_activeVariant = 0;
     }
+    if (m_vehicleType == VehicleType::Car)
+      route.SetVoltPick({m_activeAvoidTolls, m_activeStrategy != RoadRoutingStrategy::Normal});
     result.MakeFrom(GetName(), std::move(route));
     result.m_voltTripId = m_vehicleType == VehicleType::Car && m_trip ? m_trip->m_id : 0;
   }
@@ -904,6 +930,16 @@ void IndexRouter::AddAlternatives(AlternativesRequest const & request, RouterDel
         shown.push_back(std::move(tollFreeShown[c.m_idx]));
     }
   }
+  else if (m_vehicleType == VehicleType::Car && !request.m_userAvoidsTolls && m_activeAvoidTolls)
+  {
+    // The toll-free route picked on the way (see Trip::m_driven): the one with tolls stays on offer.
+    m_requestRoutingOptions->Remove(RoutingOptions::Road::Toll);
+    SCOPE_GUARD(restoreTolls, [&] { m_requestRoutingOptions->Add(RoutingOptions::Road::Toll); });
+    m_estimator->SetStrategy(RoadRoutingStrategy::Normal, !m_guides.IsActive() /* tightHeuristicAllowed */);
+    m_estimator->SetVoltPenalizedSegments({}, 1.0);
+    if (auto tolled = search({RoadRoutingStrategy::Normal, false /* avoidTolls */, nullptr, nullptr}))
+      shown.push_back(std::move(*tolled));
+  }
   else
   {
     if (m_vehicleType == VehicleType::Transit)
@@ -938,6 +974,8 @@ void IndexRouter::AddAlternatives(AlternativesRequest const & request, RouterDel
     if (!p)
       continue;
     s.m_route.SetDiffMidpoint(*p);
+    if (m_vehicleType == VehicleType::Car)
+      s.m_route.SetVoltPick({s.m_variant.m_avoidTolls, s.m_variant.m_strategy != RoadRoutingStrategy::Normal});
     if (extra.empty())
       activeMidpoint = diffMidpoint(active, s.m_route);
     extra.emplace_back(std::move(static_cast<RouteBase &>(s.m_route)));

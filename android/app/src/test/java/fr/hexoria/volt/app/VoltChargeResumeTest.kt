@@ -79,6 +79,7 @@ class VoltChargeResumeTest {
             it.`when`<RoutingController> { RoutingController.get() }.thenReturn(routing)
         }
         val finish = RouteMarkData("Arrivée", null, RouteMarkType.Finish, 0, true, false, false, 48.5, 2.5)
+        VoltTripResume.routePick = { -1 }
         VoltTripResume.routePoints = { arrayOf(finish) }
         VoltGarage.resetForTests()
         VoltGarage.update(app) { it.put(GarageVehicle.fromProfile(VehicleProfile.PEUGEOT_E208_2020)) }

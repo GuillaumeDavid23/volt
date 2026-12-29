@@ -20,6 +20,25 @@ data class SavedStop(
 )
 
 /**
+ * Which of the routes proposed the trip is on, apart from its geometry (`routing::volt::RoutePick`): the route built
+ * again from further on is then of the same kind, instead of the fastest one the driver had not taken.
+ */
+data class RoutePick(val tollFree: Boolean = false, val shorter: Boolean = false) {
+    /** As `Framework.nativeSetResumedRoutePick` takes it. */
+    val bits: Int get() = (if (tollFree) TOLL_FREE else 0) or (if (shorter) SHORTER else 0)
+
+    companion object {
+        private const val TOLL_FREE = 1
+        private const val SHORTER = 2
+
+        /** Null for `Framework.nativeGetRoutePick`'s -1: no route now. */
+        @JvmStatic
+        fun ofBits(bits: Int): RoutePick? =
+            if (bits < 0) null else RoutePick(bits and TOLL_FREE != 0, bits and SHORTER != 0)
+    }
+}
+
+/**
  * The trip being driven, saved after each meaningful change so it survives the app being closed, killed or the
  * phone restarting. Neutral JSON, readable by a future iOS app.
  */
@@ -55,6 +74,8 @@ data class TripSnapshot(
      * was started on ([ChargeSessions]). Null in files written before version 4.
      */
     val tripId: String? = null,
+    /** Null when unknown: saved by an older version, or no route yet. */
+    val routePick: RoutePick? = null,
 ) {
     enum class Status { DRIVING, CHARGING, FINISHED, CANCELLED }
 
@@ -83,6 +104,10 @@ data class TripSnapshot(
         append(",\"excluded\":[").append(excludedIds.joinToString(",") { quote(it) }).append(']')
         append(",\"guiding\":").append(guiding)
         tripId?.let { append(",\"tripId\":").append(quote(it)) }
+        routePick?.let {
+            append(",\"route\":{\"tollFree\":").append(it.tollFree)
+            append(",\"shorter\":").append(it.shorter).append('}')
+        }
         append('}')
     }
 
@@ -118,6 +143,9 @@ data class TripSnapshot(
                 guiding = m["guiding"] as? Boolean ?: (status == Status.DRIVING && !charging),
                 // Absent before version 4: the next save gives the trip an id.
                 tripId = m["tripId"] as? String,
+                routePick = (m["route"] as? Map<*, *>)?.let { r ->
+                    RoutePick(r["tollFree"] == true, r["shorter"] == true)
+                },
             )
         }.getOrNull()
 

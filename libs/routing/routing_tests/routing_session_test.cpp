@@ -1039,36 +1039,36 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltArrivalIgnoresInte
   TEST(checkTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
 }
 
+// A route in two legs, or the last one only once the stop is passed.
+class StopRouter final : public DummyRouter
+{
+public:
+  StopRouter(size_t & count, size_t & passedIdx) : DummyRouter(count), m_passedIdx(passedIdx) {}
+
+  RouterResultCode CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & direction, bool adjust,
+                                  bool needAlternatives, RouterDelegate const & delegate,
+                                  RoutesResult & result) override
+  {
+    m_passedIdx = checkpoints.GetPassedIdx();
+    Route route;
+    route.SetGeometry(kTestRoute.begin(), kTestRoute.end());
+    FillSubroutesInfo(route);
+    auto const at = [](size_t i)
+    { return geometry::PointWithAltitude(kTestRoute[i], geometry::kDefaultAltitudeMeters); };
+    route.SetSubroutes(vector<Route::SubrouteAttrs>{Route::SubrouteAttrs(at(0), at(2), 0, 2),
+                                                    Route::SubrouteAttrs(at(2), at(3), 2, 3)});
+    route.SetCurrentSubrouteIdx(m_passedIdx);
+    result.MakeFrom(GetName(), std::move(route));
+    return RouterResultCode::NoError;
+  }
+
+private:
+  size_t & m_passedIdx;
+};
+
 // A charger across a car park: the car never reaches the very point of the stop, which must not stay ahead.
 UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltPassStopReachedFromACarPark)
 {
-  // A route in two legs, or the last one only once the stop is passed.
-  class StopRouter final : public DummyRouter
-  {
-  public:
-    StopRouter(size_t & count, size_t & passedIdx) : DummyRouter(count), m_passedIdx(passedIdx) {}
-
-    RouterResultCode CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & direction, bool adjust,
-                                    bool needAlternatives, RouterDelegate const & delegate,
-                                    RoutesResult & result) override
-    {
-      m_passedIdx = checkpoints.GetPassedIdx();
-      Route route;
-      route.SetGeometry(kTestRoute.begin(), kTestRoute.end());
-      FillSubroutesInfo(route);
-      auto const at = [](size_t i)
-      { return geometry::PointWithAltitude(kTestRoute[i], geometry::kDefaultAltitudeMeters); };
-      route.SetSubroutes(vector<Route::SubrouteAttrs>{Route::SubrouteAttrs(at(0), at(2), 0, 2),
-                                                      Route::SubrouteAttrs(at(2), at(3), 2, 3)});
-      route.SetCurrentSubrouteIdx(m_passedIdx);
-      result.MakeFrom(GetName(), std::move(route));
-      return RouterResultCode::NoError;
-    }
-
-  private:
-    size_t & m_passedIdx;
-  };
-
   TimedSignal built;
   size_t counter = 0;
   size_t askedFromIdx = 0;
@@ -1120,6 +1120,63 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltPassStopReachedFro
     arrived.Signal();
   });
   TEST(arrived.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
+}
+
+// A stop gone by in a tunnel: the car is found again on the next leg, and is not led back.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltStopGoneByWithoutAPosition)
+{
+  TimedSignal built;
+  size_t counter = 0;
+  size_t askedFromIdx = 0;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<StopRouter>(counter, askedFromIdx), nullptr);
+    m_session->SetRoutingCallbacks([&built](RoutesResult const &, RouterResultCode) {
+      built.Signal();
+    }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
+    m_session->BuildRoute(Checkpoints({kTestRoute[0], kTestRoute[2], kTestRoute[3]}), RouterDelegate::kNoTimeout);
+  });
+  TEST(built.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+
+  TimedSignal checked;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]
+  {
+    size_t passed = 0;
+    m_session->SetCheckpointCallback([&passed](size_t idx) { passed = idx; });
+    TEST(m_session->EnableFollowMode(), ());
+    // |northM| from the stop, on the road or beside it.
+    auto const fix = [this](double northM, double timeSec, double bearing = 0.0, double eastM = 0.0)
+    {
+      auto info = VoltFix(mercator::GetSmPoint(kTestRoute[2], eastM, northM), 25.0, timeSec);
+      info.m_bearing = bearing;
+      return m_session->OnLocationPositionChanged(info);
+    };
+    TEST_EQUAL(fix(-1000.0, 1000.0), SessionState::OnRoute, ());
+    TEST_EQUAL(fix(-975.0, 1001.0), SessionState::OnRoute, ());
+    // A position that only jumps tells nothing.
+    fix(700.0, 1005.0);
+    fix(725.0, 1006.0);
+    TEST_EQUAL(passed, 0, ());
+    fix(-950.0, 1012.0);
+
+    // Out of the tunnel: too far for the time that went by, the other way, on another road.
+    fix(9000.0, 1062.0);
+    fix(9025.0, 1063.0);
+    fix(700.0, 1064.0, 180.0);
+    fix(675.0, 1065.0, 180.0);
+    fix(700.0, 1066.0, 0.0, 300.0);
+    fix(725.0, 1067.0, 0.0, 300.0);
+    TEST_EQUAL(passed, 0, ());
+    fix(750.0, 1068.0);
+    TEST_EQUAL(passed, 0, ("One position is not enough"));
+    TEST_EQUAL(fix(775.0, 1069.0), SessionState::OnRoute, ());
+    TEST_EQUAL(passed, 1, ());
+    TEST_EQUAL(fix(800.0, 1070.0), SessionState::OnRoute, ());
+    m_session->SetCheckpointCallback(nullptr);
+    checked.Signal();
+  });
+  TEST(checked.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
 }
 
 UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestRouteRebuildingError)

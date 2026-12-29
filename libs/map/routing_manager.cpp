@@ -15,6 +15,7 @@
 #include "routing/ruler_router.hpp"
 #include "routing/speed_camera.hpp"
 #include "routing/track_router.hpp"
+#include "routing/volt_route_choice.hpp"
 #include "routing/volt_stops.hpp"
 #include "routing/volt_weighting.hpp"
 
@@ -1219,6 +1220,10 @@ bool RoutingManager::ReleaseMaps()
   // Track following is geometric and independent of downloaded map data.
   if (IsFollowingTrack())
     return false;
+  // The router forgets everything of these maps, but the driver stays on the kind of route they are on.
+  if (auto const points = GetRoutePoints(); m_routingSession.IsRouteValid() && points.size() >= 2)
+    if (auto const & pick = m_routingSession.GetRoute()->GetVoltPick(); pick && *pick != routing::volt::RoutePick())
+      routing::volt::SetResumedRoutePick(points.back().m_position, pick);
   if (IsRoutingFollowing())
     return m_routingSession.ReleaseMaps();
 
@@ -1268,7 +1273,10 @@ void RoutingManager::CloseRouting(bool removeRoutePoints, bool keepTrip)
   }
 
   if (removeRoutePoints)
+  {
     RemoveRoutePoints();
+    routing::volt::SetResumedRoutePick({}, {});
+  }
 
   // Restore the regular router unless InstallFollowedTrack() or SetRouter() is replacing it.
   if (IsFollowingTrack())

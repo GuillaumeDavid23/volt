@@ -148,6 +148,17 @@ class ChargeWatch(
         return if (proposed) Verdict.PROPOSE else Verdict.SEARCH
     }
 
+    /**
+     * [now] is under the floor on a route just changed ([BuiltRouteCheck]): known at once, not a trend to wait for.
+     * Nothing only when the driver already said to go on.
+     */
+    fun uncovered(now: ArrivalNow): Verdict {
+        need = ChargeNeed.BREAKDOWN
+        if (!worthAsking(now)) return Verdict.NOTHING
+        proposed = true
+        return Verdict.PROPOSE
+    }
+
     private fun lasted(now: ArrivalNow, shortSince: Long): Boolean = when (need) {
         ChargeNeed.BREAKDOWN -> now.atMs - (riskSinceMs ?: now.atMs) >= RISK_LASTS_MS
         else -> now.atMs - shortSince >= SHORT_LASTS_MS && shortSinceKm - now.remainingKm >= SHORT_LASTS_KM

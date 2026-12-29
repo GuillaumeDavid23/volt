@@ -45,7 +45,7 @@ env:
   VOLT_PKG: fr.hexoria.volt
   # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
-  FIX: 044de4bb8b169eb6016b449611ead95929820077
+  FIX: ac948ab33dd1b2c482c82633076b8475eac92956
   # Maps of the destinations, with their search packs: on the phone from the start, kept from one run to the next
   # (tools/volt-e2e/phone_data.py), but for the jobs with VOLT_FRESH, where the app downloads them all from our server.
   PHONE_MAPS: France_Upper Normandy,France_Lower Normandy_Calvados
@@ -223,6 +223,7 @@ jobs:
       || contains(github.event.pull_request.labels.*.name, 'delivered-replan')
       || contains(github.event.pull_request.labels.*.name, 'delivered-kept')
       || contains(github.event.pull_request.labels.*.name, 'delivered-fixes')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-replay')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -568,6 +569,7 @@ jobs:
       contains(github.event.pull_request.labels.*.name, 'delivered-kept')
       || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
       || contains(github.event.pull_request.labels.*.name, 'delivered-fixes')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-replay')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -654,13 +656,36 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { name: the app closed while the car drives on, report: carried, story: carried, start: 90, dest: Le Havre }
+          - { name: an exit missed on the real motorway and a car park near the destination, report: guidance, story: guidance, dest: Le Havre }
           - { name: the notification of the charge, report: note, story: charge, start: 58 }
           - { name: a charge taken off among several, report: fewer, story: fewer, from: 49.8941 2.2957, dest: La Fl.che, typed: La Fleche, start: 58, fresh: France_Pays de la Loire_Sarthe }
           - { name: the app closed while the car drives 15 km, report: carried-15, story: carried, start: 90, km: 15, dest: Le Havre }
           - { name: the app closed while the car drives 20 km, report: carried-20, story: carried, start: 90, km: 20, dest: Le Havre }
+          - { name: a toll-free route with a town added and the app killed, report: picked, story: picked, pick: B, start: 100, town: Gournay-en-Bray, dest: Le Havre }
+          - { name: a car that arrives under its reserve, report: under, story: restart, start: 100, clock: 1850, more: 8, arrive: 12 }
+          - { name: charge ended with less than at the start, report: less, story: restart, start: 100 }
+          - { name: a car that uses more and changes its stops, report: thirsty, story: thirsty, start: 100 }
+          - { name: the level typed 20 minutes before leaving, report: early, story: early, start: 60, dest: Le Havre }
+          - { name: a stop added close to the end, report: late-stop, story: thirsty, clock: 1930, leave: 95 }
+          - { name: resumed after a charge, report: after-charge, story: restart, dest: Caen, start: 100 }
+          - { name: position network and app lost, report: lost, story: reference, from: 50.1055 1.8358, dest: Le Havre, start: 100 }
+          - { name: a trip resumed before its charge, report: resumed, story: reference, from: 50.1055 1.8358, dest: Le Havre, start: 100 }
+          - { name: Abbeville to Hesdin, report: ref-hesdin, story: reference, from: 50.1055 1.8358, dest: 'Hesdin(-la-For.t)?', typed: Hesdin, start: 60, whole: 'yes', fresh: France_Nord-Pas-de-Calais_Pas-de-Calais }
+          - { name: Abbeville to Amiens, report: ref-amiens, story: reference, from: 50.1055 1.8358, dest: Amiens, start: 60, whole: 'yes', fresh: France_Picardy_Somme }
+          - { name: Abbeville to Le Havre, report: ref-le-havre, story: reference, from: 50.1055 1.8358, dest: Le Havre, start: 100, fresh: France_Upper Normandy }
+          - { name: Amiens to La Flèche, report: ref-la-fleche, story: reference, from: 49.8941 2.2957, dest: La Fl.che, typed: La Fleche, start: 100, fresh: France_Pays de la Loire_Sarthe }
+          - { name: the charging screen, report: charge-screen, story: charge, dest: Le Havre, park: 0, start: 58 }
     env:
       CAR: electric
       VOLT_KM: ${{ matrix.km }}
+      VOLT_MORE: ${{ matrix.more }}
+      VOLT_ARRIVE: ${{ matrix.arrive }}
+      VOLT_CLOCK: ${{ matrix.clock }}
+      VOLT_LEAVE_AT: ${{ matrix.leave }}
+      VOLT_WHOLE: ${{ matrix.whole }}
+      VOLT_PARK_M: ${{ matrix.park }}
+      VOLT_LEVEL: ${{ matrix.level }}
       VOLT_STORY: ${{ matrix.story }}
       VOLT_FROM: ${{ matrix.from }}
       VOLT_TYPED: ${{ matrix.typed }}
@@ -751,7 +776,7 @@ jobs:
         include:
           - { name: the state of the chargers cut or old, report: chargers, story: chargers, start: 20 }
           - { name: the chargers drawn on the map, report: map, story: map }
-          - { name: the charging screen, report: charge-screen, story: charge, dest: Le Havre, park: 0 }
+          - { name: the charging screen, report: charge-screen, story: charge, dest: Le Havre, park: 0, start: 58 }
     env:
       CAR: electric
       VOLT_STORY: ${{ matrix.story }}
@@ -769,6 +794,7 @@ jobs:
       contains(github.event.pull_request.labels.*.name, 'delivered-battery')
       || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
       || contains(github.event.pull_request.labels.*.name, 'delivered-low')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-replay')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:

@@ -21,7 +21,7 @@ tags: [reroute]
 - scrollUntilVisible:
     element:
       id: fr\.hexoria\.volt.*:id/title
-      text: ${DEST}.*
+      text: ${DEST}
     direction: DOWN
     timeout: 60000
     optional: true
@@ -30,11 +30,11 @@ tags: [reroute]
     when:
       visible:
         id: fr\.hexoria\.volt.*:id/title
-        text: ${DEST}.*
+        text: ${DEST}
     commands:
       - tapOn:
           id: fr\.hexoria\.volt.*:id/title
-          text: ${DEST}.*
+          text: ${DEST}
           index: 0
 # Not found by its name: opened from the link of another app.
 - runFlow:

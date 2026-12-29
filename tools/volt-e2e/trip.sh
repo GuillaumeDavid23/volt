@@ -242,7 +242,10 @@ if [ "${VOLT_STORY:-}" = added ]; then
   flow "level corrected to 40 %" scenarios/level.yaml LEVEL=40 || exit
   flow "charge proposed on the way, added" scenarios/stop-added.yaml || exit
   drive added || exit
+  # The map once stayed where the stop was added while the guidance went on: what it shows all along is kept.
+  (n=0; while sleep 12; do n=$((n + 1)); adb exec-out screencap -p > "$VOLT_OUT/added-way-$n.png"; done) & looks=$!
   drive charge 0
+  kill "$looks" 2> /dev/null
   exit
 fi
 if [ "${VOLT_STORY:-}" = restart ] || [ "${VOLT_STORY:-}" = thirsty ]; then . "$DIR/restart.sh"; exit; fi

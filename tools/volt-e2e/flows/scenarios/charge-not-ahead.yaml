@@ -10,8 +10,10 @@ tags: [reroute]
     commands:
       - tapOn:
           id: volt_nav_charge_follow
-- extendedWaitUntil:
-    visible: ^(Batterie à l.arrivée|Battery on arrival|Batterie à la prochaine recharge|Battery at the next charge).*
+# Under « Quand repartir ? ».
+- scrollUntilVisible:
+    element: ^(Batterie à l.arrivée|Battery on arrival|Batterie à la prochaine recharge|Battery at the next charge).*
+    direction: DOWN
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: charge-not-ahead

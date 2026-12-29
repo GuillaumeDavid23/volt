@@ -29,7 +29,7 @@
 #   picked: a toll-free route chosen (VOLT_PICK=B), VOLT_TOWN added away from it, then the app killed.
 #   short: VOLT_TOWN added with VOLT_LEVEL %, not enough for the way through it: said within seconds.
 #   early: the level typed on the home screen 20 minutes before leaving, the app closed in between.
-#   carried: the app closed on the way, opened again 5 then 15 km further on.
+#   carried: the app closed on the way, opened again 5, 15 then 20 km further on.
 #   unanswered: « did you charge? » left without an answer for more than ten minutes of road.
 #   unreached: VOLT_TOWN added without a network nor its map: the route of now goes on.
 #   fewer: two charges left after one that ends full: one goes, the other stays.
@@ -359,7 +359,7 @@ fi
 if [ "${VOLT_STORY:-}" = carried ]; then
   # The app is closed on the way and the car drives on: what it used meanwhile is counted once the trip is resumed.
   VOLT_REAL=yes drive go 5 && drive levels || exit
-  for km in 5 15; do
+  for km in 5 15 20; do
     drive carried "$km" || exit
     open_app
     flow "the trip is resumed $km km further on" interruptions/resume.yaml DEST="$DEST" PASS_LEVEL=yes || exit

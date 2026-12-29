@@ -117,7 +117,7 @@ void RoutingSession::BuildRoute(Checkpoints const & checkpoints, uint32_t timeou
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   CHECK(m_router, ());
   m_checkpoints = checkpoints;
-  m_router->RetireRoute();
+  m_router->RetireRoute(m_isFollowing);
 
   m_isFollowing = false;
   m_routingRebuildCount = -1;  // -1 for the first rebuild.
@@ -359,7 +359,7 @@ void RoutingSession::Reset(bool keepTrip)
   m_voltArrivalProbable = false;
   SetState(SessionState::NoValidRoute);
   if (keepTrip)
-    m_router->RetireRoute();
+    m_router->RetireRoute(m_isFollowing);
   else
     m_router->ClearState();
   m_routePlanningOptions.reset();

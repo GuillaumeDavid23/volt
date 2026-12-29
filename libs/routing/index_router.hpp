@@ -83,7 +83,7 @@ public:
   // IRouter overrides:
   std::string GetName() const override { return m_name; }
   void ClearState() override;
-  void RetireRoute() override;
+  void RetireRoute(bool driven) override;
 
   void SetGuides(GuidesTracks && guides) override;
   RouterResultCode CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
@@ -367,7 +367,11 @@ private:
     time_t m_departure = 0;
     /// Its variants were found, or are being looked for.
     bool m_searched = false;
+    /// Followed at least once, or taken up again: planned from further on, it keeps the route picked.
+    bool m_driven = false;
     bool SameAs(Trip const & other) const;
+    /// The same but for the start and the departure, which a driven trip has left behind.
+    bool SameRequest(Trip const & other) const;
   };
   std::optional<Trip> m_trip;
 

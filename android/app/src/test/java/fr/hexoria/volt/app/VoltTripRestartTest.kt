@@ -13,12 +13,14 @@ import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
+import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.location.LocationListener
 import app.organicmaps.sdk.routing.ResultCodes
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
+import app.organicmaps.sdk.routing.RoutingOptions
 import fr.hexoria.volt.app.maps.VoltNoMap
 import fr.hexoria.volt.ev.PriorityVehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
@@ -28,6 +30,7 @@ import fr.hexoria.volt.ev.cost.ChargerKind
 import fr.hexoria.volt.ev.trip.ChargeDeparture
 import fr.hexoria.volt.ev.trip.LevelWatch
 import fr.hexoria.volt.ev.trip.ResumeLevel
+import fr.hexoria.volt.ev.trip.RoutePick
 import fr.hexoria.volt.ev.trip.SavedStop
 import fr.hexoria.volt.ev.trip.TripSnapshot
 import java.lang.ref.WeakReference
@@ -79,6 +82,7 @@ class VoltTripRestartTest {
     private val nativeFinish = VoltTripResume.routeFinish
     private val nativePlan = VoltTripResume.plan
     private val nativePoints = VoltTripResume.routePoints
+    private val picks = mutableListOf<Int>()
     private val nativeWorking = VoltRouteFailure.working
     private var working = false
     private var finish: Pair<Double, Double>? = 47.32 to 5.04
@@ -116,6 +120,8 @@ class VoltTripRestartTest {
         VoltTripResume.routeBuilding = { false }
         VoltTripResume.routeFinish = { finish }
         VoltTripResume.plan = { _, _, from, _ -> planned += from }
+        VoltTripResume.setRoutePick = { _, _, pick -> picks += pick }
+        VoltTripResume.routePick = { -1 }
         VoltTripResume.routePoints = {
             stops.map { RouteMarkData("", "", RouteMarkType.Intermediate, 0, true, false, false, it.first, it.second) }
                 .toTypedArray()
@@ -160,6 +166,23 @@ class VoltTripRestartTest {
     private fun tap(id: Int) = ShadowDialog.getLatestDialog().findViewById<View>(id).performClick()
 
     private fun saved() = prefs.getString(KEY, null)?.let(TripSnapshot::parse)
+
+    /** Killed on the toll-free route: « Reprendre » asks for that kind of route again, « Nouveau trajet » does not. */
+    @Test
+    @Config(instrumentedPackages = ["app.organicmaps.sdk"]) // So that Mockito can replace the native methods.
+    fun resumeStaysOnTheKindOfRoute() {
+        prefs.edit(commit = true) { putString(KEY, trip.copy(routePick = RoutePick(tollFree = true)).toJson()) }
+        mockStatic(RoutingOptions::class.java).use {
+            mockStatic(Framework::class.java).use { core ->
+                core.`when`<String> { Framework.nativeGetWritableDir() }.thenReturn("${app.filesDir}/")
+                start(screen())
+                assertEquals("While the card is shown", -1, picks.last())
+                tap(R.id.volt_resume_yes)
+            }
+        }
+        assertEquals(1, picks.last())
+        assertEquals(RoutePick(tollFree = true), saved()!!.routePick)
+    }
 
     @Test
     fun resumeRestoresTheRouteAndKeepsTheTrip() {

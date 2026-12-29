@@ -241,10 +241,13 @@ class TripKillCyclesTest {
             disk.choices = null
         }
 
+        /** The kind of route built, as the engine says it: null while there is none. */
+        var pick: RoutePick? = null
+
         /** The router answers. */
         fun routeBuilt() {
             om.built = true
-            keeper.routeBuilt(om.state, om.marks.last().let { it.lat to it.lon }, stops())
+            keeper.routeBuilt(om.state, om.marks.last().let { it.lat to it.lon }, stops(), pick)
         }
 
         fun startGuidance() {
@@ -286,6 +289,7 @@ class TripKillCyclesTest {
                 pinnedIds = pinned,
                 excludedIds = excluded,
                 guiding = status == TripSnapshot.Status.DRIVING && om.navigating,
+                routePick = pick,
             )
         }
 
@@ -404,6 +408,26 @@ class TripKillCyclesTest {
             assertPrefsKept(p.disk)
             assertTripKept(TripSnapshot.parse(p.disk.snapshot!!)!!, tripId)
         }
+    }
+
+    /** The toll-free route the driver took: saved with the trip, and not lost by a save while it is built again. */
+    @Test
+    fun theKindOfRouteOutlivesADeath() {
+        val p = guidedTrip()
+        p.pick = RoutePick(tollFree = true)
+        p.save()
+        p.pick = null
+        p.save()
+        val again = kill(p)
+        again.startup()
+        assertEquals(RoutePick(tollFree = true), again.card!!.snapshot.routePick)
+        again.tapResume()
+        again.routeBuilt()
+        assertEquals(RoutePick(tollFree = true), again.keeper.snapshot()!!.routePick)
+        // Another route picked in the plan shown: this one from now on.
+        again.pick = RoutePick()
+        again.routeBuilt()
+        assertEquals(RoutePick(), again.keeper.snapshot()!!.routePick)
     }
 
     @Test

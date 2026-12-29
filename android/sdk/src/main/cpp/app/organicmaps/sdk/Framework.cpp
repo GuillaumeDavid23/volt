@@ -46,6 +46,7 @@
 #include "routing/routing_options.hpp"
 #include "routing/speed_camera_manager.hpp"
 #include "routing/volt_closures.hpp"
+#include "routing/volt_route_choice.hpp"
 #include "routing/volt_route_profile.hpp"
 #include "routing/volt_stops.hpp"
 
@@ -73,6 +74,7 @@
 #include <functional>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -1819,6 +1821,26 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeSelectRouteVariant(J
       return trip ? manager.SelectTripVariant(i) : manager.SwapActiveAlternative(i);
   }
   return false;
+}
+
+// VoltNav: which of the routes proposed the current one is: 1 = toll-free, 2 = shorter roads, -1 without a car route.
+JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeGetRoutePick(JNIEnv *, jclass)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  if (!session.IsRouteValid() || !session.GetRoute()->GetVoltPick())
+    return -1;
+  auto const & pick = *session.GetRoute()->GetVoltPick();
+  return (pick.m_avoidTolls ? 1 : 0) | (pick.m_shorter ? 2 : 0);
+}
+
+// VoltNav: the next route to this destination goes on as that one, -1 to forget it.
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetResumedRoutePick(JNIEnv *, jclass, jdouble lat, jdouble lon,
+                                                                            jint pick)
+{
+  std::optional<routing::volt::RoutePick> resumed;
+  if (pick >= 0)
+    resumed = routing::volt::RoutePick{(pick & 1) != 0, (pick & 2) != 0};
+  routing::volt::SetResumedRoutePick(mercator::FromLatLon(lat, lon), resumed);
 }
 
 // Volt (A3-6): names of the toll booths on a polyline given as flat [lat, lon, ...], in order. Reads map data only,

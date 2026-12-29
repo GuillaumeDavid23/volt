@@ -49,6 +49,7 @@ import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.charge.ChoiceReason
 import fr.hexoria.volt.ev.charge.PriceOrigin
+import fr.hexoria.volt.ev.charge.StationStatus
 import fr.hexoria.volt.ev.charge.StatusShown
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.EnergyTariffs
@@ -221,7 +222,7 @@ object VoltTripPanel {
             stopCost = { step -> stopCost(ctx, step) },
             availability = { step ->
                 val along = step.stop.charge.stationOnRoute
-                availability(ctx, along.station.id, along.routeKm.roundToInt())
+                availability(ctx, along.station.id, along.routeKm.roundToInt(), brief = true)
             },
             accessNote = { step ->
                 listOfNotNull(
@@ -450,8 +451,9 @@ object VoltTripPanel {
     /**
      * « signalée libre il y a 6 min » only for a recent report on a near stop (km at about 100 km/h); otherwise why
      * not: no status downloaded or published (« disponibilité inconnue »), report too old, or stop too far ahead.
+     * [brief], where the line has little room: only the last change, since nothing is said once the network is silent.
      */
-    internal fun availability(ctx: Context, stationId: String, km: Int): String =
+    internal fun availability(ctx: Context, stationId: String, km: Int, brief: Boolean = false): String =
         when (val s = VoltChargeAvailability.explain(stationId, km * SECONDS_PER_KM_AT_100)) {
             StatusShown.NotChecked, StatusShown.NoReport -> ctx.getString(R.string.volt_trip_availability_unknown)
 
@@ -459,16 +461,41 @@ object VoltTripPanel {
 
             is StatusShown.TooFarAhead -> ctx.getString(R.string.volt_trip_availability_too_far)
 
-            is StatusShown.Reported -> {
-                val reported = age(ctx, s.ageMs)
-                when (s.availability) {
-                    Availability.AVAILABLE -> ctx.getString(R.string.volt_trip_availability_free, reported)
-                    Availability.OCCUPIED -> ctx.getString(R.string.volt_trip_availability_busy, reported)
-                    Availability.OUT_OF_SERVICE -> ctx.getString(R.string.volt_trip_availability_out, reported)
-                    Availability.UNKNOWN -> ctx.getString(R.string.volt_trip_availability_unknown)
-                }
-            }
+            is StatusShown.Reported -> s.points?.takeIf { s.availability != Availability.UNKNOWN }
+                ?.let { live(ctx, it, s.ageMs.takeUnless { brief }) } ?: ctx.reported(s.availability, age(ctx, s.ageMs))
         }
+
+    private fun Context.reported(availability: Availability, age: String): String = when (availability) {
+        Availability.AVAILABLE -> getString(R.string.volt_trip_availability_free, age)
+        Availability.OCCUPIED -> getString(R.string.volt_trip_availability_busy, age)
+        Availability.OUT_OF_SERVICE -> getString(R.string.volt_trip_availability_out, age)
+        Availability.UNKNOWN -> getString(R.string.volt_trip_availability_unknown)
+    }
+
+    /**
+     * « 3 prises rapides signalées libres sur 4 · dernier changement à 14:10 · réseau actualisé il y a 2 min »: an old
+     * state must not pass for a fresh one because its network reports about other chargers.
+     */
+    private fun live(ctx: Context, s: StationStatus, networkAgeMs: Long?): String {
+        val fast = s.live?.fastOnly == true
+        val said = when {
+            s.free > 0 -> ctx.resources.getQuantityString(
+                if (fast) R.plurals.volt_live_free_fast else R.plurals.volt_live_free,
+                s.free,
+                s.free,
+                s.points,
+            )
+
+            s.occupied > 0 ->
+                ctx.getString(if (fast) R.string.volt_live_none_fast else R.string.volt_live_none, s.points)
+
+            else -> ctx.getString(R.string.volt_live_out)
+        }
+        val now = System.currentTimeMillis()
+        val changed = VoltBatteryUi.whenText(ctx, s.reportedAtMs, now)
+        if (networkAgeMs == null) return ctx.getString(R.string.volt_live_changed, said, changed)
+        return ctx.getString(R.string.volt_live_ages, said, changed, age(ctx, networkAgeMs))
+    }
 
     /** « 6 min ago », « yesterday at 10:06 »: when a report was made, the same words as a battery level. */
     private fun age(ctx: Context, ms: Long): String {

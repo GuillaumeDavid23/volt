@@ -7,16 +7,17 @@ flow "three map themes, Clarté by default" scenarios/themes.yaml
 flow "guidance started" nav-start.yaml || exit
 "$DIR/guidance_look.sh" || fail=1
 turn() { # turn <yes|no> <what>: captures one after the other while the colours change
-  local i blank=0 begun
+  local i blank=0 begun frame
   adb shell cmd uimode night "$1" > /dev/null
   begun=$(date +%s)
   for i in $(seq 1 12); do
-    adb exec-out screencap > "$VOLT_OUT/$NAME/frame.raw"
-    if ! python3 "$DIR/guidance_look.py" --blank < "$VOLT_OUT/$NAME/frame.raw"; then
+    # Kept: the streets must stay in the old colours for the ten seconds the map may wait for the new ones.
+    frame="$VOLT_OUT/$NAME/frame-$1-$(date +%H%M%S.%1N).raw"
+    adb exec-out screencap > "$frame"
+    if ! python3 "$DIR/guidance_look.py" --blank < "$frame"; then
       blank=$((blank + 1)); adb exec-out screencap -p > "$VOLT_OUT/$NAME/blank-$1-$i.png"
     fi
   done
-  rm -f "$VOLT_OUT/$NAME/frame.raw"
   adb exec-out screencap -p > "$VOLT_OUT/$NAME/night-$1.png"
   # The streets are all read again: how long they take, the map being drawn without a graphics card here.
   until adb exec-out screencap | python3 "$DIR/guidance_look.py" --bare; do
@@ -25,6 +26,7 @@ turn() { # turn <yes|no> <what>: captures one after the other while the colours 
   done
   say "INFO $NAME: $2, the streets ahead of the car are back $(($(date +%s) - begun)) s after the change at most"
   adb exec-out screencap -p > "$VOLT_OUT/$NAME/night-$1-after.png"
+  gzip -1 "$VOLT_OUT/$NAME"/frame-"$1"-*.raw
   if [ "$blank" = 0 ]; then say "PASS $NAME: $2, the map never blank"
   else say "FAIL $NAME: $2, the map blank on $blank captures out of 12"; fail=1; fi
 }

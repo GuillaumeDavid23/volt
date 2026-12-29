@@ -86,6 +86,6 @@ class DashboardFiguresTest {
         assertEquals("two levels read on the dashboard", 1, segments)
         e.doubt()
         now += 1000
-        assertTrue(!e.lastBattery!!.usableAt(now))
+        assertTrue(e.lastBattery!!.toConfirm)
     }
 }

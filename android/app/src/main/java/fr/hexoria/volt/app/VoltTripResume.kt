@@ -85,6 +85,13 @@ object VoltTripResume {
         }
     }
 
+    /** Reuse the existing local snapshot. The level and trip are saved on separate timers. */
+    internal fun drivingSnapshot(context: Context, vehicleId: String, levelMs: Long): TripSnapshot? =
+        VoltSavedState.string(context, KEY)?.let { TripSnapshot.parse(it) }?.takeIf {
+            it.vehicleId == vehicleId && it.guiding && !it.charging &&
+                it.status == TripSnapshot.Status.DRIVING && kotlin.math.abs(it.lastActivityMs - levelMs) <= SAVE_EVERY_MS
+        }
+
     private val store = object : SnapshotStore {
         override fun read(): String? = appContext?.let { VoltSavedState.string(it, KEY) }
 

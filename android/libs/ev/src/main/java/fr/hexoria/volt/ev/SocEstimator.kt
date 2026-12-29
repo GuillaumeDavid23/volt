@@ -15,7 +15,7 @@ import fr.hexoria.volt.ev.range.EnergySegment
  * ([MODEL_ERROR]), with time without GPS ([UNKNOWN_POINTS_PER_MIN]: the car may be moving unseen) and slowly while
  * parked ([PARKED_POINTS_PER_HOUR]). Beyond [MAX_UNCERTAINTY_POINTS] unseen or parked, the estimate becomes stale. The
  * driving followed by GPS never makes it so: its error is at most [MODEL_ERROR] of the battery, and an unsure level is
- * needed most when it is low. Each new reliable
+ * needed most when it is low. Time without GPS that the car spent parked is not unseen ([Stood]). Each new reliable
  * reading re-anchors it ([anchor]), so an OBD2 measure corrects the estimate as soon as it arrives.
  *
  * @param kwhFor energy of a stretch just driven, with its speed and, when the positions are known, its place and its
@@ -49,6 +49,9 @@ class SocEstimator(
     private var driveS = 0.0
     private var km = 0.0
     private var unknownMs = 0L
+
+    /** A charge nobody confirmed ([BatteryState.toConfirm]). */
+    private var chargeDoubt = false
 
     /** Until when [unknownMs] counts the time before the first fix. */
     private var unseenSinceMs = 0L
@@ -123,25 +126,41 @@ class SocEstimator(
      */
     fun charged() = synchronized(this) { anchorReading = null }
 
-    /** The level may have changed unseen (a probable charge nobody confirmed): shown, no longer used. */
-    fun doubt() = emit(
+    /**
+     * A probable charge nobody confirmed: the level goes on as if the car had not charged, never better than the truth,
+     * and says that it is to be confirmed. Losing it left the driver without a battery until the destination.
+     */
+    fun doubt() = doubt(true)
+
+    /** The driver said that the car did not charge. */
+    fun notCharged() = doubt(false)
+
+    private fun doubt(doubt: Boolean) = emit(
         synchronized(this) {
             if (!anchorSoc.isFinite()) return@synchronized null
-            anchorReading = null
-            anchorUncertainty = MAX_REPORTED_POINTS
+            if (doubt) anchorReading = null
+            chargeDoubt = doubt
             update(clock())
         },
     )
 
     /**
-     * One GPS fix. A gap longer than [MAX_FIX_GAP_MS] adds uncertainty; the way between the two positions [at], as the
-     * crow flies, is counted too: a car out of a tunnel used to have more battery than one that drove above it.
+     * One GPS fix. [stood] is where the car stood last, if it did ([Stood]). A gap longer than
+     * [MAX_FIX_GAP_MS] adds uncertainty; the way between the two positions [at], as the crow flies, is counted too:
+     * a car out of a tunnel used to have more battery than one that drove above it.
      */
-    fun onFix(speedMps: Double, timeMs: Long, at: Position? = null) =
-        emit(synchronized(this) { fixLocked(speedMps, timeMs, at) })
+    fun onFix(speedMps: Double, timeMs: Long, at: Position? = null, stood: Stood? = null) =
+        emit(synchronized(this) { fixLocked(speedMps, timeMs, at, stood) })
 
     /** Where a fix is, in degrees. */
     data class Position(val lat: Double, val lon: Double)
+
+    /**
+     * The car was seen standing at [at] since [sinceMs] (wall clock) and not leaving. Found there again after a time
+     * without GPS, it did not drive meanwhile: a level typed 20 min before leaving, with VoltNav closed in between, was
+     * lost 2 min down the road. Only for [MAX_STOOD_MS]: it may have gone and come back.
+     */
+    data class Stood(val at: Position, val sinceMs: Long)
 
     /** Re-evaluates the uncertainty (time without GPS counts too). */
     override fun refresh() = emit(synchronized(this) { if (anchorSoc.isFinite()) update(clock()) else null })
@@ -150,6 +169,7 @@ class SocEstimator(
     fun clear() {
         synchronized(this) {
             anchorSoc = Double.NaN
+            chargeDoubt = false
             anchorReading = null
             anchorCapacity = null
         }
@@ -161,6 +181,7 @@ class SocEstimator(
      * estimate follows it: typed long ago without any position since, it would leave the guidance without a level.
      */
     fun carriesOn(level: BatteryState): Boolean {
+        if (level.toConfirm) return false
         if (level.origin != DataOrigin.MANUAL && level.origin != DataOrigin.ESTIMATED) return true
         val next = lastBattery?.takeIf { it.usableAt(clock()) }?.uncertaintyPoints ?: return false
         return next + HEADROOM_POINTS <= limits().maxUncertaintyPoints
@@ -184,6 +205,7 @@ class SocEstimator(
         anchorReading = reading
         anchorCapacity = BatteryCapacity.of(capacityKwh(), reading)
         anchorSoc = reading.socPercent
+        chargeDoubt = false
         anchorFollowed = 0.0
         anchorUncertainty = when (reading.trust) {
             DataTrust.VALIDATED_ON_VEHICLE -> MEASURED_POINTS
@@ -210,7 +232,12 @@ class SocEstimator(
      * uncertainty, same time, still tagged as an estimate, its uncertainty growing from there. Not a reliable reading:
      * no learning segment ends on it, and any reliable reading replaces it.
      */
-    fun resume(estimate: BatteryState) {
+    fun resume(estimate: BatteryState) = resumeFrom(estimate, null, estimate.timestampMs)
+
+    /** Last known position of this vehicle while guiding, on the wall clock, never the GPS uptime clock. */
+    fun resumeDriving(estimate: BatteryState, from: Position, atMs: Long) = resumeFrom(estimate, from, atMs)
+
+    private fun resumeFrom(estimate: BatteryState, from: Position?, atMs: Long) {
         val published = synchronized(this) {
             val now = clock()
             val error = estimate.uncertaintyPoints
@@ -220,6 +247,7 @@ class SocEstimator(
             anchorReading = null
             anchorCapacity = estimate.capacity
             anchorSoc = estimate.socPercent
+            chargeDoubt = estimate.toConfirm
             anchorUncertainty = (estimate.unseenPoints ?: error).coerceIn(0.0, error)
             anchorFollowed = error - anchorUncertainty
             anchorMs = estimate.timestampMs
@@ -231,22 +259,32 @@ class SocEstimator(
             unknownMs = now - estimate.timestampMs
             unseenSinceMs = now
             lastFixMs = null
-            lastPosition = null
+            lastPosition = from
             lastFixAtMs = null
+            resumedAtMs = atMs
             lastPublished = null
             update(now)
         }
         emit(published)
     }
 
-    private fun fixLocked(speedMps: Double, timeMs: Long, at: Position?): BatteryState? {
+    private var resumedAtMs = 0L
+
+    private fun fixLocked(speedMps: Double, timeMs: Long, at: Position?, stood: Stood?): BatteryState? {
         if (!anchorSoc.isFinite() || !speedMps.isFinite() || speedMps < 0) return null
         val last = lastFixMs
         val from = lastPosition
+        val unseenFromMs = lastFixAtMs ?: anchorMs
         lastFixMs = timeMs
         lastPosition = at
         lastFixAtMs = clock()
-        if (last != null && timeMs > last) {
+        if (last == null) {
+            if (at != null && from != null) {
+                resumedDrive(from, at)
+            } else if (at != null && stood != null) {
+                foundAgain(stood, at, unseenFromMs, first = true)
+            }
+        } else if (timeMs > last) {
             val dt = timeMs - last
             if (dt <= MAX_FIX_GAP_MS) {
                 val stepKm = speedMps * dt / MS_PER_S / M_PER_KM
@@ -255,9 +293,45 @@ class SocEstimator(
             } else {
                 unknownMs += dt
                 if (from != null && at != null) unseen(from, at, dt)
+                if (at != null && stood != null) foundAgain(stood, at, unseenFromMs, first = false)
             }
         }
         return update(clock())
+    }
+
+    /**
+     * Back after a time without GPS, near where the car stood: it was parked, not driving. [first] fix since the level:
+     * the way from there was not counted, and an estimate taken up again may carry the same time as an error.
+     */
+    private fun foundAgain(stood: Stood, at: Position, unseenFromMs: Long, first: Boolean) {
+        if (Geo.distanceKm(stood.at.lat, stood.at.lon, at.lat, at.lon) > FOUND_WITHIN_KM) return
+        val now = clock()
+        val stoodMs = now - maxOf(stood.sinceMs, unseenFromMs)
+        unknownMs = maxOf(0L, unknownMs - stoodMs.coerceIn(0L, MAX_STOOD_MS))
+        if (!first) return
+        val sinceLevelMs = maxOf(0L, stood.sinceMs - anchorSourceMs) +
+            maxOf(0L, now - maxOf(stood.sinceMs, anchorSourceMs) - MAX_STOOD_MS)
+        val unseenPoints = sinceLevelMs / MS_PER_MIN * UNKNOWN_POINTS_PER_MIN
+        anchorUncertainty = minOf(anchorUncertainty, TYPED_POINTS + unseenPoints)
+        if (stoodMs > 0) unseen(stood.at, at, stoodMs)
+    }
+
+    private fun resumedDrive(from: Position, at: Position) {
+        val now = clock()
+        val elapsed = now - resumedAtMs
+        if (elapsed <= 0 || now <= anchorMs) return
+        // Prorate when the trip snapshot predates the saved level.
+        val missing = minOf(now - anchorMs, elapsed)
+        val distance = Geo.distanceKm(from.lat, from.lon, at.lat, at.lon)
+        val km = distance * missing / elapsed
+        if (km <= POSITION_NOISE_KM) return
+        chargeDoubt = true
+        if (km / (missing / MS_PER_HOUR) <= MAX_CAR_KMH) {
+            drove(km, missing, from, at)
+        } else {
+            // An inconsistent snapshot cannot justify carrying the old level forward.
+            anchorUncertainty = MAX_REPORTED_POINTS
+        }
     }
 
     private fun unseen(from: Position, to: Position, dt: Long) {
@@ -333,6 +407,7 @@ class SocEstimator(
             trust = DataTrust.ESTIMATED,
             uncertaintyPoints = uncertainty,
             unseenPoints = unfollowed,
+            toConfirm = chargeDoubt,
             capacity = carried,
             sourceAtMs = anchorSourceMs,
         )
@@ -347,7 +422,7 @@ class SocEstimator(
         val sameSoc = kotlin.math.abs(a.socPercent - b.socPercent) < PUBLISH_STEP_POINTS
         val sameError =
             kotlin.math.abs((a.uncertaintyPoints ?: 0.0) - (b.uncertaintyPoints ?: 0.0)) < PUBLISH_STEP_POINTS
-        return sameValidity && sameSoc && sameError
+        return a.toConfirm == b.toConfirm && sameValidity && sameSoc && sameError
     }
 
     /** @param floorPercent level under which the engine takes over: the battery stays there. */
@@ -388,6 +463,12 @@ class SocEstimator(
         const val MAX_REPORTED_POINTS = 100.0
 
         const val MAX_FIX_GAP_MS = 30_000L
+
+        /** As long as a typed level holds on a parked car. */
+        const val MAX_STOOD_MS = BatteryState.MANUAL_MAX_AGE_MS
+
+        /** VoltNav is often opened again when the car already leaves: as [fr.hexoria.volt.ev.trip.LevelWatch]. */
+        private const val FOUND_WITHIN_KM = 1.0
 
         /** Stopped for longer, the car is probably switched off: a break, a charge nobody told of. */
         const val MAX_STANDING_MS = 5 * 60_000.0

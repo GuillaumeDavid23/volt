@@ -434,9 +434,14 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         inputsChanged()
     }
 
-    /** The level before a probable charge: shown, no longer used. */
+    /** A probable charge nobody confirmed: the level goes on as if the car had not charged, to be confirmed. */
     internal fun doubt() {
         estimate.doubt()
+        inputsChanged()
+    }
+
+    internal fun notCharged() {
+        estimate.notCharged()
         inputsChanged()
     }
 
@@ -657,7 +662,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     private fun followed(latitude: Double, longitude: Double, speedMps: Double, timeMs: Long) {
         weather.at(latitude, longitude)
         announcer?.listen()
-        estimate.onFix(speedMps, timeMs, SocEstimator.Position(latitude, longitude))
+        estimate.onFix(speedMps, timeMs, SocEstimator.Position(latitude, longitude), charge?.stood)
         stretches.onFix(speedMps, timeMs)
         if (motion.onFix(speedMps, timeMs)) updateDriving()
     }

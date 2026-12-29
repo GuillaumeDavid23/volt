@@ -58,8 +58,8 @@ import com.google.android.material.tabs.TabLayout;
 import fr.hexoria.volt.app.search.VoltOnlineConsent;
 import fr.hexoria.volt.app.search.VoltOnlineSearch;
 import fr.hexoria.volt.app.search.VoltSearchList;
-import fr.hexoria.volt.app.search.VoltSlowChargers;
 import fr.hexoria.volt.app.search.VoltSearchNotFoundView;
+import fr.hexoria.volt.app.search.VoltSlowChargers;
 import fr.hexoria.volt.app.telemetry.VoltSearchQuality;
 import fr.hexoria.volt.ev.search.SearchThrottle;
 import java.util.ArrayList;
@@ -775,7 +775,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   private int lastVisibleRow()
   {
     return mResults.getLayoutManager() instanceof LinearLayoutManager lm ? lm.findLastVisibleItemPosition()
-                                                                       : RecyclerView.NO_POSITION;
+                                                                         : RecyclerView.NO_POSITION;
   }
 
   private String getQuery()
@@ -878,8 +878,12 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     }
     SearchEngine.INSTANCE.setQuery(query);
     final String subtitle = result.description == null ? "" : result.description.localizedFeatureType;
-    RoutingController.get().addStop(
-        MapObject.createMapObject(MapObject.SEARCH, result.name, subtitle, result.lat, result.lon));
+    final MapObject stop = MapObject.createMapObject(MapObject.SEARCH, result.name, subtitle, result.lat, result.lon);
+    // VoltNav: without leaving the guidance.
+    if (fr.hexoria.volt.app.VoltDriverStops.add(requireContext(), stop))
+      ((app.organicmaps.MwmActivity) requireActivity()).onAddedStop();
+    else
+      RoutingController.get().addStop(stop);
   }
 
   private void onSearchEnd()

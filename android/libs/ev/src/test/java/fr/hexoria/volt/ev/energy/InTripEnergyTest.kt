@@ -9,6 +9,16 @@ import org.junit.Test
 class InTripEnergyTest {
     private val perPoint = EnergyFixtures.E208_KWH_PER_POINT_SOH
 
+    @Test
+    fun anEstimatedLevelCannotProveSavingsOnTheRoadAhead() {
+        val trip = InTripEnergy(reservePercent = 15.0)
+        trip.measured = false
+        trip.observe(90.0, 37.0, 0.46, 1.0)
+        val seen = trip.observe(89.0, 35.0, 0.46, 1.0)!!
+        assertEquals(1.0, seen.ratio, 0.00001)
+        assertTrue(seen.belowReserve)
+    }
+
     /**
      * Rural start → next town: 2.5 kWh predicted for the trip, the car really uses 2.9 kWh (7 points from 37 %).
      * Readings every 10 % of the way, SoC in whole percent as the car gives it.

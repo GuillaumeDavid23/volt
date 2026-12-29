@@ -46,7 +46,10 @@ object VoltStayDialog {
     /** Where to charge before leaving, when the way back is not covered and nothing charges the car on site. */
     private fun nearest(ctx: Context, shown: VoltDestinationCharge.Shown): String? = shown.nearest
         ?.takeIf { shown.advice.back != Return.COVERED && shown.stay.charge in WITHOUT_CHARGER }
-        ?.let { ctx.getString(R.string.volt_stay_nearest, it.name, it.km.roundToInt().coerceAtLeast(1)) }
+        ?.let {
+            val name = it.name ?: ctx.getString(R.string.volt_charger_generic_name)
+            ctx.getString(R.string.volt_stay_nearest, name, it.km.roundToInt().coerceAtLeast(1))
+        }
 
     fun show(ctx: Context, stay: DestinationStay) {
         val form = VoltForm.column(ctx)

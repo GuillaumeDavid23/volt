@@ -21,6 +21,10 @@ data class StationStatus(
     val reportedAtMs: Long,
     /** What VoltNav's server adds, null when the statuses come straight from the national file. */
     val live: Live? = null,
+    /** National fallback only. A change at another socket cannot refresh these reports. */
+    val freeAtMs: Long? = null,
+    val occupiedAtMs: Long? = null,
+    val oldestAtMs: Long? = null,
 ) {
     val points: Int get() = free + occupied + outOfService + unknown
 
@@ -85,6 +89,9 @@ object ChargeAvailability {
                     outOfService = reports.count { it.second == Availability.OUT_OF_SERVICE },
                     unknown = reports.count { it.second == Availability.UNKNOWN },
                     reportedAtMs = reports.maxOf { it.first },
+                    freeAtMs = reports.filter { it.second == Availability.AVAILABLE }.maxOfOrNull { it.first },
+                    occupiedAtMs = reports.filter { it.second == Availability.OCCUPIED }.maxOfOrNull { it.first },
+                    oldestAtMs = reports.minOf { it.first },
                 )
             }
     }
@@ -177,6 +184,7 @@ object AvailabilityPolicy {
     fun outOfService(status: StationStatus?, nowMs: Long): Boolean {
         val s = status ?: return false
         val age = ageMs(s, nowMs) ?: return false
+        if (s.oldestAtMs != null && nowMs - s.oldestAtMs > OUT_OF_SERVICE_MAX_AGE_MS) return false
         return age <= OUT_OF_SERVICE_MAX_AGE_MS && s.outOfService > 0 && s.free + s.occupied + s.unknown == 0
     }
 
@@ -203,6 +211,7 @@ object AvailabilityPolicy {
         val s = status ?: return StatusShown.NoReport
         val age = ageMs(s, nowMs) ?: return StatusShown.NoReport
         val live = s.takeIf { it.live != null }
+        fun recent(at: Long?) = at == null || nowMs - at in 0..SHOW_MAX_AGE_MS
         fun reported(availability: Availability) = StatusShown.Reported(availability, age, live)
         return when {
             age > SHOW_MAX_AGE_MS -> StatusShown.TooOld(age)
@@ -212,9 +221,13 @@ object AvailabilityPolicy {
             outlived(s, nowMs) ->
                 reported(Availability.UNKNOWN)
 
-            s.free > 0 -> reported(Availability.AVAILABLE)
+            s.free > 0 && recent(s.freeAtMs) ->
+                StatusShown.Reported(Availability.AVAILABLE, s.freeAtMs?.let { nowMs - it } ?: age, live)
 
-            s.occupied > 0 -> reported(Availability.OCCUPIED)
+            s.occupied > 0 && recent(s.occupiedAtMs) ->
+                StatusShown.Reported(Availability.OCCUPIED, s.occupiedAtMs?.let { nowMs - it } ?: age, live)
+
+            s.free + s.occupied > 0 -> reported(Availability.UNKNOWN)
 
             s.outOfService > 0 && s.unknown == 0 -> reported(Availability.OUT_OF_SERVICE)
 

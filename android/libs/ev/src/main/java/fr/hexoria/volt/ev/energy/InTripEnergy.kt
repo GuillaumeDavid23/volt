@@ -226,7 +226,9 @@ class InTripEnergy(
             decayKwh = GaugeBehaviour.DECAY_POINTS * kwhPerPoint,
         )
         val likeness = likeness(aheadByBand, frugal = evidence.bias < 0)
-        val ratio = (1 + evidence.bias * likeness.transfer).coerceIn(MIN_RATIO, MAX_RATIO)
+        // A GPS estimate is not an independent measurement of savings. Keep adverse corrections.
+        val floor = if (measured || fromMeter) MIN_RATIO else 1.0
+        val ratio = (1 + evidence.bias * likeness.transfer).coerceIn(floor, MAX_RATIO)
         // The level is true when it was read changing, not later: between two changes (or for a typed level held for
         // kilometres) the car keeps using energy the level does not show yet. The arrival is counted from the last
         // change, with the energy that was still to drive then, so it neither drifts up nor wanders between readings.

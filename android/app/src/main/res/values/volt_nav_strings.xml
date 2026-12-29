@@ -10,6 +10,7 @@
   <string name="volt_nav_soc_simulated">SIM</string>
   <string name="volt_nav_soc_manual">manual</string>
   <string name="volt_nav_soc_estimated">estimate</string>
+  <string name="volt_nav_soc_to_confirm">to confirm</string>
   <string name="volt_nav_soc_unknown">Battery level unknown</string>
   <string name="volt_nav_fuel_liters">%1$d\u00A0l</string>
   <string name="volt_nav_fuel_range">%1$d km of fuel</string>

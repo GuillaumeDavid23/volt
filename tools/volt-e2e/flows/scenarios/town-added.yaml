@@ -29,9 +29,26 @@ tags: [reroute]
     timeout: 15000
 - takeScreenshot: town-menu
 - tapOn: ^(Ajouter comme étape|Add as a stop)$
+# As in Organic Maps, the trip is prepared again, and the driver starts it.
 - extendedWaitUntil:
     visible:
-      id: nav_bottom_frame
+      id: (.*:id/)?(start|volt_quick_skip|nav_bottom_frame)
     timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: town-prepared
+- repeat:
+    while:
+      notVisible:
+        id: nav_bottom_frame
+    times: 6
+    commands:
+      - runFlow: ../sub/questions.yaml
+      - tapOn:
+          id: start
+          enabled: true
+          optional: true
+      - waitForAnimationToEnd
+- assertVisible:
+    id: nav_bottom_frame
 - waitForAnimationToEnd
 - takeScreenshot: town-added

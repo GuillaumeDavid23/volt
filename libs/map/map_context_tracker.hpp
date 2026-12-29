@@ -19,6 +19,7 @@ public:
   };
 
   void SetEnergy(df::VehicleEnergy energy) { m_context.m_energy = energy; }
+  void SetAppDrawsChargers(bool draws) { m_context.m_appDrawsChargers = draws; }
   void SetHouseNumbers(std::shared_ptr<std::vector<FeatureID> const> houseNumbers);
 
   void StopNavigation();

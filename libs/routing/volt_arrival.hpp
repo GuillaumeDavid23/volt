@@ -11,7 +11,8 @@ namespace volt
 // VoltNav (FB-029): arrival at the final destination when the router's own end-of-route matching never fires.
 // Three outcomes are kept apart:
 // - Confirmed: the trajectory shows the destination was reached and passed (looking for a parking space off the
-//   route), or the car is parked at it: stopped beside its road, or longer than any red light. Guidance ends.
+//   route), or the car is parked at it: stopped beside its road, or longer than any red light. Or it is parked nearby
+//   and has not moved for minutes. Guidance ends.
 // - Probable: the car is stopped near the end of the route, or parked near it off the route. Guidance goes on; the
 //   app only offers, discreetly, to end it.
 // - Nothing: any other stop (red light, jam), even close to the destination.
@@ -50,6 +51,11 @@ double constexpr kArrivalBesideRoadM = 12.0;
 double constexpr kArrivalParkedBesideDwellSec = 20.0;
 /// ...or on it for longer than a red light lasts (their full cycle is at most 120 s in France).
 double constexpr kArrivalParkedOnRoadDwellSec = 130.0;
+
+/// Confirmed (parked nearby): in a car park or the next street, within kArrivalProbableRadiusM. Beside the road for
+/// longer than a red light, or on it for longer than a car waits there in a jam without moving.
+double constexpr kArrivalNearbyBesideDwellSec = 130.0;
+double constexpr kArrivalNearbyOnRoadDwellSec = 300.0;
 
 enum class ArrivalStatus
 {

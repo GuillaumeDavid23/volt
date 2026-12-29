@@ -1478,6 +1478,39 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVehicleEnergy(JNIEnv 
   frm()->GetRoutingManager().SetVehicleEnergy(static_cast<df::VehicleEnergy>(energy));
 }
 
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVoltChargers(JNIEnv * env, jclass, jdoubleArray lat,
+                                                                        jdoubleArray lon, jfloatArray powerKw,
+                                                                        jbooleanArray toConfirm, jobjectArray titles,
+                                                                        jobjectArray subtitles)
+{
+  jsize const count = env->GetArrayLength(lat);
+  CHECK(env->GetArrayLength(lon) == count && env->GetArrayLength(powerKw) == count &&
+            env->GetArrayLength(toConfirm) == count && env->GetArrayLength(titles) == count &&
+            env->GetArrayLength(subtitles) == count,
+        ("Volt chargers: arrays of different sizes"));
+  std::vector<jdouble> lats(count), lons(count);
+  std::vector<jfloat> kws(count);
+  std::vector<jboolean> doubts(count);
+  env->GetDoubleArrayRegion(lat, 0, count, lats.data());
+  env->GetDoubleArrayRegion(lon, 0, count, lons.data());
+  env->GetFloatArrayRegion(powerKw, 0, count, kws.data());
+  env->GetBooleanArrayRegion(toConfirm, 0, count, doubts.data());
+
+  auto const getString = [env](jobjectArray array, jsize i)
+  {
+    jni::TScopedLocalRef const value(env, env->GetObjectArrayElement(array, i));
+    return jni::ToNativeString(env, static_cast<jstring>(value.get()));
+  };
+  std::vector<VoltCharger> chargers;
+  chargers.reserve(count);
+  for (jsize i = 0; i < count; ++i)
+  {
+    chargers.push_back({mercator::FromLatLon(lats[i], lons[i]), kws[i], doubts[i] == JNI_TRUE, getString(titles, i),
+                        getString(subtitles, i)});
+  }
+  frm()->SetVoltChargers(std::move(chargers));
+}
+
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetTrafficEvents(JNIEnv * env, jclass, jobjectArray events)
 {
   std::vector<TrafficEvent> result;

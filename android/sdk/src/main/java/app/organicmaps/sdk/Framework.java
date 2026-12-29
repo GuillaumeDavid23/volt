@@ -333,6 +333,15 @@ public class Framework
    */
   public static native void nativeSetTrafficEvents(@NonNull TrafficEventMark[] events);
 
+  /**
+   * Volt: replaces the chargers that the app draws on the map, one per index of the arrays; {@code powerKw} is 0 when
+   * not known, {@code titles} and {@code subtitles} are localized for the place page. While there are some, the
+   * chargers of the map are hidden; empty arrays give them back.
+   */
+  public static native void nativeSetVoltChargers(@NonNull double[] lat, @NonNull double[] lon,
+                                                  @NonNull float[] powerKw, @NonNull boolean[] toConfirm,
+                                                  @NonNull String[] titles, @NonNull String[] subtitles);
+
   /** Volt: flat [lat, lon, distM, timeS, altM] per route point (altM NaN when unknown), or null without a route. */
   @Nullable
   public static native double[] nativeGetRouteEnergyProfile();

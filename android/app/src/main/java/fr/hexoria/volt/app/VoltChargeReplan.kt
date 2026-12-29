@@ -227,7 +227,10 @@ object VoltChargeReplan {
                         change(activity, context, result.skipped, emptyList())
                         onDone()
                     }
-                    .setNegativeButton(R.string.volt_replan_keep) { _, _ -> onDone() }
+                    .setNegativeButton(R.string.volt_replan_keep) { _, _ ->
+                        VoltSpareCharge.keep(result.skipped.map { it.station.id })
+                        onDone()
+                    }
             }
 
             is Replan.NewStops -> {

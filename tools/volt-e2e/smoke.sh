@@ -139,8 +139,9 @@ for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
 # Under ARM translation the app often stops responding while it starts, and the system's dialog then takes every tap and
 # Back: "Wait" is pressed, as a person would. new_anr still finds the ANR in the log. The setting hide_error_dialogs is
 # no way out: without a dialog to show, Android kills the app.
+anr_dialog() { adb shell dumpsys window windows 2>/dev/null | grep -q "Application Not Responding: $VOLT_PKG"; }
 wait_on_anr_dialog() {
-  adb shell dumpsys window windows 2>/dev/null | grep -q "Application Not Responding: $VOLT_PKG" || return 0
+  anr_dialog || return 0
   local at; at=$(view_centre aerr_wait android)
   [ -n "$at" ] || return 0
   log "not responding dialog: Wait pressed"
@@ -178,7 +179,9 @@ leave_welcome() {
   log "tester presentation shown, Back sent ($WELCOMED)"
   adb shell input keyevent KEYCODE_BACK
 }
-map_or_gone() { gone || { wait_on_anr_dialog; pass_first_run; leave_welcome; on_map && map_drawn; }; }
+# The dialog must have left as well: Home pressed over it closes it, and Android then kills the app ("user request after
+# error"), which the next step would take for a crash.
+map_or_gone() { gone || { wait_on_anr_dialog; pass_first_run; leave_welcome; on_map && map_drawn && ! anr_dialog; }; }
 not_on_top() { ! top | grep -q "$VOLT_PKG/"; }
 
 # Launches the app as its icon does (without MAIN, a new install skips the first run), waits for the map (or the death

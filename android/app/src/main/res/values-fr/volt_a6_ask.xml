@@ -8,6 +8,8 @@
   <string name="volt_a6_ask_station_stop">%1$s dans %2$s : détour %3$s, recharge %4$s, puis %5$d %% au prochain arrêt</string>
   <string name="volt_a6_ask_no_station">Aucune borne compatible connue à portée sur cet itinéraire. Ralentissez et cherchez une borne.</string>
   <string name="volt_a6_ask_backup">Secours : %1$s dans %2$s</string>
+  <string name="volt_spare_title">Recharge plus nécessaire · %1$s%2$d %% à l’arrivée</string>
+  <string name="volt_spare_keep">Garder</string>
   <string name="volt_a6_add_stop">Ajouter l’arrêt</string>
   <string name="volt_a6_go_on">Continuer</string>
   <string name="volt_a6_yes">Oui</string>
@@ -48,10 +50,12 @@
   <string name="volt_a6_ask_check_level">Batterie : environ %1$d %% ?</string>
   <string name="volt_a6_level_right">C’est bon</string>
   <string name="volt_a6_level_correct">Corriger</string>
+  <string name="volt_a6_less_10">−10\u00a0%</string>
   <string name="volt_a6_less_5">−5\u00a0%</string>
   <string name="volt_a6_less_2">−2\u00a0%</string>
   <string name="volt_a6_more_2">+2\u00a0%</string>
   <string name="volt_a6_more_5">+5\u00a0%</string>
+  <string name="volt_a6_more_10">+10\u00a0%</string>
   <!-- Car alert: two short lines each, cut beyond. -->
   <string name="volt_car_ask_risk">Recharge nécessaire</string>
   <string name="volt_car_ask_comfort">Recharge conseillée</string>

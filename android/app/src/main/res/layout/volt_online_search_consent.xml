@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:orientation="vertical"
+  android:paddingStart="24dp"
+  android:paddingTop="8dp"
+  android:paddingEnd="24dp">
+
+  <TextView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="@string/volt_online_consent_text"
+    android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+  <TextView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="12dp"
+    android:text="@string/volt_online_consent_change"
+    android:textAppearance="?attr/textAppearanceBodySmall" />
+
+  <TextView
+    android:id="@+id/volt_online_consent_policy"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:minHeight="48dp"
+    android:gravity="center_vertical"
+    android:background="?attr/selectableItemBackground"
+    android:text="@string/volt_privacy_policy_title"
+    android:textAppearance="?attr/textAppearanceBodyMedium"
+    android:textColor="?attr/colorPrimary" />
+</LinearLayout>

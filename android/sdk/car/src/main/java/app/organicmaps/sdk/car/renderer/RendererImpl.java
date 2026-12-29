@@ -42,6 +42,12 @@ abstract class RendererImpl implements Renderer, DefaultLifecycleObserver
     {
       UnitLocale.initializeCurrentUnits();
     }
+
+    @Override
+    public void onRenderingRestored()
+    {
+      onMapDrawn();
+    }
   };
 
   public RendererImpl(@NonNull CarContext carContext, @NonNull DisplayManager displayManager,
@@ -67,6 +73,9 @@ abstract class RendererImpl implements Renderer, DefaultLifecycleObserver
   {
     return mIsRunning;
   }
+
+  /// Volt: the engine has a view of this surface's size.
+  protected abstract void onMapDrawn();
 
   protected MapRenderingListener getMapRenderingListener()
   {
@@ -125,11 +134,13 @@ abstract class RendererImpl implements Renderer, DefaultLifecycleObserver
   public void onZoomIn()
   {
     Map.zoomIn();
+    onMapMoved();
   }
 
   @Override
   public void onZoomOut()
   {
     Map.zoomOut();
+    onMapMoved();
   }
 }

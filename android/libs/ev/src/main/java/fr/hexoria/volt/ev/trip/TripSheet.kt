@@ -74,9 +74,11 @@ data class TripSheet(val shown: TripOption, val routes: List<RouteCard>, val ste
             ways: List<RouteWay> = emptyList(),
             tollOf: (TripOption) -> TollEstimate? = { null },
         ): TripSheet? {
+            val mealS = options.mealS()
             val current = options.all.filter { it.id.generation == options.generation }
-                .map { it.copy(tollPrice = tollOf(it)) }
-            val shown = options.active?.let { a -> current.firstOrNull { it.id == a.id } ?: a } ?: return null
+                .map { it.copy(tollPrice = tollOf(it), mealS = mealS) }
+            val shown = options.active?.let { a -> current.firstOrNull { it.id == a.id } ?: a.copy(mealS = mealS) }
+                ?: return null
             return TripSheet(shown, cards(shown, current, ways), steps(shown, departureSocPercent, points))
         }
 

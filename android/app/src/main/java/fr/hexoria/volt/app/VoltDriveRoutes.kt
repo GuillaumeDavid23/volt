@@ -64,8 +64,9 @@ object VoltDriveRoutes {
             key = asked
             options = if (variants.size < 2) emptyList() else options(context, variants)
         }
-        // Outside the key: the tolls come a moment after the routes.
-        val options = options.map { it.copy(tollPrice = VoltTolls.of(context, it)) }
+        // Outside the key: the tolls and the meal come a moment after the routes.
+        val mealS = VoltMealStay.seconds().toDouble()
+        val options = options.map { it.copy(tollPrice = VoltTolls.of(context, it), mealS = mealS) }
         val shown = options.firstOrNull { it.active }
         return shown?.let { TripSheet.cards(it, options, VoltRouteAlternatives.waysOf(variants)) }.orEmpty()
     }

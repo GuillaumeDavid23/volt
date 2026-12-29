@@ -250,6 +250,24 @@ public class CarAppSessionReadinessTest
     verify(mManager).push(any());
   }
 
+  /// The engine tells that what was touched is closed: the car went back home while the trip was still prepared.
+  @Test
+  public void aTouchOnTheMapKeepsTheScreenOfAPreparedTrip()
+  {
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    final PlaceScreen trip = mock(PlaceScreen.class);
+    when(mManager.getTop()).thenReturn(trip);
+    clearInvocations(mManager);
+    when(mRouting.isPlanning()).thenReturn(true);
+    mSession.onPlacePageDeactivated();
+    verify(mManager, never()).popToRoot();
+
+    when(mRouting.isPlanning()).thenReturn(false);
+    mSession.onPlacePageDeactivated();
+    verify(mManager).popToRoot();
+  }
+
   @Test
   public void placeDuringAPhoneTrackSessionIsOnlyDeselected()
   {

@@ -41,6 +41,7 @@ int const kZoomThreshold = 10;
 int const kMaxScaleZoomLevel = 16;
 int const kDefaultAutoZoom = 16;
 double const kUnknownAutoZoom = -1.0;
+double constexpr kDirectionEqualityDelta = 1e-3;
 
 inline int GetZoomLevel(ScreenBase const & screen)
 {
@@ -403,6 +404,22 @@ double SmoothCompass(double current, double target, double elapsedSec)
   return ang::AngleIn2PI(current + share * delta);
 }
 
+double SmoothDriveCamera(double current, double target, double elapsedSec)
+{
+  double constexpr kTauSec = 0.5;
+  double constexpr kMaxLag = math::DegToRad(30.0);
+  // Too old to start from it.
+  double constexpr kMaxElapsedSec = 3.0;
+
+  if (!math::is_finite(target))
+    return current;
+  if (!math::is_finite(current) || elapsedSec > kMaxElapsedSec)
+    return target;
+
+  double const lag = ang::GetShortestDistance(current, target) * std::exp(-std::max(0.0, elapsedSec) / kTauSec);
+  return ang::AngleIn2PI(target - math::Clamp(lag, -kMaxLag, kMaxLag));
+}
+
 void MyPositionController::OnLocationUpdate(location::GpsInfo const & info, bool isNavigable, ScreenBase const & screen)
 {
   auto const oldPose = GetDrawablePose();
@@ -454,6 +471,16 @@ void MyPositionController::OnLocationUpdate(location::GpsInfo const & info, bool
     m_lastGPSBearingTimer.Reset();
   }
 
+  // The first fix, or a walker: the map turns with the arrow.
+  double const oldCameraDirection = m_cameraDirection;
+  m_cameraDirection =
+      m_isPositionAssigned && IsInRouting() && m_isArrowGluedInRouting
+          ? SmoothDriveCamera(m_cameraDirection, m_drawDirection, info.m_timestamp - m_lastLocationTimestamp)
+          : m_drawDirection;
+  // The camera ends its turn even when the car has stopped.
+  if (!AlmostEqualAbs(oldCameraDirection, m_cameraDirection, kDirectionEqualityDelta))
+    m_isDirtyViewport = true;
+
   if (m_isPositionAssigned && (!AlmostCurrentPosition(oldPose.m_position) || !AlmostCurrentAzimut(oldPose.m_azimuth)))
   {
     AnimateArrow(oldPose, screen);
@@ -478,7 +505,7 @@ void MyPositionController::OnLocationUpdate(location::GpsInfo const & info, bool
       }
       else if (m_mode == location::FollowAndRotate)
       {
-        ChangeModelView(m_position, m_drawDirection,
+        ChangeModelView(m_position, m_cameraDirection,
                         m_isInRouting ? GetRoutingRotationPixelCenter() : m_visiblePixelRect.Center(),
                         kDoNotChangeZoom);
       }
@@ -567,6 +594,7 @@ void MyPositionController::OnCompassUpdate(location::CompassInfo const & info, S
   auto const oldPose = GetDrawablePose();
 
   SetDirection(m_isDirectionAssigned ? SmoothCompass(m_drawDirection, info.m_bearing, elapsedSec) : info.m_bearing);
+  m_cameraDirection = m_drawDirection;
 
   if (m_isPositionAssigned && m_mode == location::FollowAndRotate && !AlmostCurrentAzimut(oldPose.m_azimuth))
   {
@@ -588,7 +616,7 @@ bool MyPositionController::UpdateViewportWithAutoZoom()
   if (autoScale > 0.0 && m_mode == location::FollowAndRotate && m_isInRouting && m_enableAutoZoomInRouting &&
       !m_needBlockAutoZoom)
   {
-    ChangeModelView(autoScale, m_position, m_drawDirection, GetRoutingRotationPixelCenter());
+    ChangeModelView(autoScale, m_position, m_cameraDirection, GetRoutingRotationPixelCenter());
     return true;
   }
   return false;
@@ -648,7 +676,6 @@ bool MyPositionController::AlmostCurrentPosition(m2::PointD const & pos) const
 
 bool MyPositionController::AlmostCurrentAzimut(double azimut) const
 {
-  double constexpr kDirectionEqualityDelta = 1e-3;
   return AlmostEqualAbs(azimut, m_drawDirection, kDirectionEqualityDelta);
 }
 
@@ -766,7 +793,7 @@ void MyPositionController::UpdateViewport(int zoomLevel)
   }
   else if (m_mode == location::FollowAndRotate)
   {
-    ChangeModelView(m_position, m_drawDirection,
+    ChangeModelView(m_position, m_cameraDirection,
                     m_isInRouting ? GetRoutingRotationPixelCenter() : m_visiblePixelRect.Center(), zoomLevel);
   }
 }
@@ -865,6 +892,7 @@ void MyPositionController::ActivateRouting(int zoomLevel, bool enableAutoZoom, b
     m_isInRouting = true;
     m_isArrowGluedInRouting = isArrowGlued;
     m_enableAutoZoomInRouting = enableAutoZoom;
+    m_cameraDirection = m_drawDirection;
 
     ChangeMode(location::FollowAndRotate);
     ChangeModelView(m_position, m_isDirectionAssigned ? m_drawDirection : 0.0, GetRoutingRotationPixelCenter(),

@@ -628,7 +628,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
 
         /** Real time at a charger: the curve plus plugging in and paying. Penalties are kept apart. */
         private fun chargeSeconds(st: StationOnRoute, from: Int, to: Int): Double {
-            val kw = min(st.station.powerForKw(profile), profile.dcCurve.peakKw).toInt()
+            val kw = min(st.station.powerForKw(profile), ceil(profile.dcCurve.usefulStationKw)).toInt()
             val cacheKey = (kw.toLong() shl 16) or (from.toLong() shl 8) or to.toLong()
             val cached = chargeCache[cacheKey]
             val curveS = if (cached != null) {

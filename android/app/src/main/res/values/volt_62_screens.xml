@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 6.2: short texts of the settings, instead of those of Organic Maps. -->
+<resources>
+  <string name="volt_set_dark_guidance">Dark map at night while guided</string>
+  <string name="volt_set_screen_on">Screen always on</string>
+  <string name="volt_set_screen_on_note">As long as the map is shown</string>
+  <string name="volt_set_power">Save the phone’s battery</string>
+  <string name="volt_set_power_note">Draws a lighter map</string>
+  <string name="volt_set_lock_screen">Guidance on the lock screen</string>
+  <string name="volt_set_lock_screen_note">Follow the trip without unlocking the phone</string>
+  <string name="volt_set_storage_note">Phone memory or SD card</string>
+  <string name="volt_set_light_dark">Light or dark mode</string>
+  <string name="volt_set_latin">Foreign names in Latin letters</string>
+  <string name="volt_set_place_names">Names of your places on the map</string>
+  <string name="volt_set_place_names_note">With many places, the map may slow down</string>
+  <string name="volt_set_backup">Backup of your places</string>
+  <string name="volt_set_backup_note">Your saved places follow the Android backup of the phone, when it is on</string>
+  <string name="volt_set_location_note">Finds your position faster with Wi-Fi and the mobile network</string>
+  <string name="volt_set_note_images">Pictures in your notes without Wi-Fi</string>
+  <string name="volt_set_note_images_note">Changes nothing for maps, search or weather</string>
+  <string name="volt_set_stops">Stops</string>
+  <string name="volt_note_hint">Your notes</string>
+  <string name="volt_form_advanced">Advanced settings</string>
+</resources>

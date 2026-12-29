@@ -141,7 +141,7 @@
 
         <TextView
           style="@style/Volt.SectionHeader"
-          android:text="@string/routing_options_all_modes" />
+          android:text="@string/volt_set_stops" />
 
         <LinearLayout style="@style/Volt.Card.Flush">
           <androidx.appcompat.widget.SwitchCompat

@@ -44,6 +44,8 @@ struct CommonOverlayViewParams : public CommonViewParams
   SpecialDisplacement m_specialDisplacement = SpecialDisplacement::None;
   uint16_t m_specialPriority = std::numeric_limits<uint16_t>::max();
   uint8_t m_startOverlayRank = 0;
+  // See dp::OverlayHandle::SetAvoidsObstacles.
+  bool m_avoidsObstacles = false;
 
   FeatureID m_featureId;
   kml::MarkId m_markId = kml::kInvalidMarkId;
@@ -56,7 +58,6 @@ struct PoiSymbolViewParams : CommonOverlayViewParams
   float m_posZ = 0;
   bool m_hasArea = false;
   bool m_prioritized = false;
-  bool m_avoidsObstacles = false;
   std::string m_maskColor;
   dp::Anchor m_anchor = dp::Center;
   m2::PointF m_offset{0, 0};

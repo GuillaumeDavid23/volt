@@ -57,6 +57,8 @@ class VoltGarageTest {
 
     @Test
     fun theCarAssumesNoBatteryBeforeAVehicleOrALevelIsGiven() {
+        // Read first: the trip memory outlives a test, and would bring back the garage of the one that installed it.
+        VoltGarage.get(app)
         // Both live as long as the process, with the level of the tests before.
         VoltSetup.estimate.clear()
         VoltVehicle.use(null, VehicleProfile.GENERIC_EV)

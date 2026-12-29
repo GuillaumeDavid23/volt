@@ -160,7 +160,7 @@
   <string name="volt_avoid_cities">Éviter les grandes villes</string>
   <string name="volt_avoid_cities_summary">Paris, Lyon, Marseille, Lille et huit autres. VoltNav les contourne si le détour reste raisonnable, sauf si vous y partez, y passez une étape ou y arrivez.</string>
   <string name="volt_avoid_title">Zones à éviter</string>
-  <string name="volt_avoid_summary">Tenir les trajets en voiture à l\'écart d\'un centre-ville ou d\'un secteur</string>
+  <string name="volt_avoid_summary">Contourner un centre-ville ou un secteur</string>
   <string name="volt_avoid_intro">Une zone interdite n\'est traversée que s\'il n\'existe aucune autre route, ou si une étape ou la destination s\'y trouve. Une zone à éviter si possible est contournée quand le détour reste raisonnable. Chaque modification recalcule l\'itinéraire en préparation.</string>
   <string name="volt_avoid_add">Ajouter une zone autour du centre de la carte</string>
   <string name="volt_avoid_empty">Aucune zone pour l\'instant. Centrez la carte sur le lieu à éviter, puis ajoutez une zone.</string>

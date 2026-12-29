@@ -100,7 +100,7 @@ object VoltTripPrep {
      * summary and the energy line read. The active one is replaced by the checked figures of the route built through
      * its stops (see [VoltRouteAlternatives] for the others).
      */
-    val options = TripOptions()
+    val options = TripOptions { VoltMealStay.seconds().toDouble() }
 
     /**
      * Vehicle model of the current plan (capacity from the battery's health when known): the route check and the

@@ -161,6 +161,16 @@ class VoltGuidanceSignalTest {
         assertFalse(VoltGuidanceSignal.positionLost)
     }
 
+    /** In a tunnel the phone gives the network's position: not the car's, and « Position perdue » is said. */
+    @Test
+    fun onlyTheGuidanceRefusesAVaguePosition() {
+        fun at(accuracyM: Float) = Location("test").apply { accuracy = accuracyM }
+        assertTrue(VoltGuidanceSignal.usable(at(5f)))
+        assertFalse(VoltGuidanceSignal.usable(at(800f)))
+        `when`(routing.isNavigating).thenReturn(false)
+        assertTrue(VoltGuidanceSignal.usable(at(800f)))
+    }
+
     companion object {
         @Suppress("LongParameterList")
         fun info(

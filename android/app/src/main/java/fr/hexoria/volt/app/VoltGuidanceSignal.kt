@@ -8,11 +8,13 @@ import androidx.lifecycle.LifecycleOwner
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.location.LocationHelper
 import app.organicmaps.sdk.location.LocationListener
 import app.organicmaps.sdk.routing.CarDirection
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
 import fr.hexoria.volt.ev.nav.GuidanceSignal
+import fr.hexoria.volt.ev.nav.VagueFix
 
 /**
  * Whether the figures of the guidance are current ([GuidanceSignal]), for the banner and the notification. Without it
@@ -25,14 +27,22 @@ object VoltGuidanceSignal : LocationListener {
     var positionLost = false
         private set
 
+    private val fixes = VagueFix()
+
     fun init(app: Application) {
+        LocationHelper.setFixFilter(::usable)
         RoutingController.get().addNavigationStateListener { active ->
             positionLost = false
+            fixes.reset()
             val helper = (app as MwmApplication).locationHelper
             helper.removeListener(this)
             if (active) helper.addListener(this)
         }
     }
+
+    /** Outside the guidance a vague position is still better than none. */
+    internal fun usable(location: Location): Boolean =
+        !RoutingController.get().isNavigating || fixes.accepts(location.accuracy.toDouble())
 
     @JvmStatic
     fun of(info: RoutingInfo): GuidanceSignal {

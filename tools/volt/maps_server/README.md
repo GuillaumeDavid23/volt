@@ -1,4 +1,10 @@
-# Public VoltNav map server (Alpha 6, prepared, not in service)
+# Public VoltNav map server (Alpha 6)
+
+**In service since 27/12 for a closed list of paths**, with Guillaume's agreement: the maps, the catalogue, `/packs/FR/`
+and, since 29/12, `/packs/XV/` ([REMOTE_UPDATES.md](../../../docs/volt/REMOTE_UPDATES.md)). `voltnav-data-open.inc` is the
+Caddy rule that opens them; every other data path still asks for a tester account. The `nginx.conf` on the server is
+narrower than the one here: it names `FR` and `XV` where this one takes any country. Keep both countries when
+reinstalling either file. The full opening below is not done.
 
 Guillaume's option A (22/12): maps and data packs downloadable without account, invitation or telemetry, for
 Android and iOS alike (same C++ downloader, same `VOLT_MAPS_BASE_URL`). **Opening waits for the licence and

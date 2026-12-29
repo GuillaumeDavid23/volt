@@ -323,12 +323,12 @@ Pistes :
 
 ## Après la 6.1 : mises à jour à distance (27/12, PR 286)
 
-Détails et limites : [REMOTE_UPDATES.md](REMOTE_UPDATES.md). Tests automatiques seulement, rien d'essayé sur un téléphone.
+Détails et limites : [REMOTE_UPDATES.md](REMOTE_UPDATES.md). Dans la 6.2. Tests automatiques seulement, rien d'essayé sur un téléphone.
 
-- 🟡 Tables nationales signées (véhicules, bornes, tarifs, péages, réglages bornés), retour arrière, diffusion progressive : codé et testé en JVM, aucune publication sur le serveur
+- 🟡 Tables nationales signées (véhicules, bornes, tarifs, péages, réglages bornés), retour arrière, diffusion progressive : codé et testé en JVM, première publication en ligne le 29/12, lue depuis le vrai serveur par le code de l'app sur ordinateur
 - 🟡 Google Play In-App Updates en mode flexible : codé, testé avec le simulateur de Google ; l'essai réel demande deux versions successives sur Google Play
 - 🟡 Écran Réglages > Mises à jour : codé et testé
-- ⬜ Lecture des tables sans compte testeur (configuration du serveur)
+- ✅ Lecture des tables sans compte testeur (serveur ouvert le 29/12)
 - ⬜ Nouvelles cartes sans nouvelle version Google Play : interrupteur prêt, éteint
 - ⬜ Styles de carte à distance : impossible aujourd'hui, styles compilés
 

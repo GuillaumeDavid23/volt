@@ -1,6 +1,6 @@
 # Mettre VoltNav à jour à distance
 
-État au 27/12/2026, prévu pour la version qui suit la 6.1. Demande de Guillaume du 27/12 : une expérience proche d'Expo Update, sans React Native et en gardant l'architecture native.
+État au 29/12/2026. Le code est dans la 6.2 (PR 286). Demande de Guillaume du 27/12 : une expérience proche d'Expo Update, sans React Native et en gardant l'architecture native.
 
 Contrôlé par des tests automatiques seulement. **Rien n'est publié sur le serveur**, et rien n'a encore été essayé sur un téléphone, dans Android Auto ou avec Google Play.
 

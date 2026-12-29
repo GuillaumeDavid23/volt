@@ -1,5 +1,5 @@
 {
-  "issued_at": "2026-12-28T06:00:00Z",
+  "issued_at": "2026-12-29T17:00:00Z",
   "rollout": 100,
   "tables": ["vehicles", "chargers", "charge-tariffs", "charge-points", "charger-food", "tolls", "settings"],
   "min_app": {},

@@ -54,16 +54,26 @@ tags: [reroute]
       - tapOn:
           id: volt_trip_check_availability
       - takeScreenshot: ${NAME + '-asked'}
-      # No answer at all: the app gives up by itself, and the trip can be started all along.
-      - assertVisible:
-          id: start
-          enabled: true
+      # No answer at all: the app gives up by itself, and the trip can be started all along. A real answer may come at once
+      # and change the plan: the trip can then be started once it is ready again.
+      - runFlow:
+          when:
+            true: ${NAME != 'real'}
+          commands:
+            - assertVisible:
+                id: start
+                enabled: true
       # An answer may change the plan: the sheet is then back at its top, without the button.
       - extendedWaitUntil:
           notVisible:
             id: volt_trip_check_availability
             enabled: false
           timeout: 180000
+      - extendedWaitUntil:
+          visible:
+            id: start
+            enabled: true
+          timeout: 120000
       - waitForAnimationToEnd
 # From the top of the steps: the first stop found is then the next one, wherever the list was left.
 - scrollUntilVisible:

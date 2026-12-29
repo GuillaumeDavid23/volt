@@ -22,6 +22,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import app.organicmaps.R
 import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -134,6 +135,32 @@ object VoltForm {
             minHeight = resources.getDimensionPixelSize(R.dimen.volt_form_field_height)
             form.addView(this, row(form, R.dimen.volt_space_m))
         }
+
+    /** A part of the form shown only when [View.setVisibility] says so; its fields keep what they hold. */
+    fun part(form: LinearLayout): LinearLayout = LinearLayout(form.context).apply {
+        orientation = LinearLayout.VERTICAL
+        form.addView(this, row(form, R.dimen.volt_form_none))
+    }
+
+    /** What few drivers change, behind its name; open at once when [open]: something is set there. */
+    fun folded(form: LinearLayout, title: CharSequence, open: Boolean): LinearLayout {
+        val name = TextView(form.context).apply {
+            text = title
+            setTextAppearance(R.style.Volt_TextAppearance_Body)
+            setTextColor(ContextCompat.getColor(context, R.color.volt_brand))
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = resources.getDimensionPixelSize(R.dimen.volt_touch_min)
+        }
+        form.addView(name, row(form, R.dimen.volt_space_m))
+        val body = part(form)
+        name.isVisible = !open
+        body.isVisible = open
+        name.setOnClickListener {
+            name.isVisible = false
+            body.isVisible = true
+        }
+        return body
+    }
 
     /** One of several answers that can be chosen together; it carries its value as its tag. */
     fun chip(ctx: Context, text: CharSequence, value: Any): Chip = Chip(ctx).apply {

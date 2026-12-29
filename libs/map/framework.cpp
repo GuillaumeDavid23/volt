@@ -1334,9 +1334,11 @@ void Framework::LoadViewport()
     if (m_drapeEngine != nullptr)
       m_drapeEngine->SetModelViewAnyRect(rect, false /* isAnim */, false /* useVisibleViewport */);
   }
-  else
+  else if (m_drapeEngine != nullptr)
   {
-    ShowAll();
+    // VoltNav: a first start without a position opens on mainland France, not on the whole world.
+    m2::RectD const france(mercator::FromLatLon(42.3, -4.8), mercator::FromLatLon(51.1, 8.2));
+    m_drapeEngine->SetModelViewAnyRect(m2::AnyRectD(france), false /* isAnim */, false /* useVisibleViewport */);
   }
 }
 

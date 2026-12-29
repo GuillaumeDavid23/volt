@@ -28,7 +28,7 @@ class MotorwayTripWithoutObdTest {
     private val kona = VehicleProfile.HYUNDAI_KONA_SX2_48
     private val typed = ManualVehicleDataProvider { now }
     private val estimate = SocEstimator(
-        { km, kmh -> VoltVehicle.estimator.segmentKwh(RouteSegment(km, kmh)) },
+        { VoltVehicle.followedKwh(it, nowMs = now) },
         { kona.usableCapacityKwh },
         { now },
     )

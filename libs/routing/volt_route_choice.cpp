@@ -5,6 +5,7 @@
 #include "base/assert.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <mutex>
 #include <set>
 #include <utility>
@@ -15,6 +16,12 @@ namespace
 {
 // Saved with a few decimals of a degree.
 double constexpr kSameFinishM = 10.0;
+
+// A phone looks for a route of a few hundred kilometers in tens of seconds, in the background.
+double constexpr kAllAlternativesM = 300'000.0;
+double constexpr kLongTripM = 500'000.0;
+
+std::atomic<bool> g_longTripAlternatives = false;
 
 std::mutex g_resumedPickMutex;
 std::optional<std::pair<m2::PointD, RoutePick>> g_resumedPick;
@@ -150,6 +157,36 @@ SwitchDecision DecideSwitch(SwitchInput const & in, SwitchParams const & params)
   }
 
   return in.m_currentRemainingS - in.m_candidateRemainingS >= minGainS ? SwitchDecision::Propose : SwitchDecision::Keep;
+}
+
+std::string DebugPrint(AlternativesBudget budget)
+{
+  switch (budget)
+  {
+  case AlternativesBudget::None: return "None";
+  case AlternativesBudget::TollFreeOnly: return "TollFreeOnly";
+  case AlternativesBudget::All: return "All";
+  }
+  UNREACHABLE();
+}
+
+AlternativesBudget GetAlternativesBudget(double crowM, bool tollsLeftToCompare)
+{
+  if (crowM <= kAllAlternativesM)
+    return AlternativesBudget::All;
+  if (AreLongTripAlternativesEnabled() && tollsLeftToCompare && crowM <= kLongTripM)
+    return AlternativesBudget::TollFreeOnly;
+  return AlternativesBudget::None;
+}
+
+void SetLongTripAlternatives(bool enabled)
+{
+  g_longTripAlternatives = enabled;
+}
+
+bool AreLongTripAlternativesEnabled()
+{
+  return g_longTripAlternatives;
 }
 
 void SetResumedRoutePick(m2::PointD const & finish, std::optional<RoutePick> const & pick)

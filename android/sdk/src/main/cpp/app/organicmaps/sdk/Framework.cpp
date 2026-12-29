@@ -1649,6 +1649,11 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVoltDeparture(JNIEnv 
   routing::SetVoltDeparture(static_cast<time_t>(epochS));
 }
 
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVoltLongTripAlternatives(JNIEnv *, jclass, jboolean enabled)
+{
+  routing::volt::SetLongTripAlternatives(enabled == JNI_TRUE);
+}
+
 // Volt: ids of the reported closures the current route was built to avoid (routing::volt::Closures), null without a
 // route.
 JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetVoltAvoidedClosures(JNIEnv * env, jclass)

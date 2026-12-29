@@ -933,9 +933,8 @@ void IndexRouter::AddAlternatives(AlternativesRequest const & request, RouterDel
   // search costs about 0.5-1x of the normal one (measured; the tight DistanceBiased heuristic keeps it cheap, see
   // EdgeEstimator::CalcHeuristic). Non-transit profiles get the route of the other strategy; transit gets a
   // less-walking / fewer-transfers alternative (e.g. a direct bus instead of subway + walk).
-  double const altMaxDistanceM = m_vehicleType == VehicleType::Car ? 300'000.0 : 100'000.0;
-  if (mercator::DistanceOnEarth(checkpoints.GetStart(), checkpoints.GetFinish()) > altMaxDistanceM ||
-      delegate.IsCancelled())
+  double const crowM = mercator::DistanceOnEarth(checkpoints.GetStart(), checkpoints.GetFinish());
+  if (delegate.IsCancelled() || (m_vehicleType != VehicleType::Car && crowM > 100'000.0))
     return;
 
   // VoltNav route choice (volt_route_choice.hpp): a car route with tolls the user did not exclude gets two toll-free
@@ -943,6 +942,10 @@ void IndexRouter::AddAlternatives(AlternativesRequest const & request, RouterDel
   // variant: once the user picked a route, rebuilds keep it.
   bool const tollChoice = m_vehicleType == VehicleType::Car && !request.m_userAvoidsTolls && !m_activeAvoidTolls &&
                           m_activeStrategy == RoadRoutingStrategy::Normal && MakeRouteCandidate(active).m_tollM > 0;
+  auto const budget = m_vehicleType == VehicleType::Car ? volt::GetAlternativesBudget(crowM, tollChoice)
+                                                        : volt::AlternativesBudget::All;
+  if (budget == volt::AlternativesBudget::None)
+    return;
   if (tollChoice)
   {
     m_requestRoutingOptions->Add(RoutingOptions::Road::Toll);
@@ -958,7 +961,7 @@ void IndexRouter::AddAlternatives(AlternativesRequest const & request, RouterDel
       auto const penalized =
           std::make_shared<Corridor>(Corridor{checkpoints.GetStart(), {}, GetVoltSegmentKeys(first->m_route)});
       tollFreeShown.push_back(std::move(*first));
-      if (!delegate.IsCancelled())
+      if (budget == volt::AlternativesBudget::All && !delegate.IsCancelled())
       {
         m_estimator->SetVoltPenalizedSegments(penalized->m_segments, kVoltSecondRoutePenalty);
         if (auto second = search({RoadRoutingStrategy::Normal, true /* avoidTolls */, nullptr, nullptr, penalized}))

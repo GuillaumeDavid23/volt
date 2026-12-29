@@ -8,7 +8,7 @@ name: VoltNav delivered app
 # "delivered-energy", the level at the end after a charge, driven at real speed (charge-energy.sh);
 # "delivered-toll", the tolls of the routes (toll.sh); "delivered-new", a new phone, then a charge ended with less than at
 # the start, then a car that uses more than planned and changes its stops; "delivered-low", the battery alone: from 20 % at the speed of the road, from 100 % much faster,
-# a charger without a charge, a charge added on the way, the update;
+# a charger without a charge, the update; "delivered-answers", what VoltNav asks or says when the trip changes or goes abroad;
 # "delivered-replan", the stops changed after a charge, the arrival under the reserve, the update during a trip;
 # "delivered-reference", the reference trips, each with a level corrected, no position, no network and the app killed;
 # "delivered-freeze", a candidate frozen before its delivery: the battery, the charges, a new phone, the update.
@@ -61,6 +61,7 @@ jobs:
       || contains(github.event.pull_request.labels.*.name, 'delivered-replan')
       || contains(github.event.pull_request.labels.*.name, 'delivered-screens')
       || contains(github.event.pull_request.labels.*.name, 'delivered-reference')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-answers')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -403,7 +404,6 @@ jobs:
           - { name: the battery from 100 to 8 %, report: battery-100, story: drain, dest: Caen, start: 100 }
           - { name: the battery from 20 to 8 %, report: battery-20, story: drain, dest: Caen, start: 20 }
           - { name: a charger without a charge, report: battery-parked, story: drain, dest: Caen, start: 20, park: 30 }
-          - { name: a charge added on the way, report: added, story: added, dest: Le Havre, start: 100 }
     env:
       CAR: electric
       VOLT_STORY: ${{ matrix.story }}
@@ -447,10 +447,6 @@ jobs:
           - { name: Abbeville to Amiens, report: ref-amiens, story: reference, from: 50.1055 1.8358, dest: Amiens, start: 60, whole: 'yes', fresh: France_Picardy_Somme }
           - { name: Abbeville to Le Havre, report: ref-le-havre, story: reference, from: 50.1055 1.8358, dest: Le Havre, start: 100, fresh: France_Upper Normandy }
           - { name: Amiens to La Flèche, report: ref-la-fleche, story: reference, from: 49.8941 2.2957, dest: La Fl.che, typed: La Fleche, start: 100, fresh: France_Pays de la Loire_Sarthe }
-          - { name: Lille to Brussels, report: ref-bruxelles, story: abroad, from: 50.6366 3.0635, dest: Bruxelles, at: '50.8467,4.3525', start: 100, fresh: Belgium }
-          - { name: Metz to Luxembourg, report: ref-luxembourg, story: abroad, from: 49.1193 6.1757, dest: Luxembourg, at: '49.6113,6.1294', start: 40, fresh: Luxembourg }
-          - { name: a charge the corrected level makes useless and removed, report: spare, story: spare, dest: Rouen, start: 64 }
-          - { name: a charge the corrected level makes useless and kept, report: spare-kept, story: spare, dest: Rouen, start: 64, answer: keep }
           - { name: an exit missed on the real motorway and a car park near the destination, report: guidance, story: guidance, dest: Le Havre }
     env:
       CAR: electric
@@ -459,8 +455,37 @@ jobs:
       VOLT_DEST: ${{ matrix.dest }}
       VOLT_START: ${{ matrix.start }}
       VOLT_WHOLE: ${{ matrix.whole }}
-      VOLT_ANSWER: ${{ matrix.answer }}
       VOLT_TYPED: ${{ matrix.typed }}
+      VOLT_FRESH: ${{ matrix.fresh }}
+      REPORT: ${{ matrix.report }}
+    steps: *drive
+
+  # What VoltNav says or asks when the trip changes, or goes where it knows nothing.
+  answers:
+    name: Delivered app, ${{ matrix.name }}
+    needs: new
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'delivered-reference')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-answers')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Lille to Brussels, report: ref-bruxelles, story: abroad, from: 50.6366 3.0635, dest: Bruxelles, at: '50.8467,4.3525', start: 100, fresh: Belgium }
+          - { name: Metz to Luxembourg, report: ref-luxembourg, story: abroad, from: 49.1193 6.1757, dest: Luxembourg, at: '49.6113,6.1294', start: 40, fresh: Luxembourg }
+          - { name: a charge the corrected level makes useless and removed, report: spare, story: spare, dest: Rouen, start: 64 }
+          - { name: a charge the corrected level makes useless and kept, report: spare-kept, story: spare, dest: Rouen, start: 64, answer: keep }
+          - { name: a charge added on the way, report: added, story: added, dest: Le Havre, start: 100 }
+    env:
+      CAR: electric
+      VOLT_STORY: ${{ matrix.story }}
+      VOLT_FROM: ${{ matrix.from }}
+      VOLT_DEST: ${{ matrix.dest }}
+      VOLT_START: ${{ matrix.start }}
+      VOLT_ANSWER: ${{ matrix.answer }}
       VOLT_AT: ${{ matrix.at }}
       VOLT_FRESH: ${{ matrix.fresh }}
       REPORT: ${{ matrix.report }}

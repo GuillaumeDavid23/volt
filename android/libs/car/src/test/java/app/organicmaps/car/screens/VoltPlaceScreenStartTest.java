@@ -70,7 +70,9 @@ import org.robolectric.shadows.ShadowLooper;
 
 /// Volt 6.1: Start in the car follows the phone's preparation, and a trip without a position says so.
 @RunWith(RobolectricTestRunner.class)
-@org.robolectric.annotation.Config(shadows = {VoltCarVehicleScreenTest.Sdk.class, VoltPlaceScreenStartTest.Core.class})
+@org.robolectric.annotation.
+Config(shadows = {VoltCarVehicleScreenTest.Sdk.class, VoltPlaceScreenStartTest.Core.class,
+                  VoltCarPlanningCameraTest.Engine.class, VoltCarPlanningCameraTest.Position.class})
 public class VoltPlaceScreenStartTest
 {
   private static final VoltCarPreparation.State BUSY = new VoltCarPreparation.State(0, false, false, false, "Checking");
@@ -548,6 +550,12 @@ public class VoltPlaceScreenStartTest
     protected static RoutingInfo nativeGetRouteFollowingInfo()
     {
       return sInfo;
+    }
+
+    @Implementation
+    protected static double[] nativeGetRouteRect()
+    {
+      return null;
     }
 
     @Implementation

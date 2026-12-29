@@ -88,7 +88,7 @@ object VoltQuestionText {
     fun carDetail(context: Context, question: DriverQuestion): String? {
         val proposal = (question as? DriverQuestion.AddCharge)?.proposal ?: return detail(context, question)
         val on = proposal.first?.stationOnRoute ?: return context.getString(R.string.volt_car_ask_no_station)
-        val place = context.getString(R.string.volt_car_ask_station, km(context, on), name(context, on))
+        val place = context.getString(R.string.volt_car_ask_station, km(context, on), carName(context, on))
         return if (on.accessToConfirm) "${context.getString(R.string.volt_trip_access_to_confirm)}\n$place" else place
     }
 
@@ -215,6 +215,9 @@ object VoltQuestionText {
 
     private fun name(context: Context, s: StationOnRoute): String =
         ChargerNames.readable(s.station) ?: context.getString(R.string.volt_charger_generic_name)
+
+    private fun carName(context: Context, s: StationOnRoute): String =
+        ChargerNames.brief(s.station) ?: context.getString(R.string.volt_charger_generic_name)
 
     private fun km(context: Context, s: StationOnRoute): String =
         context.getString(R.string.volt_nav_next_km, s.routeKm.roundToInt().coerceAtLeast(1))

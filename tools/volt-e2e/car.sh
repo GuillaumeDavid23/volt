@@ -160,11 +160,25 @@ add_stop() {
 # Offered once per trip, and the levels above have used it up: a new trip has its own. The car is parked, so only a
 # level that may not reach the destination is said (ChargeWatch: 30 s, against 2 min and 2 km under the reserve).
 charge_added() { end_guidance && search && route && start_guidance && scenario "--ei level 27" && add_stop && sleep 30 && adb logcat -d | grep "Stop added while driving" > /dev/null && guided; }
+# A finger on the map while a trip is prepared: the destination stays.
+prepared_touched() { touch_map; sleep 5; at 5 '^Abbeville' > /dev/null && at 5 "$START" > /dev/null; }
+# The host dies during the guidance, as when the link with the car is lost: opened again, the car guides at once.
+host_back() {
+  adb shell am force-stop --user "$CAR_USER" com.google.android.apps.automotive.templates.host; sleep 5
+  adb shell am start --user "$CAR_USER" -n "$VOLT_PKG/androidx.car.app.activity.CarAppActivity" > /dev/null
+  at 90 ' • ' > /dev/null && guided
+}
+# A trip that needs a charge before it starts, then given up: the map comes back to the car.
+route_with_charge() { end_guidance && scenario "--ei level 27" && search && route; }
+given_up() { tap 5 '^Image$' && home 20 && sleep 20; }
 
 step 01-home open_car
 step 01-electric-car electric 62
 step 02-search-results search
 step 03-route route
+# The emulator draws the whole route seconds after it is asked for.
+sleep 40; shot 03-route-at-rest
+step 03-route-map-touched prepared_touched
 step 04-guidance start_guidance
 sleep 10; shot 04-guidance-at-rest
 step 04-guidance-touched touched
@@ -183,6 +197,10 @@ step 08-electric-again electric 62
 step 08-charge-added charge_added
 step 08-driving drive
 for i in 1 2 3 4 5 6 7 8; do sleep 12; shot "09-driving-$i"; done
+step 10-host-back host_back
+step 10-route-with-charge route_with_charge
+sleep 40; shot 10-route-with-charge-at-rest
+step 10-trip-given-up given_up
 step 10-still-running alive
 log "CAR RESULT $([ $FAILED = 0 ] && echo PASS || echo FAIL)"
 exit $FAILED

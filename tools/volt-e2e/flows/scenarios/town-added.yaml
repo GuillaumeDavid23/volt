@@ -26,17 +26,29 @@ tags: [reroute]
     id: fr\.hexoria\.volt.*:id/title
     text: ${TOWN}.*
     index: 0
-- waitForAnimationToEnd
-# The sheet of the place still grows once the map has come: a tap aimed too early shares the place instead.
+# Within 20 s: the map then goes back to the car and the sheet of the place closes. The sheet still grows once the map
+# has come, a tap aimed too early shares the place instead: then again.
 - extendedWaitUntil:
-    visible: this text never comes
+    visible:
+      id: fr\.hexoria\.volt.*:id/title
+      text: ^(Ajouter un arrêt|Add (a )?stop)$
     timeout: 15000
-    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
 - takeScreenshot: town-place
 - tapOn:
     id: fr\.hexoria\.volt.*:id/title
     text: ^(Ajouter un arrêt|Add (a )?stop)$
     retryTapIfNoChange: false
+- runFlow:
+    when:
+      visible: ^(Sharing text|Partage de texte|Partager.*texte)$
+    commands:
+      - pressKey: Back
+      - tapOn:
+          id: fr\.hexoria\.volt.*:id/title
+          text: ^(Ajouter un arrêt|Add (a )?stop)$
+          retryTapIfNoChange: false
 - extendedWaitUntil:
     visible:
       id: nav_bottom_frame

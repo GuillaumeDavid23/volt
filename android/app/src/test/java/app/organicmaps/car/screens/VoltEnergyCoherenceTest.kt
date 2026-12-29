@@ -253,7 +253,11 @@ class VoltEnergyCoherenceTest {
         here.speed = 114 / 3.6f
         look(9.9, first(passed = false))
         val (screen, notification, _) = look(10.0, passed, afterMs = 100)
-        assertEquals(Said("18", "0", null), screen)
+        // Failed twice on 28/12 without a known cause, never again in some 90 runs: the state says why next time.
+        val state = "need ${VoltEnRouteCharge.need}, next ${VoltEnRouteCharge.nextStopArrival}, " +
+            "after ${VoltEnRouteCharge.arrivalAfterCharges}, unknown ${VoltEnRouteCharge.aheadUnknown}, " +
+            "level ${VoltVehicle.snapshot()}"
+        assertEquals(state, Said("18", "0", null), screen)
         assertEquals(screen, notification)
         assertEquals("Recharge nécessaire avant l'arrivée", VoltNavTrip.panel(app, info(10.0))!!.trioDestLabel)
         assertTrue("Recharge" in badges(10.0))

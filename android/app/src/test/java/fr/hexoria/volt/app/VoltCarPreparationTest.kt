@@ -99,7 +99,7 @@ class VoltCarPreparationTest {
 
     @Test
     fun chargersUnknownAbroadComeFirst() {
-        val unknown = "⚠ Bornes inconnues sur 60 km"
+        val unknown = "⚠ Bornes mal connues hors de France (60 km)"
         val ready = state(PrepState.Ready(7, direct, null), canStart = true)
         val told = VoltCarPreparationSource.withUnknown(ready, unknown)
         assertEquals("$unknown · Aucune recharge nécessaire · arrivée 40\u00A0%", told.text())

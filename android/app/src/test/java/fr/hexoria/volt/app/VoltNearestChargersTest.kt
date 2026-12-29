@@ -1,9 +1,14 @@
 package fr.hexoria.volt.app
 
+import fr.hexoria.volt.ev.ChargePlan
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
+import fr.hexoria.volt.ev.EVRoutePlanner
+import fr.hexoria.volt.ev.EnergyConsumptionEstimator
+import fr.hexoria.volt.ev.GridStationIndex
 import fr.hexoria.volt.ev.IrvePack
 import fr.hexoria.volt.ev.ManualVehicleDataProvider
+import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.garage.FuelType
@@ -87,7 +92,22 @@ class VoltNearestChargersTest {
         assertEquals("Chargy", motorway.network)
         assertEquals(400.0, motorway.maxPowerKw, 0.0)
         assertEquals(IrvePack.CHARGY, motorway.source)
-        assertTrue("Luxembourg" in VoltUnknownArea.CHARGERS)
-        assertFalse("no fuel price there", "Luxembourg" in VoltUnknownArea.FUEL)
+    }
+
+    @Test
+    fun `a trip that runs out past the chargers known in Luxembourg is never said feasible`() {
+        val car = VehicleProfile.PEUGEOT_E208_2020
+        val known = GridStationIndex(VoltRouteCharging.abroad(app))
+        fun plan(km: Int): ChargePlan {
+            // North along the motorway, from the southern border of Luxembourg.
+            val flat = (0..km).flatMap { listOf(49.46 + it / 111.2, 6.12, it * 1000.0, it / 110.0 * 3600, 300.0) }
+            val corridor = checkNotNull(RouteCorridor.fromFlat(flat.toDoubleArray()))
+            return EVRoutePlanner(car, EnergyConsumptionEstimator(car))
+                .plan(corridor.segments, 40.0, corridor.stationsAlong(known))
+        }
+        val near = plan(150)
+        assertTrue("a charge there helps", near.feasible && near.stops.isNotEmpty())
+        assertTrue(near.stops.all { it.stationOnRoute.station.source == IrvePack.CHARGY })
+        assertFalse("no charger known for 300 km after them", plan(400).feasible)
     }
 }

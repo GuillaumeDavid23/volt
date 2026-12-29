@@ -205,6 +205,8 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     /** As the router displays it, null before it does. */
     internal fun wayDriven(km: Double) = estimate.wayDriven(km)
 
+    internal val awaitsWay: Boolean get() = estimate.awaitsWay
+
     internal fun remainingKm(): Double? = resume?.remainingKm
 
     internal val isAtCharge: Boolean get() = charge?.isAtCharge == true

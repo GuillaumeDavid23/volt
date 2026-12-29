@@ -185,11 +185,15 @@ class SocEstimator(
     /**
      * Whether [level] still helps after a few minutes of driving. A typed level expires sooner then, and only this
      * estimate follows it: typed long ago without any position since, it would leave the guidance without a level.
+     *
+     * Only the doubt that makes the estimate lost counts, not the one of a long way followed. A way driven with VoltNav
+     * closed is about to be told by the route ([wayDriven]); it is not a charge to ask about.
      */
     fun carriesOn(level: BatteryState): Boolean {
+        if (synchronized(this) { openedWay?.doubtBefore == false }) return level.usableAt(clock())
         if (level.toConfirm) return false
         if (level.origin != DataOrigin.MANUAL && level.origin != DataOrigin.ESTIMATED) return true
-        val next = lastBattery?.takeIf { it.usableAt(clock()) }?.uncertaintyPoints ?: return false
+        val next = lastBattery?.takeIf { it.usableAt(clock()) }?.unseenPoints ?: return false
         return next + HEADROOM_POINTS <= limits().maxUncertaintyPoints
     }
 
@@ -311,7 +315,10 @@ class SocEstimator(
         val before = usedKwh
         val wayKm = unseen(start.at, at, clock() - start.atMs, ROAD_FACTOR)
         if (wayKm > MAX_GUESSED_KM) {
-            openedWay = OpenedWay(wayKm, usedKwh - before, chargeDoubt)
+            openedWay = OpenedWay(wayKm, usedKwh - before, chargeDoubt, clock())
+            // It drove all that time, without a stop long enough to charge: nothing else is unseen.
+            val tookMs = clock() - start.atMs
+            if (wayKm * ROAD_FACTOR >= tookMs / MS_PER_HOUR * ON_THE_ROAD_KMH) unknownMs = maxOf(0L, unknownMs - tookMs)
             chargeDoubt = true
         }
         if (stood != null) foundAgain(stood, at, anchorMs, first = true)
@@ -352,7 +359,13 @@ class SocEstimator(
         },
     )
 
-    private class OpenedWay(val straightKm: Double, val kwh: Double, val doubtBefore: Boolean)
+    private class OpenedWay(val straightKm: Double, val kwh: Double, val doubtBefore: Boolean, val openedAtMs: Long)
+
+    /** The doubt on the level is only that of a way the route may tell in a moment: nothing to ask the driver yet. */
+    val awaitsWay: Boolean
+        get() = synchronized(this) {
+            openedWay?.let { !it.doubtBefore && clock() - it.openedAtMs < WAY_AWAITED_MS } ?: false
+        }
 
     private var openedWay: OpenedWay? = null
 
@@ -507,6 +520,12 @@ class SocEstimator(
 
         /** Roads are not straight: as [RouteCorridor] counts the way to a charger. */
         private const val ROAD_FACTOR = 1.3
+
+        /** The driver takes the trip up and the route is built again. */
+        private const val WAY_AWAITED_MS = 3 * 60_000L
+
+        /** Average over the time VoltNav was closed: under it, there may have been a stop. */
+        private const val ON_THE_ROAD_KMH = 50.0
 
         /** Longer than this for the same straight line, it is not the way that was driven. */
         private const val MAX_ROAD_FACTOR = 2.0

@@ -64,7 +64,7 @@ tags: [e2e, maps]
 # screen-centre scroll moves the map.
 # A swipe while the page still settles is lost: do it again.
 - repeat:
-    times: 3
+    times: 6
     while:
       notVisible: Real-time availability unknown.*
     commands:

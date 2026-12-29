@@ -20,11 +20,13 @@ tags: [reroute]
     when:
       true: ${ASK != 'no'}
     commands:
+      # Already behind when the details were left open.
       - scrollUntilVisible:
           element:
             id: volt_trip_more
           direction: DOWN
-          timeout: 40000
+          timeout: 20000
+          optional: true
       - runFlow:
           when:
             visible: ^(Plus de détails|More details)$
@@ -50,31 +52,19 @@ tags: [reroute]
             enabled: false
           timeout: 180000
       - waitForAnimationToEnd
-- runFlow:
-    when:
-      true: ${ASK == 'no'}
-    commands:
-      - scrollUntilVisible:
-          element:
-            id: volt_trip_stop_line2
-          direction: DOWN
-          timeout: 40000
-          centerElement: true
-- runFlow:
-    when:
-      true: ${ASK != 'no'}
-    commands:
-      - scrollUntilVisible:
-          element:
-            id: volt_trip_stop_line2
-          direction: UP
-          timeout: 20000
-          optional: true
-      - scrollUntilVisible:
-          element:
-            id: volt_trip_stop_line2
-          direction: DOWN
-          timeout: 40000
+# From the top of the steps: the first stop found is then the next one, wherever the list was left.
+- scrollUntilVisible:
+    element:
+      id: volt_trip_timeline_title
+    direction: UP
+    timeout: 20000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: volt_trip_stop_line2
+    direction: DOWN
+    timeout: 40000
+    centerElement: true
 - waitForAnimationToEnd
 # A stop touched opens its lines, the state is on the last one.
 - runFlow:

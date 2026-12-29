@@ -41,7 +41,7 @@ env:
   VOLT_PKG: fr.hexoria.volt
   # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
-  FIX: 5c701d1d1a119309b9786cb73dc8485fc45efb87
+  FIX: 4d56fc716524a94163ce6459e5ae131710d6703f a91c86a4cf6551cc78572d0169c1c14f159fd80e
   # Maps of the destinations, with their search packs: on the phone from the start, kept from one run to the next
   # (tools/volt-e2e/phone_data.py), but for the jobs with VOLT_FRESH, where the app downloads them all from our server.
   PHONE_MAPS: France_Upper Normandy,France_Lower Normandy_Calvados

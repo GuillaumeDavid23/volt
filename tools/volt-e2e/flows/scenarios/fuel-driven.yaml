@@ -4,7 +4,7 @@ tags: [reroute]
 ---
 - tapOn:
     id: volt_nav_more
-# 20 km at 6.5 l/100 km: 1.3 l less than the 20 given, and it is no longer what the driver typed.
+# 10 km at 6.5 l/100 km, engine cold at first: 0.7 l less at least than the 20 given, and it is no longer what the driver typed.
 - extendedWaitUntil:
     visible:
       id: volt_nav_fuel_open_text

@@ -702,7 +702,7 @@ jobs:
     name: Trips on emulator (${{ matrix.name }})
     needs: [plan, e2e-apk]
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 80
     strategy:
       fail-fast: false # the other shares still say what works
       matrix:

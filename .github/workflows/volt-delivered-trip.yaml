@@ -14,6 +14,7 @@ name: VoltNav delivered app
 # "delivered-asked", what the 6.2 must show before its delivery; "delivered-fixes", the last corrections: the trips at real speed, the route kept, the garage, the chargers;
 # "delivered-picked", a toll-free route and lost positions; "delivered-kept", its chosen route and a car that has learned;
 # "delivered-live", the states of the chargers with a fake server;
+# "delivered-replay", only the trials whose script was repaired after a frozen candidate;
 # "delivered-freeze", a candidate frozen before its delivery: the battery, the charges, a new phone, the update.
 # Not covered: arm64, the bundle split by Google Play, its signature.
 on:
@@ -72,6 +73,7 @@ jobs:
       || contains(github.event.pull_request.labels.*.name, 'delivered-fixes')
       || contains(github.event.pull_request.labels.*.name, 'delivered-picked')
       || contains(github.event.pull_request.labels.*.name, 'delivered-live')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-replay')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -598,6 +600,32 @@ jobs:
       VOLT_TOWN: ${{ matrix.town }}
       VOLT_START: ${{ matrix.start }}
       VOLT_DEST: Le Havre
+      REPORT: ${{ matrix.report }}
+    steps: *drive
+
+  # Emptied and filled again for each candidate: what failed because of its own script.
+  replay:
+    name: Delivered app again, ${{ matrix.name }}
+    needs: new
+    if: contains(github.event.pull_request.labels.*.name, 'delivered-replay')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: a toll-free route with a town added and the app killed, report: picked, story: picked, pick: B, start: 100, town: Gournay-en-Bray, dest: Le Havre }
+          - { name: vague positions and a stop gone by unseen, report: unseen, story: unseen, start: 60, dest: Le Havre }
+          - { name: the state of the chargers cut or old, report: chargers, story: chargers, start: 20 }
+          - { name: a map that arrives during the guidance, report: arriving, story: arriving, start: 100, hurry: guided }
+    env:
+      CAR: electric
+      VOLT_STORY: ${{ matrix.story }}
+      VOLT_PICK: ${{ matrix.pick }}
+      VOLT_TOWN: ${{ matrix.town }}
+      VOLT_START: ${{ matrix.start }}
+      VOLT_HURRY: ${{ matrix.hurry }}
+      VOLT_DEST: ${{ matrix.dest || 'Caen' }}
       REPORT: ${{ matrix.report }}
     steps: *drive
 

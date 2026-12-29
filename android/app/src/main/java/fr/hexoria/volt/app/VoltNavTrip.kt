@@ -134,7 +134,7 @@ object VoltNavTrip {
      */
     private fun levelLost(context: Context, stopsAhead: Int, nowMs: Long): Boolean {
         val driving = RoutingController.get().isNavigating && VoltGarage.selected(context)?.toEnergyProfile() != null
-        if (!driving || VoltLevelQuestions.awaitingCharge || VoltChargeStore.active(context) != null) return false
+        if (!driving || VoltChargeStore.active(context) != null) return false
         val now = VoltVehicle.snapshot(nowMs = nowMs)
         return if (now.battery == null) stopsAhead > 0 else !now.usable
     }
@@ -463,10 +463,11 @@ object VoltNavTrip {
     private fun percent(context: Context, soc: Double) =
         context.getString(R.string.volt_nav_soc_value, soc.roundToInt().coerceIn(0, MAX_PERCENT))
 
-    internal fun sourceLabel(battery: BatteryState): Int = when (battery.origin) {
-        DataOrigin.SIMULATED -> R.string.volt_nav_soc_simulated
-        DataOrigin.MANUAL -> R.string.volt_nav_soc_manual
-        DataOrigin.ESTIMATED -> R.string.volt_nav_soc_estimated
+    internal fun sourceLabel(battery: BatteryState): Int = when {
+        battery.toConfirm -> R.string.volt_nav_soc_to_confirm
+        battery.origin == DataOrigin.SIMULATED -> R.string.volt_nav_soc_simulated
+        battery.origin == DataOrigin.MANUAL -> R.string.volt_nav_soc_manual
+        battery.origin == DataOrigin.ESTIMATED -> R.string.volt_nav_soc_estimated
         else -> R.string.volt_nav_soc_measured
     }
 

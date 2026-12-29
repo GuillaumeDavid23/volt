@@ -72,7 +72,8 @@ class RoadLevelCheck {
     private fun isDue(now: Moment): Boolean {
         val level = now.level ?: return false
         val told = maxOf(level.sourceTimeMs, lastAskedMs ?: Long.MIN_VALUE)
-        return now.atMs - told >= if (now.next?.doubtful == true) DOUBTFUL_MS else LONG_MS
+        val doubtful = level.toConfirm || now.next?.doubtful == true
+        return now.atMs - told >= if (doubtful) DOUBTFUL_MS else LONG_MS
     }
 
     private fun asksAbout(level: BatteryState, nowMs: Long): Boolean =

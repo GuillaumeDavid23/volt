@@ -79,12 +79,12 @@ sealed interface BatteryInput {
     companion object {
         /**
          * A fresh, allowed reading (validated OBD2, recent manual entry, or the estimate that follows it) is used as
-         * is. Otherwise the driver is asked; a full battery is only assumed when they chose to simulate it, and that
-         * choice is never stored as a reading.
+         * is, unless a charge nobody confirmed may have raised it. Otherwise the driver is asked; a full
+         * battery is only assumed when they chose to simulate it, and that choice is never stored as a reading.
          */
         @JvmStatic
         fun choose(battery: BatteryState?, usable: Boolean, assumeFull: Boolean): BatteryInput = when {
-            battery != null && usable -> Use(battery.socPercent, battery.origin)
+            battery != null && usable && !battery.toConfirm -> Use(battery.socPercent, battery.origin)
             assumeFull -> Use(FULL, DataOrigin.MANUAL, assumedFull = true)
             else -> Ask(battery?.socPercent, battery?.origin)
         }

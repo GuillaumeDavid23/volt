@@ -26,7 +26,7 @@ enum class LevelState {
     /** Test simulator, never a measure. */
     SIMULATED,
 
-    /** Too old or too uncertain to be used: to confirm. */
+    /** Too old or too uncertain to be used, or a charge nobody confirmed ([BatteryState.toConfirm]): to confirm. */
     OLD_TO_CONFIRM,
 
     /** No level at all. */
@@ -43,7 +43,7 @@ enum class LevelState {
         /** From one telemetry snapshot: [battery] and [status] must come from the same `VoltVehicle.snapshot`. */
         fun of(battery: BatteryState?, status: TelemetryStatus): LevelState = when {
             battery == null -> UNKNOWN
-            status == TelemetryStatus.STALE -> OLD_TO_CONFIRM
+            status == TelemetryStatus.STALE || battery.toConfirm -> OLD_TO_CONFIRM
             battery.origin == DataOrigin.MEASURED && battery.source != TelemetrySource.OBD2 -> MEASURED_CAR
             else -> fresh(battery.origin)
         }

@@ -392,7 +392,7 @@ object VoltSetup {
 
     /** Records a battery level read on the dashboard. Shown as "manual" with its age, stale after 30 min. */
     fun enterManual(context: Context, socPercent: Double) {
-        if (VoltChargeStore.active(context) != null || VoltLevelQuestions.awaitingCharge) {
+        if (VoltChargeStore.active(context) != null || VoltLevelQuestions.chargeInDoubt) {
             estimate.charged()
             VoltVehicle.tripEnergy.afterCharge()
         }
@@ -597,7 +597,7 @@ object VoltSetup {
                 // Monotonic time: a clock change cannot create or erase distance.
                 val t = location.elapsedRealtimeNanos / NANOS_PER_MS
                 val at = SocEstimator.Position(location.latitude, location.longitude)
-                estimate.onFix(location.speed.toDouble(), t, at)
+                estimate.onFix(location.speed.toDouble(), t, at, VoltLevelQuestions.stood(app))
                 VoltFuel.onFix(app, location.speed.toDouble(), t)
                 if (motion.onFix(location.speed.toDouble(), t)) updateDriving(app)
             }

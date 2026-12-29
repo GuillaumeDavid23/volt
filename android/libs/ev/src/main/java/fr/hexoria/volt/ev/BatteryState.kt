@@ -75,6 +75,8 @@ enum class TelemetrySource(val usableForCalculations: Boolean, val maxAgeMs: Lon
  * points keep the same kWh value ([BatteryCapacity.of]). Never a measure of its own.
  * @param sourceAtMs estimates only: time of the reliable reading the value was carried from. [timestampMs] is when
  * the estimate was computed; reading it again from a cache never makes the level newer ([sourceTimeMs]).
+ * @param toConfirm the car probably charged since and nobody told: this is the level it has if it did not, the lowest
+ * it can be. Used and shown as to be confirmed, until the driver or the car tells the level.
  * @param packTempReadingC battery temperature as the car answers it, even when its decoding is not validated
  * ([batteryTempC] is): only good to compare trips of the same car, never shown as a checked measure.
  */
@@ -99,6 +101,7 @@ data class BatteryState(
     val sourceAtMs: Long? = null,
     val packTempReadingC: Double? = null,
     val unseenPoints: Double? = null,
+    val toConfirm: Boolean = false,
 ) {
     init {
         require(socPercent in 0.0..100.0) { "SoC out of range: $socPercent" }

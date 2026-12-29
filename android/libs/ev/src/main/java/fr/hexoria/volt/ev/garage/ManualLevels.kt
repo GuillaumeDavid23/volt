@@ -16,9 +16,9 @@ import java.util.Locale
  * carried from it is what the vehicle leaves with, kept as an estimate with its uncertainty (candidate 2: after an
  * interrupted trip, e-208 → Megane → e-208 came back with « No data »).
  *
- * Stored as one line per vehicle « id;soc;timeMs;validUntilMs[;uncertaintyPoints[;sourceAtMs[;unseenPoints]]] »
- * (validUntil empty when not set; the last three fields only for an estimate). Pure: the app keeps the text where it
- * likes.
+ * Stored as one line per vehicle « id;soc;timeMs;validUntilMs[;uncertaintyPoints[;sourceAtMs[;unseenPoints[;1]]]] »
+ * (validUntil empty when not set; the last four fields only for an estimate, 1 when it is to confirm). Pure: the app
+ * keeps the text where it likes.
  */
 class ManualLevels private constructor(private val levels: Map<String, Saved>) {
     /** [uncertaintyPoints] non-null marks an estimate carried from a typed level, never a typed level. */
@@ -31,6 +31,8 @@ class ManualLevels private constructor(private val levels: Map<String, Saved>) {
         val sourceAtMs: Long? = null,
         /** Estimates only: [BatteryState.unseenPoints] (null in older saves). */
         val unseenPoints: Double? = null,
+        /** Estimates only: [BatteryState.toConfirm]. */
+        val toConfirm: Boolean = false,
     ) {
         val estimated: Boolean get() = uncertaintyPoints != null
 
@@ -47,6 +49,7 @@ class ManualLevels private constructor(private val levels: Map<String, Saved>) {
             uncertaintyPoints = uncertaintyPoints,
             sourceAtMs = sourceAtMs,
             unseenPoints = unseenPoints,
+            toConfirm = toConfirm,
         )
 
         /** Still usable at [nowMs]: before its own validity end, else within [BatteryState.MANUAL_MAX_AGE_MS]. */
@@ -68,6 +71,7 @@ class ManualLevels private constructor(private val levels: Map<String, Saved>) {
                 battery.uncertaintyPoints?.takeIf { estimate } ?: if (estimate) 0.0 else null,
                 battery.sourceTimeMs.takeIf { estimate },
                 battery.unseenPoints?.takeIf { estimate },
+                battery.toConfirm,
             )
         }
         return ManualLevels(next)
@@ -88,16 +92,18 @@ class ManualLevels private constructor(private val levels: Map<String, Saved>) {
     /**
      * The estimate [vehicleId] had when the app stopped, to carry on after a restart (S8, campaign 3: « Last known
      * battery level: 75 % (1 min) » on the resume card, then the level asked again because the estimate lived only in
-     * memory). Null when no estimate is kept and valid at [nowMs], or when it does not come from the [typed] level
-     * still usable. When it does, the typed level is shown first and the estimate takes over once it expires:
-     * starting again from the typed level would forget the way driven since and count the whole time as unseen
-     * (25/12/2026: no battery at all in the guidance of a resumed trip). An estimate, never a typed level.
+     * memory). Older than a typed level lasts, it still comes back, no longer usable by itself: the driver is asked
+     * about it, instead of a car without any level. Null when no estimate is kept, or when it does not come from the
+     * [typed] level still usable. When it does, the typed level is shown first and the estimate takes over once it
+     * expires: starting again from the typed level would forget the way driven since and count the whole time as
+     * unseen (25/12/2026: no battery at all in the guidance of a resumed trip). An estimate, never a typed level.
      */
     fun estimateAfterRestart(vehicleId: String, typed: BatteryState?, nowMs: Long): BatteryState? {
-        val saved = levelOf(vehicleId, nowMs)?.takeIf { it.estimated } ?: return null
+        val saved = levels[vehicleId]?.takeIf { it.estimated } ?: return null
+        if (nowMs - saved.timestampMs !in 0..BatteryState.ESTIMATE_MAX_AGE_MS) return null
         val another = typed != null && typed.usableAt(nowMs) && saved.sourceAtMs != typed.timestampMs
         if (another) return null
-        return saved.asEstimate()
+        return saved.asEstimate().copy(validUntilMs = saved.timestampMs.takeUnless { saved.validAt(nowMs) })
     }
 
     /** Only entries still valid at [nowMs] are written: the text never grows with old vehicles. */
@@ -110,6 +116,7 @@ class ManualLevels private constructor(private val levels: Map<String, Saved>) {
         ).plus(listOfNotNull(s.uncertaintyPoints?.let { String.format(Locale.ROOT, "%.1f", it) }))
             .plus(listOfNotNull(s.sourceAtMs?.takeIf { s.estimated }?.toString()))
             .plus(listOfNotNull(s.unseenPoints?.takeIf { s.savesAll }?.let { String.format(Locale.ROOT, "%.1f", it) }))
+            .plus(listOfNotNull(CONFIRM.takeIf { s.toConfirm && s.savesAll && s.unseenPoints != null }))
             .joinToString(SEP.toString())
     }
 
@@ -126,6 +133,7 @@ class ManualLevels private constructor(private val levels: Map<String, Saved>) {
 
         private const val SEP = ';'
         private const val FIELDS = 4
+        private const val CONFIRM = "1"
 
         val EMPTY = ManualLevels(emptyMap())
 
@@ -133,7 +141,7 @@ class ManualLevels private constructor(private val levels: Map<String, Saved>) {
             if (text.isNullOrBlank()) return EMPTY
             val map = text.lines().mapNotNull { line ->
                 val f = line.split(SEP)
-                if (f.size !in FIELDS..FIELDS + 3) return@mapNotNull null
+                if (f.size !in FIELDS..FIELDS + 4) return@mapNotNull null
                 val soc = f[1].toDoubleOrNull() ?: return@mapNotNull null
                 val time = f[2].toLongOrNull() ?: return@mapNotNull null
                 val uncertainty = f.getOrNull(FIELDS)?.toDoubleOrNull()
@@ -144,6 +152,7 @@ class ManualLevels private constructor(private val levels: Map<String, Saved>) {
                     uncertainty,
                     f.getOrNull(FIELDS + 1)?.toLongOrNull(),
                     f.getOrNull(FIELDS + 2)?.toDoubleOrNull(),
+                    f.getOrNull(FIELDS + 3) == CONFIRM,
                 )
             }.toMap()
             return ManualLevels(map)

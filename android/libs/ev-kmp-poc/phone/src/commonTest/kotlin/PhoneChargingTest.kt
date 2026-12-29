@@ -4,6 +4,7 @@ import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.garage.FuelType
 import fr.hexoria.volt.ev.garage.Powertrain
 import fr.hexoria.volt.ev.places.ShortcutKind
+import fr.hexoria.volt.ev.ui.LevelState
 import java.io.File
 import java.util.zip.GZIPOutputStream
 import kotlin.math.roundToLong
@@ -363,6 +364,25 @@ class PhoneChargingTest {
         road.phone.enterLevel(77)
         assertNull(charge.question)
         assertEquals(77, road.phone.level().percent)
+    }
+
+    @Test
+    fun aQuestionLeftWithoutAnswerKeepsTheLevelToConfirm() {
+        val road = atCharger()
+        road.stand(6 * 60)
+        road.driveAway(4)
+        val before = assertNotNull(road.phone.level().percent)
+        repeat(11 * 60) {
+            now += 1_000
+            road.phone.moved(road.stops[0].latitude + 100 / (KM * 1000), 2.0, 0.0, 5.0, now)
+        }
+        assertEquals(LevelState.OLD_TO_CONFIRM, road.phone.level().state)
+        assertTrue(before - assertNotNull(road.phone.level().percent) in 0..2)
+        assertNotNull(road.phone.arrival(30.0, 1_200.0, 10.0), "as if it had not charged")
+        val question = assertNotNull(charge.question)
+        assertTrue(question.isAfterCharge)
+        charge.no(question)
+        assertEquals(LevelState.ESTIMATED, road.phone.level().state)
     }
 
     @Test

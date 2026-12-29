@@ -5,6 +5,7 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.RadioButton
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
@@ -17,11 +18,14 @@ import fr.hexoria.volt.ev.charge.ArrivalMargin
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargeStrategy
 import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.trip.DestinationStay
+import fr.hexoria.volt.ev.trip.OnSiteCharge
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -111,6 +115,37 @@ class VoltTurnedFormTest {
         val choice = VoltGarage.selected(app)!!.chargeChoice
         assertEquals(other, choice.strategy)
         assertEquals(setOf("Fastned"), choice.preferredNetworks)
+    }
+
+    @Test
+    fun theRareLimitsOpenOnRequestOrWhenOneIsSet() {
+        val screen = Robolectric.buildActivity(Screen::class.java).setup()
+        val title = app.getString(R.string.volt_form_advanced)
+        fun name() = views(dialog().window!!.decorView).first { it is TextView && it.text == title }
+        VoltChargeChoiceDialog.show(screen.get(), car)
+        assertFalse(price(R.string.volt_choice_max_price).isShown)
+        name().performClick()
+        assertTrue(price(R.string.volt_choice_max_price).isShown)
+        dialog().dismiss()
+
+        val limited = car.copy(chargeChoice = ChargeChoicePrefs(maxDetourMin = 10.0))
+        VoltChargeChoiceDialog.show(screen.get(), limited)
+        assertTrue(price(R.string.volt_choice_max_detour).isShown)
+        assertFalse(name().isShown)
+    }
+
+    /** How long and how strong are asked with a charger there only; what was said of them is kept. */
+    @Test
+    fun theStayAsksOfTheChargerOnlyWhenThereIsOne() {
+        val screen = Robolectric.buildActivity(Screen::class.java).setup()
+        VoltStayDialog.show(screen.get(), DestinationStay(charge = OnSiteCharge.NO, kw = 7.4))
+        assertTrue(price(R.string.volt_stay_around_km).isShown)
+        assertFalse(price(R.string.volt_stay_kw).isShown)
+        val yes = views(dialog().window!!.decorView).first { it.tag == OnSiteCharge.YES } as RadioButton
+        yes.isChecked = true
+        assertTrue(price(R.string.volt_stay_kw).isShown)
+        assertTrue(price(R.string.volt_stay_hours).isShown)
+        assertEquals("7", price(R.string.volt_stay_kw).text.toString().take(1))
     }
 
     /** One setting given two ways: a margin writes its level, a level typed shows its margin or « my own ». */

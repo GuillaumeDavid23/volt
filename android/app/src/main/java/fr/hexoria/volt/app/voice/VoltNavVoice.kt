@@ -255,7 +255,7 @@ object VoltNavVoice :
     private val naturalListener = object : NaturalEngine.Listener, NavSpeechEngine.Callbacks by this {
         override fun onReady(engine: NavSpeechEngine) {
             if (engine !== natural) return
-            normalizer = SpeechNormalizer("fr", Phonemizer.SYSTEM_ENGINE)
+            normalizer = SpeechNormalizer("fr", Phonemizer.POCKET_TTS)
             this@VoltNavVoice.engine = engine
             trip.engine = engine.engineId
             trip.coldStartMs = engine.coldStartMs

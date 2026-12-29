@@ -66,6 +66,24 @@ data class NavTripSummary @JvmOverloads constructor(
     private fun ArrivalNow.isAbout(stop: NextStop, km: Double): Boolean =
         if (stopId != null && stop.stopId != null) stopId == stop.stopId else abs(remainingKm - km) <= SAME_STOP_KM
 
+    /**
+     * With [seconds] spent eating at a stop of its own, [kmAhead] from here: the arrival is later, and so is the next
+     * charge when it comes after the meal.
+     */
+    fun eating(seconds: Long, kmAhead: Double): NavTripSummary {
+        val later = seconds.coerceAtLeast(0)
+        val before = next?.km?.let { kmAhead <= it } == true
+        return copy(
+            times = times.copy(
+                chargeSeconds = times.chargeSeconds + later,
+                totalSeconds = times.totalSeconds + later,
+                arrivalMs = times.arrivalMs + later * MS_PER_S,
+            ),
+            next = if (before) next?.copy(arrivalMs = next.arrivalMs?.plus(later * MS_PER_S)) else next,
+            eats = true,
+        )
+    }
+
     /** Without the level at the next stop: the one now is lost on the road, and the plan's is of another moment. */
     fun withoutLevel(): NavTripSummary = copy(next = next?.copy(plannedArrivalSocPercent = null))
 

@@ -18,7 +18,7 @@
   <string name="volt_choice_network_prices_hint">Ionity : 0.35</string>
   <string name="volt_choice_max_price">Highest price wanted (€/⁠kWh, optional)</string>
   <string name="volt_choice_max_detour">Longest detour per stop (min, optional)</string>
-  <string name="volt_choice_seconds_per_euro">Advanced: extra seconds accepted per euro saved</string>
+  <string name="volt_choice_seconds_per_euro">Extra seconds accepted per euro saved</string>
   <string name="volt_choice_seconds_per_euro_hint">%1$d s for this choice</string>
   <string name="volt_choice_note">These are preferences: VoltNav still uses another charger when the trip needs it, and says why. An unknown price is never counted as free.</string>
   <string name="volt_reason_saving">These chargers save you %1$s for only %2$s more.</string>

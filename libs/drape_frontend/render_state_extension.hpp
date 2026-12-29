@@ -5,6 +5,7 @@
 #include "drape/pointers.hpp"
 #include "drape/render_state.hpp"
 
+#include <array>
 #include <cstdint>
 
 namespace df
@@ -34,6 +35,11 @@ enum class DepthLayer : uint8_t
   BuildingShadowLayer,
   LayersCount
 };
+
+// The layers whose overlay handles go through the displacement (FrontendRenderer::BuildOverlayTree). A POI symbol of
+// another layer never becomes visible.
+inline constexpr std::array kOverlayTreeLayers = {DepthLayer::OverlayLayer, DepthLayer::RoutingBottomMarkLayer,
+                                                  DepthLayer::RoutingMarkLayer};
 
 /// @todo Replace with simple struct without polymorphism.
 class RenderStateExtension : public dp::BaseRenderStateExtension

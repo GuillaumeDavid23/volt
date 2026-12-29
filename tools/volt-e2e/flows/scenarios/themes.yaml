@@ -6,13 +6,13 @@ tags: [reroute]
 - runFlow: ../sub/home.yaml
 - tapOn:
     id: menu_button
-- tapOn: Settings
+- tapOn: ^(Settings|Paramètres)$
 - scrollUntilVisible:
-    element: ^Maps and display$
-- tapOn: ^Maps and display$
+    element: ^(Maps and display|Cartes et affichage)$
+- tapOn: ^(Maps and display|Cartes et affichage)$
 - scrollUntilVisible:
-    element: ^Map theme$
-- tapOn: ^Map theme$
+    element: ^(Map theme|Thème de la carte)$
+- tapOn: ^(Map theme|Thème de la carte)$
 - assertVisible: Clarté.*
 - assertVisible: Graphite.*
 - assertVisible: Nature.*
@@ -21,4 +21,14 @@ tags: [reroute]
     checked: true
 - takeScreenshot: map-themes
 - back
+- waitForAnimationToEnd
+# Out of the two screens of settings, one at a time.
+- repeat:
+    while:
+      notVisible:
+        id: volt_home_search
+    times: 3
+    commands:
+      - back
+      - waitForAnimationToEnd
 - runFlow: ../sub/home.yaml

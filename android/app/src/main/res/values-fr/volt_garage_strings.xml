@@ -85,7 +85,7 @@
   <string name="volt_charge_power_dc">%1$s kW, rapide (DC)</string>
   <string name="volt_charge_estimate_line">%1$d %% estimé (± %2$d)</string>
   <string name="volt_charge_done">Niveau %1$d %% enregistré. Bonne route.</string>
-  <string name="volt_charge_offer">Recharge à %1$s ? Suivez la recharge et confirmez le niveau avant de repartir.</string>
+  <string name="volt_charge_offer">Suivre la recharge à %1$s ?</string>
   <string name="volt_charge_offer_action">Suivre</string>
   <string name="volt_vehicle_charge">Recharger</string>
   <string name="volt_vehicle_charge_running">Recharge en cours : ouvrir</string>

@@ -93,4 +93,28 @@ final class SurfaceRenderer extends RendererImpl
   {
     mSurfaceCallback.setHostCardsListener(listener);
   }
+
+  @Override
+  public void addMapViewListener(@NonNull MapViewListener listener)
+  {
+    mSurfaceCallback.addMapViewListener(listener);
+  }
+
+  @Override
+  public void removeMapViewListener(@NonNull MapViewListener listener)
+  {
+    mSurfaceCallback.removeMapViewListener(listener);
+  }
+
+  @Override
+  public void onMapMoved()
+  {
+    mSurfaceCallback.onMapMoved();
+  }
+
+  @Override
+  protected void onMapDrawn()
+  {
+    mSurfaceCallback.tellMapView();
+  }
 }

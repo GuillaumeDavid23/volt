@@ -8,13 +8,15 @@ tags: [reroute]
 - evalScript: ${output.usual = parseFloat(maestro.copiedText.replace(',', '.').match(/([0-9.]+)\sl\s/)[1])}
 # 50 km at 6.5 l/100 km, give or take the speed and a cold engine.
 - assertTrue: ${output.usual > 2 && output.usual < 6}
+# No price is on this phone, which has no network: said as unknown, never as a figure.
 - assertVisible:
     id: volt_route_cost_text
-    text: (.|\n)*about.*[0-9].* of energy(.|\n)*
+    text: (.|\n)*Energy cost unknown(.|\n)*
 - assertVisible:
     id: volt_route_cost_hint
-    text: Indicative prices.*
-- assertNotVisible: .*([Cc]harging stop|[Bb]attery).*
+    text: Tap to enter your prices
+# But for the status bar of Android, « Battery charging, 100 percent. »
+- assertNotVisible: ^(?!Battery charging, ).*([Cc]harging stop|[Bb]attery).*
 - takeScreenshot: thermal-usual
 - runFlow: ../sub/home.yaml
 - runFlow: profile.yaml

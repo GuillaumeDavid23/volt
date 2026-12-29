@@ -168,6 +168,11 @@ comment = Optionally used inside dist_direction_onto_street in position 3 when t
 en = NULL
 nl = scherp naar rechts afslaan
 
+[at_the_roundabout]
+comment = VoltNav: said before take_the_1_exit and the like, to announce a roundabout and its exit in one sentence. NULL: "Enter the roundabout. Then. Take the first exit."
+en = NULL
+fr = Au rond-point,
+
 [enter_the_roundabout]
 en = Enter the roundabout.
 ar = ادخل الدوار.

@@ -1,5 +1,6 @@
 package fr.hexoria.volt.app
 
+import android.app.Activity
 import android.location.Location
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
@@ -38,8 +39,10 @@ import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.`when`
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** A planned charging stop: what the charging screen opens with, and the level the trip goes on with. */
@@ -92,7 +95,8 @@ class VoltChargeStopTest {
 
     @Test
     fun theOfferStaysAsLongAsTheCarIsAtTheStop() {
-        val panel = LayoutInflater.from(ContextThemeWrapper(app, R.style.MwmTheme))
+        val activity = Robolectric.buildActivity(Activity::class.java).get()
+        val panel = LayoutInflater.from(ContextThemeWrapper(activity, R.style.MwmTheme))
             .inflate(R.layout.layout_nav_bottom, null)
         val row = panel.findViewById<View>(R.id.volt_nav_charge_prompt)
         val text = panel.findViewById<TextView>(R.id.volt_nav_charge_text)
@@ -101,7 +105,11 @@ class VoltChargeStopTest {
 
         repeat(3) { VoltChargeOffer.bind(panel, mark("⚡ Station")) }
         assertEquals(View.VISIBLE, row.visibility)
-        assertTrue("${text.text}", text.text.startsWith("Charging at"))
+        assertEquals("Follow the charge at Station?", text.text.toString())
+        // The button moves with the height of the panel: a tap beside it must not open something else.
+        row.performClick()
+        val opened = shadowOf(app).nextStartedActivity
+        assertEquals(VoltChargeActivity::class.java.name, opened.component?.className)
 
         val session =
             ChargeSession(VoltChargeStore.car(), ChargerKind.DC, 120.0, ChargeStart(9.0, 2.0, MIN), 38.0)

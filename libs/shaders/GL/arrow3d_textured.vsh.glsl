@@ -10,6 +10,8 @@ layout (binding = 0) uniform UBO
   mat4 u_transform;
   mat4 u_normalTransform;
   vec4 u_color;
+  vec4 u_light;
+  vec4 u_view;
   vec2 u_texCoordFlipping;
 };
 

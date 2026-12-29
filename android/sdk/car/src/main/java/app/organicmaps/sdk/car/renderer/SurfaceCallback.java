@@ -16,6 +16,7 @@ import app.organicmaps.sdk.util.log.DiagnosticSink;
 import app.organicmaps.sdk.util.log.Logger;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 final class SurfaceCallback extends SurfaceCallbackBase
 {
@@ -60,6 +61,7 @@ final class SurfaceCallback extends SurfaceCallbackBase
   private int mShownCoveredBottom = 0;
   @Nullable
   private Runnable mHostCardsListener;
+  private final List<MapViewListener> mMapViewListeners = new CopyOnWriteArrayList<>();
 
   public SurfaceCallback(@NonNull CarContext carContext, @NonNull LifecycleOwner lifecycleOwner,
                          @NonNull LocationHelper locationHelper, @NonNull MapRenderingListener mapRenderingListener,
@@ -115,6 +117,7 @@ final class SurfaceCallback extends SurfaceCallbackBase
     updateHostCards();
     if (mPresentation != null)
       mPresentation.setVisibleArea(visibleArea);
+    tellMapView();
   }
 
   @Override
@@ -196,6 +199,34 @@ final class SurfaceCallback extends SurfaceCallbackBase
   void setHostCardsListener(@Nullable Runnable listener)
   {
     mHostCardsListener = listener;
+  }
+
+  void addMapViewListener(@NonNull MapViewListener listener)
+  {
+    mMapViewListeners.add(listener);
+    tellMapView(listener);
+  }
+
+  void removeMapViewListener(@NonNull MapViewListener listener)
+  {
+    mMapViewListeners.remove(listener);
+  }
+
+  void tellMapView()
+  {
+    mMapViewListeners.forEach(this::tellMapView);
+  }
+
+  private void tellMapView(@NonNull MapViewListener listener)
+  {
+    if (!mVisibleArea.isEmpty() && mSurfaceWidth > 0 && mSurfaceHeight > 0)
+      listener.onMapView(new Rect(mVisibleArea), mSurfaceWidth, mSurfaceHeight, mSurfaceDpi);
+  }
+
+  @Override
+  protected void onMapMoved()
+  {
+    mMapViewListeners.forEach(MapViewListener::onMapMoved);
   }
 
   // Only right of a column of cards: elsewhere there is no trip card at its left. At once when the host moves its

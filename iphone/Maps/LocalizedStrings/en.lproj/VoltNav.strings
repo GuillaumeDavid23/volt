@@ -353,7 +353,7 @@
 "volt_place_avoid" = "Avoid this area";
 "volt_place_avoid_added" = "Area of 1 km around %1$@ added to the areas to avoid";
 "volt_avoid_title" = "Areas to avoid";
-"volt_avoid_summary" = "Keep car routes out of a town centre or a sector";
+"volt_avoid_summary" = "Go around a town centre or a sector";
 "volt_avoid_intro" = "A forbidden area is used only if no other road exists, or if a stop or the destination is inside it. An area to avoid if possible is left when the detour stays reasonable. Each change rebuilds the planned route.";
 "volt_avoid_add" = "Add an area around the map centre";
 "volt_avoid_empty" = "No area yet. Centre the map on the place to avoid, then add an area.";
@@ -904,7 +904,7 @@
 "volt_charge_left_line" = "The car seems to have left at %1$@: the charge is counted until then. Check the level on the dashboard.";
 "volt_charge_level_needed" = "Enter the level when plugging in to see the charging time.";
 "volt_charge_maybe_left" = "VoltNav cannot tell whether the car is still at the charger: the position is not precise enough. If you have left, press the button below to end the charge.";
-"volt_charge_offer" = "Charging at %1$@? Follow the charge and confirm your level before leaving.";
+"volt_charge_offer" = "Follow the charge at %1$@?";
 "volt_charge_power_ac" = "%1$@ kW, slow (AC)";
 "volt_charge_power_dc" = "%1$@ kW, fast (DC)";
 "volt_charge_resumed_line" = "Between %1$ld %% and %2$ld %%: VoltNav was closed and the charge may have stopped. Check the dashboard.";

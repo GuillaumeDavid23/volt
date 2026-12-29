@@ -36,6 +36,22 @@ class NavTripSummaryTest {
     }
 
     @Test
+    fun aMealOfItsOwnDelaysTheArrivalAndTheChargesAfterIt() {
+        val stop = StopAhead("Lidl", 100.0, 20.0, 1200)
+        val trip = NavTripSummary.compute(0, 7200, 200.0, listOf(stop))
+        val before = trip.eating(2100, 50.0)
+        assertEquals(7200L + 1200 + 2100, before.times.totalSeconds)
+        assertEquals((7200L + 1200 + 2100) * 1000, before.times.arrivalMs)
+        assertEquals((3600L + 2100) * 1000, before.next!!.arrivalMs)
+        assertEquals(3600L * 1000, trip.eating(2100, 150.0).next!!.arrivalMs)
+        assertEquals(3300L, before.times.chargeSeconds)
+        assertTrue(before.eats && before.stopsAhead == 1)
+        // A car without any charge.
+        val petrol = NavTripSummary.compute(0, 7200, 200.0, emptyList()).eating(2100, 50.0)
+        assertEquals(9300L, petrol.times.totalSeconds)
+    }
+
+    @Test
     fun noStopIsDrivingOnly() {
         val s = NavTripSummary.compute(0, 600, 10.0, emptyList())
         assertEquals(600L, s.times.totalSeconds)

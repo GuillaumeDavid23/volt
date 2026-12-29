@@ -3268,6 +3268,30 @@ UNIT_TEST(RoutingManager_StopAddedKeepsTripVariants)
   TEST_EQUAL(manager.GetTripVariants()->m_activeIdx, 0, ());
   TEST_EQUAL(session.GetLastResult()->m_activeIdx, 0, ());
 
+  // A stop added on the way does not change the picked route (FB-019): this one is the shortest, not the fastest.
+  double const lengthM = session.GetRoute()->GetTotalDistanceMeters();
+  TEST(manager.SelectTripVariant(1), ());
+  double const pickedM = session.GetRoute()->GetTotalDistanceMeters();
+  TEST_GREATER(std::abs(pickedM - lengthM), 100.0, ());
+  manager.FollowRoute();
+  location::GpsInfo fix;
+  fix.m_source = location::EUser;
+  fix.m_latitude = 47.35;
+  fix.m_longitude = 8.521;
+  fix.m_horizontalAccuracy = 5.0;
+  UpdateGps(fixture, fix);
+  RouteMarkData stop;
+  stop.m_position = mercator::FromLatLon(47.35, 8.6);
+  TEST(manager.AddVoltStopWhileFollowing(std::move(stop), 0), ());
+  TEST(fixture.m_guiLoop.m_loop->PumpUntil(
+           [&] { return manager.GetVoltStopStatus() != RoutingManager::VoltStopStatus::Building; }, kAsyncBuildTimeout),
+       ());
+  TEST(manager.GetVoltStopStatus() == RoutingManager::VoltStopStatus::Added, ());
+  double const drivenM =
+      mercator::DistanceOnEarth(mercator::FromLatLon(47.35, 8.52), mercator::FromLatLon(47.35, 8.521));
+  TEST_ALMOST_EQUAL_ABS(session.GetRoute()->GetTotalDistanceMeters(), pickedM - drivenM, 30.0, (lengthM, pickedM));
+  manager.RemoveRoutePoint(RouteMarkType::Intermediate, 0);
+
   // Closed by the driver: the same destination is a new trip, whose variants are computed again.
   manager.CloseRouting(false /* removeRoutePoints */);
   TEST(!manager.GetTripVariants(), ());

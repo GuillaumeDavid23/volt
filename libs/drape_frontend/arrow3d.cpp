@@ -1,5 +1,6 @@
 #include "drape_frontend/arrow3d.hpp"
 
+#include "drape_frontend/building_light.hpp"
 #include "drape_frontend/color_constants.hpp"
 #include "drape_frontend/visual_params.hpp"
 
@@ -47,6 +48,15 @@ dp::Color const kKeylineNight(232, 240, 250, 200);
 int constexpr kCustomMinZoom2d = 10;
 double constexpr kCustomScaleMin2d = 0.75;
 double constexpr kCustomScaleMax3d = 1.9;
+
+// Volt: a vehicle in the light of the map.
+float constexpr kLightHeight = 1.4f;
+float constexpr kVehicleShadowShift = 0.16f;
+// The flat meshes under a vehicle, from the lowest one, would fight for the same depth.
+float constexpr kHeadlightsDz = 0.03f;
+float constexpr kHaloDz = 0.02f;
+float constexpr kKeylineDz = 0.01f;
+dp::Color const kHeadlightsColor(255, 244, 214, 120);
 
 int constexpr kComponentsInVertex = 3;
 int constexpr kComponentsInNormal = 3;
@@ -192,7 +202,57 @@ bool LoadMesh(std::string const & pathToMesh, bool isDefaultResource, TLoadingCo
 
   return true;
 }
+
+// Loads a mesh without normals.
+std::optional<Arrow3d::PreloadedMeshData> LoadFlatMesh(std::string const & pathToMesh, bool isDefaultResource)
+{
+  std::optional<Arrow3d::PreloadedMeshData> data;
+  if (pathToMesh.empty())
+    return data;
+
+  LoadMesh(pathToMesh, isDefaultResource,
+           [&](std::vector<float> positions, std::vector<float> /* normals */, std::vector<float> texCoords)
+  {
+    // NOTE: The mesh must contain texture coordinates. They're used to create soft edges.
+    if (!positions.empty() && !texCoords.empty())
+      data = {.m_positions = std::move(positions), .m_texCoords = std::move(texCoords)};
+  }, [&](std::string const & reason) { LOG(LWARNING, ("Arrow3D flat mesh was not loaded:", pathToMesh, reason)); });
+  return data;
+}
+
+// Towards the light in the axes of the screen: x to the right, y to the top.
+glsl::vec3 GetLightDirection(ScreenBase const & screen)
+{
+  auto const rotation = glm::angleAxis(static_cast<float>(screen.GetAngle()), glm::vec3{0.0f, 0.0f, -1.0f});
+  return rotation * glsl::vec3(kLightDirection.x, kLightDirection.y, 0.0f);
+}
+
+drape_ptr<dp::MeshObject> CreateFlatMesh(ref_ptr<dp::GraphicsContext> context,
+                                         std::optional<Arrow3d::PreloadedMeshData> && data, std::string const & name)
+{
+  if (!data)
+    return nullptr;
+
+  auto constexpr kVerticesBufferInd = 0;
+  auto constexpr kTexCoordBufferInd = 1;
+  auto mesh = make_unique_dp<dp::MeshObject>(context, dp::MeshObject::DrawPrimitive::Triangles, name);
+  mesh->SetBuffer(kVerticesBufferInd, std::move(data->m_positions), sizeof(float) * kComponentsInVertex);
+  mesh->SetAttribute("a_pos", kVerticesBufferInd, 0 /* offset */, kComponentsInVertex);
+  mesh->SetBuffer(kTexCoordBufferInd, std::move(data->m_texCoords), sizeof(float) * kComponentsInTexCoord);
+  mesh->SetAttribute("a_texCoords", kTexCoordBufferInd, 0 /* offset */, kComponentsInTexCoord);
+  return mesh;
+}
 }  // namespace
+
+double GetVehicleTilt(double mapTilt)
+{
+  double constexpr kTilt = math::DegToRad(52.0);
+  // The vehicle leans with the map when the view goes from flat to 3D.
+  double constexpr kFullTiltFrom = math::DegToRad(15.0);
+  if (mapTilt >= kTilt)
+    return mapTilt;
+  return mapTilt + (kTilt - mapTilt) * std::clamp(mapTilt / kFullTiltFrom, 0.0, 1.0);
+}
 
 // static
 Arrow3d::PreloadedData Arrow3d::PreloadMesh(std::optional<Arrow3dCustomDecl> const & customDecl,
@@ -245,28 +305,9 @@ Arrow3d::PreloadedData Arrow3d::PreloadMesh(std::optional<Arrow3dCustomDecl> con
 
   // Load shadow arrow mesh.
   auto const & shadowMeshPath = customDecl ? customDecl->m_shadowMeshPath : kDefaultArrowShadowMesh;
-  if (!shadowMeshPath.empty())
-  {
-    data.m_shadowMeshData = PreloadedMeshData{};
-    LoadMesh(shadowMeshPath, useDefaultResource,
-             [&](std::vector<float> positions, std::vector<float> /* normals */, std::vector<float> texCoords)
-    {
-      // NOTE: Shadow mesh must contain texture coordinates. They're used to create soft shadow.
-      if (!positions.empty() && !texCoords.empty())
-      {
-        data.m_shadowMeshData->m_positions = std::move(positions);
-        data.m_shadowMeshData->m_texCoords = std::move(texCoords);
-      }
-      else
-      {
-        data.m_shadowMeshData.reset();
-      }
-    }, [&](std::string const & reason)
-    {
-      data.m_shadowMeshData.reset();
-      LOG(LWARNING, ("Arrow3D shadow mesh was not loaded:", reason));
-    });
-  }
+  data.m_shadowMeshData = LoadFlatMesh(shadowMeshPath, useDefaultResource);
+  if (customDecl)
+    data.m_headlightsMeshData = LoadFlatMesh(customDecl->m_headlightsMeshPath, useDefaultResource);
 
   if (customDecl.has_value())
   {
@@ -280,6 +321,7 @@ Arrow3d::PreloadedData Arrow3d::PreloadMesh(std::optional<Arrow3dCustomDecl> con
     data.m_enableOutline = customDecl->m_enableOutline;
     data.m_color = customDecl->m_color;
     data.m_haloColor = customDecl->m_haloColor;
+    data.m_isVehicle = customDecl->m_isVehicle;
   }
 
   return data;
@@ -290,10 +332,8 @@ Arrow3d::Arrow3d(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::TextureManage
   : m_arrowMesh(context, dp::MeshObject::DrawPrimitive::Triangles, "Arrow3d")
   , m_arrowMeshTexturingEnabled(preloadedData.m_arrowMeshTexturingEnabled)
   , m_texCoordFlipping(std::move(preloadedData.m_texCoordFlipping))
-  , m_shadowMesh(
-        preloadedData.m_shadowMeshData.has_value()
-            ? make_unique_dp<dp::MeshObject>(context, dp::MeshObject::DrawPrimitive::Triangles, "Arrow3dShadow")
-            : nullptr)
+  , m_shadowMesh(CreateFlatMesh(context, std::move(preloadedData.m_shadowMeshData), "Arrow3dShadow"))
+  , m_headlightsMesh(CreateFlatMesh(context, std::move(preloadedData.m_headlightsMeshData), "Arrow3dHeadlights"))
   , m_state(CreateRenderState(gpu::Program::Arrow3d, DepthLayer::OverlayLayer))
   , m_untexturedState(CreateRenderState(gpu::Program::Arrow3d, DepthLayer::OverlayLayer))
   , m_meshOffset(std::move(preloadedData.m_meshOffset))
@@ -303,6 +343,7 @@ Arrow3d::Arrow3d(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::TextureManage
   , m_enableOutline(preloadedData.m_enableOutline)
   , m_color(preloadedData.m_color)
   , m_haloColor(preloadedData.m_haloColor)
+  , m_isVehicle(preloadedData.m_isVehicle)
 {
   m_state.SetDepthTestEnabled(true);
   m_untexturedState.SetDepthTestEnabled(true);
@@ -337,25 +378,6 @@ Arrow3d::Arrow3d(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::TextureManage
                             sizeof(float) * kComponentsInTexCoord);
       m_arrowMesh.SetAttribute("a_texCoords", kTexCoordBufferInd, 0 /* offset */, kComponentsInTexCoord);
     }
-  }
-
-  // Load shadow arrow mesh.
-  if (m_isValid && preloadedData.m_shadowMeshData.has_value())
-  {
-    CHECK(m_shadowMesh != nullptr, ());
-    auto constexpr kTexCoordShadowBufferInd = 1;
-
-    // Positions.
-    CHECK(!preloadedData.m_shadowMeshData->m_positions.empty(), ());
-    m_shadowMesh->SetBuffer(kVerticesBufferInd, std::move(preloadedData.m_shadowMeshData->m_positions),
-                            sizeof(float) * kComponentsInVertex);
-    m_shadowMesh->SetAttribute("a_pos", kVerticesBufferInd, 0 /* offset */, kComponentsInVertex);
-
-    // Texture coordinates.
-    CHECK(!preloadedData.m_shadowMeshData->m_texCoords.empty(), ());
-    m_shadowMesh->SetBuffer(kTexCoordShadowBufferInd, std::move(preloadedData.m_shadowMeshData->m_texCoords),
-                            sizeof(float) * kComponentsInTexCoord);
-    m_shadowMesh->SetAttribute("a_texCoords", kTexCoordShadowBufferInd, 0 /* offset */, kComponentsInTexCoord);
   }
 }
 
@@ -420,27 +442,39 @@ void Arrow3d::SetColors(std::optional<dp::Color> color, std::optional<dp::Color>
 void Arrow3d::Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramManager> mng, ScreenBase const & screen,
                      bool routingMode)
 {
-  // Render shadow.
+  bool const isDark = MapStyleIsDark(GetStyleReader().GetCurrentStyle());
+
+  // Render shadow. The one of a vehicle falls away from the light, like the shadows of the buildings.
   if (m_shadowMesh && m_enableShadow && screen.isPerspective())
   {
     RenderArrow(context, mng, *m_shadowMesh, screen, gpu::Program::Arrow3dShadow,
                 df::GetColorConstant(df::kArrow3DShadowColor), 0.05f /* dz */,
-                routingMode ? kOutlineScale : 1.0f /* scaleFactor */);
+                routingMode ? kOutlineScale : 1.0f /* scaleFactor */,
+                m_isVehicle ? GetLightDirection(screen) * -kVehicleShadowShift : glsl::vec3(0.0f));
+  }
+
+  // A stale position switches the lights off.
+  if (m_headlightsMesh && isDark && !m_obsoletePosition)
+  {
+    RenderArrow(context, mng, *m_headlightsMesh, screen, gpu::Program::Arrow3dShadow, kHeadlightsColor, kHeadlightsDz,
+                1.0f /* scaleFactor */);
   }
 
   // Render halo. A stale position loses it, so the marker no longer looks live.
   if (m_shadowMesh && m_haloColor && !m_obsoletePosition)
   {
-    RenderArrow(context, mng, *m_shadowMesh, screen, gpu::Program::Arrow3dShadow, *m_haloColor, 0.0f /* dz */,
-                kHaloScale /* scaleFactor */);
+    RenderArrow(context, mng, *m_shadowMesh, screen, gpu::Program::Arrow3dShadow, *m_haloColor,
+                m_isVehicle ? kHaloDz : 0.0f, kHaloScale /* scaleFactor */);
   }
 
   // Render outline: a theme-aware keyline for custom colors, the style outline otherwise.
   if (m_shadowMesh && m_color)
   {
-    bool const isDark = MapStyleIsDark(GetStyleReader().GetCurrentStyle());
-    RenderArrow(context, mng, *m_shadowMesh, screen, gpu::Program::Arrow3dOutline, isDark ? kKeylineNight : kKeylineDay,
-                0.0f /* dz */, kKeylineScale /* scaleFactor */);
+    // In 3D the keyline is the dark ground under the vehicle: a bright ring makes it look like a sticker.
+    bool const isBright = isDark && !(m_isVehicle && screen.isPerspective());
+    RenderArrow(context, mng, *m_shadowMesh, screen, gpu::Program::Arrow3dOutline,
+                isBright ? kKeylineNight : kKeylineDay, m_isVehicle ? kKeylineDz : 0.0f,
+                kKeylineScale /* scaleFactor */);
   }
   else if (m_shadowMesh && m_enableOutline && routingMode)
   {
@@ -470,14 +504,22 @@ void Arrow3d::Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramM
 
 void Arrow3d::RenderArrow(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramManager> mng, dp::MeshObject & mesh,
                           ScreenBase const & screen, gpu::Program program, dp::Color const & color, float dz,
-                          float scaleFactor)
+                          float scaleFactor, glsl::vec3 const & offset)
 {
   gpu::Arrow3dProgramParams params;
-  auto [transform, normalTransform] = CalculateTransform(screen, dz, scaleFactor, context->GetApiVersion());
+  auto [transform, normalTransform] = CalculateTransform(screen, dz, scaleFactor, offset, context->GetApiVersion());
   params.m_transform = std::move(transform);
   params.m_normalTransform = std::move(normalTransform);
   params.m_color = glsl::ToVec4(color);
   params.m_texCoordFlipping = m_texCoordFlipping;
+  if (m_isVehicle)
+  {
+    bool const isDark = MapStyleIsDark(GetStyleReader().GetCurrentStyle());
+    params.m_light = glsl::vec4(glm::normalize(GetLightDirection(screen) + glsl::vec3(0.0f, 0.0f, -kLightHeight)),
+                                isDark ? 1.0f : 0.0f);
+    float const tilt = screen.isPerspective() ? static_cast<float>(GetVehicleTilt(screen.GetRotationAngle())) : 0.0f;
+    params.m_view = glsl::vec4(0.0f, -std::sin(tilt), -std::cos(tilt), 1.0f);
+  }
 
   auto gpuProgram = mng->GetProgram(program);
   // Vulkan binds every texture of the state and requires the program to declare it: the shadow, halo and outline
@@ -487,6 +529,7 @@ void Arrow3d::RenderArrow(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::Pro
 }
 
 std::pair<glsl::mat4, glsl::mat4> Arrow3d::CalculateTransform(ScreenBase const & screen, float dz, float scaleFactor,
+                                                              glsl::vec3 const & offset,
                                                               dp::ApiVersion apiVersion) const
 {
   double arrowScale = VisualParams::Instance().GetVisualScale() * arrow3d::kArrowSize * scaleFactor;
@@ -508,13 +551,30 @@ std::pair<glsl::mat4, glsl::mat4> Arrow3d::CalculateTransform(ScreenBase const &
                                 glm::vec3{0.0f, 0.0f, -1.0f});
   auto const rotationMatrix = glm::mat4_cast(qz * qy * qx);
 
-  qz = glm::angleAxis(static_cast<float>(m_meshEulerAngles.z), glm::vec3{0.0f, 0.0f, -1.0f});
+  // Upstream lights the arrow in its own axes. The light of a vehicle stays still while the vehicle turns.
+  if (!m_isVehicle)
+    qz = glm::angleAxis(static_cast<float>(m_meshEulerAngles.z), glm::vec3{0.0f, 0.0f, -1.0f});
   auto const normalMatrix = glm::mat4_cast(qz * qy * qx);
 
   auto const scaleMatrix = glm::scale(
       glm::mat4(1.0f), glm::vec3{arrowScale, arrowScale, screen.isPerspective() ? arrowScale : 1.0} * m_meshScale);
 
-  auto const translationMatrix = glm::translate(glm::mat4(1.0f), m_meshOffset);
+  auto const translationMatrix = glm::translate(glm::mat4(1.0f), m_meshOffset + offset);
+
+  // The view from GetVehicleTilt() on the plane of the map: lengths get shorter and heights go up on the screen. The
+  // wheels stay on the ground.
+  glm::mat4 leanMatrix(1.0f);
+  if (m_isVehicle && screen.isPerspective())
+  {
+    double const mapTilt = screen.GetRotationAngle();
+    double const tilt = GetVehicleTilt(mapTilt);
+    double const shortening = std::cos(tilt) / std::cos(mapTilt);
+    // About the same area as before.
+    auto const enlarging = static_cast<float>(1.0 / std::sqrt(shortening));
+    leanMatrix = glm::scale(leanMatrix, glm::vec3(enlarging));
+    leanMatrix[1][1] *= static_cast<float>(shortening);
+    leanMatrix[2][1] = static_cast<float>(std::tan(mapTilt) - std::sin(tilt) / std::cos(mapTilt)) * enlarging;
+  }
 
   auto postProjectionScale = glm::vec3{2.0f / screen.PixelRect().SizeX(), 2.0f / screen.PixelRect().SizeY(), 1.0f};
   postProjectionScale.z =
@@ -526,8 +586,8 @@ std::pair<glsl::mat4, glsl::mat4> Arrow3d::CalculateTransform(ScreenBase const &
   auto const dY = static_cast<float>(2.0 * pos.y / screen.PixelRect().SizeY() - 1.0);
   auto const postProjectionTranslationMatrix = glm::translate(glm::mat4(1.0f), glm::vec3{dX, -dY, dz});
 
-  auto modelTransform =
-      postProjectionTranslationMatrix * postProjectionScaleMatrix * scaleMatrix * translationMatrix * rotationMatrix;
+  auto modelTransform = postProjectionTranslationMatrix * postProjectionScaleMatrix * leanMatrix * scaleMatrix *
+                        translationMatrix * rotationMatrix;
 
   if (screen.isPerspective())
   {

@@ -93,7 +93,7 @@
   <string name="volt_charge_power_dc">%1$s kW, fast (DC)</string>
   <string name="volt_charge_estimate_line">%1$d %% estimated (± %2$d)</string>
   <string name="volt_charge_done">Level %1$d %% recorded. Have a good trip.</string>
-  <string name="volt_charge_offer">Charging at %1$s? Follow the charge and confirm your level before leaving.</string>
+  <string name="volt_charge_offer">Follow the charge at %1$s?</string>
   <string name="volt_charge_offer_action">Follow</string>
   <string name="volt_vehicle_charge">Charging stop</string>
   <string name="volt_vehicle_charge_running">Charging in progress: open</string>

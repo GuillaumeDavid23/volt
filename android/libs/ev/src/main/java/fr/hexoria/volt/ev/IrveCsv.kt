@@ -166,6 +166,7 @@ object IrveCsv {
                 s.town,
                 s.hours.orEmpty(),
                 (s.fastPoints.size + s.fastWithoutId).toString(),
+                ChargerDoubt.letters(IrveDoubts.of(id, s.updated, s.published, sourceDate)),
             ).joinToString("\t")
             writer.write(line)
             writer.write("\n")
@@ -232,6 +233,10 @@ object IrveCsv {
         /** Of every point; empty when they do not agree. */
         var hours: String? = null
 
+        /** Newest `date_maj` and `datagouv_last_modified` of its points (yyyy-MM-dd), for [IrveDoubts]. */
+        var updated = ""
+        var published = ""
+
         fun add(row: Row) {
             val power = powerKw(row["puissance_nominale"]) ?: 0.0
             if (power > kw) kw = power
@@ -249,6 +254,8 @@ object IrveCsv {
             }
             val said = clean(row["horaires"]).takeIf { it.codePointCount(0, it.length) <= HOURS_MAX }.orEmpty()
             hours = if (hours == null || hours == said) said else ""
+            updated = maxOf(updated, row["date_maj"].take(DATE_LENGTH))
+            published = maxOf(published, row["datagouv_last_modified"].take(DATE_LENGTH))
             when (row["paiement_cb"].lowercase()) {
                 "true" -> card = true
                 "false" -> card = card ?: false

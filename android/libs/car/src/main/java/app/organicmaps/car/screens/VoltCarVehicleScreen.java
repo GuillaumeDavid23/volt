@@ -11,6 +11,8 @@ import androidx.car.app.CarToast;
 import androidx.car.app.constraints.ConstraintManager;
 import androidx.car.app.model.Action;
 import androidx.car.app.model.CarColor;
+import androidx.car.app.model.GridItem;
+import androidx.car.app.model.GridTemplate;
 import androidx.car.app.model.Header;
 import androidx.car.app.model.ItemList;
 import androidx.car.app.model.ListTemplate;
@@ -21,6 +23,7 @@ import androidx.car.app.model.Template;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
+import app.organicmaps.car.util.LevelTile;
 import app.organicmaps.car.util.UiHelpers;
 import app.organicmaps.car.util.VoltCarIcons;
 import app.organicmaps.sdk.OrganicMaps;
@@ -138,21 +141,25 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
   protected Template onGetTemplateImpl()
   {
     mShownQuestion = questionText();
+    if (mPage == Page.QUICK || mPage == Page.CORRECTIONS)
+      return onMap(new GridTemplate.Builder().setHeader(levelsHeader()).setSingleList(createLevels()).build());
     final ListTemplate.Builder list = new ListTemplate.Builder();
     switch (mPage)
     {
     case SUMMARY -> list.setHeader(header(summaryTitle())).setSingleList(createSummary());
     case QUESTION -> list.setHeader(header(summaryTitle())).setSingleList(createQuestion());
     case VEHICLES -> list.setHeader(header(R.string.volt_car_vehicle_choose)).setSingleList(createVehicles());
-    case CORRECTIONS -> list.setHeader(header(correctionsTitle())).setSingleList(createCorrections());
-    case QUICK ->
-      list.setHeader(header(getCarContext().getString(R.string.volt_car_battery_now, mLevel)))
-          .setSingleList(createQuick());
-    case LEVEL -> list.setHeader(header(R.string.volt_car_battery_correct)).setSingleList(createLevel());
+    default -> list.setHeader(header(R.string.volt_car_battery_correct)).setSingleList(createLevel());
     }
+    return onMap(list.build());
+  }
+
+  @NonNull
+  private Template onMap(@NonNull Template content)
+  {
     return new MapWithContentTemplate.Builder()
         .setMapController(UiHelpers.createMapController(getCarContext(), getSurfaceRenderer(), getLocationHelper()))
-        .setContentTemplate(list.build())
+        .setContentTemplate(content)
         .build();
   }
 
@@ -295,7 +302,7 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
   {
     return new Row.Builder()
         .setTitle(words.button(question, choice))
-        .setOnClickListener(VoltCarQuestion.onChoice(question, choice, asked -> open(Page.LEVEL, asked), this::finish))
+        .setOnClickListener(onChoice(question, choice))
         .build();
   }
 
@@ -307,44 +314,57 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
                                            : words.title(mAsked);
   }
 
-  /// One tap each, nothing to type: allowed on the move.
+  /// The level touched by the driver has its other corrections in the header, as icons: only the levels are tiles.
   @NonNull
-  private ItemList createCorrections()
+  private Header levelsHeader()
   {
-    final ItemList.Builder rows = new ItemList.Builder();
-    final VoltCarQuestion.Words words = VoltCarQuestion.words();
-    if (words != null && mAsked instanceof DriverQuestion.CheckLevel level)
-      level.getCorrections().forEach(correction -> rows.addItem(choiceRow(words, level, correction)));
-    return rows.build();
+    if (mPage == Page.CORRECTIONS)
+      return header(correctionsTitle());
+    return new Header.Builder()
+        .setStartHeaderAction(Action.BACK)
+        .setTitle(getCarContext().getString(R.string.volt_car_battery_now, mLevel))
+        .addEndHeaderAction(headerAction(R.drawable.ic_volt_car_battery_typed, whenParked(this::openOtherLevel)))
+        .addEndHeaderAction(headerAction(R.drawable.ic_volt_car_vehicle, this::openSummary))
+        .build();
   }
 
-  /// The level the driver touched, corrected in one tap: nothing to type, so allowed on the move as [Page#CORRECTIONS].
-  /// It stays the one that was touched while the list is open.
   @NonNull
-  private ItemList createQuick()
+  private Action headerAction(@DrawableRes int icon, @NonNull OnClickListener action)
   {
-    final ItemList.Builder rows = new ItemList.Builder();
-    final VoltCarQuestion.Words words = Objects.requireNonNull(VoltCarQuestion.words());
-    final DriverQuestion.CheckLevel level = new DriverQuestion.CheckLevel(mLevel);
-    for (DriverChoice correction : level.getCorrections())
+    return new Action.Builder()
+        .setIcon(VoltCarIcons.tinted(getCarContext(), icon, CarColor.DEFAULT))
+        .setOnClickListener(action)
+        .build();
+  }
+
+  /// One tap each, nothing to type: allowed on the move. The level is the one that was touched or asked about while
+  /// the tiles are open.
+  @NonNull
+  private ItemList createLevels()
+  {
+    final ItemList.Builder tiles = new ItemList.Builder();
+    final VoltCarQuestion.Words words = VoltCarQuestion.words();
+    if (words == null)
+      return tiles.build();
+    final boolean asked = mPage == Page.CORRECTIONS;
+    final DriverQuestion.CheckLevel level =
+        asked && mAsked instanceof DriverQuestion.CheckLevel check ? check : new DriverQuestion.CheckLevel(mLevel);
+    for (DriverChoice correction : level.getTiles())
     {
       final int corrected = (int) Math.round(level.levelOf(Objects.requireNonNull(correction.getAnswer())));
-      rows.addItem(new Row.Builder()
-                       .setTitle(words.button(level, correction))
-                       .addText(percent(corrected))
-                       .setOnClickListener(() -> enter(corrected))
-                       .build());
+      tiles.addItem(new GridItem.Builder()
+                        .setTitle(words.button(level, correction))
+                        .setImage(LevelTile.of(corrected), GridItem.IMAGE_TYPE_LARGE)
+                        .setOnClickListener(asked ? onChoice(level, correction) : () -> enter(corrected))
+                        .build());
     }
-    rows.addItem(row(R.string.volt_car_battery_other, R.drawable.ic_volt_car_battery, this::openOtherLevel)
-                     .setBrowsable(true)
-                     .build());
-    return rows
-        .addItem(icon(R.drawable.ic_volt_car_vehicle)
-                     .setTitle(getCarContext().getString(R.string.volt_car_vehicle_title))
-                     .setBrowsable(true)
-                     .setOnClickListener(this::openSummary)
-                     .build())
-        .build();
+    return tiles.build();
+  }
+
+  @NonNull
+  private OnClickListener onChoice(@NonNull DriverQuestion question, @NonNull DriverChoice choice)
+  {
+    return VoltCarQuestion.onChoice(question, choice, asked -> open(Page.LEVEL, asked), this::finish);
   }
 
   /// Back at the guidance once saved, not at the list for the older level.

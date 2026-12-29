@@ -24,6 +24,8 @@ Deux opérateurs ouverts à tous, Electra et IONITY, sont publiés « Accès ré
 
 Pack du 27/12/2026 : 45 424 stations retenues. Mesures sur celui du 25/12/2026 : 184 649 points de charge, 44 812 stations ; environ 82 % déclarées 24/7, 18 % avec une autre écriture, 39 sans horaires ; 1,2 Mo.
 
+Bornes réservées : 86 stations du pack du 27/12/2026 portent dans leur nom une réserve que le fichier national ignore (« Réservé exclusivement aux taxis », « Base arrière taxi », « Parking salariés », « Collaborateurs », « Personnel », « (Privé) »), dont 7 de 50 kW ou plus aux aéroports de Paris et de Lyon. `IrvePack.hidden` les écarte à la lecture, donc aussi dans un pack téléchargé ; un nom qui cite aussi les clients est gardé.
+
 Mise à jour (si la première adresse est refusée, `https://proxy.transport.data.gouv.fr/resource/consolidation-transport-irve-statique` donne le même fichier) :
 
 ```bash

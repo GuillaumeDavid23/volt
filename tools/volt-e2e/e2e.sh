@@ -2,7 +2,8 @@
 # Level 2, functional E2E: smoke --lifecycle, then the Maestro flows of tools/volt-e2e/flows.
 #   e2e.sh <apk> [--from <older apk>] [--part PART] [--keep] [flow.yaml ...]
 # --part runs a share of it, so that several emulators do the whole in parallel: flows-1/2, flows-2/2 (every other flow
-# in alphabetical order: a new one always has a place), routing, scenarios, interruptions, voice. No part: all of these.
+# in alphabetical order: a new one always has a place), routing, scenarios, interruptions (with online.sh), online,
+# voice. No part: all of these.
 # --part builtin: a trip said by the built-in voice, then slowed down on purpose (voice.sh).
 # --keep: while writing. No smoke test, the app keeps its data, and is installed only if the APK changed.
 # Not run on every commit: integration merges, release candidates and manual runs (docs/volt/E2E_TESTS.md).
@@ -32,7 +33,7 @@ else
       n=${PART#flows-}; of=${n#*/}; n=${n%/*}; share=()
       for i in "${!FLOWS[@]}"; do [ $((i % of + 1)) = "$n" ] && share+=("${FLOWS[$i]}"); done
       FLOWS=("${share[@]}"); WANT=flows ;;
-    "" | routing | scenarios | interruptions | voice | builtin) ;;
+    "" | routing | scenarios | interruptions | online | voice | builtin) ;;
     *) echo "Unknown part $PART"; exit 2 ;;
   esac
 fi
@@ -141,6 +142,14 @@ if want interruptions; then
   t0=$(date +%s); interrupted=pass
   "$DIR/interruptions.sh" || { flows=1; interrupted=fail; }
   printf 'interruptions\t%s\t%s\n' "$(( $(date +%s) - t0 ))" "$interrupted" >> "$VOLT_OUT/timings.tsv"
+  "$DIR/gps.sh" start 49.8941 2.2957
+fi
+
+# The online search when its service fails: local rows unchanged and in place (online.sh), with the interruptions.
+if want interruptions || want online; then
+  t0=$(date +%s); online=pass
+  "$DIR/online.sh" || { flows=1; online=fail; }
+  printf 'online-search\t%s\t%s\n' "$(( $(date +%s) - t0 ))" "$online" >> "$VOLT_OUT/timings.tsv"
   "$DIR/gps.sh" start 49.8941 2.2957
 fi
 

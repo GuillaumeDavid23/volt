@@ -115,6 +115,34 @@ class InTripEnergy(
     @Volatile
     var jammedShare: Double = 0.0
 
+    private var heatKwh = 0.0
+
+    /**
+     * Heat a cold cabin still needs, counted in the energy still to drive. It comes back after a long pause: known and
+     * spent once, it says nothing of the way the car is driven.
+     */
+    @Synchronized
+    fun heatAhead(kwh: Double) {
+        val more = kwh - heatKwh
+        heatKwh = kwh
+        if (more < REHEATED_KWH) return
+        expected(more)
+        lastRemainingKwh += more
+        lowRemainingKwh += more
+        edgeRemaining += more
+    }
+
+    /** [kwh] used stopped with the heating on, which the followed level counts and the route does not. */
+    @Synchronized
+    fun stood(kwh: Double) {
+        if (!measured) expected(kwh)
+    }
+
+    private fun expected(kwh: Double) {
+        startRemainingKwh += kwh
+        edgeRemaining0 += kwh
+    }
+
     // Predicted energy by kind of road, still ahead: at the window start, at the last reading, and driven so far.
     private var startBands: DoubleArray? = null
     private var lastBands: DoubleArray? = null
@@ -153,6 +181,7 @@ class InTripEnergy(
     @Synchronized
     fun reset() {
         chargeAnnounced = false
+        heatKwh = 0.0
         lastSoc = Double.NaN
         lowSoc = Double.NaN
         lowRemainingKwh = Double.NaN
@@ -226,7 +255,7 @@ class InTripEnergy(
             observed = observed,
             predicted = predicted.coerceAtLeast(0.0),
             gaugeKwh = if (fromMeter) 0.0 else gaugePoints(observed > predicted) * kwhPerPoint,
-            readingKwh = if (fromMeter || denseSoc) 0.0 else (COARSE_READING_POINTS + socErrorPoints) * kwhPerPoint,
+            readingKwh = if (fromMeter || denseSoc) 0.0 else readingPoints(socErrorPoints) * kwhPerPoint,
             decayKwh = GaugeBehaviour.DECAY_POINTS * kwhPerPoint,
         )
         val likeness = likeness(aheadByBand, frugal = evidence.bias < 0)
@@ -252,6 +281,13 @@ class InTripEnergy(
         val low = prudent < reservePercent
         return InTripEstimate(central, prudent, ratio, observed, predicted, fromMeter, low, remainingKwh, kwhPerPoint)
     }
+
+    /**
+     * Noise of a drop of the level. The doubt on a level followed by the model grows with the way driven, but it is
+     * that of the level: the drop is the energy of the speeds really driven, and a pace held for long must tell.
+     */
+    private fun readingPoints(errorPoints: Double) =
+        COARSE_READING_POINTS + if (measured) errorPoints else minOf(errorPoints, FOLLOWED_POINTS)
 
     private fun gaugePoints(usedMore: Boolean) = if (usedMore) gauge.leadPoints else gauge.lagPoints
 
@@ -504,6 +540,9 @@ class InTripEnergy(
         /** Whole or half points: noise of a drop read on them, on top of the reading's own error. */
         const val COARSE_READING_POINTS = 0.5
 
+        /** The most a followed level adds to it: the reading of the typed level it comes from. */
+        const val FOLLOWED_POINTS = 2.0
+
         /** A level that moved by less than this between two readings is read finer than half points. */
         const val FINE_STEP_POINTS = 0.25
 
@@ -514,6 +553,9 @@ class InTripEnergy(
         const val MAX_METER_SIGMA_SHARE = 0.10
         const val METER_SIGMA_FLOOR_KWH = 0.05
         const val MIN_PREDICTED_KWH = 0.2
+
+        /** The heat left falls while driving, a little up and down with the road; a rise like this is a cold cabin. */
+        const val REHEATED_KWH = 0.1
         const val MIN_RATIO = 0.7
         const val MAX_RATIO = 1.8
         const val MIN_SHARE = 0.04

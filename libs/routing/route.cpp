@@ -618,6 +618,17 @@ bool Route::GetNextTurns(std::vector<TurnItemDist> & turns) const
   TurnItemDist nextTurn;
   if (GetNextTurn(nextTurn.m_distMeters, nextTurn.m_turnItem))
     turns.emplace_back(std::move(nextTurn));
+
+  // VoltNav: what follows a roundabout is announced with it.
+  if (turns.size() == 2 && turns[0].m_turnItem.m_turn == CarDirection::EnterRoundAbout &&
+      turns[1].m_turnItem.m_turn == CarDirection::LeaveRoundAbout)
+  {
+    TurnItemDist afterExit;
+    GetClosestTurnAfterIdx(turns[1].m_turnItem.m_index, afterExit.m_turnItem);
+    afterExit.m_distMeters =
+        m_poly.GetDistanceM(m_poly.GetCurrentIter(), m_poly.GetIterToIndex(afterExit.m_turnItem.m_index));
+    turns.emplace_back(std::move(afterExit));
+  }
   return true;
 }
 

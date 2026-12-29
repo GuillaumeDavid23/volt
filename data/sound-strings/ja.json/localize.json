@@ -6,6 +6,7 @@
 "make_a_right_turn_street":"右折です",
 "make_a_sharp_right_turn":"右に大きく曲がります。",
 "make_a_sharp_right_turn_street":"NULL",
+"at_the_roundabout":"NULL",
 "enter_the_roundabout":"ラウンドアバウトに入り。",
 "enter_the_roundabout_street":"に入ります",
 "enter_the_roundabout_street_verb":"ラウンドアバウトに入り、",

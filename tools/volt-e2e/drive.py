@@ -9,7 +9,7 @@
   drive.py plan [kept]     notes the charging stops ahead, there must be one; kept: they are those noted
   drive.py replaced   the first of the stops noted by plan gave its place to another, and nothing else changed
   drive.py onward KM  drives off at once: the guidance never stops
-  drive.py fewer      the next stop noted by plan is kept, and one after it is gone
+  drive.py fewer      one of the stops noted by plan is gone, the others are the same
   drive.py via N      at least N stops of any kind are ahead on the route
   drive.py cruise MIN MIN minutes at the speed the phone reads: the levels ahead must follow the level now
   drive.py drain PCT [M/S [S]]  so fast (430 km/h by default) that the battery falls to PCT in minutes: its
@@ -570,7 +570,7 @@ class Drive:
         return say("PASS", f"onward: {km:g} km driven at once, guided at each of the {fixes} fixes")
 
     def fewer(self):
-        """The next charger noted by plan is still the next one, and at least one of those after it is gone."""
+        """At least one of the chargers noted by plan is gone, the others are the same: which one the app decides, and is said."""
         before, begun, stops = json.loads((OUT / STOPS_FILE).read_text()), time.time(), []
         while time.time() - begun < ADDED_S:
             self.fix(self.route.place(self.m), 0)
@@ -578,9 +578,10 @@ class Drive:
             if len(stops) < len(before):
                 break
         shot("fewer")
-        same = bool(stops) and metres(stops[0], before[0]) < SAME_STOP_M
-        text = f"fewer: {len(stops)} charge(s) ahead, {len(before)} before, the next one is {'kept' if same else 'another'}"
-        return say("PASS" if same and len(stops) < len(before) else "FAIL", text)
+        old = [i for i, b in enumerate(before, 1) if not any(metres(s, b) < SAME_STOP_M for s in stops)]
+        same = len(stops) == len(before) - len(old)
+        text = f"fewer: {len(stops)} charge(s) ahead, {len(before)} before, gone: {old}, {'the others kept' if same else 'others came'}"
+        return say("PASS" if old and same and len(stops) < len(before) else "FAIL", text)
 
     def replaced(self):
         """The next charger noted by plan gave its place to another one: the guidance never stopped, the other stops and

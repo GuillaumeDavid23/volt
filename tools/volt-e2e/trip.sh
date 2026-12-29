@@ -31,7 +31,7 @@
 #   early: the level typed 20 minutes before leaving, the app started again in between.
 #   unanswered: « did you charge? » left without an answer for more than ten minutes of road.
 #   unreached: VOLT_TOWN added without a network nor its map: the route of now goes on.
-#   fewer: two charges left after one that ends full: the last one goes, the next one stays.
+#   fewer: two charges left after one that ends full: one goes, the other stays.
 #   unseen: positions good to 500 m only, then a charging stop gone by without a position.
 #   learned: VOLT_OLD_APK has a car that learned, then the update: the garage opens and the car keeps it all.
 #   guidance: an exit missed at 108 km/h along the real motorway, then parked close to the destination, not at it.
@@ -294,7 +294,7 @@ if [ "${VOLT_STORY:-}" = added ]; then
   exit
 fi
 if [ "${VOLT_STORY:-}" = fewer ]; then
-  # Two charges are left after this one, and it is left full: the last one is taken off, the next one stays.
+  # Two charges are left after this one, and it is left full: one of them is taken off, the other stays.
   drive plan && drive charge 0 && drive plan || exit
   [ "$(python3 -c 'import json, sys; print(len(json.load(open(sys.argv[1]))))' "$VOLT_OUT/stops-before.json")" -ge 2 ] \
     || { say "FAIL fewer than two charges after this one: nothing is proven"; fail=1; exit; }

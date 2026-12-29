@@ -7,8 +7,9 @@ flow "three map themes, Clarté by default" scenarios/themes.yaml
 flow "guidance started" nav-start.yaml || exit
 "$DIR/guidance_look.sh" || fail=1
 turn() { # turn <yes|no> <what>: captures one after the other while the colours change
-  local i blank=0
+  local i blank=0 begun
   adb shell cmd uimode night "$1" > /dev/null
+  begun=$(date +%s)
   for i in $(seq 1 12); do
     adb exec-out screencap > "$VOLT_OUT/$NAME/frame.raw"
     if ! python3 "$DIR/guidance_look.py" --blank < "$VOLT_OUT/$NAME/frame.raw"; then
@@ -17,6 +18,12 @@ turn() { # turn <yes|no> <what>: captures one after the other while the colours 
   done
   rm -f "$VOLT_OUT/$NAME/frame.raw"
   adb exec-out screencap -p > "$VOLT_OUT/$NAME/night-$1.png"
+  # The streets are all read again: how long they take, the map being drawn without a graphics card here.
+  until adb exec-out screencap | python3 "$DIR/guidance_look.py" --bare; do
+    [ $(($(date +%s) - begun)) -ge 120 ] && { say "FAIL $NAME: $2, no street ahead of the car after two minutes"; fail=1; break; }
+    sleep 1
+  done
+  say "INFO $NAME: $2, the streets ahead of the car are back $(($(date +%s) - begun)) s after the change at most"
   if [ "$blank" = 0 ]; then say "PASS $NAME: $2, the map never blank"
   else say "FAIL $NAME: $2, the map blank on $blank captures out of 12"; fail=1; fi
 }

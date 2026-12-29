@@ -77,13 +77,14 @@ class VoltBuiltRouteTest {
 
         override fun stop() = Unit
 
-        fun read(soc: Double) {
+        fun read(soc: Double, error: Double? = null) {
             val state = BatteryState(
                 soc,
                 System.currentTimeMillis(),
                 DataOrigin.ESTIMATED,
                 source = TelemetrySource.ESTIMATE,
                 trust = DataTrust.ESTIMATED,
+                uncertaintyPoints = error,
             )
             publish(ConnectionState.CONNECTED, state)
         }
@@ -145,7 +146,7 @@ class VoltBuiltRouteTest {
 
     private fun check(soc: Double, vararg charges: ChargeStop) = BuiltRouteCheck(
         VoltVehicle.planningProfile(),
-        VoltVehicle.estimator,
+        System.currentTimeMillis().let { VoltVehicle.planningEstimator(it).goingOnAt(it) },
         PlannerPreferences(),
     ).run(RouteCorridor(road).segments, charges.toList(), soc)
 
@@ -190,6 +191,21 @@ class VoltBuiltRouteTest {
     }
 
     private fun kms() = core.points.drop(1).dropLast(1).map { Math.round((it.lat - 45.0) / 0.009).toInt() }
+
+    /** The two points of a typed level were counted when the charger was proposed; the driver is not asked again. */
+    @Test
+    fun theDoubtCountedInTheProposalAsksNothing() {
+        car.read(levelFor(6.0), error = 2.0)
+        accepted(stop(ACCEPTED, 80.0), stop(150, 60.0))
+        assertNull(secondsToTheQuestion())
+    }
+
+    @Test
+    fun aLevelLessSureThanThatIsAskedAbout() {
+        car.read(levelFor(6.0), error = 4.0)
+        accepted(stop(ACCEPTED, 80.0), stop(150, 60.0))
+        assertNotNull(secondsToTheQuestion())
+    }
 
     @Test
     fun justUnderTheFloorIsAskedInAFewSeconds() {

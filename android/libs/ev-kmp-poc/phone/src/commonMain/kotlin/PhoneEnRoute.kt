@@ -126,6 +126,7 @@ class PhoneEnRoute internal constructor(
         if (isAdding) return
         val vehicle = phone.selected?.takeIf { it.toEnergyProfile() != null }
         val prefs = vehicle?.let { charging.whileDriving(charging.priced(PlannerPreferences.of(it.chargeChoice))) }
+            ?.startingFrom(VoltVehicle.freshBattery(clock()))
         val job = prefs?.let { job(it, remainingS, now) }
         if (prefs == null || job == null) show(null) else decide(job, prefs, now)
     }

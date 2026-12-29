@@ -117,4 +117,32 @@ class StandingHeatTest {
         assertTrue("$lost", lost > 0.5)
         assertEquals(before - lost, arrival(30.25), 1.0)
     }
+
+    /** A long meal in the cold: the cabin is warmed again when leaving, in the arrival and in the level followed. */
+    @Test
+    fun theCabinIsWarmedAgainAfterALongPause() {
+        val route = listOf(RouteSegment(200.0, 100.0))
+        VoltVehicle.routeAhead = RouteAheadSource { left -> ChargeReplanner.remaining(route, 200 - left) }
+        var toGo = 200.0
+        fun left() = VoltVehicle.arrivalRange(toGo, toGo * 36, now)!!.centralSocPercent
+        fun tenKm(): Double {
+            val before = estimate.lastBattery!!.socPercent
+            repeat(10) {
+                go(36, 100.0)
+                toGo -= 1
+                left()
+            }
+            return before - estimate.lastBattery!!.socPercent
+        }
+        repeat(3) { tenKm() }
+        val warm = tenKm()
+        go(15 * 60, 0.0)
+        assertEquals("still warm", 0.0, tenKm() - warm, 0.2)
+        go(29 * 60, 0.0)
+        val before = left()
+        go(60 * 60, 0.0)
+        val heat = tenKm() - warm
+        assertTrue("the level on the way: $heat", heat in 0.3..1.0)
+        assertTrue("and the arrival: $before then ${left()}", before - left() in 0.3..2.0)
+    }
 }

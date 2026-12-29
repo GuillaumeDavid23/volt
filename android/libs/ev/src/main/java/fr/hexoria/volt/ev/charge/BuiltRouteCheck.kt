@@ -6,6 +6,7 @@ import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.trip.PlanCheck
+import fr.hexoria.volt.ev.trip.TripPreparation
 
 /**
  * Stops changed while driving are accepted on an estimated way there: the road really built through them may take more.
@@ -39,8 +40,11 @@ class BuiltRouteCheck(
         val kms = charges.map { it.stationOnRoute.routeKm }
         val floor = PlanCheck.HARD_FLOOR_PERCENT + if (told) ChargeWatch.BACK_TO_FINE else 0.0
         val legs = PlanCheck.run(rest, kms, charges, socPercent, profile, estimator, prefs).legs
-        val short = legs.indexOfFirst { it.prudentArrival < floor }
-        val gap = legs.getOrNull(short)?.let { Gap(it.endKm, it.socArrival, it.prudentArrival, next = short == 0) }
+        // The stops were proposed with the doubt on the level counted: the first points of it are theirs to lose.
+        val doubt = (prefs.startErrorPercent - TripPreparation.ACCEPTED_SHORTFALL_PERCENT).coerceAtLeast(0.0)
+        fun prudent(i: Int) = legs[i].prudentArrival - if (i == 0) doubt else 0.0
+        val short = legs.indices.firstOrNull { prudent(it) < floor }
+        val gap = short?.let { Gap(legs[it].endKm, legs[it].socArrival, prudent(it), next = it == 0) }
         val stops = legs.mapNotNull { leg ->
             leg.stop?.copy(
                 arrivalSocPercent = leg.socArrival,

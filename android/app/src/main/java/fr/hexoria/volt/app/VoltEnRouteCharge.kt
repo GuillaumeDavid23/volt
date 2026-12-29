@@ -174,6 +174,7 @@ object VoltEnRouteCharge {
             return VoltRoadLevel.withdraw()
         }
         val prefs = VoltDestinationCharge.whileDriving(VoltChargeTariffs.plannerPrefs(app))
+            .startingFrom(VoltVehicle.freshBattery())
         val job = job(app, info, prefs, now)
         nextStopArrival = job?.arrival?.takeIf { it.atStop && !job.nearestOnly }
         arrivalAfterCharges = job?.afterCharges

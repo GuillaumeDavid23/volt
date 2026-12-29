@@ -186,15 +186,16 @@ class VoltResumeStartTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    private val trip = TripSnapshot.parse(
+    private var trip = TripSnapshot.parse(
         """{"version":4,"status":"DRIVING","destination":{"lat":$FINISH,"lon":5,"title":"","passed":false},
             "stops":[],"routing":"car","lastActivity":1,"charging":false,"tripId":"t"}""",
     )!!.copy(stops = listOf(SavedStop(CHARGER, 5.0, "Borne", chargeId = "x")))
 
     /** Every wait on the way back of a trip whose charge is on the route: position, list of chargers, plan. */
     private fun resume() {
-        points = listOf(points.first(), mark(RouteMarkType.Intermediate, CHARGER), points.last())
-        VoltAutoStops.restore(listOf(Triple(CHARGER, 5.0, "x")))
+        val stop = trip.stops.single()
+        points = listOf(points.first(), mark(RouteMarkType.Intermediate, stop.lat), points.last())
+        VoltAutoStops.restore(listOf(Triple(stop.lat, 5.0, stop.chargeId!!)))
         VoltTripPrep.resumeFrom(trip)
     }
 
@@ -222,6 +223,46 @@ class VoltResumeStartTest {
         for (level in 14..36 step 2) {
             assertEquals("$level %", listOf(1, 1), resumedTwice(level.toDouble()))
         }
+    }
+
+    /** Proposed with a typed level, then VoltNav killed: a little lower on the way back, the charger is the same. */
+    @Test
+    fun theChargerProposedStaysAfterAKill() {
+        val places = listOf("x" to CHARGER, "y" to 47.2, "z" to 47.4)
+        val chargers = places.map { (id, lat) ->
+            ChargingStation(id, "Borne $id", lat, 5.0, 150.0, setOf(Connector.CCS), 4, source = "IRVE")
+        }
+        VoltRouteCharging.Stations.of(IrvePack.Result(emptyList(), chargers)).install()
+        val first = trip
+        val proposed = mutableSetOf<Double>()
+        for (level in 16..34) {
+            VoltTripPrep.prep.reset()
+            VoltTripPrep.forgetTrip()
+            VoltAutoStops.clear()
+            VoltSetup.manual.clear()
+            VoltSetup.manual.enter(level.toDouble())
+            points = listOf(mark(RouteMarkType.Start, 47.0), mark(RouteMarkType.Finish, FINISH))
+            route.onRouteBuilt()
+            settled()
+            val at = points.singleOrNull { it.mPointType == RouteMarkType.Intermediate }?.mLat ?: continue
+            proposed += at
+            trip =
+                first.copy(
+                    stops = listOf(
+                        SavedStop(
+                            at,
+                            5.0,
+                            "Borne",
+                            chargeId = places.first {
+                                it.second == at
+                            }.first,
+                        ),
+                    ),
+                )
+            resumedTwice(level - 0.4)
+            assertEquals("$level %", at, points[1].mLat, 0.0)
+        }
+        assertTrue("$proposed", proposed.size > 1)
     }
 
     /** Another charger is easier to reach: it does not take the place of the one accepted, a point or two short. */

@@ -2,6 +2,7 @@ package fr.hexoria.volt.app
 
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.PlannerPreferences
+import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.trip.Pruned
 import fr.hexoria.volt.ev.trip.TripKey
 import fr.hexoria.volt.ev.trip.TripSnapshot
@@ -27,6 +28,15 @@ internal object VoltResumedStops {
     fun start(trip: TripSnapshot) {
         resuming = trip
         checked = null
+    }
+
+    /**
+     * What [read] says of the level, once the way driven with VoltNav closed is known: what the trip had left then,
+     * less the route rebuilt from here to the same place.
+     */
+    fun <T> onRoute(corridor: RouteCorridor, read: () -> T): T {
+        resuming?.remainingKm?.let { VoltSetup.estimate.wayDriven(it - corridor.lengthKm) }
+        return read()
     }
 
     /** The trip whose stops are to be checked for [key]; null when the trip is planned as usual. */

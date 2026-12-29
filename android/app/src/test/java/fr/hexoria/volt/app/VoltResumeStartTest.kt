@@ -89,6 +89,14 @@ class VoltResumeStartTest {
         }.toDoubleArray()
     }
 
+    /** Neither the car and energy model another test class left, nor today's forecast at these places. */
+    private fun knownCarAndWeather() {
+        PreferenceManager.getDefaultSharedPreferences(app).edit { putBoolean(VoltWeather.KEY_ONLINE, false) }
+        VoltWeather.awaitIdle()
+        VoltVehicle.useLegacyEnergyModel()
+        VoltVehicle.use(VoltSetup.manual, VehicleProfile.PEUGEOT_E208_2020)
+    }
+
     @Before
     fun setUp() {
         mockStatic(RoutingController::class.java).also { mocks += it }
@@ -140,11 +148,7 @@ class VoltResumeStartTest {
         VoltTripPrep.forgetTrip()
         VoltTripResume.useContextForTests(app)
         VoltTripResume.saveRoutePointsNow = {}
-        // Neither the car and energy model another test class left, nor today's forecast at these places.
-        PreferenceManager.getDefaultSharedPreferences(app).edit { putBoolean(VoltWeather.KEY_ONLINE, false) }
-        VoltWeather.awaitIdle()
-        VoltVehicle.useLegacyEnergyModel()
-        VoltVehicle.use(VoltSetup.manual, VehicleProfile.PEUGEOT_E208_2020)
+        knownCarAndWeather()
         set(VoltTripPrep, "appContext", null)
         VoltTripPrep.init(app as Context)
         val listener = ArgumentCaptor.forClass(RoutingController.RouteBuiltListener::class.java)

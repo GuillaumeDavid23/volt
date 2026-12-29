@@ -56,7 +56,7 @@ OUT = Path(os.environ.get("VOLT_OUT", "."))
 GPS = Path(os.environ.get("VOLT_GPS_STATE")
            or Path.home() / f"voltnav-test/gps-{os.environ.get('ANDROID_SERIAL') or 'default'}")
 FAST_M, FAST_KT = 600, 70
-ROAD_WAIT_MPS, UNANSWERED_S = 36, 620  # the app doubts after ten minutes
+ROAD_WAIT_MPS, UNANSWERED_S, LOST_S = 36, 620, 120  # the app doubts after ten minutes
 ROAD_MPS = 28  # about 100 km/h, on an exit or missing it
 TOWN_MPS = 12
 # The distance driven agrees with the speed said: the energy counted is then the one of the way driven.
@@ -776,6 +776,9 @@ class Drive:
             if math.isnan(now["now"]) and "lost" not in wrong and len(seen) > 1:
                 wrong.append("lost")
                 shot("drain-lost")
+                lost_at = time.time()
+            if "lost" in wrong and time.time() - lost_at > LOST_S:
+                break  # it does not come back
             for k in ("next", "dest"):
                 if now[k] > best.get(k, math.inf) + CLIMB_POINTS and k not in wrong:
                     wrong.append(k)

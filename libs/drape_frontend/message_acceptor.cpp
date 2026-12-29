@@ -20,6 +20,28 @@ bool MessageAcceptor::ProcessSingleMessage(bool waitForMessage)
   return true;
 }
 
+void MessageAcceptor::ProcessMessagesUpTo(Message::Type type)
+{
+  for (size_t left = m_messageQueue.GetCount(type); left > 0;)
+  {
+    drape_ptr<Message> message = m_messageQueue.PopMessage(false /* waitForMessage */);
+    if (message == nullptr)
+      return;
+
+    if (message->GetType() == type)
+      --left;
+    AcceptMessage(make_ref(message));
+  }
+}
+
+void MessageAcceptor::ProcessMessagesOver(size_t maxWaiting)
+{
+  // Counted once: the messages that come meanwhile wait for the next frame.
+  for (size_t waiting = m_messageQueue.GetSize(); waiting > maxWaiting; --waiting)
+    if (!ProcessSingleMessage(false /* waitForMessage */))
+      return;
+}
+
 void MessageAcceptor::EnableMessageFiltering(MessageQueue::FilterMessageFn && filter)
 {
   m_messageQueue.EnableMessageFiltering(std::move(filter));

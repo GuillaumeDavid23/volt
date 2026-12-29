@@ -141,4 +141,9 @@ SwitchDecision DecideSwitch(SwitchInput const & in, SwitchParams const & params)
 
   return in.m_currentRemainingS - in.m_candidateRemainingS >= minGainS ? SwitchDecision::Propose : SwitchDecision::Keep;
 }
+
+bool RetryPickedVariantWithTolls(bool routeNotFound, bool variantAvoidsTolls, bool userAvoidsTolls)
+{
+  return routeNotFound && variantAvoidsTolls && !userAvoidsTolls;
+}
 }  // namespace routing::volt

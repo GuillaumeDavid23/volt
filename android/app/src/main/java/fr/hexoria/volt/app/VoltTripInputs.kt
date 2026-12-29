@@ -55,7 +55,7 @@ internal object VoltTripInputs {
             stationsVersion = listOf(
                 VoltRouteCharging.packDate,
                 VoltChargeTariffs.generated,
-                VoltChargeAvailability.fetchedAtMs,
+                VoltChargeAvailability.planVersion,
             ).joinToString("/"),
         )
     }

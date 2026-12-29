@@ -14,8 +14,11 @@ import fr.hexoria.volt.ev.trip.SlowerDrive
  * speed that saves a charge. Worked out after the plan is shown, on the same worker; it never changes the plan.
  */
 object VoltTripAdvice {
-    /** @param backups by station id; a stop without an entry has no other charger within reach further on. */
-    data class Advice(val backups: Map<String, BackupCharger>, val slower: SlowerDrive?)
+    /**
+     * @param backups by station id.
+     * @param alone the stops with no other charger within reach further on.
+     */
+    data class Advice(val backups: Map<String, BackupCharger>, val alone: Set<String>, val slower: SlowerDrive?)
 
     private var askedFor: ChargePlan? = null
     private var found: Pair<ChargePlan, Advice>? = null
@@ -45,8 +48,10 @@ object VoltTripAdvice {
                 VoltRouteCharging.stationsAlong(corridor).filterNot { it.station.id in left },
             )
             val planner = EVRoutePlanner(vehicle, estimator)
+            val backups = BackupChargers(corridor.segments, vehicle, estimator, prefs).of(plan, stations)
             val advice = Advice(
-                BackupChargers(corridor.segments, vehicle, estimator, prefs).of(plan, stations),
+                backups,
+                plan.stops.map { it.stationOnRoute.station.id }.toSet() - backups.keys,
                 SlowerDrive.advise(corridor.segments, plan) { planner.plan(it, soc, stations, prefs) },
             )
             p.main.post {

@@ -37,7 +37,7 @@ On a long road the estimate alone can reach the destination while its prudent si
 
 ## Conseils sur la recharge
 
-État : règles et tests dans `libs/ev`. La borne de secours et la vitesse conseillée sont affichées à la préparation (tests sur ordinateur, jamais essayées sur téléphone). La durée de charge conseillée ne l'est pas ici : elle appartient au suivi de la recharge.
+État : règles et tests dans `libs/ev`. La borne de secours et la vitesse conseillée sont affichées à la préparation (la liste ne signale que l'absence de secours, la borne trouvée est dans la fiche de l'arrêt) (tests sur ordinateur, jamais essayées sur téléphone). La durée de charge conseillée ne l'est pas ici : elle appartient au suivi de la recharge.
 
 - `ChargeCompromise.advise` compare plusieurs durées de charge et conseille la meilleure : un arrêt de moins sans arriver plus tard, sinon 10 % à l'arrivée dans le cas prudent, sinon plus d'autonomie tant que chaque minute rapporte au moins 1 point. Au plus 10 minutes de plus pour les deux derniers. Cas de référence, Kona 48 kWh : 14, 19, 24 ou 29 min donnent 15, 24, 33 ou 37 % ; le conseil est 24 min (+18 points).
 - `SlowerDrive.advise` refait le plan à 120 puis 110 km/h et ne parle que si une charge est évitée sans arriver plus tard.

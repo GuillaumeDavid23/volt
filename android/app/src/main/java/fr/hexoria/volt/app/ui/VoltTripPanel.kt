@@ -170,7 +170,11 @@ object VoltTripPanel {
             // The route really built may need fewer stops than the plan the advice was made on.
             slower = advice.slower?.takeIf { it.planned.stops.size == input.sheet?.shown?.stopCount }
                 ?.let { VoltAdviceText.slower(ctx, it) },
-            backup = { VoltAdviceText.backup(ctx, advice.backups[it.stop.charge.stationOnRoute.station.id]) },
+            // One that exists is in the sheet of the stop: the list stays short.
+            noBackup = { step ->
+                ctx.getString(R.string.volt_advice_no_backup)
+                    .takeIf { step.stop.charge.stationOnRoute.station.id in advice.alone }
+            },
         )
     }
 

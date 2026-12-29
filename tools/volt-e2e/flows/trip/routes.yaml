@@ -85,7 +85,7 @@ appId: fr.hexoria.volt.debug
 # No other route is looked for beyond 300 km (VoltRouteSearch), and nothing is said of it.
 - runFlow:
     when:
-      notVisible: ^[3-9][0-9][0-9] km.*
+      notVisible: (?s)^[3-9][0-9][0-9].km.*
     commands:
       - extendedWaitUntil:
           visible: ^(Comparer les|Compare the|Pas d.autre itinéraire|No other).*

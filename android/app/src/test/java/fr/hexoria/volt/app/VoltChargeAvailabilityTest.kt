@@ -19,6 +19,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPOutputStream
 import kotlin.concurrent.thread
 import org.junit.After
@@ -211,10 +212,12 @@ class VoltChargeAvailabilityTest {
 
     @Test
     fun aSilentNetworkIsGivenUpAndWhatItBringsLaterIsDropped() {
+        val started = CountDownLatch(1)
         val silent = CountDownLatch(1)
         val gone = CountDownLatch(1)
         VoltChargeAvailability.nationalUrl = "http://127.0.0.1:1/"
         VoltChargeAvailability.fetch = { _, _ ->
+            started.countDown()
             silent.await()
             gone.countDown()
             throw IOException("too late")
@@ -222,6 +225,7 @@ class VoltChargeAvailabilityTest {
         val answers = mutableListOf<Boolean>()
         VoltChargeAvailability.keepFresh(app, now) { answers += true }
         VoltChargeAvailability.refresh(app) { answers += it }
+        assertTrue(started.await(WAIT_S, TimeUnit.SECONDS))
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(VoltChargeAvailability.LIMIT_MS - 1))
         assertTrue(answers.isEmpty())
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1))
@@ -231,7 +235,7 @@ class VoltChargeAvailabilityTest {
         serve("A 1 0 0 0 1 0 0 0 1 1 1")
         assertEquals("the one given up does not hold the next one", true, ask())
         silent.countDown()
-        gone.await()
+        assertTrue(gone.await(WAIT_S, TimeUnit.SECONDS))
         Thread.sleep(50)
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals("answered once", listOf(false), answers)
@@ -295,5 +299,9 @@ class VoltChargeAvailabilityTest {
         assertFalse(VoltChargeAvailability.live)
         assertFalse(words(station), words(station).startsWith("statut trop ancien"))
         assertFalse(words(station), words(station).startsWith("disponibilité inconnue"))
+    }
+
+    private companion object {
+        const val WAIT_S = 30L
     }
 }

@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app
 
 import android.os.Looper
+import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
 import app.organicmaps.sdk.util.Config
@@ -252,6 +253,43 @@ class VoltBuiltRouteTest {
         secondsToTheQuestion()
         DriverQuestions.board.answer(question!!.id, DriverAnswer.No)
         assertNull(secondsToTheQuestion())
+    }
+
+    private fun guidedThrough(vararg stops: VoltGuidedStopsTest.Point) {
+        listOf(stop(ACCEPTED, 80.0), stop(150, 60.0)).forEach {
+            VoltAutoStops.put(it.stationOnRoute.station.lat, 0.0, entry(it))
+        }
+        core.points += core.points.removeLast().let { end -> stops.toList() + end }
+        `when`(controller.isStopPointAllowed).thenReturn(true)
+        car.read(levelFor(4.77))
+    }
+
+    /** A town the driver adds makes the road another one, as a charger does. */
+    @Test
+    fun aTownAddedIsCheckedAtOnce() {
+        guidedThrough(point(ACCEPTED), point(150))
+        assertTrue(VoltDriverStops.add(app, MapObject.createMapObject(MapObject.SEARCH, "Town", "", lat(60), 0.0)))
+        core.answer(ok = true)
+        VoltStopAdder.tick(app, 0)
+        assertEquals(listOf(60, ACCEPTED, 150), kms())
+        val seconds = secondsToTheQuestion()
+        assertTrue("$seconds s", seconds != null && seconds <= A_FEW_S)
+    }
+
+    @Test
+    fun aStopTakenOffIsCheckedOnTheNewRoute() {
+        guidedThrough(VoltGuidedStopsTest.Point("Town", lat(60)), point(ACCEPTED), point(150))
+        val native = VoltChargeOffer.passStop
+        VoltChargeOffer.passStop = { core.points.removeAt(1).let { true } }
+        try {
+            assertTrue(VoltDriverStops.remove(app, VoltDriverStopsTest.mark(0)))
+        } finally {
+            VoltChargeOffer.passStop = native
+        }
+        VoltEnRouteCharge.onRouteBuilt()
+        assertEquals(listOf(ACCEPTED, 150), kms())
+        val seconds = secondsToTheQuestion()
+        assertTrue("$seconds s", seconds != null && seconds <= A_FEW_S)
     }
 
     private companion object {

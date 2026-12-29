@@ -80,16 +80,6 @@ class VoltDriverStopsTest {
 
     private fun status(value: Int) = core.`when`<Int> { Framework.nativeVoltStopStatus() }.thenReturn(value)
 
-    private fun mark(index: Int): MapObject {
-        val parcel = Parcel.obtain()
-        parcel.writeInt(RouteMarkType.Intermediate.ordinal)
-        parcel.writeInt(index)
-        parcel.setDataPosition(0)
-        val info = RoutePointInfo.CREATOR.createFromParcel(parcel)
-        parcel.recycle()
-        return mock(MapObject::class.java).also { `when`(it.routePointInfo).thenReturn(info) }
-    }
-
     private fun guidanceNeverLeft() {
         verify(routing, never()).addStop(any() ?: town)
         verify(routing, never()).removeStop(any() ?: town)
@@ -158,9 +148,20 @@ class VoltDriverStopsTest {
         assertFalse(VoltStopAdder.busy)
     }
 
-    private companion object {
-        const val BUILDING = 1
-        const val DONE = 2
-        const val FAILED = 3
+    companion object {
+        /** The place page of the intermediate stop at [index]. */
+        fun mark(index: Int): MapObject {
+            val parcel = Parcel.obtain()
+            parcel.writeInt(RouteMarkType.Intermediate.ordinal)
+            parcel.writeInt(index)
+            parcel.setDataPosition(0)
+            val info = RoutePointInfo.CREATOR.createFromParcel(parcel)
+            parcel.recycle()
+            return mock(MapObject::class.java).also { `when`(it.routePointInfo).thenReturn(info) }
+        }
+
+        private const val BUILDING = 1
+        private const val DONE = 2
+        private const val FAILED = 3
     }
 }

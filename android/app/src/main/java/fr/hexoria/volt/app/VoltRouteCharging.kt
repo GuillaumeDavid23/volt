@@ -45,6 +45,7 @@ object VoltRouteCharging {
 
     /** Index and its pack date, swapped together so readers never see one without the other. */
     class Stations private constructor(
+        val all: List<ChargingStation>,
         val index: GridStationIndex,
         val date: String?,
         val networks: List<String> = emptyList(),
@@ -53,6 +54,7 @@ object VoltRouteCharging {
         fun install() {
             synchronized(Stations) { stations = this }
             data.set(StationData.loaded(index.size, date))
+            mainHandler.post { VoltMapChargers.refresh() }
         }
 
         /** Startup load: never overwrites stations an update installed meanwhile. */
@@ -62,10 +64,12 @@ object VoltRouteCharging {
                 stations
             }
             installed?.let { data.set(StationData.loaded(it.index.size, it.date)) }
+            mainHandler.post { VoltMapChargers.refresh() }
         }
 
         companion object {
             fun of(pack: IrvePack.Result, abroad: List<ChargingStation> = emptyList()) = Stations(
+                pack.stations + abroad,
                 GridStationIndex(pack.stations + abroad),
                 IrvePack.sourceDate(pack.header),
                 fr.hexoria.volt.ev.charge.Networks.ranking(pack.stations),
@@ -84,6 +88,11 @@ object VoltRouteCharging {
     val data = StationDataStatus()
 
     private val index: GridStationIndex? get() = stations?.index
+
+    /** Every loaded station, null before the pack is read; the same list until another pack is installed. */
+    val allStations: List<ChargingStation>? get() = stations?.all
+
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
     /** Number of loaded stations, 0 before the pack is read. */
     val stationCount: Int get() = stations?.index?.size ?: 0

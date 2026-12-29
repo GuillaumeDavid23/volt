@@ -251,4 +251,8 @@
     <item quantity="one">%d recharge</item>
     <item quantity="other">%d recharges</item>
   </plurals>
+  <!-- Place page of a charger drawn by the app on the map. -->
+  <string name="volt_map_charger">Borne de recharge</string>
+  <string name="volt_map_charger_power_unknown">puissance non renseignée</string>
+  <string name="volt_map_charger_to_confirm">à confirmer</string>
 </resources>

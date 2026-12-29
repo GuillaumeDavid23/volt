@@ -3,6 +3,8 @@ package fr.hexoria.volt.app.ui
 import android.app.Application
 import android.os.Bundle
 import android.view.ContextThemeWrapper
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.ListPreference
 import androidx.preference.Preference
@@ -28,6 +30,8 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowLooper
 
 /**
  * Interaction and persistence of the settings hub: a preference moved into a category sub-screen still
@@ -96,6 +100,30 @@ class SettingsInteractionTest {
         activity.supportFragmentManager.beginTransaction().add(android.R.id.content, hub).commitNow()
         VoltSettings.bind(hub, routingProfile, mapTheme)
         return hub
+    }
+
+    /** Tapping « Map theme » closed the app: the layout of the dialogs asked for styles its theme did not have. */
+    @Test
+    fun aListOfTheSettingsOpensWithItsTitleAndChoices() {
+        val hub = boundHub(FakeRoutingProfile("fast"))
+        val list = hub.findPreference<ListPreference>("volt_map_theme")!!
+        hub.onDisplayPreferenceDialog(list)
+        ShadowLooper.idleMainLooper()
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        assertTrue(dialog.isShowing)
+        assertEquals(list.title, dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)!!.text)
+        assertEquals(list.entries.size, dialog.listView.adapter.count)
+    }
+
+    /** The same theme, for the dialogs built without Material's own builder: a title with an icon, a text, buttons. */
+    @Test
+    @Config(qualifiers = "night")
+    fun aPlainDialogOpensByNight() {
+        boundHub(FakeRoutingProfile("fast")).requireActivity().let {
+            AlertDialog.Builder(it).setTitle("Title").setIcon(R.drawable.ic_volt_category_charging)
+                .setMessage("Text").setPositiveButton("OK", null).show()
+        }
+        assertTrue(ShadowDialog.getLatestDialog().isShowing)
     }
 
     @Test

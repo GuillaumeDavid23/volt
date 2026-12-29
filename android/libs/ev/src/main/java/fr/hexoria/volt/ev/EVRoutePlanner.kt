@@ -348,6 +348,25 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             .filter { it.station.powerForKw(profile) >= prefs.minStationPowerKw }
             .filter { it.station.availability != Availability.OUT_OF_SERVICE }
             .filter { it.routeKm in 0.0..routeProfile.lengthKm }
+        // A charger to confirm (ChargerDoubt) only when the confirmed ones do not make the trip, or when chosen.
+        val sure = usable.filter { !it.station.toConfirm || it.station.id in prefs.pinnedStationIds }
+        if (sure.size < usable.size) {
+            val surePlan = planUsable(routeProfile, startSocPercent, candidates.size, sure, prefs, conditions, t0)
+            if (surePlan.feasible && !surePlan.pinnedDropped) return surePlan
+        }
+        return planUsable(routeProfile, startSocPercent, candidates.size, usable, prefs, conditions, t0)
+    }
+
+    @Suppress("LongParameterList") // the parts of planAmong, which this ends
+    private fun planUsable(
+        routeProfile: RouteProfile,
+        startSocPercent: Double,
+        candidateCount: Int,
+        usable: List<StationOnRoute>,
+        prefs: PlannerPreferences,
+        conditions: TripConditions,
+        t0: Long,
+    ): ChargePlan {
         val stations = prune(usable, prefs)
         val t1 = System.nanoTime()
         val startSoc = floor(startSocPercent).toInt().coerceIn(0, 100)
@@ -365,7 +384,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         val t2 = System.nanoTime()
         return plan.copy(
             metrics = search.metrics.copy(
-                candidates = candidates.size,
+                candidates = candidateCount,
                 usable = usable.size,
                 kept = stations.size,
                 profileMs = (t1 - t0) / NS_PER_MS,

@@ -247,4 +247,23 @@ class PlannerTest {
         assertTrue(m.statesExplored > 0 && m.edgesEvaluated > 0)
         assertTrue(m.chargeCurveCalls > 0)
     }
+
+    /** A charger to confirm (open data years old, cut id) only when the confirmed ones do not make the trip. */
+    @Test
+    fun aChargerToConfirmComesAfterTheConfirmedOnes() {
+        val doubtful = station("doubt", 120.0, 150.0).let {
+            it.copy(station = it.station.copy(doubts = setOf(ChargerDoubt.NOT_UPDATED)))
+        }
+        val sure = station("sure", 125.0, 100.0, detour = 3.0)
+        val plan = planner.plan(motorway(250.0), 90.0, listOf(doubtful, sure))
+        assertTrue(plan.feasible)
+        assertEquals(listOf("sure"), plan.stops.map { it.stationOnRoute.station.id })
+
+        val alone = planner.plan(motorway(250.0), 90.0, listOf(doubtful))
+        assertEquals(listOf("doubt"), alone.stops.map { it.stationOnRoute.station.id })
+
+        val pinned = PlannerPreferences(pinnedStationIds = setOf("doubt"))
+        val chosen = planner.plan(motorway(250.0), 90.0, listOf(doubtful, sure), pinned)
+        assertEquals(listOf("doubt"), chosen.stops.map { it.stationOnRoute.station.id })
+    }
 }

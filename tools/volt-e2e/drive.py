@@ -616,11 +616,19 @@ class Drive:
         text = f"reached: {level} % now, {left:.1f} km before the end, {told} % told when leaving the charger"
         return say("PASS" if level >= float(told) - float(by) else "FAIL", text)
 
+    def read_speed(self):
+        """The first position said with a speed may come after the phone is asked."""
+        for _ in range(5):
+            self.step(0, FAST_KT)
+            speed = received_speed()
+            if speed:
+                return speed
+        return 0.0
+
     def cruise(self, minutes):
         """At the speed the phone reads and the road allows, as planned, unlike go: the energy counted is then the one
         of the way driven."""
-        self.step(0, FAST_KT)
-        speed, seen, begun = received_speed(), [], time.time()
+        speed, seen, begun = self.read_speed(), [], time.time()
         if not speed:
             return say("FAIL", "cruise: the phone reads no speed")
         last = begun
@@ -742,8 +750,7 @@ class Drive:
                    f"{time.time() - begun:.0f} s")
 
     def alert(self, minutes):
-        self.step(0, FAST_KT)
-        speed, begun = received_speed(), time.time()
+        speed, begun = self.read_speed(), time.time()
         if not speed:
             return say("FAIL", "alert: the phone reads no speed")
         last = begun

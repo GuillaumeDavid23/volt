@@ -4,6 +4,16 @@ appId: fr.hexoria.volt.debug
 name: State of the chargers asked for again
 tags: [reroute]
 ---
+# A window about a stop may have been left open.
+- runFlow:
+    when:
+      visible:
+        id: android:id/button1
+        text: ^OK$
+    commands:
+      - tapOn:
+          id: android:id/button1
+      - waitForAnimationToEnd
 - runFlow:
     when:
       notVisible:

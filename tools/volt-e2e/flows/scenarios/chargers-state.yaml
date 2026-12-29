@@ -4,6 +4,16 @@ appId: fr.hexoria.volt.debug
 name: State of the chargers
 tags: [reroute]
 ---
+# A window about a stop may have been left open.
+- runFlow:
+    when:
+      visible:
+        id: android:id/button1
+        text: ^OK$
+    commands:
+      - tapOn:
+          id: android:id/button1
+      - waitForAnimationToEnd
 # Hours later the level is asked for again.
 - tapOn:
     text: ^(Pas rechargé|Not charged)$
@@ -74,6 +84,7 @@ tags: [reroute]
       - tapOn:
           id: volt_trip_stop_line2
           index: 0
+          retryTapIfNoChange: false # a second tap opens the window of the stop
       - waitForAnimationToEnd
 - takeScreenshot: ${NAME + '-said'}
 - copyTextFrom:

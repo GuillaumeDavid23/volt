@@ -57,6 +57,8 @@
     Services (FGS)) notifications from an app.
   //-->
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- Volt: already asked for by WorkManager; a charge under way is shown again after a restart of the phone. -->
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
   <queries>
     <intent>
@@ -507,6 +509,14 @@
         android:label="@string/volt_charge_title"
         android:exported="false"
         android:parentActivityName="app.organicmaps.MwmActivity" />
+    <!-- Volt: the buttons of the charge notification, its end, and its return after a restart of the phone. -->
+    <receiver
+        android:name="fr.hexoria.volt.app.notification.VoltChargeNotification$Receiver"
+        android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+      </intent-filter>
+    </receiver>
     <activity
         android:name="fr.hexoria.volt.app.VoltGarageActivity"
         android:label="@string/volt_garage_title"

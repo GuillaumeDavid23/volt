@@ -6,6 +6,7 @@ import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.notification.VoltChargeNotification
 import fr.hexoria.volt.app.ui.home.VoltPlaceStore
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
@@ -93,7 +94,10 @@ object VoltLevelQuestions {
         val departure = departure(context, session)
         val saved = departure.encode()
         step(departure)
-        departure.encode().takeIf { it != saved }?.let { VoltSavedState.put(context, KEY_LEFT to it) }
+        val now = departure.encode()
+        if (now == saved) return
+        VoltSavedState.put(context, KEY_LEFT to now)
+        VoltChargeNotification.refresh(context) // the car drove off: nothing charges any more
     }
 
     /** Its own speed, else the one from the distance driven; null while it is not clear. */

@@ -168,9 +168,14 @@ object VoltDestinationCharge {
     }
 
     /** Level on arriving the way back counts on, for the destination being driven to; null when it is not covered. */
-    internal fun returnNeedsPercent(): Double? {
+    internal fun returnNeedsPercent(): Double? = atTheEnd()?.advice?.returnNeedsPercent
+
+    /** The driver said the car can charge at the destination being driven to. */
+    internal fun chargesThere(): Boolean = atTheEnd()?.stay?.charge == OnSiteCharge.YES
+
+    private fun atTheEnd(): Shown? {
         val end = Framework.nativeGetRoutePoints().lastOrNull() ?: return null
-        return shown?.takeIf { it.finish == TripKey.place(end.mLat, end.mLon) }?.advice?.returnNeedsPercent
+        return shown?.takeIf { it.finish == TripKey.place(end.mLat, end.mLon) }
     }
 
     /** Level on arriving that spares a charge on the way back from the destination of [corridor]; null without one. */

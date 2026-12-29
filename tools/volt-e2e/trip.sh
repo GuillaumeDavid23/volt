@@ -28,7 +28,8 @@
 #   twice: the level corrected upwards then downwards during the guidance.
 #   picked: a toll-free route chosen (VOLT_PICK=B), VOLT_TOWN added away from it, then the app killed.
 #   short: VOLT_TOWN added with VOLT_LEVEL %, not enough for the way through it: said within seconds.
-#   early: the level typed 20 minutes before leaving, the app started again in between.
+#   early: the level typed on the home screen 20 minutes before leaving, the app closed in between.
+#   carried: the app closed on the way, opened again 5 then 15 km further on.
 #   unanswered: « did you charge? » left without an answer for more than ten minutes of road.
 #   unreached: VOLT_TOWN added without a network nor its map: the route of now goes on.
 #   fewer: two charges left after one that ends full: one goes, the other stays.
@@ -213,7 +214,15 @@ if [ -n "${VOLT_CLOCK:-}" ]; then
   adb shell date "$(adb shell date +%m%d | tr -d '\r')$VOLT_CLOCK" > /dev/null
   say INFO "clock of the phone set to $(adb shell date +%R | tr -d '\r')"
 fi
-flow "search, map downloaded on the way, route, start" trip/start.yaml DEST="$DEST" TYPED="${VOLT_TYPED:-}" PICK="${VOLT_PICK:-A}" EAT="$EAT" START="${VOLT_START:-}" || exit
+if [ "${VOLT_STORY:-}" = early ]; then
+  # The level is typed 20 minutes before leaving, outside any trip, and the app is closed at once.
+  flow "level typed on the home screen" scenarios/level-at-home.yaml LEVEL="${VOLT_START:?}" || exit
+  adb shell am force-stop "$VOLT_PKG"; sleep 1200; open_app
+  flow "home screen 20 minutes later" scenarios/level-still-at-home.yaml || exit
+  flow "the trip prepared without giving the level" trip/start.yaml DEST="$DEST" TYPED="${VOLT_TYPED:-}" PICK=A EAT="" START="" PASS_LEVEL=yes || exit
+else
+  flow "search, map downloaded on the way, route, start" trip/start.yaml DEST="$DEST" TYPED="${VOLT_TYPED:-}" PICK="${VOLT_PICK:-A}" EAT="$EAT" START="${VOLT_START:-}" || exit
+fi
 downloaded() { grep -aqF "Registering downloaded file: $1 Map ; success: 1" "$VOLT_OUT/logcat.txt"; }
 if [ -n "${VOLT_FRESH:-}" ]; then
   if downloaded "$VOLT_FRESH"; then say "PASS map of the destination downloaded by the app: $VOLT_FRESH"
@@ -343,13 +352,19 @@ if [ "${VOLT_STORY:-}" = picked ]; then
   exit
 fi
 if [ "${VOLT_STORY:-}" = early ]; then
-  # The level is typed 20 minutes before leaving, the app is closed meanwhile: it still counts, and goes down.
-  drive levels
-  flow "the trip is ended" scenarios/trip-ended.yaml || exit
-  sleep 1200
-  adb shell am force-stop "$VOLT_PKG"; sleep 5; open_app
-  flow "the trip prepared again, without giving the level" trip/start.yaml DEST="$DEST" TYPED="${VOLT_TYPED:-}" PICK=A EAT="" START="" PASS_LEVEL=yes || exit
-  drive drain $((${VOLT_START:?} - 3)) 36
+  # Ten kilometres and more than three minutes: a level given too long ago was lost after two.
+  drive drain $((${VOLT_START:?} - 6)) 36
+  exit
+fi
+if [ "${VOLT_STORY:-}" = carried ]; then
+  # The app is closed on the way and the car drives on: what it used meanwhile is counted once the trip is resumed.
+  drive go 5 && drive levels || exit
+  for km in 5 15; do
+    drive carried "$km" || exit
+    open_app
+    flow "the trip is resumed $km km further on" interruptions/resume.yaml DEST="$DEST" PASS_LEVEL=yes || exit
+    drive fallen
+  done
   exit
 fi
 if [ "${VOLT_STORY:-}" = unanswered ]; then

@@ -56,6 +56,10 @@ if [ -n "$window" ]; then say INFO "the charging screen said $window % at the en
 else say INFO "the arrival said by the charging screen could not be read"; fi
 if [ "$VOLT_STORY" = thirsty ]; then
   drive plan || exit
+  # The charger accepted in the window is the one driven to, at once and later: it was once replaced without a word.
+  drive onward 1 || exit
+  sleep 60
+  drive plan kept || exit
   # The whole way left, as the last leg was: its first part alone may be the flat or the slow one.
   new=$(legs | tail -n "+$((before + 1))" | awk '/: leg 1:/ { all = "" } { all = all $0 "\n" } END { printf "%s", all }')
   text="$(rate <<< "$last") kWh/km planned, $(rate <<< "$new") once the stops changed, $ratio times more used"

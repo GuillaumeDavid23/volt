@@ -1,0 +1,11 @@
+# The app was closed since: the level is still there, without being typed again.
+appId: fr.hexoria.volt.debug
+name: The level typed before is still on the home screen
+tags: [reroute]
+---
+- runFlow: ../sub/home.yaml
+- waitForAnimationToEnd
+- takeScreenshot: level-at-home-later
+- copyTextFrom:
+    id: volt_home_vehicle_level
+- evalScript: ${console.log('HOME LEVEL ' + maestro.copiedText)}

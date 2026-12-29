@@ -265,6 +265,17 @@ class DriveTest(unittest.TestCase):
             self.assertEqual(result, self.timed(phone, "replaced", change), self.said())
             self.assertRegex(self.said(), why)
 
+    def test_the_way_driven_with_the_app_closed_is_counted(self):
+        for km, now, result in ((5, "88 %", True), (5, "90 %", False), (5, None, False), (15, "84 %", True),
+                                (15, "88 %", False), (15, "70 %", False)):
+            phone, asked = ElectricPhone(self.out), []
+            change = lambda said, now=now, asked=asked: (asked.append(1), said | {"now": now if len(asked) > 1 else "90 %"})[1]
+            with mock.patch.object(drive, "adb", return_value=b"") as adb:
+                self.assertTrue(self.timed(phone, f"carried {km}", change))
+                self.assertIn("force-stop", adb.call_args_list[0].args)
+            self.assertEqual(1, len(asked))  # asking would start the app
+            self.assertEqual(result, self.timed(phone, "fallen", change), self.said())
+
     def test_a_charge_nobody_confirms_keeps_its_level(self):
         for now, left_s, result in (("12 %", 700, True), (None, 700, False), ("12 %", 100, False)):
             phone = ElectricPhone(self.out)

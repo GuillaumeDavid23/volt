@@ -78,6 +78,8 @@ SLOW_BEFORE_EXIT_M = 1300
 REROUTE_S = 120
 LEFT_LEAP_M = 20_000  # a detour adds some, the whole route much more
 LEFT_ROUNDING_M = 2_000  # a long distance is said to the kilometre
+CARRIED_FILE, CARRIED_MPS = "carried.json", 45
+LEAST_PER_KM, MOST_PER_KM = 0.2, 0.7  # points of a battery of 48 kWh, from a slow road to a motorway in winter
 LEFT_FILE, STOPS_FILE, LEVELS_FILE = "left-before.txt", "stops-before.json", "levels-before.json"
 AXIS_FILE, ADDED_S, UNKNOWN_AFTER_S = "route-before.json", 90, 5
 KEPT_EVERY_M, KEPT_M, KEPT_AROUND_M, KEPT_SHARE = 500, 60, 5000, 0.97
@@ -553,6 +555,36 @@ class Drive:
         noted.write_text(json.dumps(stops))
         return say("PASS" if stops else "FAIL", f"plan: {len(stops)} charging stop(s) ahead")
 
+    def carried(self, km):
+        """The app is closed and the car drives on: nothing may be asked meanwhile, that would start the app."""
+        self.fix(self.route.place(self.m), 0)
+        kept = {"now": self.said.get("now"), "km": km}
+        (OUT / CARRIED_FILE).write_text(json.dumps(kept))
+        adb("shell", "am", "force-stop", PKG)
+        end = min(self.m + km * 1000, self.route.length - 5000)
+        place = self.route.place(self.m)
+        while self.m < end:
+            self.m = min(self.m + CARRIED_MPS, end)
+            place = self.route.place(self.m)
+            (GPS / "pos").write_text(f"{place[0]:.6f} {place[1]:.6f} {CARRIED_MPS * KT_PER_MPS:.0f}\n")
+            time.sleep(1)
+        (GPS / "pos").write_text(f"{place[0]:.6f} {place[1]:.6f} 0\n")
+        time.sleep(2)
+        if adb("shell", "pidof", PKG).strip():
+            return say("FAIL", "carried: the app started again by itself, nothing is proven")
+        return say("INFO", f"carried: {km:g} km with the app closed, {kept['now']} before")
+
+    def fallen(self):
+        """The level went down by the way driven while the app was closed (carried)."""
+        before = json.loads((OUT / CARRIED_FILE).read_text())
+        for _ in range(4):
+            self.fix(self.route.place(self.m), 0)
+        shot(f"fallen-{before['km']:g}")
+        km, fell = before["km"], percent(str(before["now"])) - percent(str(self.said.get("now")))
+        right = max(1, km * LEAST_PER_KM - 0.5) <= fell <= km * MOST_PER_KM + 1
+        return say("PASS" if right else "FAIL", f"fallen: {before['now']} before, {self.said.get('now')} after {km:g} km "
+                   f"with the app closed, {self.said.get('dest')} at the end")
+
     def onward(self, km):
         """Drives off at once, whatever is being worked out: the guidance is there at every fix."""
         fixes = 0
@@ -914,10 +946,12 @@ def main(args):
         return drive.vague(float(args[1]))
     if what == "unanswered":
         return drive.unanswered(*map(float, args[1:]))
+    if what == "carried":
+        return drive.carried(float(args[1]))
     if what == "onward":
         return drive.onward(float(args[1]))
     if what in ("exit", "miss", "plan", "via", "levels", "axis", "added", "charging", "leave", "resumed", "arrival",
-                "arrive", "near", "beyond", "noted", "replaced", "fewer"):
+                "arrive", "near", "beyond", "noted", "replaced", "fewer", "fallen"):
         return getattr(drive, what)(*args[1:])
     raise SystemExit(__doc__)
 

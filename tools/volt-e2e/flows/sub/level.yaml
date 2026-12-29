@@ -8,6 +8,8 @@ appId: fr.hexoria.volt.debug
       visible:
         id: volt_trip_ask_level
     commands:
+      # PASS_LEVEL=yes: the app must still know it.
+      - assertTrue: ${typeof PASS_LEVEL === 'undefined' || PASS_LEVEL != 'yes'}
       - tapOn:
           id: volt_trip_ask_level
       - runFlow: start-level.yaml

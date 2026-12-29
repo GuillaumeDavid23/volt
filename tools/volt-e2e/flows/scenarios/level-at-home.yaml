@@ -1,0 +1,22 @@
+# The level is typed on the home screen, before any trip.
+appId: fr.hexoria.volt.debug
+name: Battery level typed on the home screen
+tags: [reroute]
+---
+- runFlow: ../sub/home.yaml
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible:
+        id: volt_home_vehicle_battery
+    commands:
+      - tapOn:
+          id: volt_home_handle
+      - waitForAnimationToEnd
+- tapOn:
+    id: volt_home_vehicle_battery
+- runFlow: picker.yaml
+- assertVisible:
+    id: volt_home_vehicle_level
+    text: ${LEVEL}.%
+- takeScreenshot: level-typed-at-home

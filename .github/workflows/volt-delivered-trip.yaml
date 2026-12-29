@@ -432,6 +432,7 @@ jobs:
           - { name: the battery from 20 to 8 %, report: battery-20, story: drain, dest: Caen, start: 20 }
           - { name: a charger without a charge, report: battery-parked, story: drain, dest: Caen, start: 20, park: 30 }
           - { name: the level typed 20 minutes before leaving, report: early, story: early, start: 60, dest: Le Havre }
+          - { name: the app closed while the car drives on, report: carried, story: carried, start: 90, dest: Le Havre }
           - { name: a charge nobody confirms, report: unanswered, story: unanswered, start: 20, dest: Caen }
     env:
       CAR: electric
@@ -624,12 +625,14 @@ jobs:
         include:
           - { name: a car that arrives under its reserve, report: under, story: restart, start: 100, clock: 1850, more: 8, arrive: 12 }
           - { name: charge ended with less than at the start, report: less, story: restart, start: 100 }
+          - { name: a car that uses more and changes its stops, report: thirsty, story: thirsty, start: 100 }
           - { name: a charge added on the way, report: added, story: added, start: 100, dest: Le Havre }
           - { name: a charge taken off among several, report: fewer, story: fewer, from: 49.8941 2.2957, dest: La Fl.che, typed: La Fleche, start: 50, fresh: France_Pays de la Loire_Sarthe }
           - { name: a toll-free route with a town added and the app killed, report: picked, story: picked, pick: B, start: 100, town: Gournay-en-Bray, dest: Le Havre }
           - { name: a town the battery does not cover, report: short, story: short, start: 100, pick: B, level: 86, town: Gournay-en-Bray, dest: Le Havre }
           - { name: a town no map leads to, report: unreached, story: unreached, start: 100, pick: B, town: Rennes, dest: Le Havre }
           - { name: the level typed 20 minutes before leaving, report: early, story: early, start: 60, dest: Le Havre }
+          - { name: the app closed while the car drives on, report: carried, story: carried, start: 90, dest: Le Havre }
           - { name: a charge nobody confirms, report: unanswered, story: unanswered, start: 20 }
     env:
       CAR: electric

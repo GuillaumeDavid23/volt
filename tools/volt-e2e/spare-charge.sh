@@ -13,7 +13,13 @@ spare_level() { # the level at the end told by the question, empty without a que
 never_asked() { flow "$1" scenarios/spare-silent.yaml; }
 
 drive plan || exit
-flow "level corrected to 48 %" scenarios/level.yaml LEVEL=48 || exit
+# Under 3 km VoltNav asks nothing: the driver is already looking for the way in.
+read -r lat lon <<< "$FROM"
+km=$(python3 -c 'import json, math, sys
+(a, b), (c, d) = map(float, sys.argv[2:]), json.load(open(sys.argv[1]))[0]
+print(int(111 * math.hypot(a - c, (b - d) * math.cos(math.radians(a)))))' "$VOLT_OUT/stops-before.json" "$lat" "$lon")
+[ "${km:-0}" -ge 5 ] || { say "FAIL the plan of the moment stops too near for this trial: ${km:-?} km"; fail=1; exit; }
+flow "level corrected to 67 %" scenarios/level.yaml LEVEL=67 || exit
 never_asked "a charge still needed is not offered to be removed" || exit
 drive plan kept || exit
 flow "level corrected to 85 %" scenarios/level.yaml LEVEL=85 || exit

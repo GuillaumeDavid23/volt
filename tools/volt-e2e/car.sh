@@ -148,13 +148,24 @@ says() { local v; for _ in 1 2 3 4 5 6; do v=$(said "$1"); [[ "$v" =~ ^$2$ ]] &&
 now_is() { says now "$1[^0-9]*%"; }
 # The points of the route, and how much of the route kept as <name> is still in the one of now (percent).
 keep_route() {
-  adb shell "am broadcast --user $CAR_USER -n $VOLT_PKG/fr.hexoria.volt.app.VoltScenarioReceiver --es ask route" < /dev/null > /dev/null
-  adb exec-out cat "/data/user/$CAR_USER/$VOLT_PKG/files/volt_scenario_route.txt" | sort -u > "$VOLT_OUT/route-$1.txt"
-  [ -s "$VOLT_OUT/route-$1.txt" ]
+  local reply count file="$VOLT_OUT/route-$1.txt"
+  rm -f "$file" || return 1
+  reply=$(adb shell "am broadcast --user $CAR_USER -n $VOLT_PKG/fr.hexoria.volt.app.VoltScenarioReceiver --es ask route" < /dev/null) || return 1
+  # The receiver reports the number of points it just wrote, before deduplication.
+  [[ $reply =~ result=.*data=\"?([1-9][0-9]*)\"?([[:space:],]|$) ]] || return 1
+  count=${BASH_REMATCH[1]}
+  adb exec-out cat "/data/user/$CAR_USER/$VOLT_PKG/files/volt_scenario_route.txt" > "$file.raw" || return 1
+  [ "$(wc -l < "$file.raw")" -eq "$count" ] || return 1
+  sort -u "$file.raw" > "$file" && [ -s "$file" ]
 }
-share() { keep_route now || { echo 0; return; }
-  echo $(( 100 * $(comm -12 "$VOLT_OUT/route-$1.txt" "$VOLT_OUT/route-now.txt" | wc -l) / $(wc -l < "$VOLT_OUT/route-$1.txt") )); }
-same_route() { local p; p=$(share "$1"); log "  $p % of the route $1 kept"; [ "$p" -ge 80 ]; }
+share() {
+  local common total ref="$VOLT_OUT/route-$1.txt"
+  keep_route now || return 1
+  total=$(wc -l < "$ref") && [ "$total" -gt 0 ] || return 1
+  common=$(comm -12 "$ref" "$VOLT_OUT/route-now.txt" | wc -l) || return 1
+  echo $(( 100 * common / total ))
+}
+same_route() { local p; p=$(share "$1") || return 1; log "  $p % of the route $1 kept"; [ "$p" -ge 80 ]; }
 # The badge follows the guidance, which counts again within a few seconds. It is drawn on the map: only the captures
 # show it, `uiautomator` does not.
 level() { scenario "--ei level $1" && sleep 12 && guided; }
@@ -233,7 +244,7 @@ other_route() {
   sleep 2; shot 11-routes
   p=$(dump | python3 "$DIR/car_ui.py" nth 1 ' km$') || { log "  no second route"; return 1; }
   adb shell input tap $p; at 60 "$START" > /dev/null && sleep 10 && start_guidance && keep_route chosen || return 1
-  p=$(share proposed); log "  the chosen route has $p % of the proposed one"; [ "$p" -lt 95 ]
+  p=$(share proposed) || return 1; log "  the chosen route has $p % of the proposed one"; [ "$p" -lt 95 ]
 }
 other_route_back() { host_back && same_route chosen; }
 other_stop_added() { scenario "--ei level 25" && add_stop 11-charge-offered && sleep 30 && says via 1 && same_route chosen; }

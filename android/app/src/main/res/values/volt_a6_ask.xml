@@ -51,10 +51,12 @@
   <string name="volt_a6_ask_check_level">Battery: about %1$d %%?</string>
   <string name="volt_a6_level_right">That’s right</string>
   <string name="volt_a6_level_correct">Change</string>
+  <string name="volt_a6_less_10">−10\u00a0%</string>
   <string name="volt_a6_less_5">−5\u00a0%</string>
   <string name="volt_a6_less_2">−2\u00a0%</string>
   <string name="volt_a6_more_2">+2\u00a0%</string>
   <string name="volt_a6_more_5">+5\u00a0%</string>
+  <string name="volt_a6_more_10">+10\u00a0%</string>
   <!-- Car alert: two short lines each, cut beyond. -->
   <string name="volt_car_ask_risk">Charge needed</string>
   <string name="volt_car_ask_comfort">Charge advised</string>

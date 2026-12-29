@@ -121,7 +121,7 @@ def visit(path, tried):
     for title in here:
         way = path + [title]
         before = crashes()
-        if not go_to(way):
+        if not (go_to(way) or go_to(way)):  # once more: a slow phone may still be drawing the row
             tried.append((way, "not found again"))
             continue
         name = re.sub(r"\W+", "-", "-".join(way))[:80]

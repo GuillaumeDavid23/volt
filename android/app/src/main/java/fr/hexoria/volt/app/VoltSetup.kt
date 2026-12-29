@@ -598,7 +598,9 @@ object VoltSetup {
             // Opened again on the road, the phone first gives the position it had before.
             val ageMs = SystemClock.elapsedRealtime() - t
             VoltFirstPositions.note(location, ageMs, estimate)
-            if (location.hasSpeed() && ageMs <= SocEstimator.MAX_FIX_GAP_MS) {
+            // The charge watch timestamps fixes on receipt. Never pass a cached position off as a new departure.
+            if (ageMs !in 0L..SocEstimator.MAX_FIX_GAP_MS) return@addListener
+            if (location.hasSpeed()) {
                 val at = SocEstimator.Position(location.latitude, location.longitude)
                 estimate.onFix(location.speed.toDouble(), t, at, VoltLevelQuestions.stood(app))
                 VoltFuel.onFix(app, location.speed.toDouble(), t)

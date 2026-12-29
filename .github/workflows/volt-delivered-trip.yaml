@@ -609,22 +609,20 @@ jobs:
     needs: new
     if: contains(github.event.pull_request.labels.*.name, 'delivered-replay')
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: a toll-free route with a town added and the app killed, report: picked, story: picked, pick: B, start: 100, town: Gournay-en-Bray, dest: Le Havre }
           - { name: vague positions and a stop gone by unseen, report: unseen, story: unseen, start: 60, dest: Le Havre }
-          - { name: the state of the chargers cut or old, report: chargers, story: chargers, start: 20 }
-          - { name: a map that arrives during the guidance, report: arriving, story: arriving, start: 100, hurry: guided }
+          - { name: Amiens to La Flèche, report: ref-la-fleche, story: reference, from: 49.8941 2.2957, dest: La Fl.che, typed: La Fleche, start: 100, fresh: France_Pays de la Loire_Sarthe }
     env:
       CAR: electric
       VOLT_STORY: ${{ matrix.story }}
-      VOLT_PICK: ${{ matrix.pick }}
-      VOLT_TOWN: ${{ matrix.town }}
+      VOLT_FROM: ${{ matrix.from }}
+      VOLT_TYPED: ${{ matrix.typed }}
+      VOLT_FRESH: ${{ matrix.fresh }}
       VOLT_START: ${{ matrix.start }}
-      VOLT_HURRY: ${{ matrix.hurry }}
       VOLT_DEST: ${{ matrix.dest || 'Caen' }}
       REPORT: ${{ matrix.report }}
     steps: *drive

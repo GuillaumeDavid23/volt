@@ -20,14 +20,15 @@ else
   fix='timeout 5 adb emu geo fix "$lon" "$lat" ${kt:+0 10 $kt}'
 fi
 nmea() { # <lat> <lon> <knots> <degrees>: what a receiver says, the position then the speed and the way it goes
+  # As the emulator's receiver reads them (GnssHwListener.cpp): the time without decimals, a magnetic variation.
   local gga rmc
   { read -r gga; read -r rmc; } < <(LC_ALL=C awk -v lat="$1" -v lon="$2" -v kt="$3" -v way="$4" \
     -v t="$(date -u +%H%M%S)" -v d="$(date -u +%d%m%y)" '
     function dm(x, w) { x = x < 0 ? -x : x; return sprintf("%0" w "d%07.4f", int(x), (x - int(x)) * 60) }
     BEGIN {
       at = dm(lat, 2) "," (lat < 0 ? "S" : "N") "," dm(lon, 3) "," (lon < 0 ? "W" : "E")
-      print "$GPGGA," t ".00," at ",1,10,1.0,0.0,M,0.0,M,,*47"
-      print "$GPRMC," t ".00,A," at "," kt "," way "," d ",,,A*6A"
+      print "$GPGGA," t "," at ",1,10,1.0,0.0,M,0.0,M,,*47"
+      print "$GPRMC," t ",A," at "," kt "," way "," d ",000.0,W*6A"
     }')
   timeout 5 adb emu geo nmea "$gga"
   timeout 5 adb emu geo nmea "$rmc"

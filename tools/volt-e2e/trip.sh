@@ -151,7 +151,7 @@ if [ -n "${VOLT_OLD_APK:-}" ] && [ "${VOLT_STORY:-}" != update ]; then update; o
 
 if [ "${VOLT_STORY:-}" = chargers ]; then . "$DIR/chargers-state.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = map ]; then . "$DIR/map-chargers.sh"; exit; fi
-if [ "${VOLT_STORY:-}" = abroad ]; then flow "a trip abroad: $DEST" scenarios/abroad.yaml DEST="$DEST" START="${VOLT_START:-}"; exit; fi
+if [ "${VOLT_STORY:-}" = abroad ]; then flow "a trip abroad: $DEST" scenarios/abroad.yaml DEST="$DEST" AT="$VOLT_AT" START="${VOLT_START:-}"; exit; fi
 # What comes from the servers kept to a trickle: the speed of the emulator's own network setting changed nothing.
 trickle() { # trickle <-I|-D>
   local t

@@ -447,8 +447,8 @@ jobs:
           - { name: Abbeville to Amiens, report: ref-amiens, story: reference, from: 50.1055 1.8358, dest: Amiens, start: 60, whole: 'yes', fresh: France_Picardy_Somme }
           - { name: Abbeville to Le Havre, report: ref-le-havre, story: reference, from: 50.1055 1.8358, dest: Le Havre, start: 100, fresh: France_Upper Normandy }
           - { name: Amiens to La Flèche, report: ref-la-fleche, story: reference, from: 49.8941 2.2957, dest: La Fl.che, typed: La Fleche, start: 100, fresh: France_Pays de la Loire_Sarthe }
-          - { name: Lille to Brussels, report: ref-bruxelles, story: abroad, from: 50.6366 3.0635, dest: Bruxelles, start: 100, fresh: Belgium }
-          - { name: Metz to Luxembourg, report: ref-luxembourg, story: abroad, from: 49.1193 6.1757, dest: Luxembourg, start: 40, fresh: Luxembourg }
+          - { name: Lille to Brussels, report: ref-bruxelles, story: abroad, from: 50.6366 3.0635, dest: Bruxelles, at: '50.8467,4.3525', start: 100, fresh: Belgium }
+          - { name: Metz to Luxembourg, report: ref-luxembourg, story: abroad, from: 49.1193 6.1757, dest: Luxembourg, at: '49.6113,6.1294', start: 40, fresh: Luxembourg }
           - { name: a charge the corrected level makes useless and removed, report: spare, story: spare, dest: Rouen, start: 45 }
           - { name: a charge the corrected level makes useless and kept, report: spare-kept, story: spare, dest: Rouen, start: 45, answer: keep }
           - { name: an exit missed on the real motorway and a car park near the destination, report: guidance, story: guidance, dest: Le Havre }
@@ -461,6 +461,7 @@ jobs:
       VOLT_WHOLE: ${{ matrix.whole }}
       VOLT_ANSWER: ${{ matrix.answer }}
       VOLT_TYPED: ${{ matrix.typed }}
+      VOLT_AT: ${{ matrix.at }}
       VOLT_FRESH: ${{ matrix.fresh }}
       REPORT: ${{ matrix.report }}
     steps: *drive

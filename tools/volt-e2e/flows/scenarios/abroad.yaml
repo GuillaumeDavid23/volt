@@ -17,18 +17,33 @@ tags: [reroute]
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: abroad-search
-# The streets of that name around come first: the place itself may be far down.
+# The streets of that name around come first: the place itself may be far down, or not known at all without its map.
 - scrollUntilVisible:
     element:
       id: fr\.hexoria\.volt.*:id/title
       text: ${DEST}.*
     direction: DOWN
     timeout: 60000
+    optional: true
 - takeScreenshot: abroad-found
-- tapOn:
-    id: fr\.hexoria\.volt.*:id/title
-    text: ${DEST}.*
-    index: 0
+- runFlow:
+    when:
+      visible:
+        id: fr\.hexoria\.volt.*:id/title
+        text: ${DEST}.*
+    commands:
+      - tapOn:
+          id: fr\.hexoria\.volt.*:id/title
+          text: ${DEST}.*
+          index: 0
+# Not found by its name: opened from the link of another app.
+- runFlow:
+    when:
+      notVisible: ^(Itinéraire|Route)$
+    commands:
+      - openLink: geo:${AT}?z=12
+- waitForAnimationToEnd
+- takeScreenshot: abroad-place
 - extendedWaitUntil:
     visible: ^(Itinéraire|Route)$
     timeout: 20000

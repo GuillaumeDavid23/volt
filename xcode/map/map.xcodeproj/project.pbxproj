@@ -93,10 +93,12 @@
 		BBB7060C23E45F3400A7F29A /* isolines_manager.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BBB7060A23E45F3300A7F29A /* isolines_manager.hpp */; };
 		BBD9E2C61EE9D01900DF189A /* routing_mark.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BBD9E2C41EE9D01900DF189A /* routing_mark.cpp */; };
 		A6030000000000000000B020 /* traffic_event_mark.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A6030000000000000000F020 /* traffic_event_mark.cpp */; };
+		B0170C00000000000000B001 /* volt_charger_mark.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0170C00000000000000F001 /* volt_charger_mark.cpp */; };
 		A6030000000000000000B014 /* map_context_tracker.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A6030000000000000000F014 /* map_context_tracker.cpp */; };
 		A6030000000000000000B013 /* destination_street.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A6030000000000000000F013 /* destination_street.cpp */; };
 		BBD9E2C71EE9D01900DF189A /* routing_mark.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BBD9E2C51EE9D01900DF189A /* routing_mark.hpp */; };
 		A6030000000000000000B021 /* traffic_event_mark.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A6030000000000000000F021 /* traffic_event_mark.hpp */; };
+		B0170C00000000000000B002 /* volt_charger_mark.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B0170C00000000000000F002 /* volt_charger_mark.hpp */; };
 		A6030000000000000000B016 /* map_context_tracker.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A6030000000000000000F016 /* map_context_tracker.hpp */; };
 		A6030000000000000000B015 /* destination_street.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A6030000000000000000F015 /* destination_street.hpp */; };
 		BBFC7E3A202D29C000531BE7 /* user_mark_layer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BBFC7E38202D29BF00531BE7 /* user_mark_layer.cpp */; };
@@ -259,10 +261,12 @@
 		BBB7060A23E45F3300A7F29A /* isolines_manager.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = isolines_manager.hpp; sourceTree = "<group>"; };
 		BBD9E2C41EE9D01900DF189A /* routing_mark.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = routing_mark.cpp; sourceTree = "<group>"; };
 		A6030000000000000000F020 /* traffic_event_mark.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = traffic_event_mark.cpp; sourceTree = "<group>"; };
+		B0170C00000000000000F001 /* volt_charger_mark.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt_charger_mark.cpp; sourceTree = "<group>"; };
 		A6030000000000000000F014 /* map_context_tracker.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = map_context_tracker.cpp; sourceTree = "<group>"; };
 		A6030000000000000000F013 /* destination_street.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = destination_street.cpp; sourceTree = "<group>"; };
 		BBD9E2C51EE9D01900DF189A /* routing_mark.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = routing_mark.hpp; sourceTree = "<group>"; };
 		A6030000000000000000F021 /* traffic_event_mark.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = traffic_event_mark.hpp; sourceTree = "<group>"; };
+		B0170C00000000000000F002 /* volt_charger_mark.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt_charger_mark.hpp; sourceTree = "<group>"; };
 		A6030000000000000000F016 /* map_context_tracker.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = map_context_tracker.hpp; sourceTree = "<group>"; };
 		A6030000000000000000F015 /* destination_street.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = destination_street.hpp; sourceTree = "<group>"; };
 		BBFC7E38202D29BF00531BE7 /* user_mark_layer.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = user_mark_layer.cpp; sourceTree = "<group>"; };
@@ -470,6 +474,8 @@
 				A6030000000000000000F013 /* destination_street.cpp */,
 				BBD9E2C51EE9D01900DF189A /* routing_mark.hpp */,
 				A6030000000000000000F021 /* traffic_event_mark.hpp */,
+				B0170C00000000000000F001 /* volt_charger_mark.cpp */,
+				B0170C00000000000000F002 /* volt_charger_mark.hpp */,
 				A6030000000000000000F016 /* map_context_tracker.hpp */,
 				A6030000000000000000F015 /* destination_street.hpp */,
 				45F6EE9C1FB1C77500019892 /* search_api.cpp */,
@@ -568,6 +574,7 @@
 				456E1B3B1F9A3C2A009C32E1 /* search_mark.hpp in Headers */,
 				BBD9E2C71EE9D01900DF189A /* routing_mark.hpp in Headers */,
 				A6030000000000000000B021 /* traffic_event_mark.hpp in Headers */,
+				B0170C00000000000000B002 /* volt_charger_mark.hpp in Headers */,
 				A6030000000000000000B016 /* map_context_tracker.hpp in Headers */,
 				A6030000000000000000B015 /* destination_street.hpp in Headers */,
 				3DEE1ADE21EE03B400054A91 /* power_management_schemas.hpp in Headers */,
@@ -767,6 +774,7 @@
 				3DEE1AE121EE03B400054A91 /* power_management_schemas.cpp in Sources */,
 				BBD9E2C61EE9D01900DF189A /* routing_mark.cpp in Sources */,
 				A6030000000000000000B020 /* traffic_event_mark.cpp in Sources */,
+				B0170C00000000000000B001 /* volt_charger_mark.cpp in Sources */,
 				A6030000000000000000B014 /* map_context_tracker.cpp in Sources */,
 				A6030000000000000000B013 /* destination_street.cpp in Sources */,
 			);

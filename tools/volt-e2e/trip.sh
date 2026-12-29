@@ -243,7 +243,14 @@ if [ "${VOLT_STORY:-}" = added ]; then
   flow "charge proposed on the way, added" scenarios/stop-added.yaml || exit
   drive added || exit
   # The map once stayed where the stop was added while the guidance went on: what it shows all along is kept.
-  (n=0; while sleep 12; do n=$((n + 1)); adb exec-out screencap -p > "$VOLT_OUT/added-way-$n.png"; done) & looks=$!
+  # With what each thread does, to tell a stuck map from a slow one.
+  (n=0; while sleep 12; do
+    n=$((n + 1)); adb exec-out screencap -p > "$VOLT_OUT/added-way-$n.png"
+    case $n in 2 | 3 | 6)
+      adb shell "top -H -b -n 1 -m 25 -p $(pid)" > "$VOLT_OUT/threads-$n.txt" 2>&1
+      adb shell "debuggerd -b $(pid)" > "$VOLT_OUT/stacks-$n.txt" 2>&1 ;;
+    esac
+  done) & looks=$!
   drive charge 0
   kill "$looks" 2> /dev/null
   exit

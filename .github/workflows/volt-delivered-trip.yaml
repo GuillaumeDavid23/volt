@@ -63,6 +63,7 @@ jobs:
       || contains(github.event.pull_request.labels.*.name, 'delivered-reference')
       || contains(github.event.pull_request.labels.*.name, 'delivered-answers')
       || contains(github.event.pull_request.labels.*.name, 'delivered-chargers')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-added')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -478,7 +479,6 @@ jobs:
           - { name: Metz to Luxembourg, report: ref-luxembourg, story: abroad, from: 49.1193 6.1757, dest: Luxembourg, at: '49.6113,6.1294', start: 40, fresh: Luxembourg }
           - { name: a charge the corrected level makes useless and removed, report: spare, story: spare, dest: Yvetot, start: 75 }
           - { name: a charge the corrected level makes useless and kept, report: spare-kept, story: spare, dest: Yvetot, start: 75, answer: keep }
-          - { name: a charge added on the way, report: added, story: added, dest: Le Havre, start: 100 }
           - { name: a trip resumed before its charge, report: resumed, story: reference, from: 50.1055 1.8358, dest: Le Havre, start: 100 }
     env:
       CAR: electric
@@ -490,6 +490,24 @@ jobs:
       VOLT_AT: ${{ matrix.at }}
       VOLT_FRESH: ${{ matrix.fresh }}
       REPORT: ${{ matrix.report }}
+    steps: *drive
+
+  # Alone with its own label: the map once stood still after the stop was added.
+  added:
+    name: Delivered app, a charge added on the way
+    needs: new
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-answers')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-added')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CAR: electric
+      VOLT_STORY: added
+      VOLT_DEST: Le Havre
+      VOLT_START: 100
+      REPORT: added
     steps: *drive
 
   untried:

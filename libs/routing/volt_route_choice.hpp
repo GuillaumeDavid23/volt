@@ -131,4 +131,9 @@ struct SwitchInput
 };
 
 SwitchDecision DecideSwitch(SwitchInput const & in, SwitchParams const & params = {});
+
+/// The driver picked a toll-free variant: its routes are built with tolls avoided. When that finds no route (a stop
+/// on a toll motorway, the car already on one), build it again with tolls: the pick is a preference, unlike tolls
+/// avoided in the driver's settings.
+bool RetryPickedVariantWithTolls(bool routeNotFound, bool variantAvoidsTolls, bool userAvoidsTolls);
 }  // namespace routing::volt

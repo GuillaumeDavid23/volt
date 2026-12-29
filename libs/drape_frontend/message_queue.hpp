@@ -30,6 +30,8 @@ public:
   // Interrupts the current or the next PopMessage(true). A PopMessage(false) leaves it pending.
   void CancelWait();
   void Clear();
+  size_t GetCount(Message::Type type) const;
+  size_t GetSize() const;
 
   using FilterMessageFn = std::function<bool(ref_ptr<Message>)>;
   void EnableMessageFiltering(FilterMessageFn && filter);
@@ -38,7 +40,6 @@ public:
 
 #ifdef DEBUG_MESSAGE_QUEUE
   bool IsEmpty() const;
-  size_t GetSize() const;
 #endif
 
 #ifdef DRAPE_QUEUE_TRACE

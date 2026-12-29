@@ -140,17 +140,26 @@ void MessageQueue::InstantFilter(FilterMessageFn && filter)
   m_filter = nullptr;
 }
 
-#ifdef DEBUG_MESSAGE_QUEUE
-bool MessageQueue::IsEmpty() const
+size_t MessageQueue::GetCount(Message::Type type) const
 {
   std::lock_guard<std::mutex> lock(m_mutex);
-  return m_messages.empty() && m_lowPriorityMessages.empty();
+  auto const count = std::ranges::count_if(m_messages, [type](auto const & m) { return m.first->GetType() == type; });
+  auto const lowCount =
+      std::ranges::count_if(m_lowPriorityMessages, [type](auto const & m) { return m->GetType() == type; });
+  return static_cast<size_t>(count + lowCount);
 }
 
 size_t MessageQueue::GetSize() const
 {
   std::lock_guard<std::mutex> lock(m_mutex);
   return m_messages.size() + m_lowPriorityMessages.size();
+}
+
+#ifdef DEBUG_MESSAGE_QUEUE
+bool MessageQueue::IsEmpty() const
+{
+  std::lock_guard<std::mutex> lock(m_mutex);
+  return m_messages.empty() && m_lowPriorityMessages.empty();
 }
 #endif
 

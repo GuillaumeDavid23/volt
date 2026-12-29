@@ -66,7 +66,8 @@ interface TrafficProvider {
  * concession companies (Sanef A1/A16/A26/A29 in the Somme and Pas-de-Calais) are NOT included.
  */
 class BisonFuteDirProvider(
-    private val eventsUrl: String = "$BASE/Evenementiel-DIR/grt/RRN/content.xml",
+    /** null: speeds only, for builds whose events come from the VoltNav server's national file. */
+    private val eventsUrl: String? = "$BASE/Evenementiel-DIR/grt/RRN/content.xml",
     private val speedsUrl: String = "$BASE/QTV-DIR/qtvDir.xml",
     private val sitesUrl: String = "$BASE/QTV-DIR/refDir.csv",
     private val sitesMaxAgeMs: Long = 24 * FreshnessPolicy.HOUR,
@@ -81,8 +82,9 @@ class BisonFuteDirProvider(
         "Pas les autoroutes à péage des sociétés concessionnaires."
 
     override fun refresh(http: HttpFetcher, store: TrafficStore, nowMs: Long): ProviderUpdate {
-        val events =
-            fetch(http, store, Feed(FEED_EVENTS, eventsUrl) { Datex2Parser.parseSituations(it, source) }, nowMs)
+        val events = eventsUrl?.let { url ->
+            fetch(http, store, Feed(FEED_EVENTS, url) { Datex2Parser.parseSituations(it, source) }, nowMs)
+        } ?: Fetched(RefreshStatus.UNCHANGED, null, null, null)
         val speeds = fetch(http, store, Feed(FEED_SPEEDS, speedsUrl) { Datex2Parser.parseMeasurements(it) }, nowMs)
         val sites =
             fetch(http, store, Feed(FEED_SITES, sitesUrl, sitesMaxAgeMs) { DirSiteTable.parseStrict(it) }, nowMs)

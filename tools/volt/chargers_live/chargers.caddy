@@ -1,0 +1,14 @@
+# Route of the charger relay, to import in the volt.hexoria.fr site block BEFORE the catch-all of the site. Read only,
+# two kinds of files, the same for everyone. Nothing that identifies the phone reaches the relay.
+@voltchargers {
+	method GET
+	path /bornes/chargers-FR.json /bornes/chargers-FR-*.tsv.gz
+}
+handle @voltchargers {
+	uri strip_prefix /bornes
+	reverse_proxy voltnav-chargers:8788 {
+		header_up -Authorization
+		header_up -Cookie
+		header_up -X-Forwarded-For
+	}
+}

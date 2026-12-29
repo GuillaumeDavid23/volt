@@ -107,7 +107,7 @@ class BatteryCapacityTest {
         assertEquals(60.0 - kwh / effective * 100, arrival, 1e-9)
         // Estimate carried forward: same kWh per point as its anchor.
         var now = 0L
-        val estimate = SocEstimator({ km, _ -> 0.15 * km }, { nominal }, { now })
+        val estimate = SocEstimator({ 0.15 * it.lengthKm }, { nominal }, { now })
         estimate.anchor(reading)
         estimate.onFix(25.0, 0L)
         repeat(400) {

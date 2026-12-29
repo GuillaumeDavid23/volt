@@ -37,15 +37,24 @@ rows() {
   sleep "$(python3 -c "import time; print(max(0, 6 - (time.time() - $t0)))")"
   adb exec-out uiautomator dump /dev/tty > "$OUT/$1-6s.xml" 2> /dev/null
   adb exec-out screencap -p > "$OUT/$1.png" 2> /dev/null
-  # Online rows come below the local ones, out of the screen: scroll the list down to read its end too.
-  adb shell input swipe 540 2100 540 1200 400 > /dev/null 2>&1; sleep 1
-  adb exec-out uiautomator dump /dev/tty > "$OUT/$1-end.xml" 2> /dev/null
-  adb exec-out screencap -p > "$OUT/$1-end.png" 2> /dev/null
   python3 "$DIR/online_rows.py" < "$OUT/$1-3s.xml" > "$OUT/$1-3s.txt"
   python3 "$DIR/online_rows.py" < "$OUT/$1-6s.xml" > "$OUT/$1-6s.txt"
-  python3 "$DIR/online_rows.py" < "$OUT/$1-end.xml" > "$OUT/$1-end.txt"
   python3 "$DIR/online_rows.py" errors < "$OUT/$1-6s.xml" > "$OUT/$1-errors.txt"
-  python3 "$DIR/online_rows.py" errors < "$OUT/$1-end.xml" >> "$OUT/$1-errors.txt"
+  # Online rows come below the local ones (often dozens): scroll to the end of the list, reading every screen,
+  # until a swipe shows nothing new. The first swipe may only open the sheet.
+  : > "$OUT/$1-end.txt"
+  local i prev="" cur
+  for i in $(seq 1 25); do
+    adb shell input swipe 540 2000 540 700 300 > /dev/null 2>&1; sleep 1
+    adb exec-out uiautomator dump /dev/tty > "$OUT/$1-end.xml" 2> /dev/null
+    cur=$(python3 "$DIR/online_rows.py" < "$OUT/$1-end.xml")
+    printf '%s\n' "$cur" >> "$OUT/$1-end.txt"
+    python3 "$DIR/online_rows.py" errors < "$OUT/$1-end.xml" >> "$OUT/$1-errors.txt"
+    [ "$cur" = "$prev" ] && break
+    prev=$cur
+  done
+  adb exec-out screencap -p > "$OUT/$1-end.png" 2> /dev/null
+  echo "$i swipes, $(sort -u "$OUT/$1-end.txt" | grep -c .) distinct titles" > "$OUT/$1-end-count.txt"
 }
 
 rows off || exit 1

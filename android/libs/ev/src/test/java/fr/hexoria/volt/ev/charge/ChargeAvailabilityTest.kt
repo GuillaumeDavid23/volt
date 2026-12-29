@@ -33,6 +33,20 @@ class ChargeAvailabilityTest {
     }
 
     @Test
+    fun twoReportsOfTheSameTimeThatDisagreeAreNotBelieved() {
+        val lines = listOf(
+            "A1,en_service,libre,2026-12-17 09:50:00+00:00",
+            "A1,hors_service,inconnu,2026-12-17 09:50:00+00:00",
+        )
+        listOf(lines, lines.reversed()).forEach { order ->
+            val text = (listOf(csv.lines()[0].substringBefore(",etat_prise")) + order).joinToString("\n")
+            val a = ChargeAvailability.parse(text.reader().buffered()) { stations[it] }.getValue("A")
+            assertEquals(1, a.unknown)
+            assertEquals(1, a.points)
+        }
+    }
+
+    @Test
     fun aRecentFreeReportIsShownOnlyForANearStop() {
         val a = status.getValue("A")
         assertEquals(Availability.AVAILABLE, AvailabilityPolicy.shown(a, now, etaS = 10 * 60.0))

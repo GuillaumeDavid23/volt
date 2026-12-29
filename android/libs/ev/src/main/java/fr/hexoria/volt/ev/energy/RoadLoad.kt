@@ -57,7 +57,7 @@ internal open class RoadLoad(private val massKg: Double, private val cdA: Double
 
     private fun weatherFactor(c: SegmentConditions): Double = when {
         c.snow -> PhysicsEnergyModel.SNOW_ROLLING_FACTOR
-        c.precipitationMmH >= PhysicsEnergyModel.WET_ROAD_MM_H -> PhysicsEnergyModel.WET_ROLLING_FACTOR
+        c.precipitationMmH >= PhysicsEnergyModel.WET_ROAD_MM_H -> PhysicsEnergyModel.wetRolling(c.precipitationMmH)
         else -> 1.0
     }
 }

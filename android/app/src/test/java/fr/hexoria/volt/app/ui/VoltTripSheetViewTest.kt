@@ -54,7 +54,7 @@ class VoltTripSheetViewTest {
         assertTrue(p.text(R.id.volt_trip_prices).startsWith("Énergie consommée : "))
         assertEquals("Vers Royan", p.text(R.id.volt_trip_destination))
         // The folded panel: the charges and their time, then the strip with the level at arrival.
-        assertEquals("3 recharges · 2 h 17 de charge", p.text(R.id.volt_trip_arrival))
+        assertEquals("3 recharges · 2 h 17 d’arrêt", p.text(R.id.volt_trip_arrival))
         assertEquals("15 %\narrivée", p.text(R.id.volt_prep_strip_end))
         assertEquals("Première recharge · 18:53", p.text(R.id.volt_prep_first_when))
         assertEquals(View.GONE, p.findViewById<View>(R.id.volt_prep_direct).visibility)
@@ -64,7 +64,7 @@ class VoltTripSheetViewTest {
     @Test
     fun aTripWithOneChargeSaysEachThingOnce() {
         val p = panel(VoltTripSamples.oneChargeInput())
-        assertEquals("1 recharge · 21 min de charge", p.text(R.id.volt_trip_arrival))
+        assertEquals("1 recharge · 21 min d’arrêt", p.text(R.id.volt_trip_arrival))
         assertEquals("41 %\ndépart", p.text(R.id.volt_prep_strip_start))
         assertEquals("16 %\narrivée", p.text(R.id.volt_prep_strip_end))
         assertEquals("Recharge · 17:45", p.text(R.id.volt_prep_first_when))
@@ -86,7 +86,7 @@ class VoltTripSheetViewTest {
         val lines = p.timeline().map { it.text(R.id.volt_trip_stop_line2) }
         assertTrue(lines[1], lines[1].startsWith("Repas et recharge 1 h 05"))
         assertTrue(lines[1], "Le Relais du Marais, à environ 120 m (horaires inconnus)" in lines[1])
-        assertTrue(lines[2], lines[2].startsWith("Recharge 52 min"))
+        assertTrue(lines[2], lines[2].startsWith("Arrêt 52 min"))
         // Twenty more minutes than the charge alone, once.
         assertEquals("3 recharges · 2 h 37 d’arrêt", p.text(R.id.volt_trip_arrival))
     }
@@ -127,7 +127,7 @@ class VoltTripSheetViewTest {
         assertEquals("Départ · 62 %", steps[0].text(R.id.volt_trip_stop_name))
         assertEquals("Ionity Aire de Poitiers Sud", steps[1].text(R.id.volt_trip_stop_name))
         assertEquals("180 km · arr. 18:53 · 14 % → 72 %", steps[1].text(R.id.volt_trip_stop_line1))
-        assertTrue(steps[1].text(R.id.volt_trip_stop_line2).startsWith("Recharge 45 min"))
+        assertTrue(steps[1].text(R.id.volt_trip_stop_line2).startsWith("Arrêt 45 min"))
         assertEquals("TotalEnergies Saintes", steps[3].text(R.id.volt_trip_stop_name))
         assertEquals("Royan", steps[4].text(R.id.volt_trip_stop_name))
         assertEquals("arr. 02:25 · 15 % à l'arrivée", steps[4].text(R.id.volt_trip_stop_line1))

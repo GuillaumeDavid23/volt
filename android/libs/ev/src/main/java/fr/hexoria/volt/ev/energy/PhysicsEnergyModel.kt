@@ -121,6 +121,15 @@ class PhysicsEnergyModel(val params: VehicleEnergyParams) {
         const val TYRE_COLD_PER_C = 0.006
         const val WET_ROAD_MM_H = 0.2
         const val WET_ROLLING_FACTOR = 1.15
+
+        /** From there Météo-France calls the rain heavy. */
+        const val HEAVY_RAIN_MM_H = 8.0
+
+        /**
+         * Tyres pushing the water of a heavy rain: the 40 Wh/km that three cars used on top of the dry road at 110 km/h
+         * (bevolt.com, docs/volt/ENERGY_MODEL.md §3.2). In between, the factor follows the rain.
+         */
+        const val HEAVY_RAIN_ROLLING_FACTOR = 1.8
         const val SNOW_ROLLING_FACTOR = 1.3
 
         /** Logarithmic wind profile: the wind at about 1 m is about 0.7 times the one at 10 m on open land. */
@@ -155,6 +164,12 @@ class PhysicsEnergyModel(val params: VehicleEnergyParams) {
 
         @JvmStatic
         fun airDensity(tempC: Double): Double = SEA_LEVEL_PA / (AIR_GAS_CONSTANT * (tempC + KELVIN))
+
+        @JvmStatic
+        fun wetRolling(rainMmH: Double): Double {
+            val heavy = ((rainMmH - WET_ROAD_MM_H) / (HEAVY_RAIN_MM_H - WET_ROAD_MM_H)).coerceIn(0.0, 1.0)
+            return WET_ROLLING_FACTOR + (HEAVY_RAIN_ROLLING_FACTOR - WET_ROLLING_FACTOR) * heavy
+        }
 
         @JvmStatic
         fun coldTyreFactor(tempC: Double) = 1 + TYRE_COLD_PER_C * max(0.0, REFERENCE_TEMP_C - tempC)

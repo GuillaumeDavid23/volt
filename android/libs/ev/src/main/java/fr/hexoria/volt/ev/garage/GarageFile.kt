@@ -131,20 +131,24 @@ object GarageFile {
         append(",\"km\":").append(l.km).append(",\"measured\":").append(l.measured)
         append(",\"engine\":").append(MiniJson.quote(l.engineVersion))
         l.legacyFactor?.let { append(",\"legacyFactor\":").append(it) }
-        if (l.samples.isNotEmpty()) {
-            append(",\"samples\":[")
-            l.samples.forEachIndexed { i, s ->
-                if (i > 0) append(',')
-                append("{\"r\":").append(s.ratio).append(",\"km\":").append(s.km)
-                if (s.speedKmh.isFinite()) append(",\"v\":").append(s.speedKmh)
-                s.tempC?.takeIf { it.isFinite() }?.let { append(",\"t\":").append(it) }
-                s.energyRatio?.takeIf { it.isFinite() }?.let { append(",\"e\":").append(it) }
-                s.packTempC?.takeIf { it.isFinite() }?.let { append(",\"b\":").append(it) }
-                append(",\"wet\":").append(s.wet).append(",\"m\":").append(s.measured).append('}')
-            }
-            append(']')
-        }
+        samplesJson("samples", l.samples)
+        samplesJson("earlier", l.earlier)
         append('}')
+    }
+
+    private fun StringBuilder.samplesJson(name: String, samples: List<CalibrationSample>) {
+        if (samples.isEmpty()) return
+        append(",\"").append(name).append("\":[")
+        samples.forEachIndexed { i, s ->
+            if (i > 0) append(',')
+            append("{\"r\":").append(s.ratio).append(",\"km\":").append(s.km)
+            if (s.speedKmh.isFinite()) append(",\"v\":").append(s.speedKmh)
+            s.tempC?.takeIf { it.isFinite() }?.let { append(",\"t\":").append(it) }
+            s.energyRatio?.takeIf { it.isFinite() }?.let { append(",\"e\":").append(it) }
+            s.packTempC?.takeIf { it.isFinite() }?.let { append(",\"b\":").append(it) }
+            append(",\"wet\":").append(s.wet).append(",\"m\":").append(s.measured).append('}')
+        }
+        append(']')
     }
 
     private fun StringBuilder.chargeChoiceJson(c: ChargeChoicePrefs) {
@@ -262,9 +266,12 @@ object GarageFile {
         measured = m["measured"] == true,
         // Files written before energy-2.0 have no engine: their factor belongs to the Alpha 1-3 model.
         engineVersion = m["engine"] as? String ?: EnergyEngine.LEGACY_VERSION,
-        samples = (m["samples"] as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.let(::sample) },
+        samples = samples(m["samples"]),
         legacyFactor = (m["legacyFactor"] as? Double)?.takeIf { it.isFinite() && it > 0 },
+        earlier = samples(m["earlier"]),
     )
+
+    private fun samples(v: Any?) = (v as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.let(::sample) }
 
     private fun sample(m: Map<*, *>): CalibrationSample? {
         val ratio = (m["r"] as? Double)?.takeIf { it.isFinite() && it > 0 } ?: return null

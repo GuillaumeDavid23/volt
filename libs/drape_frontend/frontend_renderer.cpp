@@ -60,6 +60,10 @@ double constexpr kVSyncInterval = 0.06;
 // Metal/Vulkan rendering is fast, so we can decrease sync inverval.
 double constexpr kVSyncIntervalMetalVulkan = 0.03;
 double constexpr kMinMessagesTime = 0.004;
+// Volt: of the time that the frame took.
+double constexpr kMinMessagesShare = 0.25;
+// Volt: seconds without reading a position while one waits in the queue.
+double constexpr kMaxPositionDelay = 0.5;
 
 std::string const kTransitBackgroundColor = "TransitBackground";
 
@@ -474,6 +478,7 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
 
   case Message::Type::GpsInfo:
   {
+    m_lastPositionTimer.Reset();
 #ifdef SCENARIO_ENABLE
     if (m_scenarioManager->IsRunning())
       break;
@@ -2160,6 +2165,9 @@ void FrontendRenderer::RenderFrame()
       syncInverval = std::min(syncInverval, std::max(0.75 * m_followFrameRate.GetFrameTime(),
                                                      m_frameData.m_timer.ElapsedSeconds() + kMinMessagesTime));
     }
+    // A slow device that takes one message per frame never catches up: the positions wait behind the tiles, and the
+    // car stays where it was.
+    syncInverval = std::max(syncInverval, (1.0 + kMinMessagesShare) * m_frameData.m_timer.ElapsedSeconds());
 
     // The new tiles are more urgent than another frame with the old ones.
     if (m_paletteSwitch)
@@ -2175,6 +2183,11 @@ void FrontendRenderer::RenderFrame()
       availableTime = syncInverval - m_frameData.m_timer.ElapsedSeconds();
     }
     while (availableTime > 0.0);
+
+    // The share above is not enough when the tiles of a new route come faster than they are read.
+    if (m_lastPositionTimer.ElapsedSeconds() > kMaxPositionDelay)
+      ProcessMessagesUpTo(Message::Type::GpsInfo);
+    ProcessMessagesOver(kMaxWaitingMessages);
   }
 
 #ifndef DISABLE_SCREEN_PRESENTATION

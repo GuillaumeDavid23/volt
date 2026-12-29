@@ -635,6 +635,14 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     {
       fullBuild = true;
       code = DoCalculateRoute(checkpoints, startDirection, delegate, route);
+      if (volt::RetryPickedVariantWithTolls(code == RouterResultCode::RouteNotFound, m_activeAvoidTolls,
+                                            userAvoidsTolls) &&
+          !delegate.IsCancelled())
+      {
+        LOG(LINFO, ("VoltNav: no route without tolls for the picked variant, building it with tolls"));
+        m_requestRoutingOptions->Remove(RoutingOptions::Road::Toll);
+        code = DoCalculateRoute(checkpoints, startDirection, delegate, route);
+      }
 
       // VoltNav: the Intelligent profile's detour is bounded by what it gains (see volt::KeepSmootherRoute).
       // Build the route with the upstream weights too and keep it when the smoother one is not worth it.

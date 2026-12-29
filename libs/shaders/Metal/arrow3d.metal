@@ -110,7 +110,7 @@ float3 ShadeVehicle(float3 paint, float material, float3 normal, constant Unifor
 
   float up = 0.5 - 0.5 * normal.z;
   float direct = max(0.0, dot(normal, toLight));
-  float light = mix(0.42 + 0.22 * up + 0.42 * direct, 0.36 + 0.22 * up + 0.24 * direct, night);
+  float light = mix(0.42 + 0.22 * up + 0.42 * direct, 0.5 + 0.26 * up + 0.24 * direct, night);
 
   float facing = max(0.0, dot(normal, toView));
   float grazing = (1.0 - facing) * (1.0 - facing);

@@ -21,6 +21,9 @@ data class StationStatus(
     val reportedAtMs: Long,
     /** What VoltNav's server adds, null when the statuses come straight from the national file. */
     val live: Live? = null,
+    /** National file only: newest report of a free point, and of an occupied one. */
+    val freeAtMs: Long? = null,
+    val occupiedAtMs: Long? = null,
 ) {
     val points: Int get() = free + occupied + outOfService + unknown
 
@@ -79,12 +82,15 @@ object ChargeAvailability {
             .mapNotNull { (point, report) -> stationOfPoint(point)?.let { it to report } }
             .groupBy({ it.first }, { it.second })
             .mapValues { (_, reports) ->
+                fun newest(state: Availability) = reports.filter { it.second == state }.maxOfOrNull { it.first }
                 StationStatus(
                     free = reports.count { it.second == Availability.AVAILABLE },
                     occupied = reports.count { it.second == Availability.OCCUPIED },
                     outOfService = reports.count { it.second == Availability.OUT_OF_SERVICE },
                     unknown = reports.count { it.second == Availability.UNKNOWN },
                     reportedAtMs = reports.maxOf { it.first },
+                    freeAtMs = newest(Availability.AVAILABLE),
+                    occupiedAtMs = newest(Availability.OCCUPIED),
                 )
             }
     }
@@ -150,7 +156,8 @@ object LiveChargers {
 
 /**
  * What a published status may be used for. Strict on age, because a status says nothing about the time of arrival:
- * - planning drops a station only when every point was reported out of service within [OUT_OF_SERVICE_MAX_AGE_MS];
+ * - planning drops a station only when every point is reported out of service, the last one within
+ *   [OUT_OF_SERVICE_MAX_AGE_MS]: a report is the point's last change, so an older one is a longer breakdown;
  * - « free » or « occupied » is shown only for a report at most [SHOW_MAX_AGE_MS] old, as « signalée libre il y a
  *   N min », never as a guarantee, and only for a stop the car reaches within [SHOW_MAX_ETA_S];
  * - everything else is « disponibilité inconnue ».
@@ -193,6 +200,16 @@ object AvailabilityPolicy {
             ?: Availability.UNKNOWN
 
     /**
+     * The change of another point says nothing about this state, last reported at [atMs]. An old « free » does not make
+     * the station occupied either: that point may still be free.
+     */
+    private fun StatusShown.Reported.withItsOwnAge(atMs: Long?, nowMs: Long): StatusShown = when {
+        atMs == null -> this
+        nowMs - atMs > SHOW_MAX_AGE_MS -> copy(availability = Availability.UNKNOWN)
+        else -> copy(ageMs = nowMs - atMs)
+    }
+
+    /**
      * What the stop's line says, and why. The rules above are unchanged; only the reason a status is not used is
      * told (campaign 3: statuses of 21111 stations loaded, every stop still « availability unknown » although the
      * stations had reports, hours old). The report's age comes first: an old report is « too old » whatever the
@@ -203,7 +220,8 @@ object AvailabilityPolicy {
         val s = status ?: return StatusShown.NoReport
         val age = ageMs(s, nowMs) ?: return StatusShown.NoReport
         val live = s.takeIf { it.live != null }
-        fun reported(availability: Availability) = StatusShown.Reported(availability, age, live)
+        fun reported(state: Availability, atMs: Long? = null) =
+            StatusShown.Reported(state, age, live).withItsOwnAge(atMs, nowMs)
         return when {
             age > SHOW_MAX_AGE_MS -> StatusShown.TooOld(age)
 
@@ -212,9 +230,9 @@ object AvailabilityPolicy {
             outlived(s, nowMs) ->
                 reported(Availability.UNKNOWN)
 
-            s.free > 0 -> reported(Availability.AVAILABLE)
+            s.free > 0 -> reported(Availability.AVAILABLE, s.freeAtMs)
 
-            s.occupied > 0 -> reported(Availability.OCCUPIED)
+            s.occupied > 0 -> reported(Availability.OCCUPIED, s.occupiedAtMs)
 
             s.outOfService > 0 && s.unknown == 0 -> reported(Availability.OUT_OF_SERVICE)
 

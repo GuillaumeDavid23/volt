@@ -31,6 +31,7 @@ set(SRC
   turn_test.cpp
   volt_guidance_replay.cpp
   volt_junction_scenarios.cpp
+  volt_missed_exits.cpp
 )
 
 omim_add_test(${PROJECT_NAME} ${SRC} REQUIRE_SERVER)

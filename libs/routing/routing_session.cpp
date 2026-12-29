@@ -9,9 +9,12 @@
 
 #include "geometry/angles.hpp"
 #include "geometry/mercator.hpp"
+#include "geometry/parametrized_segment.hpp"
 
 #include "base/checked_cast.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <utility>
 
 namespace
@@ -164,6 +167,7 @@ void RoutingSession::RebuildRoute(m2::PointD const & startPoint, ReadyCallback c
     if (m_state != SessionState::RouteRebuilding || !IsRouteValid())
       return;
     m_moveAwayCounter = 0;
+    m_voltDeparture.Reset();
     SetState(SessionState::OnRoute);
   };
   auto const onNeedMoreMaps = [onFailed, needMoreMapsCallback](uint64_t routeId, auto const & absentCountries)
@@ -239,6 +243,7 @@ void RoutingSession::RemoveRoute()
 
   m_lastDistance = 0.0;
   m_moveAwayCounter = 0;
+  m_voltDeparture.Reset();
   m_turnNotificationsMgr.Reset();
 
   m_route.reset();
@@ -379,6 +384,7 @@ bool RoutingSession::ReleaseMaps()
   if (IsRouteValid())
   {
     m_moveAwayCounter = 0;
+    m_voltDeparture.Reset();
     SetState(SessionState::OnRoute);
   }
   return true;
@@ -441,6 +447,14 @@ SessionState RoutingSession::OnLocationPositionChanged(GpsInfo const & info)
   {
     m_passedDistanceOnRouteMeters += m_route->GetCurrentDistanceFromBeginMeters();
     SetState(SessionState::RouteFinished);
+    return m_state;
+  }
+
+  if (HasVoltLeftRoute(info))
+  {
+    // Asked once: a calculation under way will bring the new route.
+    if (m_state != SessionState::RouteRebuilding)
+      SetState(SessionState::RouteNeedRebuild);
     return m_state;
   }
 
@@ -705,6 +719,58 @@ bool RoutingSession::IsVoltArrival(location::GpsInfo const & info, bool matched)
   return true;
 }
 
+bool RoutingSession::HasVoltLeftRoute(location::GpsInfo const & info)
+{
+  if (IsTrackRoute() || !m_isFollowing)
+    return false;
+  // At the destination the car looks for its place, which is what IsVoltArrival is for.
+  if (m_checkpoints.GetPassedIdx() + 1 >= m_checkpoints.GetNumSubroutes() &&
+      m_route->GetCurrentDistanceToEndMeters() < volt::kArrivalApproachRouteM)
+  {
+    m_voltDeparture.Reset();
+    return false;
+  }
+
+  auto const position = mercator::FromLatLon(info.m_latitude, info.m_longitude);
+  volt::DepartureFix fix;
+  fix.m_accuracyM = info.m_horizontalAccuracy;
+  fix.m_speedMpS = info.HasSpeed() ? info.m_speed : -1.0;
+  fix.m_timestampSec = info.m_timestamp;
+  fix.m_fromRouteM = mercator::DistanceOnEarth(m_route->GetCurrentIter().m_pt, position);
+
+  // The matching looks for a near position and can lag behind in a loop or a hairpin: the route ahead counts too.
+  if (fix.m_fromRouteM >= volt::kDepartureBackM)
+  {
+    double constexpr kAheadM = 1000.0;
+    auto const & poly = m_route->GetPoly();
+    double aheadM = 0.0;
+    for (size_t i = m_route->GetCurrentIter().m_ind; i + 1 < poly.GetSize() && aheadM < kAheadM; ++i)
+    {
+      m2::ParametrizedSegment<m2::PointD> const segment(poly.GetPoint(i), poly.GetPoint(i + 1));
+      fix.m_fromRouteM =
+          std::min(fix.m_fromRouteM, mercator::DistanceOnEarth(segment.ClosestPointTo(position), position));
+      aheadM += mercator::DistanceOnEarth(poly.GetPoint(i), poly.GetPoint(i + 1));
+    }
+  }
+
+  double otherRoadM = -1.0;
+  if (!m_voltDeparture.HasLeft() && info.HasBearing() && volt::DepartureDetector::IsWorthChecking(fix))
+  {
+    double const bearing = math::DegToRad(info.m_bearing);
+    EdgeProj proj;
+    if (m_router->FindClosestProjectionToRoad(position, {std::sin(bearing), std::cos(bearing)},
+                                              m_routingSettings.m_matchingThresholdM, proj))
+    {
+      otherRoadM = mercator::DistanceOnEarth(proj.m_point, position);
+    }
+  }
+  bool const hadLeft = m_voltDeparture.HasLeft();
+  bool const left = m_voltDeparture.OnFix(fix, otherRoadM);
+  if (left && !hadLeft)
+    LOG(LINFO, ("VoltNav: on another road,", fix.m_fromRouteM, "m from the route"));
+  return left;
+}
+
 bool RoutingSession::IsVoltArrivalProbable() const
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
@@ -912,6 +978,7 @@ bool RoutingSession::SwapActiveAlternative(size_t idx)
   // for the bits that matter when m_lastResult itself is reused.
   m_lastDistance = 0.0;
   m_moveAwayCounter = 0;
+  m_voltDeparture.Reset();
   m_lastCompletionPercent = 0;
   m_passedDistanceOnRouteMeters = 0.0;
   m_turnNotificationsMgr.Reset();

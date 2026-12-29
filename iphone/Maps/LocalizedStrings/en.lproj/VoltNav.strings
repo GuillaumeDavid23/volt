@@ -904,7 +904,7 @@
 "volt_charge_left_line" = "The car seems to have left at %1$@: the charge is counted until then. Check the level on the dashboard.";
 "volt_charge_level_needed" = "Enter the level when plugging in to see the charging time.";
 "volt_charge_maybe_left" = "VoltNav cannot tell whether the car is still at the charger: the position is not precise enough. If you have left, press the button below to end the charge.";
-"volt_charge_offer" = "Charging at %1$@? Follow the charge and confirm your level before leaving.";
+"volt_charge_offer" = "Follow the charge at %1$@?";
 "volt_charge_power_ac" = "%1$@ kW, slow (AC)";
 "volt_charge_power_dc" = "%1$@ kW, fast (DC)";
 "volt_charge_resumed_line" = "Between %1$ld %% and %2$ld %%: VoltNav was closed and the charge may have stopped. Check the dashboard.";

@@ -1,6 +1,6 @@
 # Validation de la 6.3
 
-Mise à jour : 30/12/2026. Branche `claude/voltnav-63-intelligence`, partie de `claude/voltnav-62-lot` (`6519411f4`). La tête finale de la 6.2 (`36d887f2c`) n'est pas encore dedans : elle sera fusionnée après sa validation ; un essai de fusion ne montre aucun conflit.
+Mise à jour : 30/12/2026. Branche d'intégration `claude/voltnav-63-intelligence`, posée sur la 6.2 figée (`36d887f2c`). Travail sur `claude/voltnav-63-planificateur`, qui contient cette même 6.2.
 
 Niveaux : **ordinateur** (tests automatiques), **image** (écran dessiné sur ordinateur, sans téléphone), **émulateur**, **téléphone**, **voiture**. Rien n'a dépassé « image ».
 

@@ -8,7 +8,8 @@ Dernière mise à jour : 30/12/2026. Demande de Guillaume du 29/12/2026 : planif
 
 | Quoi | Branche | Départ |
 |---|---|---|
-| Intégration 6.3 | `claude/voltnav-63-intelligence` | `claude/voltnav-62-lot` à `6519411f4` |
+| Intégration 6.3 | `claude/voltnav-63-intelligence` | 6.2 figée, `36d887f2c` |
+| Planificateur | `claude/voltnav-63-planificateur` | Intégration 6.3 |
 
 La 6.2 continue sa stabilisation de son côté. Ses branches ne sont jamais modifiées par la 6.3. Une fois la 6.2 figée et validée, elle est fusionnée dans la 6.3, jamais l'inverse. Aucune fusion vers `main`, aucune publication, aucun serveur touché.
 

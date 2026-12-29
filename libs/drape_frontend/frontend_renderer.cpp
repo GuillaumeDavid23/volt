@@ -2187,6 +2187,7 @@ void FrontendRenderer::RenderFrame()
     // The share above is not enough when the tiles of a new route come faster than they are read.
     if (m_lastPositionTimer.ElapsedSeconds() > kMaxPositionDelay)
       ProcessMessagesUpTo(Message::Type::GpsInfo);
+    ProcessMessagesOver(kMaxWaitingMessages);
   }
 
 #ifndef DISABLE_SCREEN_PRESENTATION

@@ -93,6 +93,7 @@ private:
   bool m_isInDeallocationSession = false;
   uint32_t m_deallocationSessionMask = 0;
   uint32_t m_totalAllocationCounter = 0;
+  uint32_t m_reportedAllocations = 0;
 
   using MemoryBlocks = std::vector<drape_ptr<MemoryBlock>>;
   std::array<std::unordered_map<uint64_t, MemoryBlocks>, kResourcesCount> m_memory;

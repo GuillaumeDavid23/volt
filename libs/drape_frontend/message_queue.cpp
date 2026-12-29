@@ -149,17 +149,17 @@ size_t MessageQueue::GetCount(Message::Type type) const
   return static_cast<size_t>(count + lowCount);
 }
 
+size_t MessageQueue::GetSize() const
+{
+  std::lock_guard<std::mutex> lock(m_mutex);
+  return m_messages.size() + m_lowPriorityMessages.size();
+}
+
 #ifdef DEBUG_MESSAGE_QUEUE
 bool MessageQueue::IsEmpty() const
 {
   std::lock_guard<std::mutex> lock(m_mutex);
   return m_messages.empty() && m_lowPriorityMessages.empty();
-}
-
-size_t MessageQueue::GetSize() const
-{
-  std::lock_guard<std::mutex> lock(m_mutex);
-  return m_messages.size() + m_lowPriorityMessages.size();
 }
 #endif
 

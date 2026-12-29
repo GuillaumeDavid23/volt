@@ -34,6 +34,14 @@ void MessageAcceptor::ProcessMessagesUpTo(Message::Type type)
   }
 }
 
+void MessageAcceptor::ProcessMessagesOver(size_t maxWaiting)
+{
+  // Counted once: the messages that come meanwhile wait for the next frame.
+  for (size_t waiting = m_messageQueue.GetSize(); waiting > maxWaiting; --waiting)
+    if (!ProcessSingleMessage(false /* waitForMessage */))
+      return;
+}
+
 void MessageAcceptor::EnableMessageFiltering(MessageQueue::FilterMessageFn && filter)
 {
   m_messageQueue.EnableMessageFiltering(std::move(filter));

@@ -7,10 +7,13 @@
 #include <limits>
 #endif
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <functional>
 #include <future>
+#include <numeric>
+#include <thread>
 #include <vector>
 
 namespace message_queue_tests
@@ -202,6 +205,7 @@ class TestAcceptor : public df::MessageAcceptor
 {
 public:
   using df::MessageAcceptor::PostMessage;
+  using df::MessageAcceptor::ProcessMessagesOver;
   using df::MessageAcceptor::ProcessMessagesUpTo;
   using df::MessageAcceptor::ProcessSingleMessage;
 
@@ -255,6 +259,85 @@ UNIT_TEST(MessageAcceptor_KeepsTheTilesWhenNoPositionWaits)
 
   acceptor.ProcessMessagesUpTo(Type::GpsInfo);
   TEST(acceptor.m_accepted.empty(), ());
+}
+
+UNIT_TEST(MessageAcceptor_ReadsTheOldestMessagesOverTheLimit)
+{
+  using Type = df::Message::Type;
+  TestAcceptor acceptor;
+  for (int id = 1; id <= 5; ++id)
+    acceptor.Post(id, Type::FlushTile);
+  // What comes meanwhile waits for the next frame.
+  acceptor.m_onAccept = [&acceptor](int id) { acceptor.Post(10 + id, Type::FlushTile); };
+
+  acceptor.ProcessMessagesOver(3);
+  TEST_EQUAL(acceptor.m_accepted, std::vector<int>({1, 2}), ());
+
+  acceptor.m_onAccept = nullptr;
+  acceptor.ProcessMessagesOver(100);
+  TEST_EQUAL(acceptor.m_accepted, std::vector<int>({1, 2}), ());
+}
+
+// The limit neither drops a message nor holds the sender: in the background nobody reads, and the route changes.
+UNIT_TEST(MessageAcceptor_FullQueueInTheBackgroundLosesNothing)
+{
+  using Type = df::Message::Type;
+  TestAcceptor acceptor;
+  int constexpr kCount = 3 * static_cast<int>(df::kMaxWaitingMessages);
+  std::vector<int> expected(kCount);
+  std::iota(expected.begin(), expected.end(), 0);
+
+  // The renderer is stopped until every message is posted: a sender that waits for it would never end.
+  std::thread sender([&acceptor]
+  {
+    std::array constexpr kTypes = {Type::FlushTile, Type::RemoveSubroute, Type::FlushSubroute, Type::GpsInfo};
+    for (int id = 0; id < kCount; ++id)
+      acceptor.Post(id, kTypes[id % kTypes.size()]);
+  });
+  sender.join();
+  TEST(acceptor.m_accepted.empty(), ());
+
+  // The first frame after the return.
+  acceptor.ProcessMessagesOver(df::kMaxWaitingMessages);
+  TEST_EQUAL(acceptor.m_accepted.size(), kCount - df::kMaxWaitingMessages, ());
+
+  while (acceptor.ProcessSingleMessage(false /* waitForMessage */))
+    ;
+  TEST_EQUAL(acceptor.m_accepted, expected, ());
+}
+
+// A tile in the queue holds its block of graphics memory. An emulator stopped after 68 minutes of guidance: 4097
+// blocks, for 4096 allowed. Here 3 frames per second, 3 tiles per frame, one read per frame, for two hours.
+UNIT_TEST(MessageAcceptor_LongGuidanceOfASlowRendererKeepsTheMemoryBounded)
+{
+  size_t blocks = 0;
+  size_t maxBlocks = 0;
+
+  class TileMessage : public TestMessage
+  {
+  public:
+    explicit TileMessage(size_t & blocks) : TestMessage(0, df::Message::Type::FlushTile), m_blocks(blocks)
+    {
+      ++m_blocks;
+    }
+    ~TileMessage() override { --m_blocks; }
+
+  private:
+    size_t & m_blocks;
+  };
+
+  TestAcceptor acceptor;
+  size_t constexpr kTilesPerFrame = 3;
+  for (int frame = 0; frame < 2 * 3600 * 3; ++frame)
+  {
+    for (size_t i = 0; i < kTilesPerFrame; ++i)
+      acceptor.PostMessage(make_unique_dp<TileMessage>(blocks), df::MessagePriority::Normal);
+    maxBlocks = std::max(maxBlocks, blocks);
+
+    acceptor.ProcessSingleMessage(false /* waitForMessage */);
+    acceptor.ProcessMessagesOver(df::kMaxWaitingMessages);
+  }
+  TEST_LESS_OR_EQUAL(maxBlocks, df::kMaxWaitingMessages + kTilesPerFrame, ());
 }
 
 #ifdef DRAPE_QUEUE_TRACE

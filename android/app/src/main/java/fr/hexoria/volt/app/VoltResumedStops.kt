@@ -1,5 +1,6 @@
 package fr.hexoria.volt.app
 
+import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.trip.Pruned
 import fr.hexoria.volt.ev.trip.TripKey
@@ -45,9 +46,9 @@ internal object VoltResumedStops {
      * What the check of a resumed trip takes off its route: a charge the driver saw planned goes only when the arrival
      * is well above the reserve without it, as the level may be a few points off by now.
      */
-    fun spared(pruned: Pruned, prefs: PlannerPreferences): Pruned {
+    fun spared(pruned: Pruned, planned: List<ChargeStop>, prefs: PlannerPreferences): Pruned {
         val clearly = pruned.check.arrivalSocPercent >= prefs.arrivalMinSocPercent + CLEAR_POINTS
-        return if (checking && pruned.changed && !clearly) pruned.copy(removed = emptyList()) else pruned
+        return if (checking && pruned.changed && !clearly) pruned.sparing(planned) else pruned
     }
 
     /** Twice what a typed level may drift by before it is asked again. */

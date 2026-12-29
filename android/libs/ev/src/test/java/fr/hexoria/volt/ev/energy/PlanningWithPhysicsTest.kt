@@ -11,6 +11,7 @@ import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.RoutePoint
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.StationOnRoute
+import fr.hexoria.volt.ev.TopUpChoice
 import fr.hexoria.volt.ev.energy.EnergyFixtures.E208
 import fr.hexoria.volt.ev.trip.PlanCheck
 import fr.hexoria.volt.ev.trip.StopPruning
@@ -63,6 +64,13 @@ class PlanningWithPhysicsTest {
         val pruned = StopPruning.prune(road(63), listOf(35.0), plan.stops, soc, E208, estimator, prefs, { false })
         assertTrue(pruned.changed && pruned.kept.isEmpty())
         assertTrue(pruned.check.feasible)
+        // A trip taken up keeps the stop the driver saw: 0 minutes there would lose the arrival announced.
+        val spared = pruned.sparing(plan.stops)
+        assertFalse(spared.changed)
+        val stops = spared.onRouteOf(plan.stops)
+        val check = PlanCheck.run(road(63), listOf(35.0), stops, soc, E208, estimator, prefs)
+        assertEquals(TopUpChoice.SAFETY_POINTS, check.legs.first().chargedPoints, 1e-6)
+        assertEquals(pruned.check.arrivalSocPercent + TopUpChoice.SAFETY_POINTS, check.arrivalSocPercent, 1e-6)
         val kept = StopPruning.prune(road(63), listOf(35.0), plan.stops, soc, E208, estimator, prefs, { true })
         assertFalse(kept.changed) // the driver's own stop stays
     }

@@ -7,6 +7,7 @@ tags: [reroute]
 - assertVisible:
     id: volt_route_cost_text
     text: "[0-9.]+.l planned · [0-9.]+.l/100.km(.|\\n)*"
-- assertNotVisible: .*([Cc]harging stop|[Bb]attery).*
+# But for the status bar of Android, « Battery charging, 100 percent. »
+- assertNotVisible: ^(?!Battery charging, ).*([Cc]harging stop|[Bb]attery).*
 - takeScreenshot: hybrid-plan
 - runFlow: ../sub/home.yaml

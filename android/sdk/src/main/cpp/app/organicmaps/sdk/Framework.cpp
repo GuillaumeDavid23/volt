@@ -2030,6 +2030,15 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeVoltAddStopWhileFoll
       static_cast<size_t>(position));
 }
 
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeVoltReplaceStopWhileFollowing(
+    JNIEnv * env, jclass, jstring title, jstring subtitle, jdouble lat, jdouble lon, jdouble replacedLat,
+    jdouble replacedLon)
+{
+  return frm()->GetRoutingManager().ReplaceVoltStopWhileFollowing(
+      MakeRouteMarkData(env, title, subtitle, RouteMarkType::Intermediate, false /* isMyPosition */, lat, lon),
+      mercator::FromLatLon(replacedLat, replacedLon));
+}
+
 JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeVoltStopStatus(JNIEnv *, jclass)
 {
   return static_cast<jint>(frm()->GetRoutingManager().GetVoltStopStatus());

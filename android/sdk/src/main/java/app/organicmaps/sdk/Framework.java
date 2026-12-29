@@ -355,7 +355,15 @@ public class Framework
   public static native boolean nativeVoltAddStopWhileFollowing(@NonNull String title, @NonNull String subtitle,
                                                                double lat, double lon, int position);
 
-  /** Outcome of the last {@link #nativeVoltAddStopWhileFollowing}: 0 none, 1 building, 2 added, 3 failed. */
+  /**
+   * Volt: like {@link #nativeVoltAddStopWhileFollowing}, the stop taking the place of the intermediate stop at
+   * [replacedLat, replacedLon], which stays on the route until the new one is ready. Main thread.
+   */
+  public static native boolean nativeVoltReplaceStopWhileFollowing(@NonNull String title, @NonNull String subtitle,
+                                                                   double lat, double lon, double replacedLat,
+                                                                   double replacedLon);
+
+  /** Outcome of the last stop added or replaced while driving: 0 none, 1 building, 2 added, 3 failed. */
   public static native int nativeVoltStopStatus();
 
   /**

@@ -513,7 +513,7 @@ jobs:
       REPORT: ${{ matrix.report }}
     steps: *drive
 
-  # What was asked to be played on the 6.2 before its delivery, with its own label: the notification of the charge, the
+  # What was asked to be played on the 6.2 before its delivery, with its own label: the
   # level corrected both ways, the position lost, the app killed, a trip resumed after its charge.
   asked:
     name: Delivered app, ${{ matrix.name }}
@@ -528,7 +528,6 @@ jobs:
       matrix:
         include:
           - { name: the level corrected both ways, report: twice, story: twice, dest: Caen, start: 60 }
-          - { name: the notification of the charge, report: note, story: charge, dest: Le Havre }
           - { name: position network and app lost, report: lost, story: reference, from: 50.1055 1.8358, dest: Le Havre, start: 100 }
           - { name: resumed after a charge, report: after-charge, story: restart, dest: Caen, start: 100 }
     env:
@@ -591,6 +590,7 @@ jobs:
         include:
           - { name: a toll-free route with a town added and the app killed, report: picked, story: picked, pick: B, start: 100, town: Gournay-en-Bray }
           - { name: vague positions and a stop gone by unseen, report: unseen, story: unseen, start: 60 }
+          - { name: the notification of the charge, report: note, story: charge }
     env:
       CAR: electric
       VOLT_STORY: ${{ matrix.story }}

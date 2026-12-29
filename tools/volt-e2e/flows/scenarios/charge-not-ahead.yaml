@@ -13,13 +13,16 @@ tags: [reroute]
 # Under « Quand repartir ? », folded under « Régler autrement » while the departures are shown.
 - scrollUntilVisible:
     element:
-      id: volt_charge_tune
+      id: .*:id/volt_charge_(tune|arrival_title)
     direction: DOWN
-    timeout: 20000
-    optional: true
-- tapOn:
-    id: volt_charge_tune
-    optional: true
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: volt_charge_tune
+    commands:
+      - tapOn:
+          id: volt_charge_tune
 - scrollUntilVisible:
     element: ^(Batterie à l.arrivée|Battery on arrival|Batterie à la prochaine recharge|Battery at the next charge).*
     direction: DOWN

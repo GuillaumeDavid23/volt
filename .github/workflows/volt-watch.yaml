@@ -1,7 +1,7 @@
 name: VoltNav services watch
 # Checks the public VoltNav services from outside the server, every 30 minutes.
-# A failure opens (or updates) one issue labelled volt-watch and assigned to the owner, so GitHub notifies him;
-# the issue is closed when the services are back. No secret and no external account: only public addresses.
+# A failure fails the run: GitHub mails the failure of a scheduled run to the account that last changed its cron
+# (Settings, Notifications, Actions). Issues are off in this repository. No secret and no external account.
 on:
   schedule:
     - cron: '7,37 * * * *'
@@ -17,7 +17,6 @@ on:
     paths: ['.github/workflows/volt-watch.yaml']
 
 permissions:
-  issues: write
   contents: read
 
 concurrency:
@@ -40,6 +39,7 @@ jobs:
           BASE = "https://volt.hexoria.fr"
           # The live charger file is renewed every few minutes; older than this, the app would show stale states.
           CHARGERS_MAX_AGE_S = 15 * 60
+          SOURCE_MAX_AGE_S = 60 * 60
           problems = []
 
           def get(path, timeout=20):
@@ -59,48 +59,27 @@ jobs:
               if status != 200:
                   problems.append(f"live chargers: HTTP {status}")
               else:
-                  produced = json.loads(body).get("produced_s")
+                  index = json.loads(body)
+                  produced = index.get("produced_s")
                   if not isinstance(produced, (int, float)):
                       problems.append("live chargers: no produced_s")
                   else:
                       age = time.time() - produced
                       if age > CHARGERS_MAX_AGE_S:
                           problems.append(f"live chargers: stale, {int(age // 60)} min old")
+                  # Newest report of the national source: a relay that runs on a frozen source is stale too.
+                  newest = index.get("newest_s")
+                  if isinstance(newest, (int, float)) and time.time() - newest > SOURCE_MAX_AGE_S:
+                      problems.append(f"live chargers: national source frozen, {int((time.time() - newest) // 60)} min")
           except Exception as e:
               problems.append(f"live chargers: {type(e).__name__}")
 
           if os.environ.get("SIMULATE") == "true":
               problems.append("simulated failure (test of the alert, not a real outage)")
 
-          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-              out.write("problems<<END\n" + "\n".join(problems) + "\nEND\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              out.write("\n".join("- " + p for p in problems) if problems else "All VoltNav services answer.")
           print("\n".join(problems) or "all services answer")
+          if problems:
+              raise SystemExit(1)
           EOF
-      - name: Open, update or close the alert
-        uses: actions/github-script@v7
-        env:
-          PROBLEMS: ${{ steps.check.outputs.problems }}
-        with:
-          script: |
-            const problems = process.env.PROBLEMS.trim();
-            const label = 'volt-watch';
-            const owner = context.repo.owner;
-            const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, labels: label, state: 'open' });
-            const when = new Date().toISOString();
-            const run = `${context.serverUrl}/${owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-            if (problems) {
-              const body = `${when}\n\n${problems.split('\n').map(p => '- ' + p).join('\n')}\n\nRun: ${run}`;
-              if (open.length) {
-                await github.rest.issues.createComment({ ...context.repo, issue_number: open[0].number, body });
-              } else {
-                await github.rest.issues.create({
-                  ...context.repo, title: 'VoltNav services: check failed', body, labels: [label], assignees: [owner],
-                });
-              }
-              core.setFailed(problems);
-            } else {
-              for (const issue of open) {
-                await github.rest.issues.createComment({ ...context.repo, issue_number: issue.number, body: `${when}: all services answer again. Run: ${run}` });
-                await github.rest.issues.update({ ...context.repo, issue_number: issue.number, state: 'closed' });
-              }
-            }

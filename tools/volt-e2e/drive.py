@@ -273,7 +273,7 @@ class Drive:
             raise SystemExit(not say("FAIL", "drive: the app has no route to follow"))
         lat, lon = (GPS / "pos").read_text().split()[:2]
         self.m, off = self.route.nearest((float(lat), float(lon)))
-        self.wrong, self.said, self.paced, self.left = 0, {}, [], None
+        self.wrong, self.said, self.paced, self.left, self.places = 0, {}, [], None, {}
         self.t0 = self.last = time.time()
         if off > 1000:
             shot("route-away")
@@ -300,6 +300,7 @@ class Drive:
         turn = self.said.get("turn_m", -1)
         if turn >= 0:  # in town, a fast step would jump over a turn, or over a charging stop
             by_m = min(by_m, max(turn / 2, ROAD_MPS))
+        by_m = min([by_m] + [at - self.m for at in self.stops_at() if at > self.m + 1])
         now = time.time()
         late, self.last = min(max(now - self.last, 1.0), REAL_LATE_S), now
         if REAL and by_m > 0:
@@ -318,6 +319,14 @@ class Drive:
             say("FAIL", f"drive: {wrong}, {self.m / 1000:.1f} km after the start")
             return False
         return True
+
+    def stops_at(self):
+        """Where the charging stops ahead are on the route: driven to the metre, or the app goes back to one jumped over."""
+        for stop in (s for s in self.said.get("stops", []) if not s["passed"]):
+            key = (self.route.length, stop["lat"], stop["lon"])
+            if key not in self.places:
+                self.places[key] = self.route.nearest(key[1:])[0]
+            yield self.places[key]
 
     def pace(self):
         """Metres per second the route counts on, from its time left over the last kilometres: the energy of the plan is

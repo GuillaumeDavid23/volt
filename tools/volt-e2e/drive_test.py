@@ -96,6 +96,12 @@ class DriveTest(unittest.TestCase):
         self.assertEqual([True] * 3, self.drive(Phone(self.out), "go 3", "exit", "arrive"))
         self.assertIn("3D view prepared, 3 lanes", self.said())
 
+    def test_a_charging_stop_ahead_is_never_jumped_over(self):
+        for way in ("go 4.3", "arrive"):
+            phone = ElectricPhone(self.out)
+            self.drive(phone, way)
+            self.assertTrue(phone.passed, way)
+
     def test_the_pace_is_the_one_of_the_route(self):
         with mock.patch.multiple(drive, GPS=self.out, app_route=lambda: Phone(self.out).route):
             car = drive.Drive()

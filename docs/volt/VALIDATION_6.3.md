@@ -17,10 +17,15 @@ Niveaux : **ordinateur** (tests automatiques), **image** (écran dessiné sur or
 | « Arriver avant » | Codé | `3d54d99c6` | `ArriveByTest` | Réussis | Comparer plusieurs heures : pas d'écran |
 | Android Auto | Codé | `3d54d99c6` | `VoltSmartPlannerTest` | Réussis sur ordinateur | Émulateur Automotive, DHU et voiture non essayés |
 | Recommandations en roulant | « Recharge inutile » seulement | `f6dda66a3` | `LiveAdviceTest`, `VoltEnergyCoherenceTest` | Réussis | Trajet plus rapide ou moins cher : non branché |
-| Version à côté de la 6.2 | Voir plus bas | `f6dda66a3` | Compilation | Voir plus bas | Installation sur téléphone |
+| Version à côté de la 6.2 | Compilée | `f6dda66a3` | Compilation, manifeste relu | Réussis | Installation sur téléphone |
+
+## Version d'essai
+
+`VoltNav-6.3-essai.apk`, arm64, version 30522658, identifiant `fr.hexoria.volt.v63`, nom « VoltNav 6.3 », SHA-256 `6823f6cd73f7c069a5569a0d8138e3b26b0803ac17b0db91862f22a17d4c2930`. Elle a ses propres réglages et ses propres cartes, et ne se met jamais à jour seule. Signée avec la clé d'essai : elle ne va pas sur Google Play. Jamais installée à ce jour.
 
 ## Suites complètes
 
+- `:libs:ev` : 2118 tests, aucun échec. `:libs:car` : 181 tests, aucun échec.
 - Application : 1085 tests, un seul échec (`VoltEnergyCoherenceTest.aChargeNoLongerNeededIsOfferedToGo`), corrigé ensuite et rejoué seul avec succès.
 - Contrôles de style et d'analyse de `:app` et `:libs:ev` : réussis.
 - Contrôle Lint complet : échoue sur une vingtaine d'erreurs déjà présentes dans la 6.2 ; la seule due à la 6.3 est corrigée, Lint pas relancé.

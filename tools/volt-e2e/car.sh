@@ -131,8 +131,9 @@ recalculate() { local n; n=$(routes)
 drive() { car AUTO_DRIVE > /dev/null; sleep 20; guided; }
 
 # The vehicle and the level of its battery, as the driver gives them (VoltScenarioReceiver, debug build).
-scenario() { adb shell "am broadcast --user $CAR_USER -n $VOLT_PKG/fr.hexoria.volt.app.VoltScenarioReceiver $*" < /dev/null | tee -a "$VOLT_OUT/scenario.txt" | grep 'result=.*data=' > /dev/null; }
-electric() { scenario "--es car '$ELECTRIC' --ei level $1" && grep -q ELECTRIC "$VOLT_OUT/scenario.txt"; }
+scenario_result() { adb shell "am broadcast --user $CAR_USER -n $VOLT_PKG/fr.hexoria.volt.app.VoltScenarioReceiver $*" < /dev/null | tee -a "$VOLT_OUT/scenario.txt" | grep 'result=.*data='; }
+scenario() { scenario_result "$@" > /dev/null; }
+electric() { scenario_result "--es car '$ELECTRIC' --ei level $1" | grep -E 'data="?ELECTRIC("|[[:space:]]|,|$)' > /dev/null; }
 # What the app itself says of the guidance, whatever the screen shows: said <key>, the number of stops for "stops".
 said() {
   adb shell "am broadcast --user $CAR_USER -n $VOLT_PKG/fr.hexoria.volt.app.VoltScenarioReceiver --es ask guidance" < /dev/null |

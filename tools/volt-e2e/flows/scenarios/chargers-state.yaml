@@ -4,6 +4,10 @@ appId: fr.hexoria.volt.debug
 name: State of the chargers
 tags: [reroute]
 ---
+# Hours later the level is asked for again.
+- tapOn:
+    text: ^(Pas rechargé|Not charged)$
+    optional: true
 # Open since the first time: « Details » is then the button of a stop.
 - runFlow:
     when:

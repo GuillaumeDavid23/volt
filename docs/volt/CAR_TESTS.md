@@ -17,11 +17,11 @@ Trois niveaux, du plus rapide au plus proche de la réalité. Un résultat porte
 | Dictée | texte reçu seulement | non | oui | micro et bruit réels |
 | Départ, arrêt confirmé, arrivée | oui | départ | oui | |
 | Recalcul | l'écran reste en guidage | le moteur recalcule | oui | sur route |
-| GPS perdu puis retrouvé | oui | non | possible | tunnel |
+| GPS perdu puis retrouvé | oui | oui | possible | tunnel |
 | Cinq écrans d'affilée au plus | oui, règle recopiée de la source publique | oui, vraie règle | oui | |
 | Dessin des écrans, trois tailles, jour et nuit | non | oui, thème différent d'Android Auto | oui | écran de la voiture |
 | Annonces, musique baissée | code seulement | non | oui | haut-parleurs |
-| Branchement et débranchement du téléphone, trajet repris | la reprise seulement | non | oui | câble ou sans-fil de la voiture |
+| Branchement et débranchement du téléphone, trajet repris | la reprise seulement | hôte tué puis rouvert, pas de vrai lien | oui | câble ou sans-fil de la voiture |
 | Accès depuis le lanceur de la voiture | non | non | oui, même app installée à la main | app venant de Google Play |
 
 ## 1. Tests automatiques
@@ -36,7 +36,7 @@ cd android && ./gradlew :libs:car:testDebugUnitTest
 
 ## 2. Voiture simulée
 
-`tools/volt-e2e/car.sh` installe l'app dans un émulateur Android Automotive, y met la carte de la Somme, choisit une électrique à 62 % (`VoltScenarioReceiver`, version debug seulement), cherche Abbeville depuis Amiens, démarre, touche la carte, passe en nuit, quitte la route, corrige la batterie, la baisse, essaie une thermique, accepte une recharge proposée, puis fait rouler la voiture seule (`AUTO_DRIVE`). Chaque étape donne une capture, les textes affichés et un résultat. Il ne faut ni téléphone ni compte Google.
+`tools/volt-e2e/car.sh` installe l'app dans un émulateur Android Automotive, y met la carte de la Somme, choisit une électrique à 62 % (`VoltScenarioReceiver`, version debug seulement), cherche Abbeville depuis Amiens, démarre, touche la carte, passe en nuit, quitte la route, monte puis baisse la batterie à la main, essaie une thermique, accepte une recharge proposée, puis fait rouler la voiture seule (`AUTO_DRIVE`). Ensuite l'hôte est tué et rouvert trois fois en guidage, un autre itinéraire est choisi, une recharge y est ajoutée puis retirée, la position se tait et revient, et l'app est fermée de force : l'itinéraire choisi doit rester (80 % de ses points au moins). Chaque étape donne une capture, les textes affichés et un résultat. Il ne faut ni téléphone ni compte Google.
 
 **Ce n'est pas Android Auto.** Android Automotive tourne dans la voiture elle-même, Android Auto est projeté par le téléphone. Une réussite ici ne s'écrit jamais « validé sur Android Auto ».
 

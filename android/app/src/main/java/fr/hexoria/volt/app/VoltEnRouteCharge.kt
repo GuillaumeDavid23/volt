@@ -228,9 +228,13 @@ object VoltEnRouteCharge {
             waitingCharge = VoltChargeStore.active(context) == null
             return null
         }
+        val stops = Framework.nativeGetRoutePoints().filter { !it.mIsPassed && VoltAutoStops.isChargingStop(it) }
+        // Until the route can be read, no stop has a place on it.
+        stopUnplaced = stops.isNotEmpty()
         val remainingKm = VoltNavBattery.remainingKm(info) ?: return null
         val route = corridor ?: Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) }
             ?.also { corridor = it } ?: return null
+        stopUnplaced = false
         val range = VoltVehicle.arrivalRange(remainingKm, info.totalTimeInSeconds.toDouble()) ?: return null
         val rest = route.segmentsAhead(remainingKm)
         val planner = EnRouteChargePlanner(
@@ -240,7 +244,6 @@ object VoltEnRouteCharge {
         )
         val shown = shownPercent(info) ?: range.centralSocPercent
         val destination = ArrivalNow(now, remainingKm, shown, range.prudentSocPercent)
-        val stops = Framework.nativeGetRoutePoints().filter { !it.mIsPassed && VoltAutoStops.isChargingStop(it) }
         val excluded = VoltDriverChoices.choices.excluded + failed
         val need = watch?.need ?: ChargeNeed.NONE
         val job = Job(route, route.lengthKm - remainingKm, rest, planner, destination, need, excluded)

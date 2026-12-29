@@ -225,6 +225,18 @@ class VoltEnergyCoherenceTest {
         }
     }
 
+    /** The engine gives no route for a moment: the plan's 40 % at the charger must not show meanwhile. */
+    @Test
+    fun aRouteThatCannotBeReadShowsNoPlannedLevel() {
+        core.`when`<DoubleArray?> { Framework.nativeGetRouteEnergyProfile() }.thenReturn(null)
+        VoltEnRouteCharge.onRouteBuilt()
+        battery.read(50.0, DataOrigin.ESTIMATED)
+        val unknown = Said("50", null, null)
+        assertEquals(Triple(unknown, unknown, unknown), look(0.0))
+        core.`when`<DoubleArray> { Framework.nativeGetRouteEnergyProfile() }.thenReturn(profile())
+        assertTrue(look(1.0).first.charger != null)
+    }
+
     /** Typed too low, then corrected: the charge planned is offered to go, never taken off alone. */
     @Test
     fun aChargeNoLongerNeededIsOfferedToGo() {
@@ -324,7 +336,9 @@ class VoltEnergyCoherenceTest {
         here.speed = 114 / 3.6f
         look(9.9, first(passed = false))
         val (screen, notification, _) = look(10.0, passed, afterMs = 100)
-        assertEquals(Said("18", "0", null), screen)
+        val known = "level ${VoltVehicle.freshBattery()}, next ${VoltEnRouteCharge.nextStopArrival}, " +
+            "unknown ${VoltEnRouteCharge.aheadUnknown}"
+        assertEquals(known, Said("18", "0", null), screen)
         assertEquals(screen, notification)
         assertEquals("Recharge nécessaire avant l'arrivée", VoltNavTrip.panel(app, info(10.0))!!.trioDestLabel)
         assertTrue("Recharge" in badges(10.0))

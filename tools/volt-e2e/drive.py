@@ -79,7 +79,8 @@ SLOW_BEFORE_EXIT_M = 1300
 REROUTE_S = 120
 LEFT_LEAP_M = 20_000  # a detour adds some, the whole route much more
 LEFT_ROUNDING_M = 2_000  # a long distance is said to the kilometre
-CARRIED_FILE, CARRIED_MPS = "carried.json", 45
+CARRIED_FILE, CARRIED_MPS = "carried.json", 30  # 108 km/h: a speed the car can hold
+SAVED_S = 35
 LEAST_PER_KM, MOST_PER_KM = 0.2, 0.7  # points of a battery of 48 kWh, from a slow road to a motorway in winter
 LEFT_FILE, STOPS_FILE, LEVELS_FILE = "left-before.txt", "stops-before.json", "levels-before.json"
 AXIS_FILE, ADDED_S, UNKNOWN_AFTER_S = "route-before.json", 90, 5
@@ -572,7 +573,10 @@ class Drive:
 
     def carried(self, km):
         """The app is closed and the car drives on: nothing may be asked meanwhile, that would start the app."""
-        self.fix(self.route.place(self.m), 0)
+        # The way before went faster than any car: the app keeps where it is every 30 s, at the latest.
+        for _ in range(SAVED_S):
+            self.fix(self.route.place(self.m), 0)
+            time.sleep(1)
         kept = {"now": self.said.get("now"), "km": km}
         (OUT / CARRIED_FILE).write_text(json.dumps(kept))
         adb("shell", "am", "force-stop", PKG)

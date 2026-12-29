@@ -654,8 +654,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: vague positions and a stop gone by unseen, report: unseen, story: unseen, start: 60, dest: Le Havre }
-          - { name: Amiens to La Flèche, report: ref-la-fleche, story: reference, from: 49.8941 2.2957, dest: La Fl.che, typed: La Fleche, start: 100, fresh: France_Pays de la Loire_Sarthe }
+          - { name: a toll-free route with a town added and the app killed, report: picked, story: picked, pick: B, start: 100, town: Gournay-en-Bray, dest: Le Havre }
+          - { name: the app closed while the car drives on, report: carried, story: carried, start: 90, dest: Le Havre }
     env:
       CAR: electric
       VOLT_STORY: ${{ matrix.story }}
@@ -663,6 +663,8 @@ jobs:
       VOLT_TYPED: ${{ matrix.typed }}
       VOLT_FRESH: ${{ matrix.fresh }}
       VOLT_START: ${{ matrix.start }}
+      VOLT_PICK: ${{ matrix.pick }}
+      VOLT_TOWN: ${{ matrix.town }}
       VOLT_DEST: ${{ matrix.dest || 'Caen' }}
       REPORT: ${{ matrix.report }}
     steps: *drive

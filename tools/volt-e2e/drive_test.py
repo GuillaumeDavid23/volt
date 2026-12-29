@@ -269,11 +269,11 @@ class DriveTest(unittest.TestCase):
         for km, now, result in ((5, "88 %", True), (5, "90 %", False), (5, None, False), (15, "84 %", True),
                                 (15, "88 %", False), (15, "70 %", False)):
             phone, asked = ElectricPhone(self.out), []
-            change = lambda said, now=now, asked=asked: (asked.append(1), said | {"now": now if len(asked) > 1 else "90 %"})[1]
+            change = lambda said, now=now, asked=asked: (asked.append(1), said | {"now": now if len(asked) > drive.SAVED_S else "90 %"})[1]
             with mock.patch.object(drive, "adb", return_value=b"") as adb:
                 self.assertTrue(self.timed(phone, f"carried {km}", change))
                 self.assertIn("force-stop", adb.call_args_list[0].args)
-            self.assertEqual(1, len(asked))  # asking would start the app
+            self.assertEqual(drive.SAVED_S, len(asked))  # asking would start the app
             self.assertEqual(result, self.timed(phone, "fallen", change), self.said())
 
     def test_a_slow_start_must_not_give_the_arrival_back(self):

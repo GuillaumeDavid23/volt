@@ -130,15 +130,17 @@ class Route:
         return b[0] + (b[0] - a[0]) * k, b[1] + (b[1] - a[1]) * k
 
 
+def heading(a, b):
+    """The way from a to b, in radians from the north."""
+    return math.atan2((b[1] - a[1]) * math.cos(math.radians(a[0])), b[0] - a[0])
+
+
 def motorway(elements, place, towards):
     """The motorway a car at [place] going to [towards] stays on when it takes no exit, as a Route; None without one.
     [elements]: nodes and ways of the OpenStreetMap API."""
     nodes = {e["id"]: (e["lat"], e["lon"]) for e in elements if e["type"] == "node"}
     ways = [e["nodes"] for e in elements if e["type"] == "way"
             and e.get("tags", {}).get("highway") in ("motorway", "trunk") and all(n in nodes for n in e["nodes"])]
-
-    def heading(a, b):
-        return math.atan2((b[1] - a[1]) * math.cos(math.radians(a[0])), b[0] - a[0])
 
     def turned(a, b):
         return abs((a - b + math.pi) % (2 * math.pi) - math.pi)
@@ -208,6 +210,10 @@ def received_speed():
     return float(found[1]) if found else 0.0
 
 
+def received_ways():
+    return sorted(set(re.findall(r"bear=[\d.]+", adb("shell", "dumpsys", "location").decode(errors="replace"))))
+
+
 def adb(*args, **kwargs):
     return subprocess.run(["adb", *args], capture_output=True, timeout=60, check=False, **kwargs).stdout
 
@@ -266,10 +272,11 @@ class Drive:
             say("INFO", f"the route: {self.route.length / 1000:.1f} km, begins {begins:.0f} m from the car")
             raise SystemExit(not say("FAIL", f"drive: the route is {off / 1000:.1f} km away from the car"))
 
-    def fix(self, place, speed_kt):
+    def fix(self, place, speed_kt, way=None):
         """One position, then the time of a fix, then what the guidance says of it."""
         new = GPS / "pos.new"
-        new.write_text(f"{place[0]:.6f} {place[1]:.6f} {speed_kt:.0f}\n")
+        new.write_text(f"{place[0]:.6f} {place[1]:.6f} {speed_kt:.0f}"
+                       + ("" if way is None else f" {math.degrees(way) % 360:.0f}") + "\n")
         new.replace(GPS / "pos")
         begun = time.time()
         time.sleep(0.9)
@@ -468,17 +475,23 @@ class Drive:
         while self.m < at - UNSEEN_M:
             if not self.step(min(FAST_M, at - UNSEEN_M - self.m), FAST_KT):
                 return False
+        plain = received_ways()
         gps("silence")
         time.sleep(UNSEEN_S)
         self.m = min(at + UNSEEN_M, self.route.length)
         gps("start", *map(str, self.route.place(self.m)))
         for i in range(UNSEEN_S):
+            before = self.route.place(self.m)
             self.m = min(self.m + ROAD_MPS, self.route.length)
-            self.fix(self.route.place(self.m), ROAD_MPS * KT_PER_MPS)
+            here = self.route.place(self.m)
+            # Which way it goes tells the road it is on from the one it came by.
+            self.fix(here, ROAD_MPS * KT_PER_MPS, heading(before, here))
             passed = [s["passed"] for s in self.said.get("stops", []) if metres((s["lat"], s["lon"]), stop) < 5]
             if passed in ([], [True]):
                 break
         shot("stop-gone-by-unseen")
+        say("INFO", f"beyond: the car goes {math.degrees(heading(before, here)) % 360:.0f} degrees from the north, "
+                    f"the phone received {received_ways()}; from geo fix alone {plain}")
         left, there = self.said.get("left_m", math.nan), self.route.length - self.m
         text = f"beyond: the stop gone by without a position, passed: {passed}, {left} m left, {there:.0f} m on the route"
         return say("PASS" if False not in passed and left < there + LEFT_ROUNDING_M else "FAIL", text)

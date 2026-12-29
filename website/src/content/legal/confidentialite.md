@@ -45,7 +45,7 @@ Les données suivantes sont créées et gardées dans le stockage de l'applicati
 |---|---|
 | Votre position | Afficher la carte, calculer l'itinéraire, vous guider. |
 | Vos lieux enregistrés (Domicile, Travail, favoris, listes) | Les retrouver et y aller rapidement. |
-| L'historique de recherche | Vous reproposer vos recherches récentes. |
+| L'historique de recherche | Vous reproposer vos recherches récentes. Il reste sur le téléphone, même si la recherche sur Internet est activée. |
 | Les traces que vous enregistrez | Seulement si vous lancez vous-même l'enregistrement d'une trace. |
 | Vos véhicules (modèle, capacité de batterie, type de chauffage, consommation, prix de l'électricité) | Les estimations d'énergie, de recharge et de coût. |
 | Le niveau de batterie saisi ou lu, la consommation apprise | Estimer l'autonomie et l'arrivée, et les améliorer au fil des trajets. La consommation apprise se remet à zéro depuis la fiche du véhicule. |
@@ -64,7 +64,7 @@ VoltNav demande l'accès à la position précise pour la carte et le guidage. Il
 
 La position est calculée par Android. Sur les téléphones équipés des services Google Play, elle peut être fournie par le service de localisation de Google (« Fused Location Provider »), que vous pouvez désactiver dans Réglages, Confidentialité, « Services de localisation de Google Play ». Le traitement fait par Google pour fournir ce service relève de la politique de confidentialité de Google.
 
-VoltNav n'envoie votre position à aucun serveur, sauf sous la forme approximative décrite pour la météo (section 6).
+VoltNav n'envoie votre position à aucun serveur, sauf sous une forme approximative pour la météo et la recherche sur Internet (section 6), et si vous choisissez « Traces détaillées » ou joignez votre position à un signalement (section 12).
 
 ## 5. Données du véhicule et OBD2
 
@@ -91,8 +91,11 @@ Chaque connexion se fait en HTTPS. Chaque service contacté reçoit au minimum l
 | Prix des carburants | Au plus une fois par heure, seulement si le véhicule choisi consomme du carburant | Aucune position : fichier national. La demande porte l'identifiant d'accès du téléphone s'il en a un (invitation ou profil). Le service n'est fourni qu'aux testeurs invités : une demande sans invitation est refusée. | Serveur d'Hexoria (volt.hexoria.fr) |
 | Voix VoltNav Natural | Seulement si vous la téléchargez (éteinte par défaut) | Aucune donnée en dehors de l'adresse IP | GitHub et Hugging Face |
 | Fond satellite | Seulement si vous saisissez vous-même l'adresse d'un serveur | Coordonnées des tuiles de la zone affichée | Le serveur que vous avez choisi |
+| Recherche sur Internet | Pendant que vous tapez une recherche, seulement si vous l'avez activée | Le texte tapé et une zone approximative autour de vous (environ 5 km) ; aucun identifiant, aucun historique | Serveur d'Hexoria (volt.hexoria.fr), qui transmet le texte seul au service de géocodage de la Géoplateforme (IGN) |
 
 Les noms de régions de cartes peuvent révéler une zone qui vous intéresse ; la zone météo indique approximativement votre trajet. Ni Hexoria ni ces services ne reçoivent de VoltNav votre position précise, votre nom ou vos lieux enregistrés.
+
+**Recherche sur Internet.** Elle est éteinte tant que vous ne l'avez pas acceptée. Le serveur d'Hexoria utilise votre recherche pour y répondre, puis ne la garde pas : ni le texte ni la zone ne sont écrits dans ses journaux. Pour limiter les abus, il compte les demandes de chaque appareil à partir d'une empreinte de son adresse IP, gardée seulement en mémoire, au plus une minute après sa dernière recherche, et jamais écrite. Si le service de recherche est momentanément indisponible, le serveur peut enregistrer l'adresse IP de l'appareil dans son journal d'erreurs technique, sans le texte recherché ni la position. Ce journal est conservé au plus 30 jours. L'IGN reçoit le texte depuis le serveur d'Hexoria, pas depuis votre téléphone : il ne reçoit ni votre adresse IP ni votre zone. La recherche le long de l'itinéraire n'envoie rien : elle se fait seulement sur le téléphone. Une adresse tapée peut révéler un lieu qui vous concerne. Vous pouvez tout arrêter dans Réglages, Données et confidentialité, « Recherche sur Internet » ; la recherche du téléphone continue de fonctionner.
 
 **Météo en ligne.** Vous pouvez couper ce service dans Réglages, Données et confidentialité, « Météo en ligne ». Il n'est alors plus rien envoyé à MET Norway et les prévisions gardées sont effacées. Les estimations utilisent alors la dernière prévision gardée, sinon une moyenne de saison ; le volet du trajet indique la source utilisée. Les estimations d'énergie peuvent alors être moins précises.
 
@@ -106,6 +109,7 @@ Les noms de régions de cartes peuvent révéler une zone qui vous intéresse ; 
 |---|---|---|
 | Position et données locales | Faire fonctionner la carte, le guidage et les estimations que vous demandez | Exécution du service que vous utilisez (art. 6.1.b) ; ces données ne quittent pas votre téléphone |
 | Zone météo envoyée à MET Norway | Améliorer l'estimation de la batterie à l'arrivée | Intérêt légitime d'Hexoria à fournir des estimations fiables (art. 6.1.f) ; vous pouvez vous y opposer à tout moment en coupant « Météo en ligne ». |
+| Recherche sur Internet | Trouver des adresses et des lieux absents du téléphone | Consentement (art. 6.1.a), retirable à tout moment |
 | Adresse IP reçue par les serveurs contactés | Acheminer la demande | Intérêt légitime (art. 6.1.f) ; chaque service est responsable de ses propres journaux |
 | Profil (pseudo, e-mail facultatif, accès des téléphones) | Vous reconnaître d'un téléphone à l'autre, vous permettre de participer et de gérer vos données | Exécution du service que vous demandez en créant le profil (art. 6.1.b) |
 | Télémétrie volontaire | Mesurer la précision des estimations et corriger des défauts | Consentement (art. 6.1.a), donné type par type et retirable à tout moment |
@@ -163,7 +167,7 @@ Ce sont deux choix distincts du profil, et distincts entre eux. Le programme de 
 
 Un cinquième partage, **« Trajets gardés pour les essais »**, demande un accord séparé et est éteint au départ. Il garde un résumé d'énergie de vos trajets, sans lieu, ni date, ni nom, mais relié à l'accès de votre téléphone (pseudonymisé, pas anonyme), pendant 12 mois au lieu de 30 jours, pour vérifier que les nouvelles versions de VoltNav ne dégradent pas les estimations. Il est supprimé quand vous retirez cet accord, quand vous supprimez la télémétrie ou votre compte. Il n'est jamais publié.
 
-Une position ne part qu'avec « Traces détaillées ». Ne sont jamais envoyés : vos lieux enregistrés, vos recherches, les adresses, les identifiants Bluetooth, le numéro d'identification du véhicule (VIN) ni l'immatriculation.
+Une position ne part qu'avec « Traces détaillées ». La télémétrie n'envoie jamais : vos lieux enregistrés, vos recherches, les adresses, les identifiants Bluetooth, le numéro d'identification du véhicule (VIN) ni l'immatriculation.
 
 **Signalements.** Vous pouvez écrire un signalement. À chaque envoi, une case jamais cochée d'avance vous demande votre accord : « J'accepte d'envoyer ce signalement à Hexoria, qui édite VoltNav : ma description, ce qui est affiché ci-dessus et la capture si j'en ai joint une. » Sans elle, rien ne part. Le serveur garde la version du texte accepté. Y joindre la position, la destination ou une capture d'écran est un choix séparé, case par case. Vous pouvez supprimer un signalement et sa capture du serveur dans « Mes signalements ». Le retour après un trajet a son propre accord, éteint au départ.
 
@@ -188,6 +192,7 @@ Les versions de test installées hors de Google Play peuvent recevoir leurs mise
 |---|---|
 | Données gardées sur le téléphone | Jusqu'à ce que vous les effaciez ou désinstalliez l'application. Le cache météo efface les prévisions passées de plus de 6 heures. Le journal de diagnostic OBD2 est éteint par défaut ; si vous l'allumez, il est gardé 14 jours (50 Mo au plus). Les relevés OBD2 sont gardés 30 jours. |
 | Données transmises aux services tiers (section 6) | Selon la politique de chacun de ces services ; Hexoria ne les reçoit pas. |
+| Recherches faites sur Internet | Texte et zone non conservés par Hexoria. En cas de panne du service de recherche, l'adresse IP peut rester au plus 30 jours dans le journal d'erreurs du serveur d'entrée. |
 | Journaux d'erreur des serveurs d'Hexoria | Serveur d'entrée : environ 30 jours. Services de VoltNav : journal limité en taille (de 2 à 30 Mo selon le service), les plus anciennes lignes sont effacées en premier. Le journal du service des mises à jour privées, qui ne contient que des erreurs techniques, n'est pas encore limité en taille. |
 | Profil (pseudo, e-mail, accès des téléphones) | Jusqu'à sa suppression. Un profil dont aucun téléphone ne s'est connecté depuis 12 mois perd son accès, puis est effacé 30 jours plus tard. |
 | Mesures de télémétrie volontaire | 30 jours après leur réception, ou moins si vous les effacez. |
@@ -207,8 +212,9 @@ Les données serveur ci-dessus peuvent rester jusqu'à 14 jours de plus dans les
 
 ## 14. Destinataires et transferts hors de l'Union européenne
 
-Hexoria ne transmet vos données à personne. Les destinataires de la section 6 sont contactés directement par votre téléphone, chacun agissant comme responsable de ses propres traitements.
+Hexoria ne transmet vos données à personne, sauf le texte de vos recherches à l'IGN si vous avez activé la recherche sur Internet. Les autres destinataires de la section 6 sont contactés directement par votre téléphone, chacun agissant comme responsable de ses propres traitements.
 
+- L'IGN (Géoplateforme) est un établissement public français.
 - MET Norway est en Norvège, pays de l'Espace économique européen auquel le RGPD s'applique.
 - transport.data.gouv.fr est un service de l'État français. Les infos trafic de Bison Futé (ministère chargé des transports) et les prix des carburants sont relayés par le serveur d'Hexoria, en Union européenne.
 - GitHub et Hugging Face, contactés seulement si vous téléchargez la voix VoltNav Natural, ont leurs serveurs aux États-Unis. Le seul élément qu'ils reçoivent est l'adresse IP, au moment d'un téléchargement que vous déclenchez. GitHub, Inc. est certifiée au cadre de protection des données UE–États-Unis (Data Privacy Framework). Hugging Face a son établissement européen en France (Hugging Face SAS, Paris) et ne mentionne pas ce cadre dans sa politique.

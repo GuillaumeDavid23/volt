@@ -1455,6 +1455,8 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVehicleMarker(JNIEnv 
     decl.m_arrowMeshPath = "car.obj";
     decl.m_arrowMeshTexturePath = jni::ToNativeString(env, carTexture);
     decl.m_shadowMeshPath = "car_shadow.obj";
+    decl.m_headlightsMeshPath = "car_headlights.obj";
+    decl.m_isVehicle = true;
     // The texture is painted per color (with real light colors): draw it untinted.
     decl.m_color = dp::Color::White();
   }

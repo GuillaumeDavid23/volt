@@ -403,6 +403,7 @@ Détails et limites : [REMOTE_UPDATES.md](REMOTE_UPDATES.md). Tests automatiques
 - 🟡 Instructions de manœuvre localisées (TalkBack, route sans nom) (compilé, non essayé sur téléphone)
 - 🟡 Pictogrammes de manœuvre redessinés au style Volt, instruction écrite sous la distance, compteur sombre la nuit, bulles d'alternatives en pastilles (compilé, non essayé sur téléphone)
 - 🟡 Android Auto : bandeau de manœuvre marine et bouton « Démarrer » bleu VoltNav, nom et icône VoltNav (icône vue dans le lanceur Android Auto ; le reste compilé, non vu)
+- 🟡 Voiture 3D 6.2 : roues, vitres, rétroviseurs, reflets, ombre portée, feux arrière et phares la nuit (images et tests sur PC avec OpenGL ; ni Vulkan, ni émulateur, ni téléphone, ni voiture)
 - ⬜ Android Auto : marqueur et style de carte Volt (même moteur que le téléphone, à vérifier sur DHU)
 - 🟡 Interface VoltNav 2.0, lot 1 : système de design global, splash natif animé, paramètres en 10 catégories, écrans Véhicule / OBD2 / Recharge / À propos, menu et dialogues, logos Organic Maps remplacés (captures Robolectric ; non essayé sur téléphone)
 - 🟡 Cap stabilisé à l'arrêt pendant le guidage voiture, libellés de routes plus lisibles la nuit et sur le tracé, bouton favoris masqué en guidage (compilé et testé en JVM, non essayé en voiture)

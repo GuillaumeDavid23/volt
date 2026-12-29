@@ -23,4 +23,6 @@ def errors(xml):
 if __name__ == "__main__":
     data = sys.stdin.read()
     out = errors(data) if sys.argv[1:] == ["errors"] else titles(data)
-    print("\n".join(out))
+    # Nothing at all when there is no line: online.sh tests the file for emptiness.
+    if out:
+        print("\n".join(out))

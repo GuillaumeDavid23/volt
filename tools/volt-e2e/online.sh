@@ -37,9 +37,15 @@ rows() {
   sleep "$(python3 -c "import time; print(max(0, 6 - (time.time() - $t0)))")"
   adb exec-out uiautomator dump /dev/tty > "$OUT/$1-6s.xml" 2> /dev/null
   adb exec-out screencap -p > "$OUT/$1.png" 2> /dev/null
+  # Online rows come below the local ones, out of the screen: scroll the list down to read its end too.
+  adb shell input swipe 540 2100 540 1200 400 > /dev/null 2>&1; sleep 1
+  adb exec-out uiautomator dump /dev/tty > "$OUT/$1-end.xml" 2> /dev/null
+  adb exec-out screencap -p > "$OUT/$1-end.png" 2> /dev/null
   python3 "$DIR/online_rows.py" < "$OUT/$1-3s.xml" > "$OUT/$1-3s.txt"
   python3 "$DIR/online_rows.py" < "$OUT/$1-6s.xml" > "$OUT/$1-6s.txt"
+  python3 "$DIR/online_rows.py" < "$OUT/$1-end.xml" > "$OUT/$1-end.txt"
   python3 "$DIR/online_rows.py" errors < "$OUT/$1-6s.xml" > "$OUT/$1-errors.txt"
+  python3 "$DIR/online_rows.py" errors < "$OUT/$1-end.xml" >> "$OUT/$1-errors.txt"
 }
 
 rows off || exit 1
@@ -54,9 +60,10 @@ for m in ok 504 429 drop hang slow; do
   problems=()
   [ -s "$OUT/$m-errors.txt" ] && problems+=("error shown: $(paste -sd'|' "$OUT/$m-errors.txt")")
   if [ "$m" = ok ]; then
-    grep -qxF "$WITNESS" "$OUT/ok-6s.txt" || problems+=("the online row never came")
+    cat "$OUT/ok-6s.txt" "$OUT/ok-end.txt" | grep -qxF "$WITNESS" || problems+=("the online row never came")
   else
-    grep -qxF "$WITNESS" "$OUT/$m-6s.txt" && problems+=("an online row came (late or failed answer shown)")
+    cat "$OUT/$m-6s.txt" "$OUT/$m-end.txt" | grep -qxF "$WITNESS" \
+      && problems+=("an online row came (late or failed answer shown)")
     cmp -s "$OUT/$m-3s.txt" "$OUT/$m-6s.txt" || problems+=("rows moved between 3 s and 6 s")
   fi
   [ "$local_6s" = "$(cat "$OUT/off-6s.txt")" ] || problems+=("local rows differ from the online search off")

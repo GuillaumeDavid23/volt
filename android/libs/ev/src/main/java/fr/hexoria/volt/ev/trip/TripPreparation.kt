@@ -350,12 +350,13 @@ class TripPreparation {
     /**
      * The route through the chargers is built and checked. Returns true when a new plan must be made: with the raised
      * margins now in [prefs], or first, when [otherRoute] says the route built is not the road the plan was made on
-     * ([onOtherRoad]), with the same margins on the route built.
+     * ([onOtherRoad]), with the same margins on the route built. Stops the driver has [accepted] are not changed for a
+     * point or two of margin.
      */
-    fun checked(gen: Int, check: PlanCheckResult, otherRoute: Boolean = false): Boolean {
+    fun checked(gen: Int, check: PlanCheckResult, otherRoute: Boolean = false, accepted: Boolean = false): Boolean {
         val finalizing = state as? PrepState.Finalizing
         if (!isCurrent(gen) || finalizing == null) return false
-        if (holds(check)) {
+        if (holds(check) || (accepted && keepsAccepted(check))) {
             state = PrepState.Ready(gen, finalizing.plan, check)
             return false
         }
@@ -393,6 +394,13 @@ class TripPreparation {
         }
         return false
     }
+
+    /**
+     * Not a plan made again meanwhile. Still above the hard floor with every doubt counted, and the levels shown are
+     * those of the check.
+     */
+    private fun keepsAccepted(check: PlanCheckResult) =
+        retries == 0 && check.feasible && check.shortfallPercent <= ACCEPTED_SHORTFALL_PERCENT
 
     /** Request whose plan without stops was found made on another route than the one built. */
     private var otherRouteIn: Int? = null
@@ -465,6 +473,12 @@ class TripPreparation {
          * (Amiens to Annecy, winter, 100 %: 0.06 point short with a prudent arrival at the 5 % floor is planned again).
          */
         const val SHORTFALL_TOLERANCE_PERCENT = 0.5
+
+        /**
+         * What the same stops may lose between the driver's yes and the route built through them: the cabin to
+         * warm again, a fresher forecast, the level read again. For one point, other stops took their place 20 s later.
+         */
+        const val ACCEPTED_SHORTFALL_PERCENT = 2.0
 
         /** The check keeps the plan: comfortable, or short by a rounding only while above the hard floor. */
         @JvmStatic

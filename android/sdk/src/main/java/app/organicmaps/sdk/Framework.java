@@ -432,11 +432,15 @@ public class Framework
   // Volt: makes the ordinal-th variant listed by nativeGetRouteVariants the active route.
   public static native boolean nativeSelectRouteVariant(int ordinal);
 
-  /** VoltNav: which of the routes proposed the current one is (1 toll-free, 2 shorter roads, added), -1 without one. */
-  public static native int nativeGetRoutePick();
+  /**
+   * VoltNav: which of the routes proposed the current one is: [1 toll-free, 2 shorter roads, added], followed by the
+   * latitude and longitude the trip started from when it is the second toll-free one. Null without a car route.
+   */
+  @Nullable
+  public static native double[] nativeGetRoutePick();
 
-  /** VoltNav: the next car route to this destination goes on as {@link #nativeGetRoutePick} said, -1 to forget it. */
-  public static native void nativeSetResumedRoutePick(double lat, double lon, int pick);
+  /** VoltNav: the next car route to this destination goes on as {@link #nativeGetRoutePick} said, null to forget it. */
+  public static native void nativeSetResumedRoutePick(double lat, double lon, @Nullable double[] pick);
 
   /** Volt: toll booth names on a polyline given as flat [lat, lon, ...], in order; empty name = unnamed booth. */
   @NonNull

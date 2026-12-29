@@ -23,18 +23,31 @@ data class SavedStop(
  * Which of the routes proposed the trip is on, apart from its geometry (`routing::volt::RoutePick`): the route built
  * again from further on is then of the same kind, instead of the fastest one the driver had not taken.
  */
-data class RoutePick(val tollFree: Boolean = false, val shorter: Boolean = false) {
+data class RoutePick(
+    val tollFree: Boolean = false,
+    val shorter: Boolean = false,
+    /** Where the trip started (latitude, longitude), for the second toll-free route: found by what the first takes. */
+    val secondFrom: Pair<Double, Double>? = null,
+) {
     /** As `Framework.nativeSetResumedRoutePick` takes it. */
-    val bits: Int get() = (if (tollFree) TOLL_FREE else 0) or (if (shorter) SHORTER else 0)
+    val values: DoubleArray
+        get() {
+            val bits = (if (tollFree) TOLL_FREE else 0) or (if (shorter) SHORTER else 0)
+            return secondFrom?.let { doubleArrayOf(bits.toDouble(), it.first, it.second) }
+                ?: doubleArrayOf(bits.toDouble())
+        }
 
     companion object {
         private const val TOLL_FREE = 1
         private const val SHORTER = 2
 
-        /** Null for `Framework.nativeGetRoutePick`'s -1: no route now. */
+        /** What `Framework.nativeGetRoutePick` gave; null when there is no route now. */
         @JvmStatic
-        fun ofBits(bits: Int): RoutePick? =
-            if (bits < 0) null else RoutePick(bits and TOLL_FREE != 0, bits and SHORTER != 0)
+        fun of(values: DoubleArray?): RoutePick? {
+            val bits = values?.firstOrNull()?.toInt() ?: return null
+            val from = if (values.size > 2) values[1] to values[2] else null
+            return RoutePick(bits and TOLL_FREE != 0, bits and SHORTER != 0, from)
+        }
     }
 }
 
@@ -106,7 +119,11 @@ data class TripSnapshot(
         tripId?.let { append(",\"tripId\":").append(quote(it)) }
         routePick?.let {
             append(",\"route\":{\"tollFree\":").append(it.tollFree)
-            append(",\"shorter\":").append(it.shorter).append('}')
+            append(",\"shorter\":").append(it.shorter)
+            it.secondFrom?.let { (lat, lon) ->
+                append(",\"fromLat\":").append(num(lat)).append(",\"fromLon\":").append(num(lon))
+            }
+            append('}')
         }
         append('}')
     }
@@ -144,7 +161,10 @@ data class TripSnapshot(
                 // Absent before version 4: the next save gives the trip an id.
                 tripId = m["tripId"] as? String,
                 routePick = (m["route"] as? Map<*, *>)?.let { r ->
-                    RoutePick(r["tollFree"] == true, r["shorter"] == true)
+                    val lat = d(r["fromLat"])
+                    val lon = d(r["fromLon"])
+                    val from = if (lat != null && lon != null) lat to lon else null
+                    RoutePick(r["tollFree"] == true, r["shorter"] == true, from)
                 },
             )
         }.getOrNull()

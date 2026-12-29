@@ -65,7 +65,7 @@ class VoltTripMemoryTest {
 
     private fun goTo(lat: Double) {
         val end = RouteMarkData("", "", RouteMarkType.Finish, 0, true, false, false, lat, 2.0)
-        VoltTripResume.routePick = { -1 }
+        VoltTripResume.routePick = { null }
         VoltTripResume.routePoints = { arrayOf(end) }
     }
 

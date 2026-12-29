@@ -58,7 +58,7 @@ class VoltChargeStopTest {
         VoltChargeStore.forgetCacheForTests()
         VoltSetup.manual.clear()
         VoltSetup.estimate.clear()
-        VoltTripResume.routePick = { -1 }
+        VoltTripResume.routePick = { null }
         VoltTripResume.routePoints = { emptyArray() }
     }
 

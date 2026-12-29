@@ -121,10 +121,10 @@ object VoltTripResume {
     internal var routePoints: () -> Array<RouteMarkData> = { Framework.nativeGetRoutePoints() }
 
     /** `Framework.nativeGetRoutePick`, replaced by JVM tests. */
-    internal var routePick: () -> Int = { Framework.nativeGetRoutePick() }
+    internal var routePick: () -> DoubleArray? = { Framework.nativeGetRoutePick() }
 
     /** `Framework.nativeSetResumedRoutePick`, replaced by JVM tests. */
-    internal var setRoutePick: (Double, Double, Int) -> Unit = { lat, lon, pick ->
+    internal var setRoutePick: (Double, Double, DoubleArray?) -> Unit = { lat, lon, pick ->
         Framework.nativeSetResumedRoutePick(lat, lon, pick)
     }
 
@@ -232,7 +232,7 @@ object VoltTripResume {
     /** A built planning is written at once; a route planned to another destination replaces the interrupted trip. */
     private fun onRouteBuilt() {
         VoltRouteFailure.onRouteBuilt()
-        keeper.routeBuilt(routeState(), routeFinish(), savedStops(), RoutePick.ofBits(routePick()))
+        keeper.routeBuilt(routeState(), routeFinish(), savedStops(), RoutePick.of(routePick()))
     }
 
     /** « Réessayer »: from the present position when it is known, else from the same start. */
@@ -442,7 +442,7 @@ object VoltTripResume {
             pinnedIds = pinned,
             excludedIds = excluded,
             guiding = status == TripSnapshot.Status.DRIVING && RoutingController.get().isNavigating,
-            routePick = RoutePick.ofBits(routePick()),
+            routePick = RoutePick.of(routePick()),
         )
         return if (started) keeper.guidanceStarted(snapshot, now()) else keeper.record(snapshot, now())
     }
@@ -514,7 +514,7 @@ object VoltTripResume {
     /** The next route of this trip is of the kind it was on, and no automatic choice takes its place. */
     private fun stayOnRoute(s: TripSnapshot) {
         val pick = s.routePick ?: return
-        setRoutePick(s.destination.lat, s.destination.lon, pick.bits)
+        setRoutePick(s.destination.lat, s.destination.lon, pick.values)
         VoltPreferredRoute.driverChose(TripKey.place(s.destination.lat, s.destination.lon))
     }
 
@@ -522,7 +522,7 @@ object VoltTripResume {
         last?.let(::stayOnRoute)
         val action = startup()
         if (action !is StartupAction.RestorePlanning && last?.routePick != null) {
-            setRoutePick(last.destination.lat, last.destination.lon, -1)
+            setRoutePick(last.destination.lat, last.destination.lon, null)
             VoltPreferredRoute.forget()
         }
         return action

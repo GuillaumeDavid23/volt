@@ -1823,23 +1823,42 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeSelectRouteVariant(J
   return false;
 }
 
-// VoltNav: which of the routes proposed the current one is: 1 = toll-free, 2 = shorter roads, -1 without a car route.
-JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeGetRoutePick(JNIEnv *, jclass)
+// VoltNav: which of the routes proposed the current one is: 1 = toll-free, 2 = shorter roads, then where the trip
+// started when it is the second toll-free one. Null without a car route.
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRoutePick(JNIEnv * env, jclass)
 {
   auto const & session = frm()->GetRoutingManager().RoutingSession();
   if (!session.IsRouteValid() || !session.GetRoute()->GetVoltPick())
-    return -1;
+    return nullptr;
   auto const & pick = *session.GetRoute()->GetVoltPick();
-  return (pick.m_avoidTolls ? 1 : 0) | (pick.m_shorter ? 2 : 0);
+  std::vector<jdouble> values{static_cast<jdouble>((pick.m_avoidTolls ? 1 : 0) | (pick.m_shorter ? 2 : 0))};
+  if (pick.m_secondFrom)
+  {
+    auto const from = mercator::ToLatLon(*pick.m_secondFrom);
+    values.push_back(from.m_lat);
+    values.push_back(from.m_lon);
+  }
+  auto const size = static_cast<jsize>(values.size());
+  jdoubleArray result = env->NewDoubleArray(size);
+  if (result)
+    env->SetDoubleArrayRegion(result, 0, size, values.data());
+  return result;
 }
 
-// VoltNav: the next route to this destination goes on as that one, -1 to forget it.
-JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetResumedRoutePick(JNIEnv *, jclass, jdouble lat, jdouble lon,
-                                                                            jint pick)
+// VoltNav: the next route to this destination goes on as that one, null to forget it.
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetResumedRoutePick(JNIEnv * env, jclass, jdouble lat,
+                                                                            jdouble lon, jdoubleArray pick)
 {
   std::optional<routing::volt::RoutePick> resumed;
-  if (pick >= 0)
-    resumed = routing::volt::RoutePick{(pick & 1) != 0, (pick & 2) != 0};
+  if (pick)
+  {
+    std::vector<jdouble> values(env->GetArrayLength(pick));
+    env->GetDoubleArrayRegion(pick, 0, static_cast<jsize>(values.size()), values.data());
+    auto const bits = values.empty() ? 0 : static_cast<int>(values[0]);
+    resumed = routing::volt::RoutePick{(bits & 1) != 0, (bits & 2) != 0, std::nullopt};
+    if (values.size() == 3)
+      resumed->m_secondFrom = mercator::FromLatLon(values[1], values[2]);
+  }
   routing::volt::SetResumedRoutePick(mercator::FromLatLon(lat, lon), resumed);
 }
 

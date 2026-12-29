@@ -82,7 +82,7 @@ class VoltTripRestartTest {
     private val nativeFinish = VoltTripResume.routeFinish
     private val nativePlan = VoltTripResume.plan
     private val nativePoints = VoltTripResume.routePoints
-    private val picks = mutableListOf<Int>()
+    private val picks = mutableListOf<RoutePick?>()
     private val nativeWorking = VoltRouteFailure.working
     private var working = false
     private var finish: Pair<Double, Double>? = 47.32 to 5.04
@@ -120,8 +120,8 @@ class VoltTripRestartTest {
         VoltTripResume.routeBuilding = { false }
         VoltTripResume.routeFinish = { finish }
         VoltTripResume.plan = { _, _, from, _ -> planned += from }
-        VoltTripResume.setRoutePick = { _, _, pick -> picks += pick }
-        VoltTripResume.routePick = { -1 }
+        VoltTripResume.setRoutePick = { _, _, pick -> picks += RoutePick.of(pick) }
+        VoltTripResume.routePick = { null }
         VoltTripResume.routePoints = {
             stops.map { RouteMarkData("", "", RouteMarkType.Intermediate, 0, true, false, false, it.first, it.second) }
                 .toTypedArray()
@@ -171,17 +171,18 @@ class VoltTripRestartTest {
     @Test
     @Config(instrumentedPackages = ["app.organicmaps.sdk"]) // So that Mockito can replace the native methods.
     fun resumeStaysOnTheKindOfRoute() {
-        prefs.edit(commit = true) { putString(KEY, trip.copy(routePick = RoutePick(tollFree = true)).toJson()) }
+        val second = RoutePick(tollFree = true, secondFrom = 47.1 to 5.0)
+        prefs.edit(commit = true) { putString(KEY, trip.copy(routePick = second).toJson()) }
         mockStatic(RoutingOptions::class.java).use {
             mockStatic(Framework::class.java).use { core ->
                 core.`when`<String> { Framework.nativeGetWritableDir() }.thenReturn("${app.filesDir}/")
                 start(screen())
-                assertEquals("While the card is shown", -1, picks.last())
+                assertEquals("While the card is shown", null, picks.last())
                 tap(R.id.volt_resume_yes)
             }
         }
-        assertEquals(1, picks.last())
-        assertEquals(RoutePick(tollFree = true), saved()!!.routePick)
+        assertEquals(second, picks.last())
+        assertEquals(second, saved()!!.routePick)
     }
 
     @Test

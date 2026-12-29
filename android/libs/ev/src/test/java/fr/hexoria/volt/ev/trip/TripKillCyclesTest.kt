@@ -414,16 +414,17 @@ class TripKillCyclesTest {
     @Test
     fun theKindOfRouteOutlivesADeath() {
         val p = guidedTrip()
-        p.pick = RoutePick(tollFree = true)
+        val second = RoutePick(tollFree = true, secondFrom = 48.5 to 2.25)
+        p.pick = second
         p.save()
         p.pick = null
         p.save()
         val again = kill(p)
         again.startup()
-        assertEquals(RoutePick(tollFree = true), again.card!!.snapshot.routePick)
+        assertEquals(second, again.card!!.snapshot.routePick)
         again.tapResume()
         again.routeBuilt()
-        assertEquals(RoutePick(tollFree = true), again.keeper.snapshot()!!.routePick)
+        assertEquals(second, again.keeper.snapshot()!!.routePick)
         // Another route picked in the plan shown: this one from now on.
         again.pick = RoutePick()
         again.routeBuilt()

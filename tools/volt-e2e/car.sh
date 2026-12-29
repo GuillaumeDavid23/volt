@@ -133,7 +133,10 @@ drive() { car AUTO_DRIVE > /dev/null; sleep 20; guided; }
 # The vehicle and the level of its battery, as the driver gives them (VoltScenarioReceiver, debug build).
 scenario_result() { adb shell "am broadcast --user $CAR_USER -n $VOLT_PKG/fr.hexoria.volt.app.VoltScenarioReceiver $*" < /dev/null | tee -a "$VOLT_OUT/scenario.txt" | grep 'result=.*data='; }
 scenario() { scenario_result "$@" > /dev/null; }
-electric() { scenario_result "--es car '$ELECTRIC' --ei level $1" | grep -E 'data="?ELECTRIC("|[[:space:]]|,|$)' > /dev/null; }
+# driven <powertrain> <broadcast>: the car is the one asked for, as this very answer says and none before it.
+driven() { local said; said=$(scenario_result "$2" | sed -n 's/.*data="\{0,1\}\([A-Z_a-z]*\).*/\1/p')
+  log "  car driven: ${said:-no answer}, $1 asked"; [ "$said" = "$1" ]; }
+electric() { driven ELECTRIC "--es car '$ELECTRIC' --ei level $1"; }
 # What the app itself says of the guidance, whatever the screen shows: said <key>, the number of stops for "stops".
 said() {
   adb shell "am broadcast --user $CAR_USER -n $VOLT_PKG/fr.hexoria.volt.app.VoltScenarioReceiver --es ask guidance" < /dev/null |
@@ -158,7 +161,7 @@ same_route() { local p; p=$(share "$1"); log "  $p % of the route $1 kept"; [ "$
 # The badge follows the guidance, which counts again within a few seconds. It is drawn on the map: only the captures
 # show it, `uiautomator` does not.
 level() { scenario "--ei level $1" && sleep 12 && guided; }
-petrol() { scenario "--es car '$PETROL'" && sleep 12 && guided; }
+petrol() { driven PETROL "--es car '$PETROL'" && sleep 12 && guided; }
 # A touch on the free part of the map brings the buttons of the host back.
 touch_map() { local w h; IFS=x read -r w h _ <<< "$VOLT_SCREEN"; adb shell input tap $((w * 6 / 10)) $((h / 2)); }
 # They stay 10 s, which a slow emulator may need to read them, and a touch may also hide those that a new screen has

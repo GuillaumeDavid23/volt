@@ -3,15 +3,35 @@ appId: fr.hexoria.volt.debug
 name: Two chargers touched on the map
 tags: [reroute]
 ---
-- tapOn:
-    point: 43%,51%
+# The map is drawn higher while the place of the link is open.
+- runFlow:
+    when:
+      visible: ^(Itinéraire|Route)$
+    commands:
+      - tapOn:
+          point: 43%,40%
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible: (?s).*[0-9]+.kW.*
+    commands:
+      - tapOn:
+          point: 43%,51%
 - extendedWaitUntil:
     visible: (?s).*[0-9]+.kW.*
     timeout: 15000
 - takeScreenshot: charger-slow
+# The fast one: 175 kW, never the power of the one before.
 - tapOn:
     point: 78%,56%
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible: (?s).*[1-9][0-9][0-9].kW.*
+    commands:
+      - tapOn:
+          point: 78%,45%
 - extendedWaitUntil:
-    visible: (?s).*[0-9]+.kW.*
+    visible: (?s).*[1-9][0-9][0-9].kW.*
     timeout: 15000
 - takeScreenshot: charger-fast

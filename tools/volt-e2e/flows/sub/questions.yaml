@@ -47,3 +47,13 @@ env:
                 id: volt_quick_skip
                 optional: true
       - waitForAnimationToEnd
+# « La recharge prévue change », after the answers: one button, nothing to pass.
+- runFlow:
+    when:
+      visible:
+        id: volt_quick_ok
+        text: ^(Compris|Got it|Understood)$
+    commands:
+      - tapOn:
+          id: volt_quick_ok
+      - waitForAnimationToEnd

@@ -355,6 +355,7 @@ fi
 if [ "${VOLT_STORY:-}" = unanswered ]; then
   drive levels
   drive unanswered 3 330
+  flow "the question of the charge still waits" scenarios/after-charge-asked.yaml || fail=1
   exit
 fi
 if [ "${VOLT_STORY:-}" = short ]; then
@@ -363,8 +364,8 @@ if [ "${VOLT_STORY:-}" = short ]; then
   flow "level corrected to ${VOLT_LEVEL:?} %" scenarios/level.yaml LEVEL="$VOLT_LEVEL" || exit
   drive levels
   flow "a town away from the route added" scenarios/town-added.yaml TOWN="${VOLT_TOWN:?}" || exit
-  drive onward 1 || exit
   flow "a battery too short is said on the new route" scenarios/gap-said.yaml || fail=1
+  drive onward 1 || exit
   python3 "$DIR/gap_log.py" "$VOLT_OUT/logcat.txt" 15 | tee -a "$VOLT_OUT/summary.txt" | grep -q '^PASS' || fail=1
   drive levels
   exit

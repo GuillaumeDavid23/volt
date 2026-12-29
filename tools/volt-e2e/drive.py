@@ -57,7 +57,6 @@ GPS = Path(os.environ.get("VOLT_GPS_STATE")
            or Path.home() / f"voltnav-test/gps-{os.environ.get('ANDROID_SERIAL') or 'default'}")
 FAST_M, FAST_KT = 600, 70
 ROAD_WAIT_MPS, UNANSWERED_S = 36, 620  # the app doubts after ten minutes
-AFTER_CHARGE = re.compile(r"rechargé|[Dd]id you charge")
 ROAD_MPS = 28  # about 100 km/h, on an exit or missing it
 TOWN_MPS = 12
 # The distance driven agrees with the speed said: the energy counted is then the one of the way driven.
@@ -269,7 +268,7 @@ class Drive:
             raise SystemExit(not say("FAIL", "drive: the app has no route to follow"))
         lat, lon = (GPS / "pos").read_text().split()[:2]
         self.m, off = self.route.nearest((float(lat), float(lon)))
-        self.wrong, self.said, self.paced, self.left, self.asked = 0, {}, [], None, []
+        self.wrong, self.said, self.paced, self.left = 0, {}, [], None
         self.t0 = self.last = time.time()
         if off > 1000:
             shot("route-away")
@@ -286,9 +285,6 @@ class Drive:
         begun = time.time()
         time.sleep(0.9)
         self.said = guidance()
-        question = str(self.said.get("question") or "").replace("\xa0", " ")
-        if question and question not in self.asked:
-            self.asked.append(question)
         time.sleep(max(0.0, 1.1 - (time.time() - begun)))
         with open(OUT / "drive.tsv", "a", encoding="utf-8") as f:
             f.write(f"{time.time() - self.t0:.0f}\t{self.m:.0f}\t{place[0]:.5f}\t{place[1]:.5f}\t"
@@ -559,9 +555,10 @@ class Drive:
 
     def onward(self, km):
         """Drives off at once, whatever is being worked out: the guidance is there at every fix."""
-        end, fixes = min(self.m + km * 1000, self.route.length - 1500), 0
-        while self.m < end:
-            if not self.step(min(TOWN_MPS, end - self.m), TOWN_MPS * 1.944):
+        fixes = 0
+        # Counted by the fixes: the route changes on the way, and the place along it with it.
+        while fixes * TOWN_MPS < km * 1000 and self.route.length - self.m > 1500:
+            if not self.step(TOWN_MPS, TOWN_MPS * 1.944):
                 return False
             fixes += 1
             if self.said.get("state") != "navigating":
@@ -741,20 +738,17 @@ class Drive:
                    "at the end: " + ", ".join("/".join(line) for line in told))
 
     def unanswered(self, floor, park_s):
-        """Parked long enough at a charging stop to be asked whether it charged, then nobody answers for ten minutes of
-        road: the level stays said and goes down, and the question is still there once the car stands again."""
-        begun = time.time()
+        """Parked long enough at a charging stop to be asked whether it charged, then ten minutes of road without an
+        answer: the level stays said and goes down. That it was asked is looked at on the screen (after-charge-asked)."""
         if not self.drain(floor, ROAD_WAIT_MPS, park_s):
             return False
-        for _ in range(8):
+        for _ in range(4):
             self.fix(self.route.place(self.m), 0)
-        asked = "; ".join(self.asked)
-        shot("unanswered")
-        road = time.time() - self.left if self.left else 0
-        text = f"unanswered: « {asked} », {road:.0f} s after leaving, {self.said.get('now')} now, {time.time() - begun:.0f} s in all"
-        if not AFTER_CHARGE.search(asked) or road < UNANSWERED_S:
-            return say("FAIL", text + ": nothing is proven")
-        return say("PASS" if not math.isnan(percent(str(self.said.get("now")))) else "FAIL", text)
+        road, now = time.time() - (self.left or time.time()), self.said.get("now")
+        text = f"unanswered: {now} now, {road:.0f} s after leaving the charger"
+        if road < UNANSWERED_S:
+            return say("FAIL", text + ": too soon, nothing is proven")
+        return say("FAIL" if math.isnan(percent(str(now))) else "PASS", text)
 
     def drain(self, floor, mps=DRAIN_MPS, park_s=0):
         seen, best, begun, wrong = [], {}, time.time(), []

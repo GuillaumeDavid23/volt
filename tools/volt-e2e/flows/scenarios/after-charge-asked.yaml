@@ -1,0 +1,9 @@
+# Nobody said whether the car charged: the question is still there once it stands again.
+appId: fr.hexoria.volt.debug
+name: The question after a probable charge still waits
+tags: [reroute]
+---
+- extendedWaitUntil:
+    visible: ^(Avez-vous rechargé|Did you charge).*
+    timeout: 30000
+- takeScreenshot: after-charge-asked

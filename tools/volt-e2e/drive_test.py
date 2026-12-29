@@ -265,20 +265,17 @@ class DriveTest(unittest.TestCase):
             self.assertEqual(result, self.timed(phone, "replaced", change), self.said())
             self.assertRegex(self.said(), why)
 
-    def test_a_charge_nobody_confirms_must_be_asked_for_long_enough(self):
-        for question, now, left_s, result in (("Avez-vous rechargé ?", "12 %", 700, True),
-                                              ("Avez-vous rechargé ?", None, 700, False),
-                                              ("Avez-vous rechargé ?", "12 %", 100, False),
-                                              ("", "12 %", 700, False)):
+    def test_a_charge_nobody_confirms_keeps_its_level(self):
+        for now, left_s, result in (("12 %", 700, True), (None, 700, False), ("12 %", 100, False)):
             phone = ElectricPhone(self.out)
 
             def drained(car, *_, left_s=left_s):
                 car.left = drive.time.time() - left_s
                 return True
 
-            change = lambda said, question=question, now=now: said | {"question": question, "now": now}
             with mock.patch.object(drive.Drive, "drain", drained):
-                self.assertEqual(result, self.timed(phone, "unanswered 3 330", change), self.said())
+                self.assertEqual(result, self.timed(phone, "unanswered 3 330", lambda said, now=now: said | {"now": now}),
+                                 self.said())
 
     def test_a_stop_gone_by_unseen_is_behind(self):
         for forgets, result in ((True, True), (False, False)):

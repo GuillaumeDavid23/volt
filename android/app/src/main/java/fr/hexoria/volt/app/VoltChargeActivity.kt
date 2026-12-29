@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -32,6 +33,9 @@ import fr.hexoria.volt.ev.charge.ChargeCorrection
 import fr.hexoria.volt.ev.charge.ChargeEta
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
+import fr.hexoria.volt.ev.charge.LeaveOption
+import fr.hexoria.volt.ev.charge.LongerReason
+import fr.hexoria.volt.ev.charge.RestOfTrip
 import fr.hexoria.volt.ev.charge.RoadAhead
 import fr.hexoria.volt.ev.cost.ChargerKind
 import fr.hexoria.volt.ev.trip.ChargeScreen
@@ -39,6 +43,7 @@ import fr.hexoria.volt.ev.trip.ChargeScreen.Basis.ESTIMATED
 import java.text.NumberFormat
 import java.util.Date
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /** Charging stop screen (A3-4), opened from a planned stop, the vehicle screen or the navigation battery line. */
@@ -107,10 +112,17 @@ class VoltChargeFragment : Fragment() {
 
     /** The road after this charge, looked at again from time to time: the car is parked, the route may change. */
     private var road: RoadAhead? = null
+    private var trip: RestOfTrip? = null
     private var roadAtMs = 0L
 
     /** The level on arriving asked for while one charge cannot give it, to say so. */
     private var wantedArrival: Int? = null
+
+    /** The sliders, asked for with « Régler autrement » while the departures are shown. */
+    private var tuning = false
+
+    /** Start of the charge whose advice was answered: it is given once. */
+    private var advisedMs: Long? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         inflater.inflate(R.layout.volt_screen_charge, container, false)
@@ -148,6 +160,14 @@ class VoltChargeFragment : Fragment() {
         }
         view.findViewById<Button>(R.id.volt_charge_main).setOnClickListener { onMain() }
         view.findViewById<Button>(R.id.volt_prep_charge_update).setOnClickListener { updateLevel() }
+        view.findViewById<Button>(R.id.volt_charge_pause).setOnClickListener {
+            VoltChargeStore.active(ctx)?.let { VoltChargeStore.pause(ctx, it, paused = it.pausedMs == null) }
+            render()
+        }
+        view.findViewById<Button>(R.id.volt_charge_tune).setOnClickListener {
+            tuning = true
+            render()
+        }
         view.findViewById<Button>(R.id.volt_charge_cancel).setOnClickListener {
             VoltChargeStore.end(ctx, null)
             render()
@@ -289,6 +309,10 @@ class VoltChargeFragment : Fragment() {
         val target = v.findViewById<Slider>(R.id.volt_charge_target).value.roundToInt()
         v.findViewById<TextView>(R.id.volt_charge_target_label).text = getString(R.string.volt_percent, target)
         v.findViewById<View>(R.id.volt_charge_cancel).isVisible = session != null
+        v.findViewById<Button>(R.id.volt_charge_pause).apply {
+            isVisible = session != null && VoltLevelQuestions.leftAtMs(ctx, session) == null
+            setText(if (session?.pausedMs == null) R.string.volt_charge_pause else R.string.volt_charge_resume)
+        }
         v.findViewById<TextView>(R.id.volt_charge_vehicle).text = VoltGarage.selected(ctx)?.nameOnScreen
             ?.let { getString(R.string.volt_a451_charge_vehicle, it) }
             ?: getString(R.string.volt_vehicle_unconfigured)
@@ -403,7 +427,9 @@ class VoltChargeFragment : Fragment() {
         idleReached = false
         leaveInline(v, false)
         val shown = ChargeScreen.of(session, VoltVehicle.freshBattery(), until)
-        v.findViewById<TextView>(R.id.volt_charge_state).setText(R.string.volt_prep_charging)
+        v.findViewById<TextView>(R.id.volt_charge_state).setText(
+            if (session.pausedMs == null) R.string.volt_prep_charging else R.string.volt_charge_paused,
+        )
         showGauge(v, shown.socPercent, shown.targetPercent, if (shown.isEstimate) ESTIMATED else shown.basis)
         showCells(
             v,
@@ -413,7 +439,7 @@ class VoltChargeFragment : Fragment() {
             shown.departureMs?.takeIf { leftMs == null }?.let(::clock),
         )
         showBasis(v, basisText(shown), shown.isEstimate)
-        showArrival(v, session.takeIf { leftMs == null }, shown.socPercent.toDouble())
+        showArrival(v, session.takeIf { leftMs == null && it.pausedMs == null }, shown.socPercent.toDouble())
         v.findViewById<TextView>(R.id.volt_charge_detail).apply {
             isVisible = true
             text = getString(
@@ -431,6 +457,9 @@ class VoltChargeFragment : Fragment() {
         if (leftMs != null) {
             showHero(v, null, null)
             showReached(v, null, getString(R.string.volt_charge_left_line, clock(leftMs)), null)
+        } else if (session.pausedMs != null) {
+            showHero(v, null, null)
+            showReached(v, null, getString(R.string.volt_charge_paused_line, clock(session.pausedMs ?: until)), null)
         } else {
             showTimeLeft(v, shown)
             if (session.stalled) showReached(v, null, getString(R.string.volt_charge_stalled), null)
@@ -568,13 +597,16 @@ class VoltChargeFragment : Fragment() {
         val now = SystemClock.elapsedRealtime()
         if (roadAtMs != 0L && now - roadAtMs < ROAD_MS) return
         roadAtMs = now
-        road = VoltRoadAhead.now(requireContext())
+        val seen = VoltRoadAhead.now(requireContext())
+        road = seen?.road
+        trip = seen?.trip
     }
 
     /** What leaving at the target gives on arriving, from [level]; hidden without a route or once the car left. */
     private fun showArrival(v: View, session: ChargeSession?, level: Double?) {
         val ahead = road.takeIf { session != null && level != null }
         v.findViewById<View>(R.id.volt_charge_arrival_card).isVisible = ahead != null
+        showLeave(v, session, level)
         if (ahead == null || session == null || level == null) return
         val goal = ArrivalGoal.of(session, level, ahead, wantedArrival)
         val arrival = ahead.arrivalPercent(session.targetSoc)
@@ -595,6 +627,92 @@ class VoltChargeFragment : Fragment() {
         v.findViewById<TextView>(R.id.volt_charge_arrival_spread).text =
             getString(R.string.volt_charge_arrival_spread, ceil(ahead.spreadPoints).toInt().coerceAtLeast(1))
     }
+
+    /** « Quand repartir ? »: each row says what leaving then gives, and sets the target when touched. */
+    private fun showLeave(v: View, session: ChargeSession?, level: Double?) {
+        val rest = trip.takeIf { session != null && level != null }
+        v.findViewById<View>(R.id.volt_charge_leave_card).isVisible = rest != null
+        foldSliders(v, rest != null && !tuning)
+        if (rest == null || session == null || level == null) return
+        showAdvice(v, session, LeaveOption.advise(session, level, rest).takeIf { advisedMs != session.startMs })
+        val options = LeaveOption.of(session, level, rest)
+        val earliest = LeaveOption.earliest(options)
+        val rows = v.findViewById<LinearLayout>(R.id.volt_charge_leave_rows)
+        while (rows.childCount > options.size) rows.removeViewAt(rows.childCount - 1)
+        while (rows.childCount < options.size) layoutInflater.inflate(R.layout.volt_charge_leave_row, rows)
+        val now = System.currentTimeMillis()
+        options.forEachIndexed { i, option ->
+            val row = rows.getChildAt(i)
+            row.findViewById<TextView>(R.id.volt_leave_when).text = if (option.minutes == 0) {
+                getString(R.string.volt_charge_leave_now)
+            } else {
+                getString(R.string.volt_charge_leave_in, wait(option.minutes), clock(now + option.minutes * MS_PER_MIN))
+            }
+            row.findViewById<TextView>(R.id.volt_leave_level).text = getString(R.string.volt_percent, option.leaveAt)
+            row.findViewById<TextView>(R.id.volt_leave_then).text = leaveText(option, now)
+            row.findViewById<View>(R.id.volt_leave_earliest).isVisible = option == earliest
+            row.isSelected = option.leaveAt == session.targetSoc.roundToInt()
+            row.setOnClickListener { aim(option.leaveAt) }
+            row.isClickable = option.minutes > 0 && option.leaveAt >= MIN_TARGET
+        }
+    }
+
+    private fun foldSliders(v: View, folded: Boolean) {
+        v.findViewById<View>(R.id.volt_charge_tune).isVisible = folded
+        v.findViewById<View>(R.id.volt_charge_target_row).isVisible = !folded
+        v.findViewById<View>(R.id.volt_charge_target).isVisible = !folded
+        if (folded) v.findViewById<View>(R.id.volt_charge_arrival_card).isVisible = false
+    }
+
+    /** « 10 min de plus et vous arrivez avec 33 % au lieu de 15 % »: only an advice, the target stays until touched. */
+    private fun showAdvice(v: View, session: ChargeSession, advice: LeaveOption.Advice?) {
+        v.findViewById<View>(R.id.volt_charge_advice).isVisible = advice != null
+        if (advice == null) return
+        val longer = advice.longer
+        val gain = getString(
+            R.string.volt_charge_advice_gain,
+            wait(longer.minutes),
+            advice.option.outcome.arrivalPercent,
+            floor(longer.planned.arrivalPercent).toInt(),
+        )
+        val why = when (longer.reason) {
+            LongerReason.AVOIDS_STOP -> getString(R.string.volt_charge_advice_stop, wait(longer.minutes))
+            LongerReason.SAFER -> gain + " " + getString(R.string.volt_charge_advice_safer)
+            LongerReason.MORE_RANGE -> gain
+        }
+        v.findViewById<TextView>(R.id.volt_charge_advice_text).text = why
+        v.findViewById<TextView>(R.id.volt_charge_advice_yes).apply {
+            text = getString(R.string.volt_charge_advice_yes, advice.option.leaveAt)
+            setOnClickListener {
+                advisedMs = session.startMs
+                aim(advice.option.leaveAt)
+            }
+        }
+        v.findViewById<View>(R.id.volt_charge_advice_no).setOnClickListener {
+            advisedMs = session.startMs
+            render()
+        }
+    }
+
+    private fun leaveText(option: LeaveOption, now: Long): String {
+        val rest = option.outcome
+        if (!rest.reached) return getString(R.string.volt_charge_leave_short)
+        val arrival = clock(now + (option.totalS * MS_PER_S).toLong())
+        return when (rest.laterCharges) {
+            0 -> getString(R.string.volt_charge_leave_direct, arrival, rest.arrivalPercent)
+
+            else -> resources.getQuantityString(
+                R.plurals.volt_charge_leave_later,
+                rest.laterCharges,
+                arrival,
+                rest.arrivalPercent,
+                rest.laterCharges,
+            )
+        }
+    }
+
+    /** « 1 h 05 » or « 10 min »: a wait the driver chooses, not an estimate. */
+    private fun wait(minutes: Int): String = timeLeft(minutes)
 
     private fun arrivalText(goal: ArrivalGoal): String = when (goal) {
         is ArrivalGoal.ChargeMore ->
@@ -674,6 +792,7 @@ class VoltChargeFragment : Fragment() {
         const val MAX_SOC = 100
         const val RAISE_STEP = 10
         const val MS_PER_MIN = 60_000L
+        const val MS_PER_S = 1000.0
 
         /** A typed or measured level when plugging in, as the battery estimator counts it. */
         const val START_UNCERTAINTY = 2.0

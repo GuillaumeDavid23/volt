@@ -29,6 +29,8 @@
 #include <algorithm>
 #include <limits>
 #include <memory>
+#include <optional>
+#include <unordered_map>
 #include <vector>
 
 class DataSource;
@@ -161,8 +163,8 @@ private:
     poiCenters.reserve(pois.size());
 
     for (size_t i = 0; i < pois.size(); ++i)
-      if (auto poiFt = GetByIndex(pois[i]))
-        poiCenters.emplace_back(feature::GetCenter(*poiFt, FeatureType::WORST_GEOMETRY), i /* id */);
+      if (auto const & center = GetPoiCenter(pois[i]))
+        poiCenters.emplace_back(*center, i /* id */);
 
     std::vector<PointRectMatcher::RectIdPair> buildingRects;
     buildingRects.reserve(buildings.size());
@@ -171,18 +173,18 @@ private:
     {
       BailIfCancelled();
 
-      auto buildingFt = GetByIndex(buildings[i]);
-      if (!buildingFt)
+      auto const & building = GetBuildingGeometry(buildings[i]);
+      if (!building)
         continue;
 
-      if (buildingFt->GetGeomType() == feature::GeomType::Point)
+      if (building->m_isPoint)
       {
-        auto const center = feature::GetCenter(*buildingFt, FeatureType::WORST_GEOMETRY);
-        buildingRects.emplace_back(mercator::RectByCenterXYAndSizeInMeters(center, parentRadius), i /* id */);
+        buildingRects.emplace_back(mercator::RectByCenterXYAndSizeInMeters(building->m_rect.Center(), parentRadius),
+                                   i /* id */);
       }
       else
       {
-        buildingRects.emplace_back(buildingFt->GetLimitRect(FeatureType::WORST_GEOMETRY), i /* id */);
+        buildingRects.emplace_back(building->m_rect, i /* id */);
         double const rectSize = std::max(buildingRects.back().m_rect.SizeX(), buildingRects.back().m_rect.SizeY());
         maxRadius = std::max(maxRadius, rectSize / 2);
       }
@@ -243,8 +245,8 @@ private:
     poiCenters.reserve(pois.size());
 
     for (size_t i = 0; i < pois.size(); ++i)
-      if (auto poiFt = GetByIndex(pois[i]))
-        poiCenters.emplace_back(feature::GetCenter(*poiFt, FeatureType::WORST_GEOMETRY), i /* id */);
+      if (auto const & center = GetPoiCenter(pois[i]))
+        poiCenters.emplace_back(*center, i /* id */);
 
     std::vector<PointRectMatcher::RectIdPair> streetRects;
     streetRects.reserve(streets.size());
@@ -449,9 +451,62 @@ private:
     return res;
   }
 
+  struct BuildingGeometry
+  {
+    // The point itself for a point feature, the limit rect otherwise.
+    m2::RectD m_rect;
+    bool m_isPoint = false;
+  };
+
+  // The same POIs and buildings are matched again for every street of a query: read their geometry once.
+  void ResetGeometryIfOtherMwm()
+  {
+    if (m_geometryMwm == m_context->GetId())
+      return;
+    m_poiCenters.clear();
+    m_buildingGeometry.clear();
+    m_geometryMwm = m_context->GetId();
+  }
+
+  std::optional<m2::PointD> const & GetPoiCenter(uint32_t id)
+  {
+    ResetGeometryIfOtherMwm();
+    auto const [it, inserted] = m_poiCenters.try_emplace(id);
+    if (inserted)
+      if (auto ft = GetByIndex(id))
+        it->second = feature::GetCenter(*ft, FeatureType::WORST_GEOMETRY);
+    return it->second;
+  }
+
+  std::optional<BuildingGeometry> const & GetBuildingGeometry(uint32_t id)
+  {
+    ResetGeometryIfOtherMwm();
+    auto const [it, inserted] = m_buildingGeometry.try_emplace(id);
+    if (inserted)
+    {
+      if (auto ft = GetByIndex(id))
+      {
+        if (ft->GetGeomType() == feature::GeomType::Point)
+        {
+          auto const center = feature::GetCenter(*ft, FeatureType::WORST_GEOMETRY);
+          it->second = BuildingGeometry{m2::RectD(center, center), true};
+        }
+        else
+        {
+          it->second = BuildingGeometry{ft->GetLimitRect(FeatureType::WORST_GEOMETRY), false};
+        }
+      }
+    }
+    return it->second;
+  }
+
   MwmContext * m_context;
 
   CBV const * m_postcodes;
+
+  MwmSet::MwmId m_geometryMwm;
+  std::unordered_map<uint32_t, std::optional<m2::PointD>> m_poiCenters;
+  std::unordered_map<uint32_t, std::optional<BuildingGeometry>> m_buildingGeometry;
 
   ReverseGeocoder m_reverseGeocoder;
 

@@ -6,6 +6,7 @@ import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.os.Build;
 import android.util.AttributeSet;
 import android.view.Choreographer;
 import android.view.View;
@@ -33,7 +34,7 @@ public abstract class VoltJunctionView extends View
   private static final long EARLY_MS = 4;
 
   private final VoltJunctionCanvas mCanvas = new VoltJunctionCanvas();
-  private final JunctionMotion mMotion = new JunctionMotion(ValueAnimator.areAnimatorsEnabled());
+  private final JunctionMotion mMotion = new JunctionMotion(animates());
   private final JunctionPace mPace;
   private final Rect mFree = new Rect();
   private final Choreographer.FrameCallback mNextFrame = this::onFrame;
@@ -238,5 +239,11 @@ public abstract class VoltJunctionView extends View
   private static int opaque(int rgb)
   {
     return Color.BLACK | rgb;
+  }
+
+  private static boolean animates()
+  {
+    // Before Android 8 the setting cannot be read this way: the call itself would crash.
+    return Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled();
   }
 }

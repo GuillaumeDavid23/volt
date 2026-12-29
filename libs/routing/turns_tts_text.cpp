@@ -12,6 +12,7 @@
 #include <regex>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace routing::turns::sound
 {
@@ -149,6 +150,10 @@ void FormatFullRoadName(RouteSegment::RoadNameInfo & road, std::string & name)
   }
 
   name = strings::JoinStrings(outArr.begin(), outArr.end(), "; ");
+
+  // VoltNav: some signs are mapped with a non-breaking space ("A 131").
+  while (strings::ReplaceFirst(name, "\xC2\xA0", " "))
+    ;
 
   strings::Trim(name);
 }
@@ -313,6 +318,48 @@ std::string GetTtsText::GetTurnNotification(Notification const & notification) c
   return out;
 }
 
+std::string GetTtsText::GetRoundaboutNotification(Notification const & enter, uint8_t exitNum) const
+{
+  auto const lowerFirst = [](std::string & s)
+  {
+    if (!s.empty())
+      s[0] = strings::AsciiToLower(s[0]);
+  };
+
+  if (!HasRoundaboutPhrase())
+    return {};
+
+  std::string out = GetTextByIdTrimmed("at_the_roundabout");
+  Notification exit{0 /* distanceUnits */, exitNum, true /* useThenInsteadOfDistance */, CarDirection::LeaveRoundAbout,
+                    enter.m_lengthUnits};
+  std::string const exitId = GetDirectionTextId(exit);
+  std::string exitStr = GetTextByIdTrimmed(exitId);
+  if (exitId == "leave_the_roundabout" || exitStr.empty())
+    return {};
+
+  if (enter.m_distanceUnits > 0)
+  {
+    lowerFirst(out);
+    out = GetTextByIdTrimmed(GetDistanceTextId(enter)) + ", " + out;
+  }
+  lowerFirst(exitStr);
+  out += " " + exitStr;
+
+  auto road = enter.m_nextStreetInfo;
+  std::string const towns = std::exchange(road.m_destination, {});
+  std::string roadStr;
+  FormatFullRoadName(road, roadStr);
+  if (roadStr.empty() && towns.empty())
+    return out;
+
+  RemoveLastDot(out);
+  if (!roadStr.empty())
+    out += " " + GetTextByIdTrimmed("onto") + " " + std::string(GetFrenchRoadArticle(roadStr)) + roadStr;
+  if (!towns.empty())
+    out += ", " + GetTextByIdTrimmed("toward") + " " + towns;
+  return out;
+}
+
 std::string GetTtsText::GetRecalculatingNotification() const
 {
   return GetTextById("route_recalculating");
@@ -337,6 +384,12 @@ bool GetTtsText::HasSignPhrase() const
 {
   auto const toward = GetTextByIdTrimmed("toward");
   return !toward.empty() && toward != "NULL";
+}
+
+bool GetTtsText::HasRoundaboutPhrase() const
+{
+  auto const phrase = GetTextByIdTrimmed("at_the_roundabout");
+  return !phrase.empty() && phrase != "NULL";
 }
 
 std::string GetTtsText::GetLocale() const

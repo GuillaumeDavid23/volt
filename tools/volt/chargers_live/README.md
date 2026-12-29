@@ -4,8 +4,8 @@
 whole country, read the same way on Android and iOS. Standard library only.
 
 ## What the app downloads
-- `chargers-FR.json` (index): `format` = `volt-chargers-1`, `file`, `size`, `sha256`, `produced_s`, `stations`,
-  `attribution`.
+- `chargers-FR.json` (index): `format` = `volt-chargers-1`, `file`, `size`, `sha256`, `produced_s`, `newest_s` (newest report
+  of the source), `stations`, `attribution`.
 - `chargers-FR-<produced_s>.tsv.gz`, immutable, about 300 kB: line 1 `#volt-chargers-1<TAB>produced_s=…`, line 2 the
   column names, then one station per line: `station` (id of the app's pack), number of points `free occupied out
   unknown`, the same for the points of 50 kW or more (`fast_…`), `changed_min` (last change of a point),
@@ -14,6 +14,10 @@ whole country, read the same way on Android and iOS. Standard library only.
 - The app asks only while a trip with charges is on screen or driven, at most every 5 minutes. It sends no position,
   destination, station or identifier. Without the relay it says « disponibilité inconnue » and offers the national
   file on demand, as before.
+- Whatever the network does, the driver has an answer within 45 s: 10 s for the relay, the rest for the national file.
+  A file older than the one already read is ignored; a relay file of more than 15 minutes is not enough for a driver who
+  asks, and the national file is tried. Without a network nothing is asked; the first look once it is back asks at once
+  if the last download had failed.
 
 ## What the source says and does not say (measured on 28/12/2026)
 - 142,873 rows, 126,458 points, 178 operator prefixes, 10.5 MB (1.9 MB compressed).
@@ -31,6 +35,7 @@ whole country, read the same way on Android and iOS. Standard library only.
   plug after 6 h. « Out of service » stays, so that a charger broken for long is not proposed again. On 28/12/2026 the
   48 h limit turned 158 of the 7,071 fast stations with a free plug into stations without one. Networks silent for a
   day are left out. Points that nobody reports on count as unknown, never as absent.
+- Two reports of the same point and the same time that disagree make it unknown (31 points of 142,000 on 29/12/2026).
 - A download that fails, or that loses half of the stations, publishes nothing: the last file grows old and the app
   stops believing it (age of the network over 15 minutes).
 - No archive (3 files, an hour at most) and no access log.
@@ -39,6 +44,10 @@ whole country, read the same way on Android and iOS. Standard library only.
     python3 chargers_relay_test.py
     python3 -I chargers_relay.py once --out /tmp/chargers/out --state /tmp/chargers/state
     python3 -I chargers_relay.py check --out /tmp/chargers/out      # 0 OK, 1 warning, 2 failure
+
+`check` fails when the file is not renewed for 15 minutes, and also when the source itself is frozen (its newest report
+is an hour old; warning after 30 minutes): the relay then goes on making new files of old states. From outside, the
+same two ages are `produced_s` and `newest_s` of the index.
 
 Server: `deploy.sh install`, then import `chargers.caddy` in the site block and reload Caddy; check
 `https://volt.hexoria.fr/bornes/chargers-FR.json`. Back: `deploy.sh rollback`, and remove the import. The page

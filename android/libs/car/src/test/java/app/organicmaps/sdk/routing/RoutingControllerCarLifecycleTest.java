@@ -69,6 +69,7 @@ public class RoutingControllerCarLifecycleTest
         : Answers.RETURNS_DEFAULTS.answer(invocation);
     }));
     setField(screen, PlaceScreen.class, "mRoutingController", controller);
+    setField(screen, PlaceScreen.class, "mCamera", mock(PlaceScreen.class.getDeclaredField("mCamera").getType()));
     setField(screen, PlaceScreen.class, "mMapObject", destination);
     doCallRealMethod().when(screen).onCreate(any());
     doCallRealMethod().when(screen).onResume(any());

@@ -17,10 +17,13 @@ import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.VoltAutoStops
 import fr.hexoria.volt.app.VoltCarTripPlan
 import fr.hexoria.volt.app.VoltCarVehicleSource
+import fr.hexoria.volt.app.VoltChargeOffer
 import fr.hexoria.volt.app.VoltEnRouteCharge
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGuidanceSignalTest
+import fr.hexoria.volt.app.VoltMealStay
 import fr.hexoria.volt.app.VoltNavTrip
+import fr.hexoria.volt.app.VoltQuestionText
 import fr.hexoria.volt.ev.BaseVehicleDataProvider
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ChargeStop
@@ -33,11 +36,22 @@ import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.TelemetrySource
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.ask.DriverAnswer
+import fr.hexoria.volt.ev.ask.DriverQuestion
+import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ChargeNeed
+import fr.hexoria.volt.ev.charge.FoodPlace
+import fr.hexoria.volt.ev.charge.MealKind
 import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.refuel.LocalTime
+import fr.hexoria.volt.ev.trip.Meal
+import fr.hexoria.volt.ev.trip.MealPause
+import fr.hexoria.volt.ev.trip.MealStop
 import java.time.Duration
+import kotlin.math.roundToInt
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -115,6 +129,7 @@ class VoltEnergyCoherenceTest {
         VoltCarVehicle.set(null)
         VoltAutoStops.clear()
         VoltEnRouteCharge.reset()
+        VoltChargeOffer.passStop = { Framework.nativeVoltPassStop() }
         `when`(phone.savedLocation).thenReturn(null)
         VoltVehicle.setNavigating(false)
         VoltVehicle.use(null)
@@ -166,6 +181,33 @@ class VoltEnergyCoherenceTest {
         return Triple(phone, notification, car)
     }
 
+    /** Eating at a stop of its own: the same later arrival everywhere, and it runs out while the driver eats. */
+    @Test
+    fun aMealIsInTheArrivalOfEveryScreen() {
+        val place = FoodPlace(MealKind.BAKERY, "Chez Paul", 60, 80, null)
+        val pause = MealPause(MealStop(Meal.LUNCH, place, true), lat(MEAL_KM), 2.0, MEAL_KM, LocalTime(3, 750), 60.0)
+        fun meal(passed: Boolean) =
+            RouteMarkData("Chez Paul", "", RouteMarkType.Intermediate, 0, true, false, passed, lat(MEAL_KM), 2.0)
+        fun seconds(km: Double, vararg before: RouteMarkData): Long {
+            look(km, *before)
+            val total = VoltNavTrip.summary(app, info(km))!!.times.totalSeconds
+            assertEquals(total, VoltNavTrip.panel(app, info(km))!!.totalSeconds)
+            assertEquals(total.toInt(), VoltCarTripSource.destinationSeconds(info(km)))
+            return total
+        }
+        battery.read(80.0, DataOrigin.MEASURED)
+        val away = seconds(5.0)
+        val near = seconds(MEAL_KM)
+        VoltMealStay.keep(pause)
+        assertEquals("not on the route", away, seconds(5.0))
+        assertEquals(away + 25 * 60, seconds(5.0, meal(passed = false)))
+        assertEquals(near + 25 * 60, seconds(MEAL_KM, meal(passed = true)))
+        val now = System.currentTimeMillis()
+        assertEquals(5 * 60.0, VoltMealStay.ahead(now + 20 * 60_000)!!.seconds.toDouble(), 10.0)
+        assertNull(VoltMealStay.ahead(now + 30 * 60_000))
+        assertEquals("eaten", near, seconds(MEAL_KM, meal(passed = true)))
+    }
+
     @Test
     fun everyScreenSaysTheSameFromAFullBatteryToAnEmptyOne() {
         for (origin in listOf(DataOrigin.ESTIMATED, DataOrigin.MEASURED)) {
@@ -181,6 +223,47 @@ class VoltEnergyCoherenceTest {
                 }
             }
         }
+    }
+
+    /** The engine gives no route for a moment: the plan's 40 % at the charger must not show meanwhile. */
+    @Test
+    fun aRouteThatCannotBeReadShowsNoPlannedLevel() {
+        core.`when`<DoubleArray?> { Framework.nativeGetRouteEnergyProfile() }.thenReturn(null)
+        VoltEnRouteCharge.onRouteBuilt()
+        battery.read(50.0, DataOrigin.ESTIMATED)
+        val unknown = Said("50", null, null)
+        assertEquals(Triple(unknown, unknown, unknown), look(0.0))
+        core.`when`<DoubleArray> { Framework.nativeGetRouteEnergyProfile() }.thenReturn(profile())
+        assertTrue(look(1.0).first.charger != null)
+    }
+
+    /** Typed too low, then corrected: the charge planned is offered to go, never taken off alone. */
+    @Test
+    fun aChargeNoLongerNeededIsOfferedToGo() {
+        fun asked() = DriverQuestions.board.current as? DriverQuestion.DropCharge
+        var passed = 0
+        VoltChargeOffer.passStop = { ++passed > 0 }
+        val km = 130.0
+        battery.read(45.0, DataOrigin.ESTIMATED)
+        repeat(20) { look(km) }
+        assertNull("still needed", asked())
+        battery.read(95.0, DataOrigin.ESTIMATED)
+        repeat(20) { look(km) }
+        val question = asked()!!
+        val title = VoltQuestionText.title(app, question)
+        val without = VoltVehicle.arrivalRange(ROUTE_KM - km, (ROUTE_KM - km) / KMH * 3600)!!.centralSocPercent
+        assertEquals("${without.roundToInt()}", percent(title))
+        assertEquals(0, passed)
+
+        DriverQuestions.board.answer(question.id, DriverAnswer.No)
+        repeat(20) { look(km) }
+        assertNull("asked once", asked())
+
+        VoltEnRouteCharge.reset()
+        repeat(20) { look(km) }
+        DriverQuestions.board.answer(question.id, DriverAnswer.Yes)
+        assertEquals(1, passed)
+        assertNull(asked())
     }
 
     @Test
@@ -253,7 +336,9 @@ class VoltEnergyCoherenceTest {
         here.speed = 114 / 3.6f
         look(9.9, first(passed = false))
         val (screen, notification, _) = look(10.0, passed, afterMs = 100)
-        assertEquals(Said("18", "0", null), screen)
+        val known = "level ${VoltVehicle.freshBattery()}, next ${VoltEnRouteCharge.nextStopArrival}, " +
+            "unknown ${VoltEnRouteCharge.aheadUnknown}"
+        assertEquals(known, Said("18", "0", null), screen)
         assertEquals(screen, notification)
         assertEquals("Recharge nécessaire avant l'arrivée", VoltNavTrip.panel(app, info(10.0))!!.trioDestLabel)
         assertTrue("Recharge" in badges(10.0))
@@ -279,6 +364,7 @@ class VoltEnergyCoherenceTest {
         val FIGURE = Regex("-?\\d+(?=[\\s\u00A0\u202F]?%)")
         const val ROUTE_KM = 240.0
         const val CHARGER_KM = 150.0
+        const val MEAL_KM = 60.0
         const val KMH = 110.0
         const val KM_PER_DEGREE = 111.195
     }

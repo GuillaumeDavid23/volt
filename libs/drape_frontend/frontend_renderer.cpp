@@ -60,6 +60,8 @@ double constexpr kVSyncInterval = 0.06;
 // Metal/Vulkan rendering is fast, so we can decrease sync inverval.
 double constexpr kVSyncIntervalMetalVulkan = 0.03;
 double constexpr kMinMessagesTime = 0.004;
+// Volt: of the time that the frame took.
+double constexpr kMinMessagesShare = 0.25;
 
 std::string const kTransitBackgroundColor = "TransitBackground";
 
@@ -2160,6 +2162,9 @@ void FrontendRenderer::RenderFrame()
       syncInverval = std::min(syncInverval, std::max(0.75 * m_followFrameRate.GetFrameTime(),
                                                      m_frameData.m_timer.ElapsedSeconds() + kMinMessagesTime));
     }
+    // A slow device that takes one message per frame never catches up: the positions wait behind the tiles, and the
+    // car stays where it was.
+    syncInverval = std::max(syncInverval, (1.0 + kMinMessagesShare) * m_frameData.m_timer.ElapsedSeconds());
 
     // The new tiles are more urgent than another frame with the old ones.
     if (m_paletteSwitch)
@@ -2213,8 +2218,7 @@ void FrontendRenderer::BuildOverlayTree(ScreenBase const & modelView)
 {
   TRACE_SECTION("[drape] BuildOverlayTree");
   BeginUpdateOverlayTree(modelView);
-  for (auto const layerId :
-       {DepthLayer::OverlayLayer, DepthLayer::RoutingBottomMarkLayer, DepthLayer::RoutingMarkLayer})
+  for (auto const layerId : kOverlayTreeLayers)
   {
     RenderLayer & overlay = m_layers[static_cast<size_t>(layerId)];
     overlay.Sort(make_ref(m_overlayTree));

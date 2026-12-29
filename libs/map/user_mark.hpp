@@ -58,6 +58,7 @@ public:
     ROUTE_ALT,    // ETA balloon attached to a route variant (active or alternative).
     TRACK_ROUTE,  // Display-only checkpoints of the followed track.
     TRAFFIC_EVENT,
+    VOLT_CHARGER,  // Volt: a charger of the app's own data (volt_charger_mark.hpp).
     USER_MARK_TYPES_COUNT,
     USER_MARK_TYPES_COUNT_MAX = 1000,
   };

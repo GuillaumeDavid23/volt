@@ -11,7 +11,7 @@ Des trajets entiers, seconde par seconde, où une voiture de référence vide sa
 | e-208 | 154 Wh/km à 90 km/h, 241 à 120 | Bjørn Nyland, mai 2020, environ 15 °C |
 | Kona 48 kWh | 146,5 Wh/km à 90 km/h, 218,5 à 130 | fdrive.cz, Kona 65 (même carrosserie), environ 12 °C |
 
-Entre les deux, la courbe est `a + b·v²` plus 500 W d'accessoires (hypothèse). Sous 90 km/h, c'est une supposition : la campagne ne juge pas la consommation en ville. Le moteur reçoit comme prévision la température de l'essai publié, sans vent ni pluie. Trois variantes : 20 % de plus, 20 % de moins, batterie à 80 % de santé (donnée par le conducteur).
+Entre les deux, la courbe est `a + b·v²` plus 500 W d'accessoires (hypothèse). Sous 90 km/h, c'est une supposition : la campagne ne juge pas la consommation en ville. Le moteur reçoit comme prévision la température de l'essai publié, sans pluie, et sans vent sauf dans les essais de recharge décrits plus bas. Trois variantes : 20 % de plus, 20 % de moins, batterie à 80 % de santé (donnée par le conducteur).
 
 ## Ce qui est joué
 
@@ -19,6 +19,10 @@ Entre les deux, la courbe est `a + b·v²` plus 500 W d'accessoires (hypothèse)
 - Niveau saisi ou lu par l'adaptateur ; adaptateur perdu, coupé 1, 5 et 20 minutes, coupé tous les 10 km.
 - Sortie manquée, itinéraire recalculé dix fois, application tuée puis relancée, niveau corrigé en route.
 - Une ou trois recharges, en repartant plus haut ou plus bas qu'au départ.
+- Arrêts changés en route : la consommation observée est gardée.
+- Début lent (4 km à 25 km/h, 4 km à 50 km/h) avant l'autoroute, niveau saisi ou lu par l'adaptateur.
+- Niveau du départ trop haut de 20 points, corrigé après 30 km : une recharge est proposée dans les 6 km. L'inverse (niveau trop bas, recharge devenue inutile) est contrôlé par `SpareChargeTest` et `VoltEnergyCoherenceTest`.
+- Recharge puis autoroute sans adaptateur, avec un vent de 15 km/h de face ou dans le dos, en montée et en descente régulières (4 m par km) : `LeavingAChargerWithoutObdTest`. Le vent et la pente ajoutent au plus 2,2 points à l'écart d'une route plate sans vent, et l'arrivée annoncée en repartant ne bouge pas de plus de 1,5 point ensuite.
 - Tunnel de 3 minutes ; 20 minutes sans position : le niveau doit alors être dit inconnu.
 
 ## Règles vérifiées toutes les 10 secondes
@@ -36,7 +40,7 @@ Entre les deux, la courbe est `a + b·v²` plus 500 W d'accessoires (hypothèse)
 
 ## Non couvert
 
-Accord entre téléphone, Android Auto et notification (tests de l'application), froid et vent, batterie usée dont le conducteur n'a pas donné la santé : le moteur ne peut pas la deviner et peut alors annoncer jusqu'à 11 points de trop.
+Accord entre téléphone, Android Auto et notification (tests de l'application), grand froid et pluie, batterie usée dont le conducteur n'a pas donné la santé : le moteur ne peut pas la deviner et peut alors annoncer jusqu'à 11 points de trop.
 
 L'essai court sur émulateur (`tools/volt-e2e/drive.py drain 8`, label `delivered-battery`) vide la batterie de 100 à 8 % en quelques minutes dans l'application livrée.
 

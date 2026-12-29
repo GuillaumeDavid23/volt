@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app
 
 import android.content.Context
+import android.net.ConnectivityManager
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -38,17 +39,27 @@ object VoltChargeAvailability {
     internal const val LIVE_URL = "https://volt.hexoria.fr/bornes/"
     private const val INDEX = "chargers-FR.json"
     private const val TIMEOUT_MS = 30_000
-    private const val LIVE_TIMEOUT_MS = 10_000
+    private const val LIVE_CONNECT_MS = 5_000
+
+    /** The server's share of [LIMIT_MS]: the national file must still have time to come. */
+    private const val LIVE_LIMIT_MS = 10_000L
+
+    /** Whatever the network does, who asked has an answer by then: the national service alone has nine addresses. */
+    internal const val LIMIT_MS = 45_000L
+
+    /** For each address of the national service. */
+    private const val CONNECT_TIMEOUT_MS = 8_000
 
     /** The server makes a file every three minutes. */
     private const val LIVE_EVERY_MS = 5 * 60_000L
-    private const val LIVE_RETRY_MS = 15 * 60_000L
 
     /** Ten times the size of today: anything larger is not this file. */
     private const val LIVE_MAX_BYTES = 3_000_000
     private const val MS_PER_MIN = 60_000L
+    private const val MS_PER_S = 1000L
 
-    private val worker = Executors.newSingleThreadExecutor()
+    /** Not a single thread: a download given up may still hold its own for a while. */
+    private val workers = Executors.newCachedThreadPool()
     private val main = Handler(Looper.getMainLooper())
 
     @Volatile
@@ -69,9 +80,13 @@ object VoltChargeAvailability {
     var live = false
         private set
 
+    /** The download under way; what an older one brings is dropped. */
     @Volatile
-    var busy = false
-        private set
+    private var current: Deadline? = null
+    val busy: Boolean get() = current != null
+
+    /** When the file the statuses come from was made, epoch ms. */
+    private var madeAtMs = 0L
 
     /** The driver asked: the national file will do if the server does not answer. */
     @Volatile
@@ -80,7 +95,10 @@ object VoltChargeAvailability {
     private var liveFailed = false
 
     /** The body of an address of the server, replaced by the tests. */
-    internal var fetch: (String) -> ByteArray = ::httpBytes
+    internal var fetch: (String, Deadline) -> ByteArray = ::httpBytes
+
+    /** The address of the national file, replaced by the tests. */
+    internal var nationalUrl = URL_DYNAMIC
 
     /** Main thread: who asked during the running download; each one gets its answer. */
     private val waiting = mutableListOf<(Boolean) -> Unit>()
@@ -110,68 +128,97 @@ object VoltChargeAvailability {
 
     /**
      * Statuses young enough for the trip under way, from the server only. Main thread; called as often as wanted.
-     * [done] only when new ones came.
+     * [done] only when new ones came. Without a network nothing is tried, and the first call once it is back asks at
+     * once if the last download failed.
      */
     fun keepFresh(context: Context, nowMs: Long = System.currentTimeMillis(), done: () -> Unit) {
-        val every = if (liveFailed) LIVE_RETRY_MS else LIVE_EVERY_MS
-        if (busy || nowMs - liveTriedMs in 0 until every) return
+        if (busy) return
+        if (!connected(context)) {
+            if (liveFailed) liveTriedMs = 0L
+            return
+        }
+        if (nowMs - liveTriedMs in 0 until LIVE_EVERY_MS) return
         start(context) { if (it) done() }
+    }
+
+    private fun connected(context: Context): Boolean =
+        context.getSystemService(ConnectivityManager::class.java)?.activeNetwork != null
+
+    /** What a file says, and when it was made. */
+    private class Read(val statuses: Map<String, StationStatus>, val live: Boolean, val madeAtMs: Long) {
+        fun recent() = System.currentTimeMillis() - madeAtMs <= AvailabilityPolicy.SHOW_MAX_AGE_MS
     }
 
     private fun start(context: Context, done: (Boolean) -> Unit) {
         waiting += done
         if (busy) return
-        busy = true
+        val deadline = Deadline(LIMIT_MS)
+        current = deadline
         liveTriedMs = System.currentTimeMillis()
         val app = context.applicationContext
-        worker.execute {
-            val fromServer = runCatching { downloadLive() }
+        main.postDelayed({ finish(deadline, null) }, LIMIT_MS)
+        workers.execute {
+            val live = runCatching { downloadLive(deadline.part(LIVE_LIMIT_MS)) }
                 .onFailure { Log.w(TAG, "No statuses from the server: ${it.message}") }
-                .isSuccess
-            val ok = fromServer || (
-                nationalAsked && runCatching { download(app) }
+                .getOrNull()
+            // A server whose own file grew old is not enough for a driver who asks.
+            val national = if (nationalAsked && live?.recent() != true) {
+                runCatching { download(app, deadline) }
                     .onFailure { Log.w(TAG, "Availability not downloaded", it) }
-                    .isSuccess
-                )
-            main.post {
-                busy = false
-                liveFailed = !fromServer
-                if (nationalAsked && ok) planVersion++
-                nationalAsked = false
-                val answered = waiting.toList()
-                waiting.clear()
-                answered.forEach { it(ok) }
+                    .getOrNull()
+            } else {
+                null
             }
+            main.post { finish(deadline, national ?: live) }
         }
     }
 
-    private fun downloadLive() {
-        val index = JSONObject(String(fetch(LIVE_URL + INDEX), Charsets.UTF_8))
+    /** Main thread: the download brought [read], or nothing in time. */
+    private fun finish(deadline: Deadline, read: Read?) {
+        if (current !== deadline) return
+        deadline.end()
+        current = null
+        liveFailed = read?.live != true
+        // A file older than the one already read teaches nothing.
+        val ok = read != null && read.madeAtMs >= madeAtMs
+        if (read != null && ok) {
+            statuses = read.statuses
+            live = read.live
+            madeAtMs = read.madeAtMs
+            fetchedAtMs = System.currentTimeMillis()
+            if (nationalAsked) planVersion++
+        }
+        nationalAsked = false
+        val answered = waiting.toList()
+        waiting.clear()
+        answered.forEach { it(ok) }
+    }
+
+    private fun downloadLive(deadline: Deadline): Read {
+        val index = JSONObject(String(fetch(LIVE_URL + INDEX, deadline), Charsets.UTF_8))
         val name = index.getString("file")
         require(FILE.matches(name)) { "unexpected file name" }
-        val data = fetch(LIVE_URL + name)
+        val data = fetch(LIVE_URL + name, deadline)
         val sha = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
         require(sha == index.getString("sha256")) { "file does not match its index" }
         val read = GZIPInputStream(data.inputStream()).bufferedReader().use(LiveChargers::parse)
         require(!read.isNullOrEmpty()) { "unknown format" }
-        statuses = read
-        live = true
-        fetchedAtMs = System.currentTimeMillis()
         Log.i(TAG, "Statuses of ${read.size} stations from the server")
+        return Read(read, live = true, index.getLong("produced_s") * MS_PER_S)
     }
 
     private val FILE = Regex("chargers-FR-[0-9]{1,12}\\.tsv\\.gz")
 
-    private fun httpBytes(url: String): ByteArray {
+    private fun httpBytes(url: String, deadline: Deadline): ByteArray {
         val connection = URL(url).openConnection() as HttpURLConnection
         try {
-            connection.connectTimeout = LIVE_TIMEOUT_MS
-            connection.readTimeout = LIVE_TIMEOUT_MS
+            connection.connectTimeout = deadline.within(LIVE_CONNECT_MS)
+            connection.readTimeout = deadline.within(TIMEOUT_MS)
             connection.instanceFollowRedirects = false
             val code = connection.responseCode
             if (code != HttpURLConnection.HTTP_OK) throw IOException("HTTP $code")
             val out = ByteArrayOutputStream()
-            connection.inputStream.use { input ->
+            deadline.watch(connection.inputStream).use { input ->
                 val block = ByteArray(1 shl 14)
                 while (true) {
                     val n = input.read(block)
@@ -186,21 +233,20 @@ object VoltChargeAvailability {
         }
     }
 
-    private fun download(context: Context) {
+    private fun download(context: Context, deadline: Deadline): Read {
         val points = ChargeAvailability.readPoints(VoltTables.open(context, DataTable.CHARGE_POINTS).bufferedReader())
-        val connection = URL(URL_DYNAMIC).openConnection() as HttpURLConnection
+        val connection = URL(nationalUrl).openConnection() as HttpURLConnection
         try {
-            connection.connectTimeout = TIMEOUT_MS
-            connection.readTimeout = TIMEOUT_MS
+            connection.connectTimeout = deadline.within(CONNECT_TIMEOUT_MS)
+            connection.readTimeout = deadline.within(TIMEOUT_MS)
             if (connection.responseCode !=
                 HttpURLConnection.HTTP_OK
             ) {
                 throw IOException("HTTP ${connection.responseCode}")
             }
-            val parsed = connection.inputStream.bufferedReader().use { ChargeAvailability.parse(it) { p -> points[p] } }
-            statuses = parsed
-            live = false
-            fetchedAtMs = System.currentTimeMillis()
+            val parsed = deadline.watch(connection.inputStream).bufferedReader()
+                .use { ChargeAvailability.parse(it) { p -> points[p] } }
+            if (parsed.isEmpty()) throw IOException("unknown format")
             val now = System.currentTimeMillis()
             val recent = parsed.values.count { now - it.reportedAtMs in 0..AvailabilityPolicy.SHOW_MAX_AGE_MS }
             val newest = parsed.values.maxOfOrNull { it.reportedAtMs }?.let { (now - it) / MS_PER_MIN }
@@ -209,6 +255,7 @@ object VoltChargeAvailability {
                 TAG,
                 "Statuses of ${parsed.size} stations; $recent reported in the last 15 min; newest $newest min old",
             )
+            return Read(parsed, live = false, now)
         } finally {
             connection.disconnect()
         }
@@ -258,10 +305,15 @@ object VoltChargeAvailability {
     internal fun forgetForTests() {
         statuses = emptyMap()
         fetchedAtMs = null
+        madeAtMs = 0L
+        current = null
+        nationalAsked = false
+        waiting.clear()
         live = false
         liveTriedMs = 0L
         liveFailed = false
         fetch = ::httpBytes
+        nationalUrl = URL_DYNAMIC
     }
 
     private const val DAY_S = 24 * 3600.0

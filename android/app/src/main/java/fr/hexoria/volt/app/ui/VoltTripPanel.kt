@@ -33,6 +33,7 @@ import fr.hexoria.volt.app.VoltRouteChoice
 import fr.hexoria.volt.app.VoltRouteFailure
 import fr.hexoria.volt.app.VoltTolls
 import fr.hexoria.volt.app.VoltTopUp
+import fr.hexoria.volt.app.VoltTripAdvice
 import fr.hexoria.volt.app.VoltTripPrep
 import fr.hexoria.volt.app.VoltUnknownArea
 import fr.hexoria.volt.app.VoltWeather
@@ -86,7 +87,7 @@ object VoltTripPanel {
         if (!compact.isVisible) return false
         val state = VoltTripPrep.state()
         if (info != null) {
-            val input = input(panel.context, info, state)
+            val input = advised(panel.context, input(panel.context, info, state))
             VoltTripSheetView.bind(compact, panel, input, Actions(panel))
             VoltStopSheet.restore(panel, input.sheet)
         } else {
@@ -111,6 +112,7 @@ object VoltTripPanel {
             R.id.volt_prep_first,
             R.id.volt_trip_compare,
             R.id.volt_trip_topup,
+            R.id.volt_trip_slower,
         ).forEach { compact.findViewById<View>(it).isVisible = false }
     }
 
@@ -144,7 +146,8 @@ object VoltTripPanel {
         }
         val choice = (state as? PrepState.Ready)?.plan?.topUp ?: return null
         val shown = sheet?.shown?.takeIf { it.checked && it.id.generation == state.generation }
-        return choice.copy(extraS = VoltTopUp.extraS(choice, finish, shown?.totalS, shown?.stopCount ?: 0))
+        val withoutMealS = shown?.let { it.totalS - it.mealS }
+        return choice.copy(extraS = VoltTopUp.extraS(choice, finish, withoutMealS, shown?.stopCount ?: 0))
     }
 
     internal data class Departure(val socPercent: Double?, val note: String? = null, val origin: String? = null)
@@ -158,6 +161,21 @@ object VoltTripPanel {
             battery?.let { VoltBatteryUi.shortProvenance(ctx) },
             battery?.takeIf { it.origin == DataOrigin.ESTIMATED || it.origin == DataOrigin.SIMULATED }
                 ?.let { ctx.getString(VoltNavTrip.sourceLabel(it)) },
+        )
+    }
+
+    /** [input] with what [VoltTripAdvice] found of its plan. */
+    private fun advised(ctx: Context, input: VoltTripSheetView.Input): VoltTripSheetView.Input {
+        val advice = VoltTripAdvice.of(input.state as? PrepState.Ready) ?: return input
+        return input.copy(
+            // The route really built may need fewer stops than the plan the advice was made on.
+            slower = advice.slower?.takeIf { it.planned.stops.size == input.sheet?.shown?.stopCount }
+                ?.let { VoltAdviceText.slower(ctx, it) },
+            // One that exists is in the sheet of the stop: the list stays short.
+            noBackup = { step ->
+                ctx.getString(R.string.volt_advice_no_backup)
+                    .takeIf { step.stop.charge.stationOnRoute.station.id in advice.alone }
+            },
         )
     }
 
@@ -276,6 +294,7 @@ object VoltTripPanel {
         override fun checkAvailability(button: View) {
             button.isEnabled = false
             VoltChargeAvailability.refresh(ctx) { ok ->
+                button.isEnabled = true
                 if (!ok) Toast.makeText(ctx, R.string.volt_trip_availability_failed, Toast.LENGTH_LONG).show()
                 VoltTripPrep.onInputsChanged()
                 VoltTripPrep.notifyChanged()

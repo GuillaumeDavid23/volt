@@ -140,6 +140,20 @@ class ChargerNamesTest {
         )
     }
 
+    /** Emulated car of 28/12: the alert showed « IZIVIA FAST - McDonald's - VILLE LE M… ». */
+    @Test
+    fun theCarLeavesOutTheTownWrittenAfterTheName() {
+        fun brief(name: String, town: String?, network: String? = null) =
+            ChargerNames.brief(zunder("A", name, network).copy(town = town))
+        val name = "IZIVIA FAST - McDonald's - VILLE LE MARCLET"
+        assertEquals("IZIVIA FAST - McDonald's", brief(name, "Ville-le-Marclet"))
+        assertEquals("Lidl", brief("LFR0710EVCP02", "ALENÇON", "Lidl France"))
+        assertEquals("another town", name, brief(name, "Flixecourt"))
+        assertEquals("no town known", name, brief(name, null))
+        assertEquals("only the town", "Saumur", brief("Saumur", "Saumur"))
+        assertNull(brief("LFR3108EVCP02", null))
+    }
+
     @Test
     fun operatorsAreReadable() {
         assertNull(ChargerNames.operator("692"))

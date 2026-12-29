@@ -100,7 +100,7 @@ object VoltTripPrep {
      * summary and the energy line read. The active one is replaced by the checked figures of the route built through
      * its stops (see [VoltRouteAlternatives] for the others).
      */
-    val options = TripOptions()
+    val options = TripOptions { VoltMealStay.seconds().toDouble() }
 
     /**
      * Vehicle model of the current plan (capacity from the battery's health when known): the route check and the
@@ -627,7 +627,7 @@ object VoltTripPrep {
             prep.prefs,
             isDriverStop,
         )
-        val pruned = VoltResumedStops.spared(useful, prep.prefs)
+        val pruned = VoltResumedStops.spared(useful, plan.stops, prep.prefs)
         if (pruned.changed && prep.canPrune(gen)) {
             // A stop the final route does not need (route through it shorter than the one it was planned on): taken
             // off and the route built again, never shown as a 0 % charge. The driver's own stops stay.
@@ -644,7 +644,7 @@ object VoltTripPrep {
         val result = PlanCheck.run(
             corridor.segments,
             km,
-            useful.onRouteOf(plan.stops),
+            pruned.onRouteOf(plan.stops),
             battery,
             profile,
             VoltVehicle.planningEstimator(),

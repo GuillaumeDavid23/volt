@@ -1,6 +1,7 @@
 package fr.hexoria.volt.ev
 
 import fr.hexoria.volt.ev.energy.TripEnergyOutlook
+import fr.hexoria.volt.ev.energy.headingDeg
 import fr.hexoria.volt.ev.range.EnergySegment
 
 /**
@@ -16,7 +17,8 @@ import fr.hexoria.volt.ev.range.EnergySegment
  * needed most when it is low. Each new reliable
  * reading re-anchors it ([anchor]), so an OBD2 measure corrects the estimate as soon as it arrives.
  *
- * @param kwhFor energy for a stretch of [km] at [speedKmh], from the vehicle model.
+ * @param kwhFor energy of a stretch just driven, with its speed and, when the positions are known, its place and its
+ * heading: [VoltVehicle.followedKwh] adds the weather and the climbs the route counts there.
  * @param capacityKwh nominal usable capacity of the current vehicle (catalogue). Points are converted with the
  * [BatteryCapacity] of the anchor reading (checked energy or validated SoH when it has them), the same one the range
  * and the arrival use; the estimate carries it ([BatteryState.capacity]) so its points keep their kWh value.
@@ -24,10 +26,10 @@ import fr.hexoria.volt.ev.range.EnergySegment
  * @param limits how low the car lets its battery go and how unsure a level may be, for the current vehicle.
  */
 class SocEstimator(
-    private val kwhFor: (km: Double, speedKmh: Double) -> Double,
+    private val kwhFor: (RouteSegment) -> Double,
     private val capacityKwh: () -> Double,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val rawKwhFor: ((km: Double, speedKmh: Double) -> Double)? = null,
+    private val rawKwhFor: ((RouteSegment) -> Double)? = null,
     private val limits: () -> Limits = { Limits() },
 ) : BaseVehicleDataProvider() {
     private var anchorSoc = Double.NaN
@@ -244,29 +246,39 @@ class SocEstimator(
         if (last != null && timeMs > last) {
             val dt = timeMs - last
             if (dt <= MAX_FIX_GAP_MS) {
-                drove(speedMps * dt / MS_PER_S / M_PER_KM, dt)
+                drove(speedMps * dt / MS_PER_S / M_PER_KM, dt, from, at)
             } else {
                 unknownMs += dt
-                if (from != null && at != null) unseen(Geo.distanceKm(from.lat, from.lon, at.lat, at.lon), dt)
+                if (from != null && at != null) unseen(from, at, dt)
             }
         }
         return update(clock())
     }
 
-    private fun unseen(wayKm: Double, dt: Long) {
+    private fun unseen(from: Position, to: Position, dt: Long) {
+        val wayKm = Geo.distanceKm(from.lat, from.lon, to.lat, to.lon)
         val kmh = wayKm / (dt / MS_PER_HOUR)
         // Under the noise of two positions the car stayed; faster than a car, it was carried or the position jumped.
-        if (wayKm > POSITION_NOISE_KM && kmh <= MAX_CAR_KMH) drove(wayKm, dt)
+        if (wayKm > POSITION_NOISE_KM && kmh <= MAX_CAR_KMH) drove(wayKm, dt, from, to)
     }
 
-    private fun drove(stepKm: Double, dt: Long) {
+    private fun drove(stepKm: Double, dt: Long, from: Position?, to: Position?) {
         km += stepKm
         if (stepKm <= 0) return
-        val kmh = stepKm / (dt / MS_PER_HOUR)
-        usedKwh += kwhFor(stepKm, kmh).coerceAtLeast(0.0)
-        rawKwhFor?.let { rawKwh += it(stepKm, kmh).coerceAtLeast(0.0) }
+        val step = RouteSegment(
+            stepKm,
+            stepKm / (dt / MS_PER_HOUR),
+            headingDeg = if (from != null && to != null) heading(from, to) else Double.NaN,
+            lat = to?.lat ?: Double.NaN,
+            lon = to?.lon ?: Double.NaN,
+        )
+        // Negative on a steep way down, which gives energy back, as the route counts it.
+        usedKwh += kwhFor(step)
+        rawKwhFor?.let { rawKwh += it(step) }
         driveS += dt / MS_PER_S
     }
+
+    private fun heading(from: Position, to: Position) = headingDeg(from.lat, from.lon, to.lat, to.lon)
 
     private var lastPublished: BatteryState? = null
 

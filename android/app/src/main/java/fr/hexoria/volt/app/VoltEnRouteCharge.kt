@@ -63,6 +63,8 @@ object VoltEnRouteCharge {
         val afterCharges: Double? = null,
         /** The arrival is at the nearest place the stop can be: good for an alert, never told as the level there. */
         val nearestOnly: Boolean = false,
+        /** The trip up to the destination, when a charge is planned on it. */
+        val whole: VoltSpareCharge.Trip? = null,
     )
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -121,6 +123,13 @@ object VoltEnRouteCharge {
         if (RoutingController.get().isNavigating) plannedArrivalPercent = arrivalPercent
     }
 
+    /** A charge was taken off the route while driving: the arrival is [arrivalPercent] with those left. */
+    @MainThread
+    internal fun onStopDropped(arrivalPercent: Double?) {
+        plannedArrivalPercent = arrivalPercent
+        watch?.restart()
+    }
+
     @MainThread
     @JvmStatic
     fun onNavigationUpdate(context: Context, info: RoutingInfo) {
@@ -144,6 +153,7 @@ object VoltEnRouteCharge {
         // Not once at the charger, nor while a charge is followed.
         if (job != null) VoltNextStopStatus.check(app, nextCharge?.let { VoltAutoStops.chargeEntry(it) }?.stationId)
         if (job == null) withdraw() else decide(app, job, prefs, now)
+        VoltSpareCharge.update(app, job?.whole?.takeIf { watch?.need == ChargeNeed.NONE }, now)
         val reserve = if (job?.arrival?.atStop == true) prefs.stationMinSocPercent else prefs.arrivalMinSocPercent
         VoltRoadLevel.onNavigationUpdate(app, info, job?.arrival, reserve)
     }
@@ -191,6 +201,7 @@ object VoltEnRouteCharge {
         failed.clear()
         VoltNextStopStatus.reset()
         VoltStopAdder.cancel()
+        VoltSpareCharge.reset()
         plannedArrivalPercent = null
         voice.clear()
         withdraw()
@@ -221,9 +232,13 @@ object VoltEnRouteCharge {
             waitingCharge = VoltChargeStore.active(context) == null
             return null
         }
+        val stops = Framework.nativeGetRoutePoints().filter { !it.mIsPassed && VoltAutoStops.isChargingStop(it) }
+        // Until the route can be read, no stop has a place on it.
+        stopUnplaced = stops.isNotEmpty()
         val remainingKm = VoltNavBattery.remainingKm(info) ?: return null
         val route = corridor ?: Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) }
             ?.also { corridor = it } ?: return null
+        stopUnplaced = false
         val range = VoltVehicle.arrivalRange(remainingKm, info.totalTimeInSeconds.toDouble()) ?: return null
         val rest = route.segmentsAhead(remainingKm)
         val planner = EnRouteChargePlanner(
@@ -233,7 +248,6 @@ object VoltEnRouteCharge {
         )
         val shown = shownPercent(info) ?: range.centralSocPercent
         val destination = ArrivalNow(now, remainingKm, shown, range.prudentSocPercent)
-        val stops = Framework.nativeGetRoutePoints().filter { !it.mIsPassed && VoltAutoStops.isChargingStop(it) }
         val excluded = VoltDriverChoices.choices.excluded + failed
         val need = watch?.need ?: ChargeNeed.NONE
         val job = Job(route, route.lengthKm - remainingKm, rest, planner, destination, need, excluded)
@@ -264,6 +278,7 @@ object VoltEnRouteCharge {
             trip.excluded,
             charges?.let { trip.planner.afterCharges(trip.rest, it, trip.arrival) },
             nearestOnly = kms.first() == null,
+            whole = VoltSpareCharge.Trip(trip.corridor, trip.rest, trip.arrival).takeIf { !stopUnplaced },
         )
     }
 

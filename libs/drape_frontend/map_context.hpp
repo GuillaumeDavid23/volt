@@ -42,6 +42,8 @@ struct MapContext
   RoadContext m_road = RoadContext::City;
   bool m_isNearDestination = false;
   VehicleEnergy m_energy = VehicleEnergy::Unknown;
+  // Volt: the app draws the car chargers from its own data, so those of the map would be drawn twice.
+  bool m_appDrawsChargers = false;
   // Sorted buildings and address points of the destination street, null when the destination is not a precise address.
   std::shared_ptr<std::vector<FeatureID> const> m_houseNumbers;
 };

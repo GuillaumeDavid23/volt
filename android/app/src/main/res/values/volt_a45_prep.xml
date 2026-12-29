@@ -3,7 +3,7 @@
 <resources>
   <!-- Preparation -->
   <string name="volt_prep_km_arrival">%1$s km · arr. %2$s</string>
-  <string name="volt_prep_charge_time">%1$s of charging</string>
+  <string name="volt_prep_charge_time">%1$s stopped</string>
   <string name="volt_prep_departure">departure</string>
   <string name="volt_prep_departure_origin">departure: %1$s</string>
   <string name="volt_prep_arrival">arrival</string>
@@ -74,4 +74,16 @@
   <string name="volt_quick_changed_ok">Got it</string>
   <string name="volt_quick_changed_none">no charge</string>
   <string name="volt_quick_wait">Preparing your trip…</string>
+  <!-- Advice of the preparation: "110 km/h", "4 min" -->
+  <plurals name="volt_advice_slower">
+    <item quantity="one">At %2$s at most, one charge less and %3$s saved (estimate)</item>
+    <item quantity="other">At %2$s at most, %1$d charges less and %3$s saved (estimate)</item>
+  </plurals>
+  <plurals name="volt_advice_slower_same">
+    <item quantity="one">At %2$s at most, one charge less without arriving later (estimate)</item>
+    <item quantity="other">At %2$s at most, %1$d charges less without arriving later (estimate)</item>
+  </plurals>
+  <string name="volt_advice_backup">Fallback: %1$s, %2$s after · arrival %3$d %%</string>
+  <string name="volt_advice_no_backup">Fallback: no other known charger within reach further on</string>
+  <string name="volt_advice_kmh">%1$d\u00A0km/h</string>
 </resources>

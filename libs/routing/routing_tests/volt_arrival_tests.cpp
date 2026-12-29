@@ -131,10 +131,20 @@ UNIT_TEST(VoltArrival_StoppedOnTheRoadAtTheDestination)
   TEST_EQUAL(ParkedUntilConfirmed(25.0, 0.0, 25.0, 18.0, 20.0 /* accuracy */), parked, ());
 }
 
+UNIT_TEST(VoltArrival_ParkedInACarParkNearby)
+{
+  double const beside = routing::volt::kArrivalNearbyBesideDwellSec;
+  TEST_EQUAL(ParkedUntilConfirmed(45.0, 0.0, 45.0, 15.0), beside, ());
+  TEST_EQUAL(ParkedUntilConfirmed(120.0, 0.0, 140.0, 40.0), beside, ());
+  // On the road, a jam has to be ruled out.
+  double const onRoad = routing::volt::kArrivalNearbyOnRoadDwellSec;
+  TEST_EQUAL(ParkedUntilConfirmed(100.0, 0.0, 110.0, 4.0), onRoad, ());
+}
+
 UNIT_TEST(VoltArrival_ParkedButNotAtTheDestination)
 {
   // Too far, or next to it while the route still goes round the block.
-  TEST_EQUAL(ParkedUntilConfirmed(45.0, 0.0, 45.0, 15.0), -1.0, ());
+  TEST_EQUAL(ParkedUntilConfirmed(160.0, 0.0, 170.0, 40.0), -1.0, ());
   TEST_EQUAL(ParkedUntilConfirmed(20.0, 0.0, 180.0, 20.0), -1.0, ());
 }
 
@@ -151,10 +161,10 @@ UNIT_TEST(VoltArrival_RedLightNextToTheDestination)
 
 UNIT_TEST(VoltArrival_StoppedJustBeforeDestinationIsOnlyProbable)
 {
-  // Emulator case: stopped 51 m before the destination, on the route, for 5 minutes.
+  // Emulator case: stopped 51 m before the destination, on the route, for 4 minutes.
   ArrivalDetector detector;
   double const t = DriveIn(detector, 51.0);
-  auto const out = Stay(detector, 51.0, 51.0, true /* onRoute */, t, 300.0);
+  auto const out = Stay(detector, 51.0, 51.0, true /* onRoute */, t, 240.0);
   TEST(!out.m_confirmed, ());
   TEST(out.m_probable, ());
   TEST_EQUAL(out.m_probableAfterSec, routing::volt::kArrivalProbableDwellSec, ());
@@ -167,7 +177,7 @@ UNIT_TEST(VoltArrival_ParkedNearbyIsOnlyProbable)
   {
     ArrivalDetector detector;
     double const t = DriveIn(detector, 120.0);
-    auto const out = Stay(detector, 84.0, onRoute ? 100.0 : 120.0, onRoute, t, 300.0);
+    auto const out = Stay(detector, 84.0, onRoute ? 100.0 : 120.0, onRoute, t, 240.0);
     TEST(!out.m_confirmed, (onRoute));
     TEST(out.m_probable, (onRoute));
   }

@@ -541,6 +541,10 @@ void Geocoder::GoImpl(std::vector<MwmInfoPtr> const & infos, bool inViewport)
 {
   // base::PProf pprof("/tmp/geocoder.prof");
 
+  // Feature types are read again for each query: the data source may have changed between them.
+  m_types.clear();
+  m_typesMwm = {};
+
   // Tries to find world and fill localities table.
   {
     m_cities.clear();
@@ -2074,11 +2078,21 @@ bool Geocoder::GetTypeInGeocoding(BaseContext const & ctx, uint32_t featureId, M
     return true;
   }
 
-  auto feature = m_context->GetFeature(featureId);
-  if (!feature)
+  if (m_typesMwm != m_context->GetId())
+  {
+    m_types.clear();
+    m_typesMwm = m_context->GetId();
+  }
+  auto const [it, inserted] = m_types.try_emplace(featureId, Model::TYPE_COUNT);
+  if (inserted)
+  {
+    auto feature = m_context->GetFeature(featureId);
+    if (feature)
+      it->second = m_model.GetType(*feature);
+  }
+  if (it->second == Model::TYPE_COUNT)
     return false;
-
-  type = m_model.GetType(*feature);
+  type = it->second;
   return true;
 }
 }  // namespace search

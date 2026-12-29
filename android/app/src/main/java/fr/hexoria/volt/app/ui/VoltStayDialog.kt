@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
+import androidx.core.view.isVisible
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltDestinationCharge
@@ -61,15 +62,20 @@ object VoltStayDialog {
         )
         val back = VoltForm.toggle(form, ctx.getString(R.string.volt_stay_return), stay.returnPlanned)
         val around = number(form, R.string.volt_stay_around_km, stay.aroundKm?.toDouble())
-        val hours = number(form, R.string.volt_stay_hours, stay.minutes?.div(MIN_PER_H))
-        val kw = number(form, R.string.volt_stay_kw, stay.kw)
+        // How long and how strong only matter with a charger there.
+        val charger = VoltForm.part(form)
+        val hours = number(charger, R.string.volt_stay_hours, stay.minutes?.div(MIN_PER_H))
+        val kw = number(charger, R.string.volt_stay_kw, stay.kw)
+        fun chosen() = charge.findViewById<View>(charge.checkedRadioButtonId)?.tag as? OnSiteCharge
+        charger.isVisible = chosen() == OnSiteCharge.YES
+        charge.setOnCheckedChangeListener { _, _ -> charger.isVisible = chosen() == OnSiteCharge.YES }
         val builder = MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_stay_title)
             .setPositiveButton(R.string.volt_form_save) { _, _ ->
                 VoltDestinationCharge.set(
                     ctx,
                     DestinationStay(
-                        charge = charge.findViewById<View>(charge.checkedRadioButtonId)?.tag as? OnSiteCharge,
+                        charge = chosen(),
                         kw = kw.positive(),
                         minutes = hours.positive()?.let { (it * MIN_PER_H).roundToInt() },
                         returnPlanned = back.isChecked,

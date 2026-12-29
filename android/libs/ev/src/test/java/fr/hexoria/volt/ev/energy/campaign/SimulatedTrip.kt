@@ -18,9 +18,12 @@ import fr.hexoria.volt.ev.charge.ArrivalNow
 import fr.hexoria.volt.ev.charge.ChargeReplanner
 import fr.hexoria.volt.ev.charge.ChargeWatch
 import fr.hexoria.volt.ev.energy.EnergyParamsCatalog
+import fr.hexoria.volt.ev.energy.PhysicsEnergyModel
+import fr.hexoria.volt.ev.energy.TripTarget
 import fr.hexoria.volt.ev.energy.WeatherField
 import fr.hexoria.volt.ev.energy.WeatherPoint
 import fr.hexoria.volt.ev.range.LearnedConsumption
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -83,19 +86,22 @@ class SimulatedTrip(
     }
 
     private fun estimator() = SocEstimator(
-        { km, kmh -> VoltVehicle.estimator.segmentKwh(RouteSegment(km, kmh)) },
+        { VoltVehicle.followedKwh(it, nowMs = now) },
         { VoltVehicle.profile.usableCapacityKwh },
         { now },
     )
 
     init {
+        VoltVehicle.tripMemories.target = { TripTarget(profile.id, "destination") }
         wire()
         VoltVehicle.useEnergyModel(EnergyParamsCatalog.forProfile(profile), LearnedConsumption())
+        val from = if (car.headwindKmh < 0) 180.0 else 0.0
+        val wind = abs(car.headwindKmh) / KMH_PER_MPS / PhysicsEnergyModel.WIND_AT_CAR_HEIGHT
         val hours = List(HOURS) { now + it * MS_PER_MIN * 60 }
         VoltVehicle.setWeather(
             WeatherField(
-                hours.map {
-                    WeatherPoint(LAT, LON, it, car.tempC, 0.0, 0.0, 0.0, now)
+                hours.flatMap { hour ->
+                    List(PLACES) { WeatherPoint(LAT + it * PLACES_DEG, LON, hour, car.tempC, wind, from, 0.0, now) }
                 },
                 now,
             ),
@@ -110,9 +116,9 @@ class SimulatedTrip(
         VoltVehicle.use(hub, profile)
     }
 
-    /** The driver types the level of the dashboard, a whole number. */
-    fun type(percent: Double = truth) {
-        truth = if (seen.isEmpty()) percent else truth
+    /** The driver types the level of the dashboard, a whole number; at the start the car may really have [real]. */
+    fun type(percent: Double = truth, real: Double = percent) {
+        truth = if (seen.isEmpty()) real else truth
         typed.enter(percent.roundToInt().toDouble())
         val power = VoltVehicle.estimator.segmentKwh(RouteSegment(PACE, PACE))
         typed.setDriving(ManualVehicleDataProvider.drivingBudgetMs(profile.usableCapacityKwh, power))
@@ -137,12 +143,21 @@ class SimulatedTrip(
     /** Another route from here: at the start, after a detour, a missed exit or an added stop. */
     fun follow(vararg segments: RouteSegment) {
         val first = route.isEmpty()
-        route = segments.map { it.copy(lat = LAT, lon = LON) }
+        route = segments.map { it.copy(lat = LAT, lon = LON, headingDeg = 0.0) }
         routeKm = route.sumOf { it.lengthKm }
         atKm = 0.0
         VoltVehicle.routeAhead = RouteAheadSource { left -> ChargeReplanner.remaining(route, routeKm - left) }
         if (first) VoltVehicle.setNavigating(true, now) else VoltVehicle.routeChanged()
         news = true
+    }
+
+    /** A stop added, removed or replaced: the guidance stops for the preparation, then goes on along [segments]. */
+    fun changeStops(vararg segments: RouteSegment) {
+        VoltVehicle.setNavigating(false, now)
+        now += PREPARATION_S * MS_PER_S
+        follow(*segments)
+        VoltVehicle.setNavigating(true, now)
+        watch.restart()
     }
 
     /** No position for [minutes], the car still driving: a long tunnel, a phone without a view of the sky. */
@@ -156,7 +171,12 @@ class SimulatedTrip(
     fun charge(to: Double, minutes: Int) {
         now += minutes * MS_PER_MIN
         truth = to
-        if (adapter) read() else type(to)
+        if (adapter) {
+            read()
+        } else {
+            VoltVehicle.tripEnergy.afterCharge()
+            type(to)
+        }
         watch.restart()
         news = true
     }
@@ -207,7 +227,7 @@ class SimulatedTrip(
                 estimate.onFix(
                     here.speedKmh / KMH_PER_MPS,
                     now,
-                    SocEstimator.Position(totalKm / KM_PER_DEGREE, 0.0),
+                    SocEstimator.Position(LAT + totalKm / KM_PER_DEGREE, LON),
                 )
             }
             if (adapter && s % READ_S == 0) read()
@@ -231,7 +251,12 @@ class SimulatedTrip(
         private const val LAT = 49.0
         private const val LON = 2.0
         private const val HOURS = 24
+
+        /** The same forecast all along the way north, as the app keeps one every few tens of kilometres. */
+        private const val PLACES = 40
+        private const val PLACES_DEG = 0.25
         const val RESERVE = 10.0
+        private const val PREPARATION_S = 15
         const val READ_S = 5
         const val LOOK_S = 10
         private const val PACE = 90.0
@@ -245,6 +270,8 @@ class SimulatedTrip(
 
         /** Leaves nothing behind for the other tests. */
         fun over() {
+            VoltVehicle.tripMemories.target = null
+            VoltVehicle.tripMemories.last = null
             VoltVehicle.routeAhead = null
             VoltVehicle.setWeather(null)
             VoltVehicle.setNavigating(false)

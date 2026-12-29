@@ -66,7 +66,14 @@ object ChargeAvailability {
             if (f.size <= maxOf(iPoint, iState, iUse, iTime)) return@forEachLine
             val at = epochMs(f[iTime]) ?: return@forEachLine
             val point = f[iPoint].trim()
-            if ((latest[point]?.first ?: Long.MIN_VALUE) < at) latest[point] = at to state(f[iState], f[iUse])
+            val state = state(f[iState], f[iUse])
+            val old = latest[point]
+            if (old == null || old.first < at) {
+                latest[point] = at to state
+            } else if (old.first == at && old.second != state) {
+                // Two sources contradict each other: neither is believed.
+                latest[point] = at to Availability.UNKNOWN
+            }
         }
         return latest.entries
             .mapNotNull { (point, report) -> stationOfPoint(point)?.let { it to report } }

@@ -574,6 +574,7 @@ public:
   /// \brief Gets turn information after the turn next to the nearest one.
   bool GetNextTurn(double & distanceToTurnMeters, turns::TurnItem & nextTurn) const;
   /// \brief Extract information about zero, one or two nearest turns depending on current position.
+  /// VoltNav: and a third one, the turn after the exit, when the two nearest ones are a roundabout.
   bool GetNextTurns(std::vector<turns::TurnItemDist> & turns) const;
 
   void GetCurrentDirectionPoint(m2::PointD & pt) const;
@@ -595,6 +596,8 @@ private:
   friend std::string DebugPrint(Route const & r);
 
   double GetPolySegAngle(size_t ind) const;
+  /// Volt: bearing to show for a vehicle that drives along the route at its current position.
+  double GetDrivingBearing(double speedMps) const;
   void GetClosestTurnAfterIdx(size_t segIdx, turns::TurnItem & turn) const;
 
   /// \returns Estimated time from the beginning.

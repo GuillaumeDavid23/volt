@@ -210,7 +210,7 @@ object PlanCheck {
             if (needed > prefs.maxChargeSocPercent) feasible = false
             val wanted = max(needed, arrival + stop.atLeastPoints)
             val target = min(max(wanted, arrival), max(prefs.maxChargeSocPercent, arrival))
-            val power = min(stop.stationOnRoute.station.powerForKw(profile), profile.dcCurve.peakKw)
+            val power = stop.stationOnRoute.station.powerForKw(profile)
             val chargeS = if (target > arrival) {
                 profile.dcCurve.chargeTimeS(arrival.coerceAtLeast(0.0), target, profile.usableCapacityKwh, power) +
                     prefs.stopOverheadS

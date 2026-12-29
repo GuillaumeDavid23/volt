@@ -2,6 +2,7 @@ package fr.hexoria.volt.ev.ask
 
 import fr.hexoria.volt.ev.charge.ChargeNeed
 import fr.hexoria.volt.ev.charge.ChargeProposal
+import fr.hexoria.volt.ev.charge.SpareCharge
 import fr.hexoria.volt.ev.refuel.FuelNeed
 import fr.hexoria.volt.ev.refuel.FuelProposal
 import fr.hexoria.volt.ev.trip.MealPause
@@ -34,7 +35,14 @@ sealed interface DriverQuestion {
             listOfNotNull(DriverChoice.ADD_STOP.takeIf { proposal.first != null }, DriverChoice.GO_ON)
     }
 
-    /** The same for a fuel station. An economy is never critical, whatever the price. */
+    /** « Retirer l'arrêt | Garder »: the next charge is no longer needed. The trip goes well either way. */
+    data class DropCharge(val spare: SpareCharge) : DriverQuestion {
+        override val id = "drop-charge"
+        override val rank = 3
+        override val choices = listOf(DriverChoice.REMOVE_STOP, DriverChoice.KEEP_STOP)
+    }
+
+    /** [AddCharge] for a fuel station. An economy is never critical, whatever the price. */
     data class AddFuel(val proposal: FuelProposal) : DriverQuestion {
         override val id = "add-fuel"
         override val rank = if (proposal.need == FuelNeed.BREAKDOWN) 0 else 2
@@ -68,6 +76,9 @@ sealed interface DriverQuestion {
         /** What [DriverChoice.CORRECT] offers, shown at once where there is room for it. */
         val corrections =
             listOf(DriverChoice.LESS_5, DriverChoice.LESS_2, DriverChoice.MORE_2, DriverChoice.MORE_5)
+
+        /** The same as tiles, that go by three. */
+        val tiles = listOf(DriverChoice.LESS_10) + corrections + DriverChoice.MORE_10
 
         /** The level the driver gives with [answer], null when it is no answer to this question. */
         fun levelOf(answer: DriverAnswer): Double? = when (answer) {
@@ -108,16 +119,20 @@ sealed interface DriverQuestion {
 enum class DriverChoice(val answer: DriverAnswer?, val whileDriving: Boolean) {
     ADD_STOP(DriverAnswer.Yes, true),
     GO_ON(DriverAnswer.No, true),
+    REMOVE_STOP(DriverAnswer.Yes, true),
+    KEEP_STOP(DriverAnswer.No, true),
     YES(DriverAnswer.Yes, true),
     NO(DriverAnswer.No, true),
     ANOTHER(DriverAnswer.Another, true),
     DO_NOT_KNOW(DriverAnswer.Unknown, true),
     ENTER_LEVEL(null, false),
     CORRECT(null, true),
+    LESS_10(DriverAnswer.Correct(-10), true),
     LESS_5(DriverAnswer.Correct(-5), true),
     LESS_2(DriverAnswer.Correct(-2), true),
     MORE_2(DriverAnswer.Correct(2), true),
     MORE_5(DriverAnswer.Correct(5), true),
+    MORE_10(DriverAnswer.Correct(10), true),
 }
 
 sealed interface DriverAnswer {

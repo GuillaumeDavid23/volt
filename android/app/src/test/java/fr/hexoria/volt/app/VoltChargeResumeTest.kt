@@ -180,7 +180,7 @@ class VoltChargeResumeTest {
     @Test
     fun theGuidanceShowsTheChargeAndNotTheLevelBeforeIt() {
         val road = VoltRoadAhead.now
-        VoltRoadAhead.now = { RoadAhead(30.0, 5.0, toNextCharge = false) }
+        VoltRoadAhead.now = { VoltRoadAhead.Seen(RoadAhead(30.0, 5.0, toNextCharge = false), null) }
         VoltVehicle.charging = { VoltChargeShown.now(app, it) }
         try {
             VoltSetup.manual.restore(20.0, System.currentTimeMillis() - 10 * MIN)

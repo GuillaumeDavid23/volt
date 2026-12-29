@@ -60,6 +60,22 @@ class RelayTest(unittest.TestCase):
         self.assertEqual((1, 1), (named(found["A"])["free"], named(found["A"])["network_min"]))
         self.assertEqual(16 * 60, named(found["B"])["network_min"])
 
+    def test_two_sources_that_contradict_each_other_are_not_believed(self):
+        lines = ["FRAAAE1,en_service,libre,2027-01-15 11:59:00+00:00,",
+                 "FRAAAE1,hors_service,inconnu,2027-01-15T11:59:00+00:00,",
+                 "FRAAAE1,en_service,libre,2027-01-15 12:59:00,"]
+        for dynamic in (lines, lines[::-1], lines[1:] + lines[:1]):
+            self.assertEqual([0, 0, 0, 1], rows(dynamic, ["A,FRAAAE1,150"])["A"][:4])
+        # The newest report settles it, whatever the order.
+        later = "FRAAAE1,en_service,occupe,2027-01-15 11:59:30+00:00,"
+        self.assertEqual(1, named(rows([later] + lines, ["A,FRAAAE1,150"])["A"])["occupied"])
+
+    def test_a_frozen_source_is_reported(self):
+        with tempfile.TemporaryDirectory() as out:
+            for age, code in ((1700, 0), (1900, 1), (3700, 2)):
+                cr.write(out, {"A": [1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1]}, NOW, NOW - age)
+                self.assertEqual(code, cr.check(out, NOW)[0])
+
     def test_a_time_without_offset_is_paris_time(self):
         self.assertEqual(NOW, cr.when("2027-01-15 13:00:00")[0])
         self.assertEqual(cr.when("2027-07-01 10:00:00Z")[0], cr.when("2027-07-01 12:00:00")[0])
@@ -147,7 +163,7 @@ class RelayTest(unittest.TestCase):
 
     def test_only_its_own_files_are_served(self):
         with tempfile.TemporaryDirectory() as out:
-            index = cr.write(out, {"A": [1, 0, 0, 0, 1, 0, 0, 0, 1, 1]}, NOW)
+            index = cr.write(out, {"A": [1, 0, 0, 0, 1, 0, 0, 0, 1, 1]}, NOW, NOW)
             with open(os.path.join(out, "secret"), "w") as f:
                 f.write("x")
             server = cr.Server(("127.0.0.1", 0), cr.handler(out))

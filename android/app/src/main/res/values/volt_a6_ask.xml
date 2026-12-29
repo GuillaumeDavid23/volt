@@ -9,6 +9,8 @@
   <string name="volt_a6_ask_station_stop">%1$s in %2$s: %3$s detour, %4$s charge, then %5$d %% at the next stop</string>
   <string name="volt_a6_ask_no_station">No suitable charger known within reach on this route. Slow down and look for a charger.</string>
   <string name="volt_a6_ask_backup">Fallback: %1$s in %2$s</string>
+  <string name="volt_spare_title">Charge no longer needed · %1$s%2$d %% at arrival</string>
+  <string name="volt_spare_keep">Keep</string>
   <string name="volt_a6_add_stop">Add stop</string>
   <string name="volt_a6_go_on">Continue</string>
   <string name="volt_a6_yes">Yes</string>
@@ -50,10 +52,12 @@
   <string name="volt_a6_ask_check_level">Battery: about %1$d %%?</string>
   <string name="volt_a6_level_right">That’s right</string>
   <string name="volt_a6_level_correct">Change</string>
+  <string name="volt_a6_less_10">−10\u00a0%</string>
   <string name="volt_a6_less_5">−5\u00a0%</string>
   <string name="volt_a6_less_2">−2\u00a0%</string>
   <string name="volt_a6_more_2">+2\u00a0%</string>
   <string name="volt_a6_more_5">+5\u00a0%</string>
+  <string name="volt_a6_more_10">+10\u00a0%</string>
   <!-- Car alert: two short lines each, cut beyond. -->
   <string name="volt_car_ask_risk">Charge needed</string>
   <string name="volt_car_ask_comfort">Charge advised</string>

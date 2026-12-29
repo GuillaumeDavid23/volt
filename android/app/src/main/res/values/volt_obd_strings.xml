@@ -76,7 +76,7 @@
   <string name="volt_obd_not_approved">OBD2 battery level not approved: it is shown here only, navigation does not use it.</string>
   <string name="volt_obd_export_readings">Export timestamped readings (CSV)</string>
   <string name="volt_obd_export_none">No reading recorded yet.</string>
-  <string name="volt_manual_button">Enter the battery level shown on the dashboard</string>
+  <string name="volt_manual_button">Enter the battery level</string>
   <string name="volt_manual_title">Battery level</string>
   <string name="volt_manual_message">Level shown on the dashboard, in %. Used for 30 minutes, then VoltNav asks again.</string>
   <string name="volt_battery_nav_manual">Typed battery level (less than 30 min old): used by navigation as an estimate.</string>

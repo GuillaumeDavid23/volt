@@ -75,10 +75,10 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
 
     private val manual = ManualVehicleDataProvider(clock)
     private val estimate = SocEstimator(
-        { km, speedKmh -> VoltVehicle.estimator.segmentKwh(RouteSegment(km, speedKmh)) },
+        { VoltVehicle.followedKwh(it, nowMs = clock()) },
         { VoltVehicle.profile.usableCapacityKwh },
         clock,
-        rawKwhFor = { km, speedKmh -> VoltVehicle.estimator.rawSegmentKwh(RouteSegment(km, speedKmh)) },
+        rawKwhFor = { VoltVehicle.followedKwh(it, raw = true, nowMs = clock()) },
         limits = { SocEstimator.Limits.of(VoltVehicle.profile) },
     )
     private val weather = PhoneWeather(File(folder, "volt_weather_cache.txt"), clock)

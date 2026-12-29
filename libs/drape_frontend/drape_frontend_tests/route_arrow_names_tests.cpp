@@ -70,8 +70,8 @@ UNIT_TEST(RouteArrow_IsNotCoveredByStreetName)
   TestHandle icon(2, rect, false /* isLineText */);
   TEST(IsShown(icon, {m2::RectF(190, 190, 210, 210)}), ("Road shields and speed cameras stay"));
   icon.SetAvoidsObstacles(true);
-  TEST(!IsShown(icon, {m2::RectF(190, 190, 210, 210)}), ("Traffic lights leave the arrow"));
-  TEST(IsShown(icon, {m2::RectF(500, 500, 520, 520)}), ("Traffic lights stay beside the arrow"));
+  TEST(!IsShown(icon, {m2::RectF(190, 190, 210, 210)}), ("Traffic lights and names of places leave the arrow"));
+  TEST(IsShown(icon, {m2::RectF(500, 500, 520, 520)}), ("They stay beside the arrow"));
 }
 
 UNIT_TEST(ScreenObstacles_OnlyUserMarksUnderTheControls)
@@ -88,7 +88,35 @@ UNIT_TEST(ScreenObstacles_OnlyUserMarksUnderTheControls)
   TEST(IsShown(flag, {}, button), ("The destination and the search results stay"));
   TEST(IsShown(street, {}, farButton), ());
   TEST(IsShown(town, {}, farButton), ());
-  TEST(IsShown(town, button, farButton), ("The maneuver arrow does not hide the names of places"));
+  TEST(IsShown(town, button, farButton), ("Only the overlays that ask for it leave the arrow"));
+}
+
+UNIT_TEST(RouteArrow_NamedPlaceLeavesItWhole)
+{
+  ScreenBase screen;
+  screen.OnSize(0, 0, 1000, 1000);
+  std::vector<m2::RectF> const arrow = {m2::RectF(190, 190, 210, 210)};
+
+  // The symbol of a place is under the arrow and its name is beside it.
+  auto const isNameShown = [&](std::vector<m2::RectF> const & obstacles)
+  {
+    TestHandle symbol(1, m2::RectD(180, 180, 220, 220), false /* isLineText */);
+    TestHandle name(1, m2::RectD(180, 230, 220, 250), false /* isLineText */);
+    symbol.SetAvoidsObstacles(true);
+    name.SetAvoidsObstacles(true);
+    name.SetOverlayRank(dp::OverlayRank1);
+    dp::OverlayTree tree(1.0 /* visualScale */);
+    tree.SetObstacles(std::vector<m2::RectF>(obstacles));
+    tree.StartOverlayPlacing(screen, 17);
+    tree.Add(make_ref(&symbol));
+    tree.Add(make_ref(&name));
+    tree.EndOverlayPlacing();
+    bool const isShown = name.IsVisible();
+    tree.Clear();
+    return isShown;
+  };
+  TEST(isNameShown({}), ());
+  TEST(!isNameShown(arrow), ("A name without its symbol means nothing"));
 }
 
 UNIT_TEST(RouteArrow_PixelRectsFollowTheArrow)

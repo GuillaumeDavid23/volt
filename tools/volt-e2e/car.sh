@@ -170,7 +170,7 @@ prepared_touched() { touch_map; sleep 5; at 5 '^Abbeville' > /dev/null && at 5 "
 host_back() {
   adb shell am force-stop --user "$CAR_USER" com.google.android.apps.automotive.templates.host; sleep 5
   adb shell am start --user "$CAR_USER" -n "$VOLT_PKG/androidx.car.app.activity.CarAppActivity" > /dev/null
-  at 90 'min.[•·].' > /dev/null && guided
+  at 90 '[•·].*km$' > /dev/null && guided
 }
 # A trip that needs a charge before it starts, then given up: the map comes back to the car.
 route_with_charge() { end_guidance && scenario "--ei level 27" && search && route; }

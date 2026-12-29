@@ -60,15 +60,16 @@ if [ "$VOLT_STORY" = thirsty ]; then
   drive onward 1 || exit
   sleep 60
   drive plan kept || exit
+  drive levels
+  flow "stopped, destination kept, started again" scenarios/stop-keep.yaml || exit
+  drive levels same
+  # A stop added without leaving the guidance writes no plan in the log: the trip prepared again does, at the same levels.
   # The whole way left, as the last leg was: its first part alone may be the flat or the slow one.
   new=$(legs | tail -n "+$((before + 1))" | awk '/: leg 1:/ { all = "" } { all = all $0 "\n" } END { printf "%s", all }')
   text="$(rate <<< "$last") kWh/km planned, $(rate <<< "$new") once the stops changed, $ratio times more used"
   if ! awk -v r="$ratio" 'BEGIN { exit !(r > 1.04) }'; then say "FAIL thirsty: the car did not use more, nothing is proven: $text"; fail=1
   elif awk -v a="$(rate <<< "$last")" -v b="$(rate <<< "$new")" -v r="$ratio" 'BEGIN { exit !(b > a * r * 0.96) }'; then say "PASS thirsty: $text"
   else say "FAIL thirsty: forgotten in the new plan: $text"; fail=1; fi
-  drive levels
-  flow "stopped, destination kept, started again" scenarios/stop-keep.yaml || exit
-  drive levels same
   killed_and_resumed
   say INFO "the car used $(used) times what was predicted, $ratio before"
   # Another trip 11 minutes later: the same one is prepared again with the memory erased, and must say the same.

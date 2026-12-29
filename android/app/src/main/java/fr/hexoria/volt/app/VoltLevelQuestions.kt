@@ -277,7 +277,7 @@ object VoltLevelQuestions {
 
     /** VoltNav was closed, or the vehicle changed, before the driver said whether it charged. */
     private fun askAgain(context: Context, level: BatteryState?, now: Long) {
-        if (asked != null || level?.toConfirm != true) return
+        if (asked != null || level?.toConfirm != true || VoltSetup.estimate.awaitsWay) return
         ask(context, LevelWatch.Ask.AfterCharge(level.socPercent), now)
         doubted = true
     }
@@ -292,7 +292,9 @@ object VoltLevelQuestions {
     private fun followAsked(context: Context, measured: Boolean, level: BatteryState?, now: Long) {
         val ask = asked ?: return
         val given = VoltSetup.manual.lastBattery?.let { it.timestampMs > askedAtMs } == true
-        if (measured || given) return withdraw()
+        // Asked again, then the route told the way driven with VoltNav closed: no doubt left.
+        val settled = doubted && ask is LevelWatch.Ask.AfterCharge && level?.toConfirm == false
+        if (measured || given || settled) return withdraw()
         // It waits for a stop while the battery goes down: a « yes » must be about the level of that moment.
         if (ask is LevelWatch.Ask.Confirm) level?.let { askConfirm(context, it.socPercent.roundToInt()) }
         if (doubted || now - askedAtMs < ANSWER_MS) return

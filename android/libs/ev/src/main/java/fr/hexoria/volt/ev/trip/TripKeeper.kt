@@ -137,7 +137,9 @@ sealed interface ResumeLevel {
         @JvmStatic
         fun of(battery: BatteryState?, usable: Boolean, nowMs: Long): ResumeLevel {
             val estimate = battery?.takeIf { it.origin == DataOrigin.ESTIMATED }?.uncertaintyPoints
-            return when (val input = BatteryInput.choose(battery, usable, assumeFull = false)) {
+            // [usable] already says whether a level to confirm can be taken up.
+            val level = battery?.copy(toConfirm = false)
+            return when (val input = BatteryInput.choose(level, usable, assumeFull = false)) {
                 is BatteryInput.Use -> Used(input.socPercent, input.origin, battery?.ageMs(nowMs) ?: 0L, estimate)
                 is BatteryInput.Ask -> Asked(input.prefill, battery?.ageMs(nowMs), estimate)
             }
@@ -160,12 +162,16 @@ data class ResumeLevelHold(val level: ResumeLevel, val decidedAtMs: Long) {
         if (nowMs < decidedAtMs || nowMs - decidedAtMs > HOLD_MS) return null
         val newer = battery != null && usable && battery.origin != DataOrigin.ESTIMATED &&
             battery.timestampMs > decidedAtMs
-        // Driven since, with VoltNav closed: the level decided then is better than the one left.
-        val used = battery != null && level is ResumeLevel.Used && battery.origin == DataOrigin.ESTIMATED &&
-            (battery.toConfirm || level.socPercent - battery.socPercent > USED_SINCE_POINTS)
-        if (newer || used) return null
+        if (newer) return null
         return when (level) {
-            is ResumeLevel.Used -> BatteryInput.Use(level.socPercent, level.origin)
+            is ResumeLevel.Used -> {
+                // Driven since, with VoltNav closed: the level decided then is better than the one left. A doubt that
+                // remains on that way is told on the road, it does not hold the driver here.
+                val since = battery?.takeIf { usable && it.origin == DataOrigin.ESTIMATED }?.socPercent
+                    ?.takeIf { level.socPercent - it > USED_SINCE_POINTS }
+                BatteryInput.Use(since ?: level.socPercent, level.origin)
+            }
+
             is ResumeLevel.Asked -> BatteryInput.Ask(level.lastSocPercent, battery?.origin)
         }
     }

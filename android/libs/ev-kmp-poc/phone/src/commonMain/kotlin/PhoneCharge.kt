@@ -561,7 +561,7 @@ class PhoneCharge internal constructor(
 
     /** VoltNav was closed, or the vehicle changed, before the driver said whether it charged. */
     private fun askAgain(level: BatteryState?, now: Long) {
-        if (asked != null || level?.toConfirm != true) return
+        if (asked != null || level?.toConfirm != true || phone.awaitsWay) return
         ask(LevelWatch.Ask.AfterCharge(level.socPercent), now)
         doubted = true
     }
@@ -573,6 +573,8 @@ class PhoneCharge internal constructor(
 
     private fun followAsked(level: BatteryState?, now: Long) {
         val ask = asked ?: return
+        // Asked again, then the route told the way driven with VoltNav closed: no doubt left.
+        if (doubted && ask is LevelWatch.Ask.AfterCharge && level?.toConfirm == false) return withdraw()
         // The battery goes down while it waits for a stop: a « yes » is about the level of that moment.
         if (ask is LevelWatch.Ask.Confirm) level?.let { askConfirm(it.socPercent.roundToInt()) }
         if (doubted || now - askedAtMs < ANSWER_MS) return

@@ -1,6 +1,9 @@
 package fr.hexoria.volt.ev
 
 import fr.hexoria.volt.ev.garage.ManualLevels
+import fr.hexoria.volt.ev.trip.BatteryInput
+import fr.hexoria.volt.ev.trip.ResumeLevel
+import fr.hexoria.volt.ev.trip.ResumeLevelHold
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -588,6 +591,92 @@ class SocEstimatorTest {
             assertTrue("$km", other.lastBattery!!.toConfirm)
             assertEquals("$km", after(15 * 1.3), other.lastBattery!!.socPercent, 0.1)
         }
+    }
+
+    /** Emulator, 29/12: killed on the road, opened again 15 km further, « Reprendre » had no level to go on with. */
+    @Test
+    fun aTripTakenUpFurtherOnKeepsItsLevel() {
+        // 60 km driven first: what following them left unsure is not a doubt on the time closed.
+        val e = estimator().apply {
+            anchor(ManualVehicleDataProvider { now }.apply { enter(90.0) }.lastBattery!!)
+            onFix(0.0, now, home)
+            drive(60.0)
+        }
+        val before = e.lastBattery!!
+        for ((km, minutes) in listOf(5 to 3, 5 to 8, 15 to 9, 20 to 12, 20 to 15)) {
+            val seen = SocEstimator.Seen(home, now)
+            val saved = before.copy(timestampMs = now)
+            now += minutes * 60_000L
+            val again = estimator().apply {
+                resume(saved, seen)
+                onFix(25.0, now, SocEstimator.Position(home.lat + km / 111.195, home.lon))
+            }
+            fun level() = again.lastBattery!!
+            val hold = ResumeLevelHold.decide(level(), level().usableAt(now) && again.carriesOn(level()), now)
+            assertTrue("$km km: ${hold.level}", hold.level is ResumeLevel.Used)
+            assertTrue("$km km: nothing to ask yet", again.awaitsWay)
+            fun used() = (hold.input(level(), true, now) as BatteryInput.Use).socPercent
+            val real = before.socPercent - km * 1.1 * 0.15 / 46 * 100
+            // The route does not tell: the trip still goes on, never on a better level, and it is said.
+            again.wayDriven(km * 0.5)
+            assertTrue("$km km: ${used()} for $real", level().toConfirm && used() in real - 2..real)
+            again.wayDriven(km * 1.1)
+            assertFalse(level().toConfirm)
+            assertFalse(again.awaitsWay)
+            // Slowly enough for a stop, that time stays unseen.
+            val moving = km * 60.0 / minutes > 50
+            assertTrue("$km km: and for the rest of the trip", !moving || again.carriesOn(level()))
+            assertTrue("$km km: ${used()} for $real", used() in real - 2..real + 0.1)
+        }
+    }
+
+    /** Closed twice in a row on the road, the trip taken up in between. */
+    @Test
+    fun aTripTakenUpTwiceKeepsItsLevel() {
+        var level = BatteryState(80.0, now, DataOrigin.ESTIMATED, uncertaintyPoints = 2.0, unseenPoints = 2.0)
+        var at = home
+        for (km in listOf(5, 15, 20, 15)) {
+            val seen = SocEstimator.Seen(at, now)
+            val saved = ManualLevels.EMPTY.leave("kona", level.copy(timestampMs = now), seen).encode(now)
+            now += km * 36_000L // 100 km/h
+            at = SocEstimator.Position(at.lat + km / 111.195 / 1.1, at.lon)
+            val levels = ManualLevels.decode(saved)
+            val e = estimator().apply {
+                resume(levels.estimateAfterRestart("kona", null, now)!!, levels.seenAt("kona"))
+                onFix(25.0, now, at)
+            }
+            assertTrue("$km km: ${e.lastBattery}", e.lastBattery!!.usableAt(now) && e.carriesOn(e.lastBattery!!))
+            e.wayDriven(km.toDouble())
+            assertFalse(e.lastBattery!!.toConfirm)
+            val expected = level.socPercent - km * 0.15 / 46 * 100
+            level = e.lastBattery!!
+            assertEquals("$km km", expected, level.socPercent, 0.15)
+        }
+    }
+
+    /** Little way for the time closed: there may have been a charge, that time stays unseen. */
+    @Test
+    fun aStopWhileClosedIsNotForgotten() {
+        val level = BatteryState(80.0, now, DataOrigin.ESTIMATED, uncertaintyPoints = 2.0)
+        val seen = SocEstimator.Seen(home, now)
+        now += 11 * 60_000L
+        val e = estimator().apply {
+            resume(level, seen)
+            onFix(25.0, now, SocEstimator.Position(home.lat + 5 / 111.195, home.lon))
+            wayDriven(6.0)
+        }
+        assertFalse(e.carriesOn(e.lastBattery!!))
+        assertTrue(e.lastBattery!!.uncertaintyPoints!! > 7)
+        // Nobody took the trip up: after a while the driver is asked.
+        val alone = estimator().apply {
+            resume(level.copy(timestampMs = now), SocEstimator.Seen(home, now))
+            now += 5 * 60_000L
+            onFix(25.0, now, SocEstimator.Position(home.lat + 5 / 111.195, home.lon))
+        }
+        assertTrue(alone.awaitsWay)
+        now += 4 * 60_000L
+        assertFalse(alone.awaitsWay)
+        assertTrue(alone.lastBattery!!.toConfirm)
     }
 
     /** « Avez-vous rechargé ? » left without an answer took the battery away until the destination. */

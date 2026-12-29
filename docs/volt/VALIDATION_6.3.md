@@ -1,0 +1,39 @@
+# Validation de la 6.3
+
+Mise à jour : 30/12/2026. Branche `claude/voltnav-63-intelligence`, partie de `claude/voltnav-62-lot` (`6519411f4`). La tête finale de la 6.2 (`36d887f2c`) n'est pas encore dedans : elle sera fusionnée après sa validation ; un essai de fusion ne montre aucun conflit.
+
+Niveaux : **ordinateur** (tests automatiques), **image** (écran dessiné sur ordinateur, sans téléphone), **émulateur**, **téléphone**, **voiture**. Rien n'a dépassé « image ».
+
+## État par fonction
+
+| Fonction | État réel | Commit | Tests | Résultat | Limites et reste à faire |
+|---|---|---|---|---|---|
+| Comparaison durée, coût, arrêts | Codée | `ada350465` | `TripAdvisorTest`, `SmartCampaignTest` | 440 configurations, aucune règle enfreinte | Réglages à confirmer par l'usage |
+| Styles et limites | Codés | `ada350465`, `3d54d99c6` | `TripAdvisorTest`, `VoltSmartPlannerTest` | Réussis | |
+| Route sans péage jusqu'à 500 km | Codée (C++) | `7b2c25cfc` | Tests du choix de route, banc de 5 longs trajets | 3 trajets sur 5 gagnent un itinéraire | Jusqu'à 47 s de calcul en plus sur Paris-Lyon ; Paris-Marseille reste seul |
+| Stratégies de recharge | Codées | `ada350465`, `3d54d99c6` | `SmartCampaignTest`, `VoltSmartPlannerTest` | Réussis, 1,6 s au pire sur ordinateur | Temps sur téléphone |
+| Vitesse 110 et 120 km/h | Codée | `ada350465` | `SmartCampaignTest` | Réussis | Aucune mesure réelle |
+| Écran de préparation | Codé | `3d54d99c6` | `VoltSmartScenes` : jour, nuit, petit écran, grandes lettres, paysage | Images relues | Geste et fluidité sur téléphone ; lettres de la carte à accorder |
+| « Arriver avant » | Codé | `3d54d99c6` | `ArriveByTest` | Réussis | Comparer plusieurs heures : pas d'écran |
+| Android Auto | Codé | `3d54d99c6` | `VoltSmartPlannerTest` | Réussis sur ordinateur | Émulateur Automotive, DHU et voiture non essayés |
+| Recommandations en roulant | « Recharge inutile » seulement | `f6dda66a3` | `LiveAdviceTest`, `VoltEnergyCoherenceTest` | Réussis | Trajet plus rapide ou moins cher : non branché |
+| Version à côté de la 6.2 | Voir plus bas | `f6dda66a3` | Compilation | Voir plus bas | Installation sur téléphone |
+
+## Suites complètes
+
+- Application : 1085 tests, un seul échec (`VoltEnergyCoherenceTest.aChargeNoLongerNeededIsOfferedToGo`), corrigé ensuite et rejoué seul avec succès.
+- Contrôles de style et d'analyse de `:app` et `:libs:ev` : réussis.
+- Contrôle Lint complet : échoue sur une vingtaine d'erreurs déjà présentes dans la 6.2 ; la seule due à la 6.3 est corrigée, Lint pas relancé.
+- GitHub : voir la PR.
+
+## Protocole d'essai sur téléphone
+
+1. Installer « VoltNav 6.3 ». L'application 6.2 doit rester en place, avec ses réglages.
+2. Télécharger la carte de deux départements, choisir un véhicule.
+3. Préparer Paris-Rouen : deux ou trois cartes, la durée et le prix lisibles, « Démarrer » accessible sans défiler.
+4. Glisser d'une carte à l'autre : la carte affichée, l'itinéraire et l'arrivée changent ensemble.
+5. Passer d'Intelligent à Rapide puis Économique : la recommandation change, un choix fait à la main reste.
+6. Ouvrir « Détails » : les coûts s'additionnent.
+7. « Arriver avant » : l'heure de départ proposée tient compte des recharges.
+8. Éteindre le planificateur : l'écran de la 6.2 revient.
+9. Sur Android Auto : trois itinéraires au plus, le même choix que le téléphone.

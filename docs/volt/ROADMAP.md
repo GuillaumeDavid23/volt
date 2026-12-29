@@ -2,6 +2,20 @@
 
 ✅ fait et vérifié · 🟡 fait, non vérifié en conditions réelles · 🧪 expérimental, éteint par défaut, non vérifié · 🛠️ en cours · ⬜ à faire
 
+## 6.3 : planification intelligente (en cours, branche `claude/voltnav-63-intelligence`)
+
+État, preuves et limites : [`CAHIER_DES_CHARGES_6.3.md`](CAHIER_DES_CHARGES_6.3.md). Rien n'est vu sur émulateur, téléphone, voiture ou Android Auto.
+
+| Lot | État |
+|---|---|
+| Comparaison des itinéraires sur durée et coût complet, quatre styles, limites | 🟡 ordinateur |
+| Autres façons de recharger, vitesse 110 et 120 km/h | 🟡 ordinateur |
+| Écran de préparation : cartes, détails, préférences, interrupteur | 🟡 images simulées |
+| « Arriver avant » | 🟡 ordinateur ; comparer plusieurs heures : ⬜ écran |
+| Android Auto : trois itinéraires au plus, même choix que le téléphone | 🟡 ordinateur |
+| Recommandations en roulant | 🟡 recharge inutile seulement ; trajet plus rapide ou moins cher : ⬜ |
+| Fusion de la 6.2 finale | ⬜ après sa validation |
+
 ## 6.2 : trajet plus fiable (en cours, branche `claude/voltnav-62-candidate`)
 
 État détaillé, preuves et défauts ouverts : [`CAHIER_DES_CHARGES_6.2.md`](CAHIER_DES_CHARGES_6.2.md). Point au 29/12/2026. Rien n'est validé sur téléphone, en voiture ou sur le vrai Android Auto.

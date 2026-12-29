@@ -332,3 +332,11 @@ Mises à jour à distance ([REMOTE_UPDATES.md](REMOTE_UPDATES.md)) :
 
 - Code Volt : `fr.hexoria.volt.ev.tables`, `fr.hexoria.volt.app.tables`, `fr.hexoria.volt.app.playupdate` (réel dans `src/google`, vide dans `src/noPlay`), `fr.hexoria.volt.app.updates`.
 - Points d'accroche upstream : `MwmActivity.onResumeFragments` (`VoltStoreUpdate.onShown`), `android/app/build.gradle` (`app-update` pour la variante google, dossier `src/noPlay`), `libs.versions.toml`, `AndroidManifest.xml` et `prefs_main.xml` (écran « Mises à jour »).
+
+## Planificateur intelligent (6.3)
+
+Conception : [PLANIFICATEUR_INTELLIGENT.md](PLANIFICATEUR_INTELLIGENT.md).
+
+- Code Volt : `fr.hexoria.volt.ev.smart` (libs/ev, pur) et `fr.hexoria.volt.app.smart` (écrans et branchements, aucun calcul de coût ni de classement).
+- Points d'accroche upstream : `index_router.cpp` (`GetAlternativesBudget`, budget de `volt_route_choice.hpp`), `Framework.java` et `Framework.cpp` (JNI `nativeSetVoltLongTripAlternatives`), `altitude_chart_panel.xml` (inclusion de `volt_smart_details`), `android/app/build.gradle` (`-Pvolt.beside`).
+- Une seule porte vers le trajet : `VoltTripPrep.chooseAlternative`, `VoltTripPrep.usePlan` et `VoltDriveRoutes.choose`. Le choix du conducteur (`VoltPreferredRoute.isDrivers`) l'emporte toujours sur la recommandation.

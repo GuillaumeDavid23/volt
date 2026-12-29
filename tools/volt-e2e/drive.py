@@ -25,6 +25,9 @@
   drive.py leave      notes the way left, before the app is killed
   drive.py resumed    the way left is the one noted, once the trip is resumed
   drive.py charge [M] to the next charging stop, then parked M metres before it, with the battery levels said on the way
+  drive.py beyond     without a position from before the next charging stop to after it: it must be passed
+  drive.py vague S    S seconds of positions good to 500 m, after gps.sh silence: the guidance must not follow them
+  drive.py noted NAME the route of now kept in route-NAME.json
   drive.py walk M     the phone carried M metres away on foot and back, the car staying at its charger
   drive.py arrive     to the destination, the last kilometre at real speed: the guidance must end by itself
 
@@ -73,6 +76,7 @@ LEFT_ROUNDING_M = 2_000  # a long distance is said to the kilometre
 LEFT_FILE, STOPS_FILE, LEVELS_FILE = "left-before.txt", "stops-before.json", "levels-before.json"
 AXIS_FILE, ADDED_S, UNKNOWN_AFTER_S = "route-before.json", 90, 5
 KEPT_EVERY_M, KEPT_M, KEPT_AROUND_M, KEPT_SHARE = 500, 60, 5000, 0.97
+UNSEEN_M, UNSEEN_S = 1500, 25
 LATE_M = SLOW_BEFORE_EXIT_M + 4 * FAST_M  # what a late answer can hide
 SETTLE_FIXES = 10
 SHOTS_M = (1000, 500, 250, 100)
@@ -227,6 +231,10 @@ def app_route():
     text = adb("exec-out", *reader).decode()
     points = [tuple(map(float, line.split())) for line in text.splitlines() if line.strip()]
     return Route(points) if len(points) > 1 else None
+
+
+def gps(*order):
+    subprocess.run([str(Path(__file__).with_name("gps.sh")), *order], check=True, stdout=subprocess.DEVNULL)
 
 
 def say(result, text):
@@ -447,6 +455,51 @@ class Drive:
         if len({line[0] for line in levels}) < 2:
             return say("FAIL", f"charge: the level now never moved on the way ({levels[0][0]})")
         return say("PASS", f"charge: arrived, parked {before_m:.0f} m before the stop")
+
+    def beyond(self):
+        """Without a position from before the next charging stop to well after it: it is behind, and nobody is sent back."""
+        stops = [s for s in guidance().get("stops", []) if not s["passed"]]
+        if not stops:
+            return say("FAIL", "beyond: no charging stop ahead on the route")
+        stop = stops[0]["lat"], stops[0]["lon"]
+        at, _ = self.route.nearest(stop)
+        while self.m < at - UNSEEN_M:
+            if not self.step(min(FAST_M, at - UNSEEN_M - self.m), FAST_KT):
+                return False
+        gps("silence")
+        time.sleep(UNSEEN_S)
+        self.m = min(at + UNSEEN_M, self.route.length)
+        gps("start", *map(str, self.route.place(self.m)))
+        for i in range(UNSEEN_S):
+            self.m = min(self.m + ROAD_MPS, self.route.length)
+            self.fix(self.route.place(self.m), ROAD_MPS * KT_PER_MPS)
+            passed = [s["passed"] for s in self.said.get("stops", []) if metres((s["lat"], s["lon"]), stop) < 5]
+            if passed in ([], [True]):
+                break
+        shot("stop-gone-by-unseen")
+        left, there = self.said.get("left_m", math.nan), self.route.length - self.m
+        text = f"beyond: the stop gone by without a position, passed: {passed}, {left} m left, {there:.0f} m on the route"
+        return say("PASS" if False not in passed and left < there + LEFT_ROUNDING_M else "FAIL", text)
+
+    def vague(self, seconds):
+        """Only positions good to 500 m and beside the road, the receiver being silenced (gps.sh silence): not followed."""
+        lat, lon = self.route.place(self.m)
+        before, begun, told = guidance().get("left_m", math.nan), time.time(), []
+        while time.time() - begun < seconds:
+            # As the shell user, the one allowed to pretend.
+            adb("shell", "su", "shell", "cmd", "location", "providers", "set-test-provider-location", "gps", "--location",
+                f"{lat + 0.02:.5f},{lon + 0.02:.5f}", "--accuracy", "500")
+            told.append(guidance().get("left_m", math.nan))
+            time.sleep(1)
+        shot("vague")
+        moved = max(abs(left - before) for left in told)
+        return say("PASS" if moved <= LEFT_ROUNDING_M / 2 else "FAIL",
+                   f"vague: {len(told)} positions good to 500 m, {before} m left before, moved by {moved:.0f} m at most")
+
+    def noted(self, name):
+        """The route of now, kept to be compared."""
+        (OUT / f"route-{name}.json").write_text(json.dumps(self.route.points))
+        return say("INFO", f"route {name}: {self.route.length / 1000:.0f} km")
 
     def walk(self, m):
         lat, lon = map(float, (GPS / "pos").read_text().split()[:2])
@@ -760,8 +813,10 @@ def main(args):
         return drive.walk(float(args[1]))
     if what == "kept":
         return drive.kept(args[1])
+    if what == "vague":
+        return drive.vague(float(args[1]))
     if what in ("exit", "miss", "plan", "via", "levels", "axis", "added", "charging", "leave", "resumed", "arrival",
-                "arrive", "near"):
+                "arrive", "near", "beyond", "noted"):
         return getattr(drive, what)(*args[1:])
     raise SystemExit(__doc__)
 

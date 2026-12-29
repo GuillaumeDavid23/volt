@@ -254,6 +254,22 @@ class DriveTest(unittest.TestCase):
         self.assertFalse(self.timed(phone, "kept 0", lambda said: said | {"stops": []}))
         self.assertRegex(self.said(), r"FAIL route kept: \d+% of the way")
 
+    def test_a_stop_gone_by_unseen_is_behind(self):
+        for forgets, result in ((True, True), (False, False)):
+            phone = ElectricPhone(self.out)
+            (self.out / "pos").write_text("49.0 2.0\n")
+            change = lambda said: said | {"stops": [s | {"passed": forgets and phone.route.nearest(phone.places[-1])[0] > 4000}
+                                                    for s in said["stops"]]}
+            with mock.patch.object(drive, "gps"):
+                self.assertEqual(result, self.timed(phone, "beyond", change), self.said())
+
+    def test_vague_positions_followed_are_a_failure(self):
+        for leap, result in ((0, True), (9000, False)):
+            asked = iter(range(10_000))
+            change = lambda said: said | {"left_m": 15_000 - (leap if next(asked) else 0)}
+            with mock.patch.object(drive, "adb"):
+                self.assertEqual(result, self.timed(ElectricPhone(self.out), "vague 5", change), self.said())
+
     def test_a_level_corrected_upwards_is_told_higher(self):
         for there, result in (("30 %", True), ("16 %", False)):
             self.timed(ElectricPhone(self.out), "levels", lambda said: said | {"now": "20 %", "next": "16 %"})

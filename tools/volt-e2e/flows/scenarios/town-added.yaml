@@ -1,0 +1,41 @@
+# In the guidance, « Add a stop »: TOWN is searched for and added on the way.
+appId: fr.hexoria.volt.debug
+name: A town added as a stop during the guidance
+tags: [reroute]
+---
+- runFlow:
+    when:
+      notVisible: ^(Ajouter un arrêt|Add (a )?stop)$
+    commands:
+      - tapOn:
+          id: volt_nav_more
+      - waitForAnimationToEnd
+- tapOn: ^(Ajouter un arrêt|Add (a )?stop)$
+- waitForAnimationToEnd
+- takeScreenshot: town-search
+- inputText: ${TOWN}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: fr\.hexoria\.volt.*:id/title
+      text: ${TOWN}.*
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: town-found
+- tapOn:
+    id: fr\.hexoria\.volt.*:id/title
+    text: ${TOWN}.*
+    index: 0
+- waitForAnimationToEnd
+- takeScreenshot: town-place
+- runFlow:
+    when:
+      visible: ^(Ajouter un arrêt|Add (a )?stop)$
+    commands:
+      - tapOn: ^(Ajouter un arrêt|Add (a )?stop)$
+- extendedWaitUntil:
+    visible:
+      id: nav_bottom_frame
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: town-added

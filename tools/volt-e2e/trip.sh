@@ -25,6 +25,8 @@
 #   spare: the level corrected upwards makes a planned charge useless (spare-charge.sh). VOLT_ANSWER=keep: it is kept.
 #   kept: the second route chosen, a charge added on the way then removed: the same route, and a map that keeps up.
 #   twice: the level corrected upwards then downwards during the guidance.
+#   picked: a toll-free route chosen (VOLT_PICK=B), VOLT_TOWN added away from it, then the app killed.
+#   unseen: positions good to 500 m only, then a charging stop gone by without a position.
 #   learned: VOLT_OLD_APK has a car that learned, then the update: the garage opens and the car keeps it all.
 #   guidance: an exit missed at 108 km/h along the real motorway, then parked close to the destination, not at it.
 #   map: the chargers drawn on the map, one to confirm touched, the slow ones hidden (map-chargers.sh).
@@ -305,6 +307,29 @@ if [ "${VOLT_STORY:-}" = kept ]; then
   flow "the charge is removed" scenarios/spare-answer.yaml ANSWER="Remove the stop|Retirer l.arrêt" || exit
   drive kept 0
   moves go 15
+  exit
+fi
+if [ "${VOLT_STORY:-}" = picked ]; then
+  # The toll-free route chosen stays toll-free with a town added away from it, then once the app was killed.
+  drive axis && drive noted chosen && drive go 5 || exit
+  flow "a town away from the route added" scenarios/town-added.yaml TOWN="${VOLT_TOWN:?}" || exit
+  sleep 15; drive via 1; drive noted town
+  adb root > /dev/null 2>&1; adb wait-for-device
+  sleep 40; killed=$(pid); adb shell kill -9 "$killed"
+  for _ in $(seq 1 50); do [ "$(pid)" != "$killed" ] && break; sleep 0.2; done
+  flow "the trip is resumed after the process was killed" interruptions/resume.yaml DEST="$DEST" || exit
+  drive noted resumed && drive go 5
+  exit
+fi
+if [ "${VOLT_STORY:-}" = unseen ]; then
+  drive plan && drive go 5 || exit
+  "$DIR/gps.sh" silence
+  drive vague 100 & vague=$!
+  flow "position lost is said although vague ones come" interruptions/position-lost.yaml
+  wait "$vague" || fail=1
+  "$DIR/gps.sh" start $(cut -d' ' -f1,2 "${VOLT_GPS_STATE:-$HOME/voltnav-test/gps-${ANDROID_SERIAL:-default}}/pos")
+  flow "guidance goes on when the position is back" interruptions/position-back.yaml || exit
+  drive beyond && drive go 5
   exit
 fi
 if [ "${VOLT_STORY:-}" = twice ]; then

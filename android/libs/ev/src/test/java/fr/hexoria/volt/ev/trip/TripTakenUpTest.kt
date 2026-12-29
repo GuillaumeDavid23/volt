@@ -133,4 +133,54 @@ class TripTakenUpTest {
         assertFalse(alone.awaitsWay)
         assertTrue(alone.lastBattery!!.toConfirm)
     }
+
+    /** Emulator: the resume card is read before the first position, when only the time closed is known. */
+    @Test
+    fun theCardReadBeforeAnyPositionKeepsTheLevel() {
+        for (closures in listOf(listOf(5, 15), listOf(15), listOf(20), listOf(5, 20, 15))) {
+            var level = BatteryState(87.0, now, DataOrigin.ESTIMATED, uncertaintyPoints = 2.2, unseenPoints = 2.2)
+            var at = home
+            for (km in closures) {
+                val label = "$closures, $km km"
+                val saved = ManualLevels.EMPTY.leave("kona", level.copy(timestampMs = now), SocEstimator.Seen(at, now))
+                val text = saved.encode(now)
+                now += km * 33_333L // 108 km/h
+                at = SocEstimator.Position(at.lat + km / 111.195 / 1.1, at.lon)
+                val levels = ManualLevels.decode(text)
+                val e = estimator().apply {
+                    resume(levels.estimateAfterRestart("kona", null, now)!!, levels.seenAt("kona"))
+                }
+                fun shown() = e.lastBattery!!
+                fun usable() = shown().usableAt(now)
+                val hold = ResumeLevelHold.decide(shown(), usable() && e.carriesOn(shown()), now)
+                assertTrue("$label: ${hold.level}", hold.level is ResumeLevel.Used)
+                now += 5_000L
+                e.onFix(0.0, now, at)
+                e.wayDriven(km.toDouble())
+                val real = level.socPercent - km * 0.15 / 46 * 100
+                val used = (hold.input(shown(), usable(), now) as BatteryInput.Use).socPercent
+                assertTrue("$label: $used for $real", used in real - 0.2..real + 1.1)
+                assertTrue(label, e.carriesOn(shown()) && !shown().toConfirm)
+                level = shown()
+            }
+        }
+    }
+
+    /** No position comes: after a while the level is lost, and the one of the card with it. */
+    @Test
+    fun withoutAnyPositionTheLevelIsAsked() {
+        val saved = BatteryState(80.0, now, DataOrigin.ESTIMATED, uncertaintyPoints = 2.2, unseenPoints = 2.2)
+        val seen = SocEstimator.Seen(home, now)
+        now += 14 * 60_000L
+        val e = estimator().apply { resume(saved, seen) }
+        val card = e.lastBattery!!
+        assertTrue("shown as to confirm", card.toConfirm && !e.lastBattery!!.isStale(now))
+        val hold = ResumeLevelHold.decide(card, card.usableAt(now) && e.carriesOn(card), now)
+        assertTrue(hold.level is ResumeLevel.Used)
+        now += 4 * 60_000L
+        e.refresh()
+        val late = e.lastBattery!!
+        val input = hold.input(late, late.usableAt(now), now) ?: BatteryInput.choose(late, late.usableAt(now), false)
+        assertTrue("$late", !late.usableAt(now) && input is BatteryInput.Ask)
+    }
 }

@@ -18,8 +18,10 @@ import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.StationData
 import fr.hexoria.volt.ev.garage.Garage
 import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.trip.PrepState
 import fr.hexoria.volt.ev.trip.SavedStop
 import fr.hexoria.volt.ev.trip.TripKeeper
+import fr.hexoria.volt.ev.trip.TripPreparation
 import fr.hexoria.volt.ev.trip.TripSnapshot
 import java.util.concurrent.TimeUnit
 import org.junit.After
@@ -210,6 +212,22 @@ class VoltResumeStartTest {
         for (level in 14..36 step 2) {
             assertEquals("$level %", listOf(1, 1), resumedTwice(level.toDouble()))
         }
+    }
+
+    /** Another charger is easier to reach: it does not take the place of the one accepted, a point or two short. */
+    @Test
+    fun anAcceptedChargerIsNotReplacedForAPoint() {
+        val chargers = listOf("x" to CHARGER, "y" to 47.2).map { (id, lat) ->
+            ChargingStation(id, "Borne $id", lat, 5.0, 150.0, setOf(Connector.CCS), 4, source = "IRVE")
+        }
+        VoltRouteCharging.Stations.of(IrvePack.Result(emptyList(), chargers)).install()
+        val short = (140..300).map { it / 10.0 }.filter { level ->
+            resumedTwice(level)
+            VoltTripPrep.prep.state is PrepState.Ready &&
+                VoltTripPrep.lastCheck!!.shortfallPercent > TripPreparation.SHORTFALL_TOLERANCE_PERCENT &&
+                points[1].mLat == CHARGER
+        }
+        assertTrue("none kept", short.isNotEmpty())
     }
 
     @Test

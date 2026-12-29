@@ -450,7 +450,7 @@ class PhoneCharging internal constructor(
                         autos = plan.stops.map { Auto(it.stationOnRoute.station.lat, it.stationOnRoute.station.lon, it) }
                         lastPlan = plan
                         lastCheck = null
-                        if (prep.planned(gen, plan)) check(gen, corridor)
+                        if (prep.planned(gen, plan)) check(gen, corridor, accepted = true)
                     }
                     changed()
                 }
@@ -866,7 +866,8 @@ class PhoneCharging internal constructor(
         return planCorridor != null && level() != null
     }
 
-    private fun check(gen: Int, corridor: RouteCorridor) {
+    /** @param accepted the stops are those of a trip taken up, not of a new plan. */
+    private fun check(gen: Int, corridor: RouteCorridor, accepted: Boolean = false) {
         val plan = lastPlan ?: return
         val soc = level() ?: return start(corridor, true)
         val points = stopPoints(plan.stops) ?: return leaveOutOrGiveUp(gen, plan)
@@ -889,7 +890,7 @@ class PhoneCharging internal constructor(
         val result = PlanCheck.run(corridor.segments, km, stops, soc, profile(), estimator, prep.prefs)
         lastCheck = result
         val other = TripPreparation.onOtherRoad(planCorridor?.lengthKm, plan, corridor.lengthKm)
-        if (prep.checked(gen, result, other)) {
+        if (prep.checked(gen, result, other, accepted)) {
             plan(gen, planCorridor.takeUnless { other } ?: corridor, soc, prep.prefs)
         } else if (isReady) {
             routes.settle(gen, result, profile(), prep.configured, driverStop())

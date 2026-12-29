@@ -414,7 +414,7 @@ class TripKillCyclesTest {
     @Test
     fun theKindOfRouteOutlivesADeath() {
         val p = guidedTrip()
-        val second = RoutePick(tollFree = true, secondFrom = 48.5 to 2.25)
+        val second = RoutePick(tollFree = true, secondFrom = 48.5 to 2.25, secondBy = 48.7 to 2.5)
         p.pick = second
         p.save()
         p.pick = null

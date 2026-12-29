@@ -24,6 +24,8 @@ import app.organicmaps.sdk.routing.RoutingOptions
 import fr.hexoria.volt.app.maps.VoltNoMap
 import fr.hexoria.volt.ev.PriorityVehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.ask.DriverNotice
+import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
 import fr.hexoria.volt.ev.cost.ChargerKind
@@ -183,6 +185,37 @@ class VoltTripRestartTest {
         }
         assertEquals(second, picks.last())
         assertEquals(second, saved()!!.routePick)
+    }
+
+    /** The second toll-free route cannot be told from the first one any more: another one comes, and it is said. */
+    @Test
+    @Config(instrumentedPackages = ["app.organicmaps.sdk"])
+    fun anotherRouteThanThePickedOneIsSaid() {
+        val second = RoutePick(tollFree = true, secondFrom = 47.1 to 5.0, secondBy = 47.2 to 5.1)
+        val toCheck = app.getString(R.string.volt_resume_route_to_check)
+        val told = mutableListOf<DriverNotice>()
+        val listen: (DriverNotice) -> Unit = { told += it }
+        DriverQuestions.board.addNoticeListener(listen)
+        val options = mockStatic(RoutingOptions::class.java)
+        val core = mockStatic(Framework::class.java)
+        core.`when`<String> { Framework.nativeGetWritableDir() }.thenReturn("${app.filesDir}/")
+        try {
+            for (found in listOf(second, RoutePick(tollFree = true))) {
+                prefs.edit(commit = true) { putString(KEY, trip.copy(routePick = second).toJson()) }
+                VoltTripResume.useContextForTests(app)
+                ShadowToast.reset()
+                resumedFrom(fromCar)
+                assertEquals(second, picks.last())
+                VoltTripResume.routePick = { found.values }
+                repeat(2) { VoltTripResume.onRouteBuilt() }
+                assertEquals(found != second, ShadowToast.showedToast(toCheck))
+            }
+            assertEquals("once", listOf(DriverNotice.ROUTE_TO_CHECK), told)
+        } finally {
+            core.close()
+            options.close()
+            DriverQuestions.board.removeNoticeListener(listen)
+        }
     }
 
     @Test

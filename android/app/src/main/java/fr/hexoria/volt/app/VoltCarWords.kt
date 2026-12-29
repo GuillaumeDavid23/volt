@@ -26,6 +26,7 @@ class VoltCarWords(private val context: Context) : VoltCarQuestion.Words {
             DriverNotice.STOP_NOT_ADDED -> R.string.volt_a6_stop_not_added
             DriverNotice.STOP_PARTLY_ADDED -> R.string.volt_a6_stop_partly_added
             DriverNotice.RETURN_TO_CHECK -> R.string.volt_a6_return_to_check
+            DriverNotice.ROUTE_TO_CHECK -> R.string.volt_resume_route_to_check
             DriverNotice.CHARGER_OUT -> R.string.volt_a6_next_charger_out
         },
     )

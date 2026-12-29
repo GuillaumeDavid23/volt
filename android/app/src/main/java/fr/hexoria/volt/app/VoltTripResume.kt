@@ -27,6 +27,8 @@ import fr.hexoria.volt.app.maps.VoltNoMap
 import fr.hexoria.volt.app.ui.VoltResumeSheet
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.ask.DriverNotice
+import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.trip.BatteryInput
 import fr.hexoria.volt.ev.trip.ChargeSessions
 import fr.hexoria.volt.ev.trip.OpenSession
@@ -230,9 +232,23 @@ object VoltTripResume {
     }
 
     /** A built planning is written at once; a route planned to another destination replaces the interrupted trip. */
-    private fun onRouteBuilt() {
+    internal fun onRouteBuilt() {
         VoltRouteFailure.onRouteBuilt()
-        keeper.routeBuilt(routeState(), routeFinish(), savedStops(), RoutePick.of(routePick()))
+        val pick = RoutePick.of(routePick())
+        keeper.routeBuilt(routeState(), routeFinish(), savedStops(), pick)
+        tellIfNotPicked(pick)
+    }
+
+    /** The second toll-free route asked for in [stayOnRoute], until a route is built. */
+    private var secondAsked = false
+
+    /** Resumed on another route than the one picked, or not surely on it: never without a word. */
+    private fun tellIfNotPicked(pick: RoutePick?) {
+        if (!secondAsked || !resumed || pick == null) return
+        secondAsked = false
+        if (pick.secondFrom != null) return
+        appContext?.let { Toast.makeText(it, R.string.volt_resume_route_to_check, Toast.LENGTH_LONG).show() }
+        DriverQuestions.board.tell(DriverNotice.ROUTE_TO_CHECK)
     }
 
     /** « Réessayer »: from the present position when it is known, else from the same start. */
@@ -515,6 +531,7 @@ object VoltTripResume {
     private fun stayOnRoute(s: TripSnapshot) {
         val pick = s.routePick ?: return
         setRoutePick(s.destination.lat, s.destination.lon, pick.values)
+        secondAsked = pick.secondFrom != null
         VoltPreferredRoute.driverChose(TripKey.place(s.destination.lat, s.destination.lon))
     }
 
@@ -523,6 +540,7 @@ object VoltTripResume {
         val action = startup()
         if (action !is StartupAction.RestorePlanning && last?.routePick != null) {
             setRoutePick(last.destination.lat, last.destination.lon, null)
+            secondAsked = false
             VoltPreferredRoute.forget()
         }
         return action

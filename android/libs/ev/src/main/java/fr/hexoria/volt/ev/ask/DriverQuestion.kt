@@ -175,6 +175,7 @@ enum class DriverNotice {
     STOP_PARTLY_ADDED,
     RETURN_TO_CHECK,
     CHARGER_OUT,
+    ROUTE_TO_CHECK,
 }
 
 /**

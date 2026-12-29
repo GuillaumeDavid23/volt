@@ -43,15 +43,17 @@ rows() {
   # Online rows come below the local ones (often dozens): scroll to the end of the list, reading every screen,
   # until a swipe shows nothing new. The first swipe may only open the sheet.
   : > "$OUT/$1-end.txt"
-  local i prev="" cur
+  local i prev="" cur seen
   for i in $(seq 1 25); do
     adb shell input swipe 540 2000 540 700 300 > /dev/null 2>&1; sleep 1
     adb exec-out uiautomator dump /dev/tty > "$OUT/$1-end.xml" 2> /dev/null
     cur=$(python3 "$DIR/online_rows.py" < "$OUT/$1-end.xml")
     printf '%s\n' "$cur" >> "$OUT/$1-end.txt"
     python3 "$DIR/online_rows.py" errors < "$OUT/$1-end.xml" >> "$OUT/$1-errors.txt"
-    [ "$cur" = "$prev" ] && break
-    prev=$cur
+    # Not the titles: eight « Rue d'Abbeville » follow eight others, their villages and distances tell them apart.
+    seen=$(grep -o ' text="[^"]*"' "$OUT/$1-end.xml")
+    [ -n "$seen" ] && [ "$seen" = "$prev" ] && break
+    prev=$seen
   done
   adb exec-out screencap -p > "$OUT/$1-end.png" 2> /dev/null
   echo "$i swipes, $(sort -u "$OUT/$1-end.txt" | grep -c .) distinct titles" > "$OUT/$1-end-count.txt"

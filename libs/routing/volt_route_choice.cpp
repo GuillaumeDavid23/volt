@@ -169,4 +169,9 @@ std::optional<RoutePick> TakeResumedRoutePick(m2::PointD const & finish)
     return {};
   return resumed->second;
 }
+
+bool RetryPickedVariantWithTolls(bool routeNotFound, bool variantAvoidsTolls, bool userAvoidsTolls)
+{
+  return routeNotFound && variantAvoidsTolls && !userAvoidsTolls;
+}
 }  // namespace routing::volt

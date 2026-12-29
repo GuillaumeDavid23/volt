@@ -649,12 +649,11 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     {
       fullBuild = true;
       code = DoCalculateRoute(checkpoints, startDirection, delegate, route);
-
-      // VoltNav: a stop only a toll road serves, while the driver follows the toll-free route without having excluded
-      // tolls: the stop is served, and the toll-free route goes on once it is passed.
-      if (code == RouterResultCode::RouteNotFound && m_activeAvoidTolls && !userAvoidsTolls && !delegate.IsCancelled())
+      if (volt::RetryPickedVariantWithTolls(code == RouterResultCode::RouteNotFound, m_activeAvoidTolls,
+                                            userAvoidsTolls) &&
+          !delegate.IsCancelled())
       {
-        LOG(LINFO, ("VoltNav: no toll-free route by these stops, tolls allowed"));
+        LOG(LINFO, ("VoltNav: no route without tolls for the picked variant, building it with tolls"));
         m_requestRoutingOptions->Remove(RoutingOptions::Road::Toll);
         route = Route();
         code = DoCalculateRoute(checkpoints, startDirection, delegate, route);

@@ -16,6 +16,10 @@ namespace df
 {
 class Message;
 
+// Volt: each waiting tile keeps its graphics memory. Without a limit, a slow renderer reaches the maximal number of
+// memory blocks of the device and the app stops.
+inline size_t constexpr kMaxWaitingMessages = 500;
+
 #ifdef DRAPE_QUEUE_TRACE
 // Keep individual log records below Android's logcat limit while preserving a complete snapshot.
 std::vector<std::string> FormatMessageQueueTrace(MessageQueue::TraceSnapshot const & trace, std::string_view renderer,
@@ -33,6 +37,11 @@ protected:
   /// Must be called by subclass on message target thread
   bool ProcessSingleMessage(bool waitForMessage = true);
 
+  /// Volt: accepts the messages, in their order, up to the last one of this type that waits now.
+  void ProcessMessagesUpTo(Message::Type type);
+  /// Volt: accepts the oldest messages until no more than this number waits.
+  void ProcessMessagesOver(size_t maxWaiting);
+
   void CancelMessageWaiting();
 
   void CloseQueue();
@@ -41,6 +50,8 @@ protected:
   bool IsQueueEmpty() const;
   size_t GetQueueSize() const;
 #endif
+
+  void PostMessage(drape_ptr<Message> && message, MessagePriority priority);
 
   void EnableMessageFiltering(MessageQueue::FilterMessageFn && filter);
   void DisableMessageFiltering();
@@ -53,8 +64,6 @@ protected:
 
 private:
   friend class ThreadsCommutator;
-
-  void PostMessage(drape_ptr<Message> && message, MessagePriority priority);
 
   MessageQueue m_messageQueue;
 #ifdef DRAPE_QUEUE_TRACE

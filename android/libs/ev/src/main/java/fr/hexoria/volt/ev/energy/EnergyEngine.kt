@@ -6,8 +6,13 @@ object EnergyEngine {
      * Physical model per route segment (docs/volt/ENERGY_MODEL.md). 2.1 (Alpha 4.5.3): light-load drivetrain losses
      * fitted on WLTP and drivetrain efficiency 0.89. Factors learned against 2.0 partly compensated what 2.0 missed, so
      * they are not applied on 2.1 ([fr.hexoria.volt.ev.range.LearnedConsumption.forEngine]).
+     * 2.2 (6.2): the same physics, more in heavy rain; what is learned is now compared with the energy
+     * of the road really driven (weather, wind, climbs, stops), not of a flat calm one.
      */
-    const val VERSION = "energy-2.1"
+    const val VERSION = "energy-2.2"
+
+    /** Its windows still say how the level falls, and start the learning on the cautious side. */
+    const val PREVIOUS_VERSION = "energy-2.1"
 
     /** Alpha 1-3 model: reference consumption scaled by a speed curve, no weather, no aux. */
     const val LEGACY_VERSION = "energy-1"

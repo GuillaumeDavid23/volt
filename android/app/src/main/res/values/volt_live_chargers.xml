@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_live_refresh">Refresh the charger status</string>
+  <string name="volt_live_none_fast">no fast plug reported free out of %1$d</string>
+  <string name="volt_live_none">no plug reported free out of %1$d</string>
+  <string name="volt_live_out">reported out of service</string>
+  <string name="volt_live_changed">%1$s · last change %2$s</string>
+  <string name="volt_live_ages">%1$s · last change %2$s · network updated %3$s</string>
+  <plurals name="volt_live_free_fast">
+    <item quantity="one">%1$d fast plug reported free out of %2$d</item>
+    <item quantity="other">%1$d fast plugs reported free out of %2$d</item>
+  </plurals>
+  <plurals name="volt_live_free">
+    <item quantity="one">%1$d plug reported free out of %2$d</item>
+    <item quantity="other">%1$d plugs reported free out of %2$d</item>
+  </plurals>
+</resources>

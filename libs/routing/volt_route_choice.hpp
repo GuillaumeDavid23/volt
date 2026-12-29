@@ -150,4 +150,9 @@ struct RoutePick
 void SetResumedRoutePick(m2::PointD const & finish, std::optional<RoutePick> const & pick);
 /// The same for the next car route, once: nullopt for another destination.
 std::optional<RoutePick> TakeResumedRoutePick(m2::PointD const & finish);
+
+/// The driver picked a toll-free variant: its routes are built with tolls avoided. When that finds no route (a stop
+/// on a toll motorway, the car already on one), build it again with tolls: the pick is a preference, unlike tolls
+/// avoided in the driver's settings.
+bool RetryPickedVariantWithTolls(bool routeNotFound, bool variantAvoidsTolls, bool userAvoidsTolls);
 }  // namespace routing::volt

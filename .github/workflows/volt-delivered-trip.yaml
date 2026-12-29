@@ -13,6 +13,7 @@ name: VoltNav delivered app
 # "delivered-reference", the reference trips, each with a level corrected, no position, no network and the app killed;
 # "delivered-asked", what the 6.2 must show before its delivery; "delivered-fixes", the last corrections: the trips at real speed, the route kept, the garage, the chargers;
 # "delivered-picked", a toll-free route and lost positions; "delivered-kept", its chosen route and a car that has learned;
+# "delivered-live", the states of the chargers with a fake server;
 # "delivered-freeze", a candidate frozen before its delivery: the battery, the charges, a new phone, the update.
 # Not covered: arm64, the bundle split by Google Play, its signature.
 on:
@@ -40,7 +41,7 @@ env:
   VOLT_PKG: fr.hexoria.volt
   # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
-  FIX: e735b05d5da5572d9566dae29dda2836982694fd a91c86a4cf6551cc78572d0169c1c14f159fd80e 759c767f5f36c4c88ed42f97c0e94a1356c2a118
+  FIX: 4d56fc716524a94163ce6459e5ae131710d6703f a91c86a4cf6551cc78572d0169c1c14f159fd80e
   # Maps of the destinations, with their search packs: on the phone from the start, kept from one run to the next
   # (tools/volt-e2e/phone_data.py), but for the jobs with VOLT_FRESH, where the app downloads them all from our server.
   PHONE_MAPS: France_Upper Normandy,France_Lower Normandy_Calvados
@@ -70,11 +71,14 @@ jobs:
       || contains(github.event.pull_request.labels.*.name, 'delivered-kept')
       || contains(github.event.pull_request.labels.*.name, 'delivered-fixes')
       || contains(github.event.pull_request.labels.*.name, 'delivered-picked')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-live')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
       WANTED: ${{ inputs.commit }}
       APK: new
+      # The states of the chargers asked to the fake server of the runner, never to ours: this app proves its failures only.
+      RELAY: ${{ contains(github.event.pull_request.labels.*.name, 'delivered-live') && 'http://10.0.2.2:8788/bornes/' || '' }}
     steps: &build
       - uses: actions/checkout@v6
         with:
@@ -89,7 +93,7 @@ jobs:
           git show FETCH_HEAD:android/app/src/debug/java/fr/hexoria/volt/app/VoltScenarioReceiver.kt > "$RUNNER_TEMP/receiver/VoltScenarioReceiver.kt"
           read -r commit more <<< "${WANTED:-$FIX}"
           { echo "commit=$commit"; echo "more=$more"; } >> "$GITHUB_OUTPUT"
-          echo "key=delivered-$commit${more:+-$(sha256sum <<< "$more" | cut -c1-16)}-$(sha256sum "$RUNNER_TEMP/receiver/VoltScenarioReceiver.kt" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          echo "key=delivered-$commit${more:+-$(sha256sum <<< "$more" | cut -c1-16)}-$(sha256sum "$RUNNER_TEMP/receiver/VoltScenarioReceiver.kt" | cut -c1-16)${RELAY:+-relay}" >> "$GITHUB_OUTPUT"
 
       - name: App already built
         id: built
@@ -164,6 +168,15 @@ jobs:
           check = Path("android/groovy/volt-public-apk-check.gradle")
           check.write_text(check.read_text().replace("'fr.hexoria.volt.app.VoltScenarioReceiver', ", ""))
           PY
+
+      - name: Fake server of the charger states
+        if: steps.built.outputs.cache-hit != 'true' && env.RELAY != ''
+        run: |
+          app=android/app/src/main/java/fr/hexoria/volt/app/VoltChargeAvailability.kt
+          net=android/app/src/main/res/xml/network_security_config.xml
+          sed -i "s|https://volt.hexoria.fr/bornes/|$RELAY|" $app
+          sed -i 's|</network-security-config>|<domain-config cleartextTrafficPermitted="true"><domain>10.0.2.2</domain></domain-config>&|' $net
+          grep -q "LIVE_URL = \"$RELAY\"" $app && grep -q 10.0.2.2 $net
 
       - name: Build
         if: steps.built.outputs.cache-hit != 'true'
@@ -585,6 +598,28 @@ jobs:
       VOLT_TOWN: ${{ matrix.town }}
       VOLT_START: ${{ matrix.start }}
       VOLT_DEST: Le Havre
+      REPORT: ${{ matrix.report }}
+    steps: *drive
+
+  live:
+    name: Delivered app, ${{ matrix.name }}
+    needs: new
+    if: contains(github.event.pull_request.labels.*.name, 'delivered-live')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: a server of the charger states that fails, report: live, story: live }
+          - { name: the next charger replaced, report: swap, story: swap }
+          - { name: the next charger out of service and kept, report: swap-kept, story: swap, answer: keep }
+    env:
+      CAR: electric
+      VOLT_STORY: ${{ matrix.story }}
+      VOLT_ANSWER: ${{ matrix.answer }}
+      VOLT_START: 20
+      VOLT_DEST: Caen
       REPORT: ${{ matrix.report }}
     steps: *drive
 

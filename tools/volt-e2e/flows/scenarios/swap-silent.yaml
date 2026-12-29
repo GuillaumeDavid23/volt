@@ -1,0 +1,15 @@
+# For six minutes, long enough for newer states to be read, nothing is said of a charger out of service.
+appId: fr.hexoria.volt.debug
+name: No question about a charger out of service
+tags: [reroute]
+---
+- repeat:
+    times: 24
+    commands:
+      - extendedWaitUntil:
+          visible: this text never comes
+          timeout: 15000
+          optional: true
+      - assertNotVisible: (?s).*Prochaine borne signalée hors service.*
+- assertVisible:
+    id: nav_bottom_frame

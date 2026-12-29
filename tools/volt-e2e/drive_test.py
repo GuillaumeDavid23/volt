@@ -254,6 +254,17 @@ class DriveTest(unittest.TestCase):
         self.assertFalse(self.timed(phone, "kept 0", lambda said: said | {"stops": []}))
         self.assertRegex(self.said(), r"FAIL route kept: \d+% of the way")
 
+    def test_a_charger_replaced_is_another_one_on_the_way(self):
+        phone = ElectricPhone(self.out)
+        self.assertTrue(self.timed(phone, "plan", lambda said: said))
+        lat, lon = phone.route.place(6000)
+        other = {"lat": lat, "lon": lon, "passed": False}
+        for stops, result, why in (([other], True, "another charger"), ([], False, "0 charge.s. for 1"),
+                                   (None, False, "still there"), ([other | {"lat": lat + 0.01}], False, "misses it")):
+            change = lambda said, stops=stops: said | ({} if stops is None else {"stops": stops})
+            self.assertEqual(result, self.timed(phone, "replaced", change), self.said())
+            self.assertRegex(self.said(), why)
+
     def test_a_stop_gone_by_unseen_is_behind(self):
         for forgets, result in ((True, True), (False, False)):
             phone = ElectricPhone(self.out)

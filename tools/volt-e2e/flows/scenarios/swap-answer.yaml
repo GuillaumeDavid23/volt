@@ -1,0 +1,12 @@
+# ANSWER to the charger out of service: the question leaves, the guidance stays on the screen.
+appId: fr.hexoria.volt.debug
+name: Answer to the next charger out of service
+tags: [reroute]
+---
+- tapOn: ^${ANSWER}$
+- extendedWaitUntil:
+    notVisible: (?s).*Prochaine borne signalée hors service.*
+    timeout: 30000
+- assertVisible:
+    id: nav_bottom_frame
+- takeScreenshot: swap-answered

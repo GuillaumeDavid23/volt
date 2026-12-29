@@ -7,6 +7,7 @@
   drive.py miss road  the same at 108 km/h along the real motorway (OpenStreetMap), not a straight line
   drive.py near       to a car park 100 m or so from the destination, beside the road: the guidance must end by itself
   drive.py plan [kept]     notes the charging stops ahead, there must be one; kept: they are those noted
+  drive.py replaced   the first of the stops noted by plan gave its place to another, and nothing else changed
   drive.py via N      at least N stops of any kind are ahead on the route
   drive.py cruise MIN MIN minutes at the speed the phone reads: the levels ahead must follow the level now
   drive.py drain PCT [M/S [S]]  so fast (430 km/h by default) that the battery falls to PCT in minutes: its
@@ -60,6 +61,7 @@ REAL = os.environ.get("VOLT_REAL") == "yes"
 REAL_MPS, REAL_LATE_S = 36, 3  # 130 km/h; a slow answer of the app is not made up for in one leap
 KT_PER_MPS = 1.944
 DRAIN_MPS, DRAIN_M, CLIMB_POINTS = 120, 72000, 8
+SAME_STOP_M, SAME_END_M = 60, 200
 SHORT_BATTERY = re.compile("batterie risque de ne pas suffire|battery may not", re.I)  # volt_a6_ask_risk
 PACE_M, NEW_ROUTE_S = 2000, 60
 SAME_POINTS = 2
@@ -534,6 +536,33 @@ class Drive:
         noted.write_text(json.dumps(stops))
         return say("PASS" if stops else "FAIL", f"plan: {len(stops)} charging stop(s) ahead")
 
+    def replaced(self):
+        """The next charger noted by plan gave its place to another one: the guidance never stopped, the other stops and
+        the destination are the same, and the levels ahead are known."""
+        before, end = json.loads((OUT / STOPS_FILE).read_text()), self.route.points[-1]
+        begun, car, wrong = time.time(), self.route.place(self.m), []
+        while time.time() - begun < ADDED_S:
+            self.fix(car, 0)
+            if self.said.get("state") != "navigating":
+                return say("FAIL", f"replaced: the guidance stopped ({self.said.get('state')})")
+            stops = [(s["lat"], s["lon"]) for s in self.said.get("stops", []) if not s["passed"]]
+            route = app_route() or self.route
+            wrong = [text for text, bad in (
+                ("the charger is still there", any(metres(s, before[0]) < SAME_STOP_M for s in stops)),
+                (f"{len(stops)} charge(s) for {len(before)}", len(stops) != len(before)),
+                ("another stop changed", any(all(metres(s, b) >= SAME_STOP_M for s in stops) for b in before[1:])),
+                ("the destination changed", metres(route.points[-1], end) > SAME_END_M),
+                ("the route misses it", bool(stops) and route.nearest(stops[0])[1] > 300),
+                ("a level is unknown", any(math.isnan(percent(str(self.said.get(k)))) for k in ("next", "dest"))),
+            ) if bad]
+            if not wrong:
+                break
+        self.route, (self.m, _) = route, route.nearest(car)
+        shot("replaced")
+        text = (f"replaced: {', '.join(wrong) or 'another charger'}, {len(stops)} charge(s) ahead, "
+                f"{self.said.get('next')} there, {self.said.get('dest')} at the end, after {time.time() - begun:.0f} s")
+        return say("FAIL" if wrong else "PASS", text)
+
     def levels(self, since=""):
         for _ in range(4):  # the panel is written again every second or two
             self.fix(self.route.place(self.m), 0)
@@ -816,7 +845,7 @@ def main(args):
     if what == "vague":
         return drive.vague(float(args[1]))
     if what in ("exit", "miss", "plan", "via", "levels", "axis", "added", "charging", "leave", "resumed", "arrival",
-                "arrive", "near", "beyond", "noted"):
+                "arrive", "near", "beyond", "noted", "replaced"):
         return getattr(drive, what)(*args[1:])
     raise SystemExit(__doc__)
 

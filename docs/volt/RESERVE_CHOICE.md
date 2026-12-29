@@ -34,3 +34,15 @@ On a long road the estimate alone can reach the destination while its prudent si
 ## Sites that declare a fast charge and a Type 2 socket only
 
 423 sites of the national file (27/12/2026) declare more than 43 kW and no CCS nor CHAdeMO. Some do have CCS, but nobody declared it: `ChargingStation.powerForKw` counts the car's own AC charger there, so none is planned as a fast charge.
+
+## Conseils sur la recharge
+
+État : règles et tests dans `libs/ev`. La borne de secours et la vitesse conseillée sont affichées à la préparation (tests sur ordinateur, jamais essayées sur téléphone). La durée de charge conseillée ne l'est pas ici : elle appartient au suivi de la recharge.
+
+- `ChargeCompromise.advise` compare plusieurs durées de charge et conseille la meilleure : un arrêt de moins sans arriver plus tard, sinon 10 % à l'arrivée dans le cas prudent, sinon plus d'autonomie tant que chaque minute rapporte au moins 1 point. Au plus 10 minutes de plus pour les deux derniers. Cas de référence, Kona 48 kWh : 14, 19, 24 ou 29 min donnent 15, 24, 33 ou 37 % ; le conseil est 24 min (+18 points).
+- `SlowerDrive.advise` refait le plan à 120 puis 110 km/h et ne parle que si une charge est évitée sans arriver plus tard.
+- `BackupChargers` cherche, après chaque recharge prévue, la borne suivante encore à portée avec le niveau d'arrivée prévu, sans recharger. S'il n'y en a pas, l'écran le dit.
+
+Pertes de recharge (7 % entre la borne et la batterie) : `ChargingCurve.storedKw` les retire une seule fois, de la puissance de la **borne**. Les courbes des véhicules sont déjà celles de la batterie.
+
+Les seuils sont des choix de VoltNav, à régler après des essais réels. Le plan ne change jamais seul.

@@ -299,6 +299,74 @@ class EnergyCampaignTest {
         over()
     }
 
+    /** A stop added, removed or replaced: what the trip showed of the consumption is not forgotten. */
+    @Test
+    fun theStopsChangeOnTheWay() {
+        for (car in cars) {
+            for (adapter in listOf(false, true)) {
+                val with = if (adapter) ", adapter" else ""
+                play("stops changed three times$with", car) {
+                    if (adapter) plug(100.0) else type(100.0)
+                    val all = route(car, 100.0, 12.0)
+                    follow(*all)
+                    drive(60.0)
+                    var left = all.sumOf { it.lengthKm } - 60
+                    for (detour in listOf(5.0, -3.0, 0.0)) {
+                        left += detour
+                        changeStops(RouteSegment(left, 110.0))
+                        drive(15.0)
+                        left -= 15
+                    }
+                    drive()
+                }
+                play("charged, then a stop added on leaving$with", car) {
+                    if (adapter) plug(100.0) else type(100.0)
+                    follow(*route(car, 100.0, 12.0))
+                    drive()
+                    charge(85.0, 25)
+                    val next = route(car, 85.0, 12.0)
+                    follow(*next)
+                    drive(3.0)
+                    changeStops(RouteSegment(next.sumOf { it.lengthKm } + 2, 110.0))
+                    drive()
+                }
+            }
+        }
+        over()
+    }
+
+    /** Ten minutes of town before the motorway: what they cost says little of the rest. */
+    @Test
+    fun aSlowStart() {
+        for (car in cars) {
+            for (adapter in listOf(false, true)) {
+                play("slow start${if (adapter) ", adapter" else ""}", car) {
+                    if (adapter) plug(80.0) else type(80.0)
+                    follow(RouteSegment(4.0, 25.0), RouteSegment(4.0, 50.0), *route(car, 72.0, 8.0))
+                    drive()
+                }
+            }
+        }
+        over()
+    }
+
+    /** The level typed at the start was 20 points too high: once corrected, a charge is asked for within minutes. */
+    @Test
+    fun aCorrectedLevelAsksForACharge() {
+        for (car in cars) {
+            val trip = SimulatedTrip(car.real, car.profile, car.health).apply {
+                type(90.0, real = 70.0)
+                follow(*route(car, 90.0, 12.0))
+                drive(30.0)
+                type()
+                drive()
+            }
+            val told = trip.seen.firstOrNull { it.drivenKm > 30.0 && it.verdict == ChargeWatch.Verdict.PROPOSE }
+            assertTrue("${car.name}: ${told?.drivenKm}", told != null && told.drivenKm < 36.0)
+            SimulatedTrip.over()
+        }
+    }
+
     @Test
     fun hillsAndTown() {
         for (car in listOf(kona, e208)) {

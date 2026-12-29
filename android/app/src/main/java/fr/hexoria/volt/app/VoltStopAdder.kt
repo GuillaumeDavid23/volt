@@ -20,6 +20,7 @@ import fr.hexoria.volt.ev.ask.DriverQuestions
 internal object VoltStopAdder {
     /**
      * @param replaces the stop of the route it takes the place of, null for one more.
+     * @param position among the points still ahead; null to find it along the present route.
      * @param mark made just before the route is asked.
      */
     class Stop(
@@ -27,24 +28,35 @@ internal object VoltStopAdder {
         val lat: Double,
         val lon: Double,
         val replaces: RouteMarkData? = null,
+        val position: Int? = null,
         val mark: () -> MapObject,
     )
 
     private var waiting: List<Stop> = emptyList()
     private var asked = 0
     private var replacing = false
+    private var changing = false
     private var sinceMs = 0L
     private var saidLong = false
     private var onDone: (failedId: String?, addedCount: Int) -> Unit = { _, _ -> }
 
     val busy: Boolean get() = waiting.isNotEmpty()
 
-    /** @param onDone null once all are added, else the one that could not be: those before it stay, and are counted. */
-    fun add(context: Context, stops: List<Stop>, onDone: (failedId: String?, addedCount: Int) -> Unit) {
+    /**
+     * @param changing the driver accepted other stops, not only one more: said so.
+     * @param onDone null once all are added, else the one that could not be: those before it stay, and are counted.
+     */
+    fun add(
+        context: Context,
+        stops: List<Stop>,
+        changing: Boolean = false,
+        onDone: (failedId: String?, addedCount: Int) -> Unit,
+    ) {
         if (busy || stops.isEmpty()) return
         waiting = stops
         asked = stops.size
         replacing = stops.any { it.replaces != null }
+        this.changing = changing
         this.onDone = onDone
         DriverQuestions.board.tell(DriverNotice.ADDING_STOP)
         addNext(context)
@@ -94,7 +106,7 @@ internal object VoltStopAdder {
             mark.subtitle,
             mark.lat,
             mark.lon,
-            place(stop.lat, stop.lon),
+            stop.position ?: place(stop.lat, stop.lon),
         )
         if (!asked) done(context, stop.id)
     }
@@ -115,6 +127,9 @@ internal object VoltStopAdder {
         if (failedId != null) Log.w(TAG, "Stop not added after $added of $asked: the present route goes on")
         // A partial result is said as such: the stops already added stay, and the arrival shown is recomputed on them.
         val (text, notice) = when {
+            failedId == null && changing ->
+                context.getString(R.string.volt_replan_stops_changed) to DriverNotice.STOPS_CHANGED
+
             failedId == null && replacing ->
                 context.getString(R.string.volt_a6_stop_replaced) to DriverNotice.STOP_REPLACED
 
@@ -122,6 +137,9 @@ internal object VoltStopAdder {
 
             added > 0 ->
                 context.getString(R.string.volt_a6_stops_partly_added, added, asked) to DriverNotice.STOP_PARTLY_ADDED
+
+            changing ->
+                context.getString(R.string.volt_replan_stops_not_changed) to DriverNotice.STOPS_NOT_CHANGED
 
             else -> context.getString(R.string.volt_a6_stop_not_added) to DriverNotice.STOP_NOT_ADDED
         }

@@ -222,8 +222,6 @@
   <string name="volt_car_prep_no_charge">Aucune recharge nécessaire</string>
   <string name="volt_car_prep_arrival">arrivée %1$d\u00A0%%</string>
   <string name="volt_car_prep_not_kept">⚠ itinéraire choisi non retenu</string>
-  <string name="volt_car_prep_swapped_battery">⚠ %2$s remplace %1$s, batterie trop juste</string>
-  <string name="volt_car_prep_swapped_route">⚠ %2$s remplace %1$s, sans accès convenable</string>
   <string name="volt_car_prep_tight">⚠ marges serrées</string>
   <plurals name="volt_car_prep_charges">
     <item quantity="one">%1$d recharge prévue</item>

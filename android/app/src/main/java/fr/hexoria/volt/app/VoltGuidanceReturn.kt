@@ -11,16 +11,12 @@ import app.organicmaps.R
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.ev.trip.PrepState
-import fr.hexoria.volt.ev.trip.SavedStop
-import fr.hexoria.volt.ev.trip.TripKey
-import fr.hexoria.volt.ev.trip.TripSnapshot
 
 /**
- * The driver accepted other stops while being guided: the route is built and prepared again in the preview, then the
- * guidance they never asked to leave goes on. Only on the very stops they accepted and a plan that holds: a failed
- * route, a level to give, an unreachable trip or other chargers leave the preview, for them to look at. Main thread.
- *
- * The same after VoltNav died while guiding a moment ago and the driver tapped « Reprendre » ([afterInterruption]).
+ * After VoltNav died while guiding a moment ago and the driver tapped « Reprendre »: the route is built and prepared
+ * again in the preview, then the guidance they never asked to leave goes on. Only on the very stops it had and a plan
+ * that holds: a failed route, a level to give, an unreachable trip or other chargers leave the preview, for them to
+ * look at. Main thread.
  */
 internal object VoltGuidanceReturn {
     private const val TAG = "VoltReplan"
@@ -38,14 +34,6 @@ internal object VoltGuidanceReturn {
     /** The car of the trip taken up: with another one, the driver looks at the plan first. */
     private var resumedCar: String? = null
     private val look = Runnable { check() }
-
-    /** Called once the new stops are on the route and its build has started. */
-    fun whenReady(context: Context) {
-        resumedAtMs = null
-        wait(context)
-        // The preparation checks these stops, as those of a resumed trip, instead of planning its own.
-        accepted(context)?.let(VoltTripPrep::resumeFrom)
-    }
 
     /** The trip that was guided until VoltNav closed is back in planning, at the driver's request. */
     fun afterInterruption(context: Context) {
@@ -133,32 +121,6 @@ internal object VoltGuidanceReturn {
         waited = null
         Log.i(TAG, "New stops: the preview stays, $why")
         appContext?.let { Toast.makeText(it, R.string.volt_replan_check_trip, Toast.LENGTH_LONG).show() }
-    }
-
-    private fun accepted(context: Context): TripSnapshot? {
-        val points = VoltTripResume.routePoints()
-        val finish = points.lastOrNull { it.mPointType == RouteMarkType.Finish } ?: return null
-        val (pinned, excluded) = VoltDriverChoices.forSnapshot(TripKey.place(finish.mLat, finish.mLon))
-        return TripSnapshot(
-            status = TripSnapshot.Status.DRIVING,
-            destination = SavedStop(finish.mLat, finish.mLon, finish.mTitle.orEmpty()),
-            stops = points.filter { it.mPointType == RouteMarkType.Intermediate }.map {
-                val charger = VoltAutoStops.entry(it)?.stationId
-                SavedStop(it.mLat, it.mLon, it.mTitle.orEmpty(), charger, it.mIsPassed)
-            },
-            vehicleId = VoltGarage.selected(context)?.id,
-            routing = "car",
-            lastLat = null,
-            lastLon = null,
-            socPercent = null,
-            socOrigin = null,
-            socTimeMs = null,
-            remainingKm = null,
-            remainingS = null,
-            lastActivityMs = System.currentTimeMillis(),
-            pinnedIds = pinned,
-            excludedIds = excluded,
-        )
     }
 
     private fun points() = VoltTripResume.routePoints()

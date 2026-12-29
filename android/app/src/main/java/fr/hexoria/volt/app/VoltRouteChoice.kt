@@ -35,7 +35,6 @@ object VoltRouteChoice {
 
     /** The preparation changed; [plannedKm] is the length of the route it plans on, without stops. */
     fun judge(state: PrepState, plannedKm: Double?, trip: String?, options: TripOptions) {
-        VoltAcceptedStops.judge(state)
         when (val outcome = choice.judge(state, plannedKm, trip)) {
             is RouteChoice.Outcome.NotKept -> {
                 Log.i(

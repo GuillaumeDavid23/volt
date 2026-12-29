@@ -226,8 +226,6 @@
   <string name="volt_car_prep_no_charge">No charge needed</string>
   <string name="volt_car_prep_arrival">arrival %1$d\u00A0%%</string>
   <string name="volt_car_prep_not_kept">⚠ the route you chose was not kept</string>
-  <string name="volt_car_prep_swapped_battery">⚠ %2$s replaces %1$s, too little battery</string>
-  <string name="volt_car_prep_swapped_route">⚠ %2$s replaces %1$s, no suitable way there</string>
   <string name="volt_car_prep_tight">⚠ tight margins</string>
   <plurals name="volt_car_prep_charges">
     <item quantity="one">%1$d charge planned</item>

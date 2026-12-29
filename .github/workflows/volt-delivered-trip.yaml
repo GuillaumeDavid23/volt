@@ -472,6 +472,7 @@ jobs:
           - { name: Abbeville to Amiens, report: ref-amiens, story: reference, from: 50.1055 1.8358, dest: Amiens, start: 60, whole: 'yes', fresh: France_Picardy_Somme }
           - { name: Abbeville to Le Havre, report: ref-le-havre, story: reference, from: 50.1055 1.8358, dest: Le Havre, start: 100, fresh: France_Upper Normandy }
           - { name: Amiens to La Flèche, report: ref-la-fleche, story: reference, from: 49.8941 2.2957, dest: La Fl.che, typed: La Fleche, start: 100, fresh: France_Pays de la Loire_Sarthe }
+          - { name: a charge taken off among several, report: fewer, story: fewer, from: 49.8941 2.2957, dest: La Fl.che, typed: La Fleche, start: 50, fresh: France_Pays de la Loire_Sarthe }
           - { name: an exit missed on the real motorway and a car park near the destination, report: guidance, story: guidance, dest: Le Havre }
     env:
       CAR: electric

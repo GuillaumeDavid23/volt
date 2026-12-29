@@ -288,6 +288,16 @@ if [ "${VOLT_STORY:-}" = added ]; then
   kill "$looks" 2> /dev/null
   exit
 fi
+if [ "${VOLT_STORY:-}" = fewer ]; then
+  # Two charges are left after this one, and it is left full: the last one is taken off, the next one stays.
+  drive plan && drive charge 0 && drive plan || exit
+  [ "$(python3 -c 'import json, sys; print(len(json.load(open(sys.argv[1]))))' "$VOLT_OUT/stops-before.json")" -ge 2 ] \
+    || { say "FAIL fewer than two charges after this one: nothing is proven"; fail=1; exit; }
+  flow "charge started, followed and corrected" scenarios/charge-begin.yaml || exit
+  flow "charge ended, level confirmed" scenarios/charge-end.yaml LEVEL=100 STAYS=yes || exit
+  drive onward 1 && drive fewer && drive levels && drive go 25 && drive charge 0
+  exit
+fi
 if [ "${VOLT_STORY:-}" = kept ]; then
   # The route chosen is the second one: it stays the one guided once a charge is added to it, then removed, and the map
   # keeps up with the car each time, however slowly this emulator draws.

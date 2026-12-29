@@ -8,6 +8,8 @@
   drive.py near       to a car park 100 m or so from the destination, beside the road: the guidance must end by itself
   drive.py plan [kept]     notes the charging stops ahead, there must be one; kept: they are those noted
   drive.py replaced   the first of the stops noted by plan gave its place to another, and nothing else changed
+  drive.py onward KM  drives off at once: the guidance never stops
+  drive.py fewer      the next stop noted by plan is kept, and one after it is gone
   drive.py via N      at least N stops of any kind are ahead on the route
   drive.py cruise MIN MIN minutes at the speed the phone reads: the levels ahead must follow the level now
   drive.py drain PCT [M/S [S]]  so fast (430 km/h by default) that the battery falls to PCT in minutes: its
@@ -549,6 +551,31 @@ class Drive:
         noted.write_text(json.dumps(stops))
         return say("PASS" if stops else "FAIL", f"plan: {len(stops)} charging stop(s) ahead")
 
+    def onward(self, km):
+        """Drives off at once, whatever is being worked out: the guidance is there at every fix."""
+        end, fixes = min(self.m + km * 1000, self.route.length - 1500), 0
+        while self.m < end:
+            if not self.step(min(TOWN_MPS, end - self.m), TOWN_MPS * 1.944):
+                return False
+            fixes += 1
+            if self.said.get("state") != "navigating":
+                shot("onward")
+                return say("FAIL", f"onward: the guidance stopped ({self.said.get('state')}) {fixes} fixes after leaving")
+        return say("PASS", f"onward: {km:g} km driven at once, guided at each of the {fixes} fixes")
+
+    def fewer(self):
+        """The next charger noted by plan is still the next one, and at least one of those after it is gone."""
+        before, begun, stops = json.loads((OUT / STOPS_FILE).read_text()), time.time(), []
+        while time.time() - begun < ADDED_S:
+            self.fix(self.route.place(self.m), 0)
+            stops = [(s["lat"], s["lon"]) for s in self.said.get("stops", []) if not s["passed"]]
+            if len(stops) < len(before):
+                break
+        shot("fewer")
+        same = bool(stops) and metres(stops[0], before[0]) < SAME_STOP_M
+        text = f"fewer: {len(stops)} charge(s) ahead, {len(before)} before, the next one is {'kept' if same else 'another'}"
+        return say("PASS" if same and len(stops) < len(before) else "FAIL", text)
+
     def replaced(self):
         """The next charger noted by plan gave its place to another one: the guidance never stopped, the other stops and
         the destination are the same, and the levels ahead are known."""
@@ -864,8 +891,10 @@ def main(args):
         return drive.kept(args[1])
     if what == "vague":
         return drive.vague(float(args[1]))
+    if what == "onward":
+        return drive.onward(float(args[1]))
     if what in ("exit", "miss", "plan", "via", "levels", "axis", "added", "charging", "leave", "resumed", "arrival",
-                "arrive", "near", "beyond", "noted", "replaced"):
+                "arrive", "near", "beyond", "noted", "replaced", "fewer"):
         return getattr(drive, what)(*args[1:])
     raise SystemExit(__doc__)
 

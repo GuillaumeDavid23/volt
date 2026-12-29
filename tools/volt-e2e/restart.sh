@@ -46,7 +46,8 @@ last=$(legs | tail -1) leg=$(legs | tail -1 | grep -oE '[0-9]+ -> [0-9]+') ratio
 before=$(legs | wc -l)
 planned=$(awk -v from="${leg%% *}" -v to="${leg##* }" -v r="$ratio" -v at="$LEAVE" 'BEGIN { printf "%.0f", at - (from - to) * r }')
 say INFO "plan: last leg $leg %, the car used $ratio times what was predicted, so $planned % at the end from $LEAVE %"
-flow "charge ended, level confirmed" scenarios/charge-end.yaml LEVEL="$LEAVE" UNDER="${VOLT_ARRIVE:+yes}" || exit
+flow "charge ended, level confirmed" scenarios/charge-end.yaml LEVEL="$LEAVE" UNDER="${VOLT_ARRIVE:+yes}" STAYS=yes || exit
+[ -n "${VOLT_ARRIVE:-}" ] && { drive onward 1 || exit; }
 # The window of the charging screen and the guidance that follows say the same arrival.
 window=$(grep -rhaE 'WINDOW .*%' "$VOLT_OUT/maestro" | tail -1 | grep -oE '(vers|about).[0-9]+.% \(estim' | tail -1 | grep -oE '[0-9]+')
 if [ -n "$window" ]; then say INFO "the charging screen said $window % at the end"; drive arrival "$window" 2 any

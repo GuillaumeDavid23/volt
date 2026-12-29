@@ -17,6 +17,14 @@ tags: [reroute]
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: abroad-search
+# The streets of that name around come first: the place itself may be far down.
+- scrollUntilVisible:
+    element:
+      id: fr\.hexoria\.volt.*:id/title
+      text: ${DEST}.*
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: abroad-found
 - tapOn:
     id: fr\.hexoria\.volt.*:id/title
     text: ${DEST}.*

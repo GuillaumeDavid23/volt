@@ -82,7 +82,12 @@ appId: fr.hexoria.volt.debug
 - takeScreenshot: 13-routes
 # The other routes come after the first one. Their result is waited for, not the end of « Recherche… »: a screen read
 # while it changes shows neither, and the choice below was skipped without a word.
-- extendedWaitUntil:
-    visible: ^(Comparer les|Compare the|Pas d.autre itinéraire|No other).*
-    timeout: 180000
+# No other route is looked for beyond 300 km (VoltRouteSearch), and nothing is said of it.
+- runFlow:
+    when:
+      notVisible: ^[3-9][0-9][0-9] km.*
+    commands:
+      - extendedWaitUntil:
+          visible: ^(Comparer les|Compare the|Pas d.autre itinéraire|No other).*
+          timeout: 180000
 - takeScreenshot: 13-routes-found

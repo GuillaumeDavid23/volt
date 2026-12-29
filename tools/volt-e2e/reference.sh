@@ -1,7 +1,7 @@
 # Sourced by trip.sh, VOLT_STORY=reference: a reference trip with what goes wrong on every trip. The level corrected, the
 # position lost and back, no network, the app killed and the trip resumed, then the way on: to the arrival with
 # VOLT_WHOLE=yes, 40 km more otherwise. Android Auto is not on this emulator: its loss is not played here.
-drive cruise 2 && drive go 5 || exit
+drive go 5 || exit
 drive levels
 flow "level corrected, 4 points less" scenarios/level.yaml DROP=4 || exit
 drive levels lower

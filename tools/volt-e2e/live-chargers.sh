@@ -36,7 +36,7 @@ if [ "$VOLT_STORY" = live ]; then
   # Both sources: without this the national file of the day would answer for our server.
   for t in iptables ip6tables; do adb shell "$t" -I OUTPUT -p tcp --dport 443 -j DROP; done
   adb shell iptables -S OUTPUT | grep -q "dport 443 -j DROP" || { say "FAIL the national service could not be silenced"; fail=1; exit; }
-  live free; flow "asked: answered" $press NAME=press-free
+  live free; flow "asked: answered" $press NAME=press-free NEW=yes
   for mode in 503 hang drip garbage broken stale; do
     live $mode
     failures=$(grep -c "No statuses from the server" "$VOLT_OUT/logcat.txt")
@@ -46,11 +46,11 @@ if [ "$VOLT_STORY" = live ]; then
     fi
     look "what was known is kept with its age, or too old ($mode)" "after-$mode" "$fresh|$old"
   done
-  live free; flow "the server answers again" $press NAME=press-again
+  live free; flow "the server answers again" $press NAME=press-again NEW=yes
   look "and its state is said" again "$fresh"
-  live unmoved; flow "asked, states unchanged for three days" $press NAME=press-unmoved
+  live unmoved; flow "asked, states unchanged for three days" $press NAME=press-unmoved NEW=yes
   look "unchanged for three days: unknown, never free" unmoved "$unknown"
-  live clash; flow "asked, states that contradict each other" $press NAME=press-clash
+  live clash; flow "asked, states that contradict each other" $press NAME=press-clash NEW=yes
   look "made in the future, more free points than points: unknown, never free" clash "$unknown"
   say INFO "the relay was asked $(grep -c chargers-FR.json "$VOLT_OUT/relay.log") times"
   exit

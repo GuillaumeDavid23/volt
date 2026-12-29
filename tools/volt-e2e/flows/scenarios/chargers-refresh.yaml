@@ -39,9 +39,14 @@ tags: [reroute]
 - tapOn:
     id: volt_trip_check_availability
     retryTapIfNoChange: false
-- assertVisible:
-    id: start
-    enabled: true
+# NEW=yes: newer states come, and the trip is planned again with them; the button of the details goes meanwhile.
+- runFlow:
+    when:
+      true: ${typeof NEW === 'undefined' || NEW != 'yes'}
+    commands:
+      - assertVisible:
+          id: start
+          enabled: true
 # 45 s, and what Maestro takes to read the screen.
 - extendedWaitUntil:
     notVisible:
@@ -49,6 +54,18 @@ tags: [reroute]
       enabled: false
     timeout: 52000
 - takeScreenshot: ${NAME}
+- extendedWaitUntil:
+    visible:
+      id: start
+      enabled: true
+    timeout: 120000
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: ^(Plus de détails|More details)$
+    commands:
+      - tapOn:
+          id: volt_trip_more
 - waitForAnimationToEnd
 - scrollUntilVisible:
     element:

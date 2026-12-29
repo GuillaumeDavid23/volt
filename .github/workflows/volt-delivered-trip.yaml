@@ -17,6 +17,8 @@ name: VoltNav delivered app
 # "delivered-batch", the corrections about to enter the candidate, each by its own trial;
 # "delivered-replay", only the trials whose script was repaired after a frozen candidate;
 # "delivered-freeze", a candidate frozen before its delivery: the battery, the charges, a new phone, the update.
+# The whole campaign of a frozen commit is "delivered-batch", "delivered-energy", "delivered-live" and "delivered-freeze",
+# with the label "e2e": no trial is in two of them. Labels put one after the other, each taken off before the next.
 # Not covered: arm64, the bundle split by Google Play, its signature.
 on:
   workflow_dispatch:
@@ -32,7 +34,7 @@ on:
     paths: ['.github/workflows/volt-delivered-trip.yaml', 'tools/volt-e2e/**']
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.head.sha || inputs.commit }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.sha || inputs.commit }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
 permissions:
@@ -375,7 +377,6 @@ jobs:
       matrix:
         include:
           - { name: new phone with the maps of our server, report: new-phone, fresh: France_Upper Normandy }
-          - { name: charge ended with less than at the start, report: less, story: restart, dest: Caen, start: 100 }
           - { name: a car that uses more and keeps its route, report: kept, story: restart, dest: Caen, start: 100, more: 8 }
     env:
       CAR: electric
@@ -400,8 +401,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: a car that uses more and changes its stops, report: thirsty, story: thirsty }
-          - { name: a car that arrives under its reserve, report: under, story: restart, clock: 1850, more: 8, arrive: 12 }
           - { name: a stop added close to the end, report: late-stop, story: thirsty, clock: 1930, leave: 95 }
     env:
       CAR: electric
@@ -431,9 +430,6 @@ jobs:
           - { name: the battery from 100 to 8 %, report: battery-100, story: drain, dest: Caen, start: 100 }
           - { name: the battery from 20 to 8 %, report: battery-20, story: drain, dest: Caen, start: 20 }
           - { name: a charger without a charge, report: battery-parked, story: drain, dest: Caen, start: 20, park: 30 }
-          - { name: the level typed 20 minutes before leaving, report: early, story: early, start: 60, dest: Le Havre }
-          - { name: the app closed while the car drives on, report: carried, story: carried, start: 90, dest: Le Havre }
-          - { name: a charge nobody confirms, report: unanswered, story: unanswered, start: 20, dest: Caen }
     env:
       CAR: electric
       VOLT_STORY: ${{ matrix.story }}
@@ -477,7 +473,6 @@ jobs:
           - { name: Abbeville to Amiens, report: ref-amiens, story: reference, from: 50.1055 1.8358, dest: Amiens, start: 60, whole: 'yes', fresh: France_Picardy_Somme }
           - { name: Abbeville to Le Havre, report: ref-le-havre, story: reference, from: 50.1055 1.8358, dest: Le Havre, start: 100, fresh: France_Upper Normandy }
           - { name: Amiens to La Flèche, report: ref-la-fleche, story: reference, from: 49.8941 2.2957, dest: La Fl.che, typed: La Fleche, start: 100, fresh: France_Pays de la Loire_Sarthe }
-          - { name: a charge taken off among several, report: fewer, story: fewer, from: 49.8941 2.2957, dest: La Fl.che, typed: La Fleche, start: 50, fresh: France_Pays de la Loire_Sarthe }
           - { name: an exit missed on the real motorway and a car park near the destination, report: guidance, story: guidance, dest: Le Havre }
     env:
       CAR: electric
@@ -596,10 +591,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: a toll-free route with a town added and the app killed, report: picked, story: picked, pick: B, start: 100, town: Gournay-en-Bray }
           - { name: vague positions and a stop gone by unseen, report: unseen, story: unseen, start: 60 }
-          - { name: a town the battery does not cover, report: short, story: short, start: 100, pick: B, level: 86, town: Gournay-en-Bray, dest: Le Havre }
-          - { name: a town no map leads to, report: unreached, story: unreached, start: 100, pick: B, town: Rennes, dest: Le Havre }
           - { name: the notification of the charge, report: note, story: charge }
     env:
       CAR: electric
@@ -702,8 +694,7 @@ jobs:
     name: Delivered app, a charge added on the way
     needs: new
     if: >-
-      contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
-      || contains(github.event.pull_request.labels.*.name, 'delivered-answers')
+      contains(github.event.pull_request.labels.*.name, 'delivered-answers')
       || contains(github.event.pull_request.labels.*.name, 'delivered-added')
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -807,7 +798,6 @@ jobs:
     needs: new
     if: >-
       contains(github.event.pull_request.labels.*.name, 'delivered-energy')
-      || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
       || contains(github.event.pull_request.labels.*.name, 'delivered-fixes')
     runs-on: ubuntu-latest
     timeout-minutes: 210

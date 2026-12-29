@@ -109,7 +109,9 @@ SEARCH='^(Recherche|Search)$'
 START='^(Démarrer|Start)'
 # On a small screen, one of the two looks of the host leaves the search under the fold.
 home() { at "$1" "$SEARCH" > /dev/null && return; local w h; IFS=x read -r w h _ <<< "$VOLT_SCREEN"
-  adb shell input swipe $((w / 4)) $((h * 7 / 10)) $((w / 4)) $((h * 4 / 10)) 400; at 5 "$SEARCH" > /dev/null; }
+  for _ in 1 2; do
+    adb shell input swipe $((w / 4)) $((h * 7 / 10)) $((w / 4)) $((h * 4 / 10)) 400; at 5 "$SEARCH" > /dev/null && return
+  done; return 1; }
 car() { adb shell dumpsys activity --user "$CAR_USER" service "$VOLT_PKG/app.organicmaps.car.AndroidAutoService" "$@" < /dev/null; }
 open_car() { adb shell am start --user "$CAR_USER" -n "$VOLT_PKG/androidx.car.app.activity.CarAppActivity" > /dev/null; at 90 "^(Domicile|Home)$" > /dev/null; sleep 8; tap 1 "^(Annuler|Cancel)$"; home 20; }
 search() { home 10 && tap 10 "$SEARCH" && sleep 3 && tap 10 "$SEARCH"; sleep 2; shot 02-search-open; adb shell input text Abbeville; adb shell input keyevent KEYCODE_ENTER; at 30 '^Abbeville' result > /dev/null; }
@@ -167,9 +169,15 @@ battery_page() {
   local p; p=$(battery_button "${1:-62}") || { touch_map; sleep 1; p="$((${VOLT_SCREEN%%x*} - 286)) 124"; }
   adb shell input tap $p && at 10 '^Batter(ie|y)' > /dev/null
 }
-# One of the two looks of the host shows four gauges of the six, the others under the fold.
-gauge() { tap 5 "^$1" && return; local h; IFS=x read -r _ h _ <<< "$VOLT_SCREEN"
-  adb shell input swipe 250 $((h * 6 / 10)) 250 $((h * 3 / 10)) 400; tap 5 "^$1"; }
+# One of the two looks of the host shows two to four gauges of the six, the others under the fold.
+gauge() {
+  local h; IFS=x read -r _ h _ <<< "$VOLT_SCREEN"
+  for _ in 1 2 3; do
+    tap 3 "^$1" && return
+    adb shell input swipe 250 $((h * 6 / 10)) 250 $((h * 4 / 10)) 600; sleep 1
+  done
+  return 1
+}
 corrected() { gauge '\+5' && sleep 5 && guided && now_is 67; }
 lowered() { touch_map; sleep 1; battery_page 67 && gauge '[−-]5' && sleep 5 && guided && now_is 62; }
 # By VoltNav's settings, the last button of the host: its own cross has no text, and one of its two looks has none.

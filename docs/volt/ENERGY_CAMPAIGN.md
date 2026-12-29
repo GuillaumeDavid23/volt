@@ -82,6 +82,12 @@ Avec les deux, le côté optimiste ne dépasse pas 1,2 point.
 - **Ville** : aucune référence publiée avec son profil de vitesse.
 - **Arrêt de plus de 5 minutes, chauffage allumé** : voir `ENERGY_MODEL.md` §5.
 
+## Doute sur le niveau de départ
+
+Un niveau saisi est lu à 2 points près, un niveau suivi un peu plus. Ce doute compte dans le choix de la première borne, jusqu'à la première recharge : préparation, recherche de borne en route et contrôle de la route construite suivent la même règle (`PlannerPreferences.startErrorPercent`). Une borne acceptée n'est pas remise en question pour ce même doute : elle peut perdre 2 points, et l'arrivée prudente y reste d'au moins 5 %. Avec un adaptateur OBD2, rien ne change.
+
+Coût, sur une route simulée (e-208, 60 à 480 km, départ de 20 à 100 %, une borne tous les 9 km, `LevelDoubtTest`) : sur 1 782 trajets, 28 gagnent un arrêt, 146 une recharge plus longue de plus de 2 minutes, 346 une autre borne ; aucun ne devient impossible.
+
 ## Écart connu
 
 À 120 km/h, l'essai de Nyland donne environ 8 % de plus que le moteur pour la e-208 ; d'autres essais publiés sont à moins de 6 %. Le moteur n'est pas réglé sur cette seule source : c'est à l'arrivée prudente de couvrir cet écart.

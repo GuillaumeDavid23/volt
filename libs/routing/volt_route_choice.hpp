@@ -143,6 +143,8 @@ struct RoutePick
   bool m_shorter = false;
   /// The second toll-free route: where the trip started, its roads are the ones left by the first one from there.
   std::optional<m2::PointD> m_secondFrom;
+  /// A place only that second route goes by: tells it when no road is left where the trip started.
+  std::optional<m2::PointD> m_secondBy;
 
   friend bool operator==(RoutePick const & a, RoutePick const & b) = default;
 };

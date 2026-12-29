@@ -652,13 +652,23 @@ public class PlacePageController
 
   private void onRouteAddBtnClicked()
   {
-    if (mMapObject != null)
+    if (mMapObject == null)
+      return;
+    // VoltNav: without leaving the guidance.
+    if (fr.hexoria.volt.app.VoltDriverStops.add(requireContext(), mMapObject))
+      ((MwmActivity) requireActivity()).onAddedStop();
+    else
       RoutingController.get().commitStopPick(mMapObject);
   }
 
   private void onRouteRemoveBtnClicked()
   {
-    if (mMapObject != null)
+    if (mMapObject == null)
+      return;
+    // VoltNav: without leaving the guidance.
+    if (fr.hexoria.volt.app.VoltDriverStops.remove(requireContext(), mMapObject))
+      ((MwmActivity) requireActivity()).onRemovedStop();
+    else
       RoutingController.get().removeStop(mMapObject);
   }
 

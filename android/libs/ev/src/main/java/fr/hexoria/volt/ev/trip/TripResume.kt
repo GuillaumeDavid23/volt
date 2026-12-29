@@ -28,13 +28,15 @@ data class RoutePick(
     val shorter: Boolean = false,
     /** Where the trip started (latitude, longitude), for the second toll-free route: found by what the first takes. */
     val secondFrom: Pair<Double, Double>? = null,
+    /** A place only that second route goes by, for when no road is left where the trip started. */
+    val secondBy: Pair<Double, Double>? = null,
 ) {
     /** As `Framework.nativeSetResumedRoutePick` takes it. */
     val values: DoubleArray
         get() {
             val bits = (if (tollFree) TOLL_FREE else 0) or (if (shorter) SHORTER else 0)
-            return secondFrom?.let { doubleArrayOf(bits.toDouble(), it.first, it.second) }
-                ?: doubleArrayOf(bits.toDouble())
+            val places = listOfNotNull(secondFrom, secondBy.takeIf { secondFrom != null })
+            return doubleArrayOf(bits.toDouble()) + places.flatMap { listOf(it.first, it.second) }
         }
 
     companion object {
@@ -46,7 +48,8 @@ data class RoutePick(
         fun of(values: DoubleArray?): RoutePick? {
             val bits = values?.firstOrNull()?.toInt() ?: return null
             val from = if (values.size > 2) values[1] to values[2] else null
-            return RoutePick(bits and TOLL_FREE != 0, bits and SHORTER != 0, from)
+            val by = if (values.size > 4) values[3] to values[4] else null
+            return RoutePick(bits and TOLL_FREE != 0, bits and SHORTER != 0, from, by)
         }
     }
 }
@@ -123,6 +126,9 @@ data class TripSnapshot(
             it.secondFrom?.let { (lat, lon) ->
                 append(",\"fromLat\":").append(num(lat)).append(",\"fromLon\":").append(num(lon))
             }
+            it.secondBy?.let { (lat, lon) ->
+                append(",\"byLat\":").append(num(lat)).append(",\"byLon\":").append(num(lon))
+            }
             append('}')
         }
         append('}')
@@ -161,10 +167,8 @@ data class TripSnapshot(
                 // Absent before version 4: the next save gives the trip an id.
                 tripId = m["tripId"] as? String,
                 routePick = (m["route"] as? Map<*, *>)?.let { r ->
-                    val lat = d(r["fromLat"])
-                    val lon = d(r["fromLon"])
-                    val from = if (lat != null && lon != null) lat to lon else null
-                    RoutePick(r["tollFree"] == true, r["shorter"] == true, from)
+                    fun place(name: String) = d(r["${name}Lat"])?.let { lat -> d(r["${name}Lon"])?.let { lat to it } }
+                    RoutePick(r["tollFree"] == true, r["shorter"] == true, place("from"), place("by"))
                 },
             )
         }.getOrNull()

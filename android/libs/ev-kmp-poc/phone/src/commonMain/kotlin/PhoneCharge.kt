@@ -410,6 +410,7 @@ class PhoneCharge internal constructor(
         board.standing = !driving && speed < CREEPING_MPS
         val fix = LevelWatch.Fix(now, latitude, longitude, speed)
         val ask = watch.onFix(fix, level) { place(latitude, longitude) }
+        if (ask == null) askAgain(level, now)
         // Written when a stop begins or ends, not at every position.
         if (watch.stoppedSinceMs != savedStop || ask != null) {
             savedStop = watch.stoppedSinceMs
@@ -531,7 +532,10 @@ class PhoneCharge internal constructor(
     fun no(question: PhoneLevelQuestion) = answer(question, DriverAnswer.No)
 
     /** The car is, or was just, plugged in: a level given now is the one of the charge. */
-    internal val pluggedIn: Boolean get() = open != null || (asked is LevelWatch.Ask.AfterCharge && !doubted)
+    internal val pluggedIn: Boolean get() = open != null || asked is LevelWatch.Ask.AfterCharge
+
+    /** Where the car stood last, before the position that comes now. */
+    internal val stood: SocEstimator.Stood? get() = watch.stood
 
     /** The driver gave the level, here or on another screen: nothing left to ask. */
     internal fun levelGiven() = withdraw()
@@ -548,8 +552,18 @@ class PhoneCharge internal constructor(
             is LevelWatch.Ask.Confirm -> askConfirm(ask.percent.roundToInt())
 
             is LevelWatch.Ask.AfterCharge ->
-                board.ask(DriverQuestion.LevelAfterCharge(ask.beforePercent.roundToInt())) { asked = null }
+                board.ask(DriverQuestion.LevelAfterCharge(ask.beforePercent.roundToInt())) { answer ->
+                    asked = null
+                    if (answer == DriverAnswer.No) phone.notCharged()
+                }
         }
+    }
+
+    /** VoltNav was closed, or the vehicle changed, before the driver said whether it charged. */
+    private fun askAgain(level: BatteryState?, now: Long) {
+        if (asked != null || level?.toConfirm != true) return
+        ask(LevelWatch.Ask.AfterCharge(level.socPercent), now)
+        doubted = true
     }
 
     private fun askConfirm(percent: Int) = board.ask(DriverQuestion.ConfirmLevel(percent)) { answer ->
@@ -562,7 +576,7 @@ class PhoneCharge internal constructor(
         // The battery goes down while it waits for a stop: a « yes » is about the level of that moment.
         if (ask is LevelWatch.Ask.Confirm) level?.let { askConfirm(it.socPercent.roundToInt()) }
         if (doubted || now - askedAtMs < ANSWER_MS) return
-        // Nobody said whether it charged: the level before is worth no range any more.
+        // Nobody said whether it charged: the level goes on as if it had not, to be confirmed.
         doubted = true
         if (ask is LevelWatch.Ask.AfterCharge) phone.doubt()
     }

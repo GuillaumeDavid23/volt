@@ -78,6 +78,11 @@ data class PlannerPreferences(
     val meal: MealWish = MealWish(),
     /** Places to eat next to the chargers, added when planning like [pricing]. */
     val food: ChargerFood? = null,
+    /**
+     * How far the level of the start may be off, in points ([BatteryState.errorPoints], 0 when the car says it):
+     * kept on top until the first charge, where the level is read again. 6 % announced within 2 points may be 4.
+     */
+    val startErrorPercent: Double = 0.0,
 ) {
     /** When the car leaves; null when unknown: the hours of the chargers are then left out of the choice. */
     val departure: LocalTime? get() = departureWeekday?.let { d -> departureMinuteOfDay?.let { LocalTime(d, it) } }
@@ -91,6 +96,20 @@ data class PlannerPreferences(
      */
     fun reservePercent(base: Double, uncertaintyPercent: Double): Double =
         max(base, UNCERTAINTY_FLOOR_PERCENT + marginRaisePercent + uncertaintyPercent.coerceAtLeast(0.0))
+
+    /**
+     * [reservePercent] of one leg. On the way from the start to the first charge ([first]) the level itself may be
+     * off too. Not where only a thin margin reaches a charger ([firstLegMinSocPercent]): going there still beats no
+     * guidance at all.
+     */
+    fun legReservePercent(base: Double, uncertaintyPercent: Double, first: Boolean): Double {
+        val doubt = if (first && firstLegMinSocPercent == null) startErrorPercent else 0.0
+        return reservePercent(base, uncertaintyPercent + doubt)
+    }
+
+    /** The same choices from the level of [battery], in whole points: a few more metres must not ask again. */
+    fun startingFrom(battery: BatteryState?): PlannerPreferences =
+        copy(startErrorPercent = ceil(battery?.errorPoints ?: 0.0))
 
     /** The same choices for what is left of the trip from [at] on. */
     fun leavingAt(at: LocalTime?): PlannerPreferences =
@@ -403,11 +422,13 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
     ): Pair<Search, ChargePlan> {
         val search = Search(route, stations, prefs, conditions)
         val plan = search.run(startSoc)
-        if (plan.feasible || prefs.firstLegMinSocPercent != null || prefs.stationMinSocPercent <= LOW_FIRST_LEG) {
+        val thin = prefs.stationMinSocPercent <= LOW_FIRST_LEG && prefs.startErrorPercent <= 0
+        if (plan.feasible || prefs.firstLegMinSocPercent != null || thin) {
             return search to plan
         }
         // Nothing reachable with the usual margin: try the nearest chargers with a thin one before giving up.
-        val low = Search(route, stations, prefs.copy(firstLegMinSocPercent = LOW_FIRST_LEG), conditions)
+        val lowPrefs = prefs.copy(firstLegMinSocPercent = minOf(LOW_FIRST_LEG, prefs.stationMinSocPercent))
+        val low = Search(route, stations, lowPrefs, conditions)
         val lowPlan = low.run(startSoc)
         return if (lowPlan.feasible) low to lowPlan.copy(lowFirstLeg = true) else search to plan
     }
@@ -441,7 +462,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         val kwh = route.kwhBetween(fromKm, route.lengthKm) + detourKwh
         val arrival = (previous?.departureSocPercent ?: startSoc) - kwh / profile.usableCapacityKwh * 100
         val spread = route.marginBetween(fromKm, route.lengthKm) / profile.usableCapacityKwh * 100
-        val optional = arrival >= prefs.reservePercent(prefs.stationMinSocPercent, spread)
+        val optional = arrival >= prefs.legReservePercent(prefs.stationMinSocPercent, spread, previous == null)
         if (!optional && near) return plan
         val detourS = last.stationOnRoute.detourS(prefs.detourSpeedKmh)
         val choice = TopUpChoice(
@@ -600,7 +621,8 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             val spreadKwh = route.marginBetween(nodeKm[from], nodeKm[to]) +
                 (detourMarginKwh[from] + detourMarginKwh[to]) / 2
             val base = if (to == destination) prefs.arrivalMinSocPercent else firstLegReserve(from)
-            val reserve = prefs.reservePercent(base, spreadKwh / profile.usableCapacityKwh * 100)
+            val spread = spreadKwh / profile.usableCapacityKwh * 100
+            val reserve = prefs.legReservePercent(base, spread, first = from == 0)
             val needed = ceil(legPercent + reserve)
             // At a pinned charger the car stops even when it needs nothing there for this leg.
             if (from != 0 && needed <= soc && !required[from]) return null

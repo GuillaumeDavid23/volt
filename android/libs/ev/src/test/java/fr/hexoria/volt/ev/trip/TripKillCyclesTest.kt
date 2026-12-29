@@ -414,7 +414,7 @@ class TripKillCyclesTest {
     @Test
     fun theKindOfRouteOutlivesADeath() {
         val p = guidedTrip()
-        val second = RoutePick(tollFree = true, secondFrom = 48.5 to 2.25)
+        val second = RoutePick(tollFree = true, secondFrom = 48.5 to 2.25, secondBy = 48.7 to 2.5)
         p.pick = second
         p.save()
         p.pick = null
@@ -655,8 +655,8 @@ class TripKillCyclesTest {
         assertEquals(ResumeLevel.Used(55.0, DataOrigin.ESTIMATED, 12 * minute, uncertaintyPoints = 3.0), levels[2])
         assertEquals(ResumeLevel.Used(55.0, DataOrigin.ESTIMATED, 24 * minute, uncertaintyPoints = 3.0), levels[3])
         // 60 min: the estimate kept at 24 min is past its 30 min too: the card says the level will be asked, with the
-        // last typed level and its true age.
-        assertEquals(ResumeLevel.Asked(60.0, 60 * minute), levels[4])
+        // last known one and its true age.
+        assertEquals(ResumeLevel.Asked(55.0, 36 * minute, 3.0), levels[4])
     }
 
     /** Where a death strikes after « Reprendre » or a restore: before the route is built, during it, after it. */

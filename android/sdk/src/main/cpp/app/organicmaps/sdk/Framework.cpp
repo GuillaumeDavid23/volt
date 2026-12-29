@@ -1824,7 +1824,7 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeSelectRouteVariant(J
 }
 
 // VoltNav: which of the routes proposed the current one is: 1 = toll-free, 2 = shorter roads, then where the trip
-// started when it is the second toll-free one. Null without a car route.
+// started when it is the second toll-free one, and a place only that one goes by. Null without a car route.
 JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRoutePick(JNIEnv * env, jclass)
 {
   auto const & session = frm()->GetRoutingManager().RoutingSession();
@@ -1837,6 +1837,12 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRoutePick(JNI
     auto const from = mercator::ToLatLon(*pick.m_secondFrom);
     values.push_back(from.m_lat);
     values.push_back(from.m_lon);
+    if (pick.m_secondBy)
+    {
+      auto const by = mercator::ToLatLon(*pick.m_secondBy);
+      values.push_back(by.m_lat);
+      values.push_back(by.m_lon);
+    }
   }
   auto const size = static_cast<jsize>(values.size());
   jdoubleArray result = env->NewDoubleArray(size);
@@ -1855,9 +1861,11 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetResumedRoutePick(JNIE
     std::vector<jdouble> values(env->GetArrayLength(pick));
     env->GetDoubleArrayRegion(pick, 0, static_cast<jsize>(values.size()), values.data());
     auto const bits = values.empty() ? 0 : static_cast<int>(values[0]);
-    resumed = routing::volt::RoutePick{(bits & 1) != 0, (bits & 2) != 0, std::nullopt};
-    if (values.size() == 3)
+    resumed = routing::volt::RoutePick{(bits & 1) != 0, (bits & 2) != 0, std::nullopt, std::nullopt};
+    if (values.size() >= 3)
       resumed->m_secondFrom = mercator::FromLatLon(values[1], values[2]);
+    if (values.size() >= 5)
+      resumed->m_secondBy = mercator::FromLatLon(values[3], values[4]);
   }
   routing::volt::SetResumedRoutePick(mercator::FromLatLon(lat, lon), resumed);
 }

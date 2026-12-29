@@ -23,4 +23,20 @@ class RemainingDistanceTest {
         assertEquals(16.0, RemainingDistance.km(16.0, 80.0, 50.0), 0.0)
         assertEquals(16.0, RemainingDistance.km(16.0, 26.9, Double.NaN), 0.0)
     }
+
+    /** Rebuilt 5 km after the start, the route of 209 km shows a percentage of the whole trip: 5 km too few left. */
+    @Test
+    fun aRouteRebuiltOnTheWayDoesNotSwing() {
+        val passed = 5.0
+        val length = 209.0
+        val left = (0..600).map { i ->
+            val driven = i / 100.0
+            val shown = Math.round(length - driven).toDouble()
+            val percent = 100 * (passed + driven) / (passed + length)
+            RemainingDistance.km(shown, length, percent, driven) to RemainingDistance.km(shown, length, percent)
+        }
+        left.forEachIndexed { i, (precise, _) -> assertEquals(length - i / 100.0, precise, 1e-9) }
+        // Without the distance driven, never more than the rounding of the display.
+        left.forEachIndexed { i, (_, fallback) -> assertEquals(length - i / 100.0, fallback, 0.6) }
+    }
 }

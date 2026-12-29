@@ -65,7 +65,17 @@ object VoltEnRouteCharge {
         val nearestOnly: Boolean = false,
         /** The trip up to the destination, when a charge is planned on it. */
         val whole: VoltSpareCharge.Trip? = null,
+        /** The arrival is under the floor on a route just changed: said at once ([VoltBuiltRoute]). */
+        val uncovered: Boolean = false,
+        /** Level at the end of [rest] without charging: that of [arrival], unless it is further on. */
+        val endPercent: Double = arrival.percent,
+        /** Charges on [rest] to keep. */
+        val planned: List<StationOnRoute> = emptyList(),
     )
+
+    /** Replaced by JVM tests. */
+    @VisibleForTesting
+    internal var stationsAlong: (RouteCorridor) -> List<StationOnRoute> = VoltRouteCharging::stationsAlong
 
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -133,6 +143,17 @@ object VoltEnRouteCharge {
         watch?.restart()
     }
 
+    /** The stops changed in guidance: the battery is checked on the route really built, from its first figures. */
+    @MainThread
+    internal fun onOtherRoute(building: Boolean) {
+        VoltBuiltRoute.changed(building)
+        corridor = null
+        search = null
+        generation++
+        searchedAtMs = 0
+        lastTickMs = 0
+    }
+
     @MainThread
     @JvmStatic
     fun onNavigationUpdate(context: Context, info: RoutingInfo) {
@@ -153,6 +174,7 @@ object VoltEnRouteCharge {
             return VoltRoadLevel.withdraw()
         }
         val prefs = VoltDestinationCharge.whileDriving(VoltChargeTariffs.plannerPrefs(app))
+            .startingFrom(VoltVehicle.freshBattery())
         val job = job(app, info, prefs, now)
         nextStopArrival = job?.arrival?.takeIf { it.atStop && !job.nearestOnly }
         arrivalAfterCharges = job?.afterCharges
@@ -160,7 +182,7 @@ object VoltEnRouteCharge {
         // Not once at the charger, nor while a charge is followed.
         val nextCharger = nextCharge?.takeIf { job != null }?.let { VoltAutoStops.chargeEntry(it) }?.stationId
         VoltNextStopStatus.check(app, nextCharger, job?.whole, now)
-        if (job == null) withdraw() else decide(app, job, prefs, now)
+        if (job == null) withdraw() else decide(app, uncovered(job, prefs) ?: job, prefs, now)
         VoltSpareCharge.update(app, job?.whole?.takeIf { watch?.need == ChargeNeed.NONE }, now)
         val reserve = if (job?.arrival?.atStop == true) prefs.stationMinSocPercent else prefs.arrivalMinSocPercent
         VoltRoadLevel.onNavigationUpdate(app, info, job?.arrival, reserve)
@@ -205,6 +227,7 @@ object VoltEnRouteCharge {
         // Its station was chosen for the route just left.
         withdraw()
         VoltNextStopStatus.onRouteBuilt()
+        VoltBuiltRoute.onRouteBuilt()
     }
 
     @VisibleForTesting
@@ -224,6 +247,7 @@ object VoltEnRouteCharge {
         VoltNextStopStatus.reset()
         VoltStopAdder.cancel()
         VoltSpareCharge.reset()
+        VoltBuiltRoute.forget()
         plannedArrivalPercent = null
         voice.clear()
         withdraw()
@@ -263,11 +287,7 @@ object VoltEnRouteCharge {
         stopUnplaced = false
         val range = VoltVehicle.arrivalRange(remainingKm, info.totalTimeInSeconds.toDouble()) ?: return null
         val rest = route.segmentsAhead(remainingKm)
-        val planner = EnRouteChargePlanner(
-            VoltVehicle.planningProfile(),
-            VoltVehicle.estimator.withTripRatio(VoltVehicle.inTripRatio()),
-            prefs,
-        )
+        val planner = planner(prefs)
         val shown = shownPercent(info) ?: range.centralSocPercent
         val destination = ArrivalNow(now, remainingKm, shown, range.prudentSocPercent)
         val excluded = VoltDriverChoices.choices.excluded + failed
@@ -290,11 +310,7 @@ object VoltEnRouteCharge {
             trip.corridor,
             trip.drivenKm,
             EnRouteChargePlanner.until(trip.rest, km),
-            EnRouteChargePlanner(
-                VoltVehicle.planningProfile(),
-                VoltVehicle.estimator.withTripRatio(VoltVehicle.inTripRatio()),
-                prefs.copy(arrivalMinSocPercent = prefs.stationMinSocPercent),
-            ),
+            planner(prefs.copy(arrivalMinSocPercent = prefs.stationMinSocPercent)),
             trip.planner.at(trip.rest, km, trip.arrival).copy(stopId = VoltNavTrip.stopId(stops.first())),
             trip.need,
             trip.excluded,
@@ -325,6 +341,45 @@ object VoltEnRouteCharge {
         is ArrivalEstimate.ChargingPlanned, null -> null
     }
 
+    /**
+     * [job] on the first stretch the battery does not cover, on a route whose stops just changed; null when it holds.
+     * After the next charge, the whole trip is planned again around the stops already there.
+     */
+    private fun uncovered(job: Job, prefs: PlannerPreferences): Job? {
+        // Until every stop has its place, nothing is said: it is looked at again.
+        if (job.whole == null && job.arrival.atStop) return null
+        val trip = job.whole ?: VoltSpareCharge.Trip(job.corridor, job.rest, job.arrival)
+        val gap = VoltBuiltRoute.gap(trip, prefs) ?: return null
+        val shown = job.arrival
+        val (rest, planner) = if (gap.next) job.rest to job.planner else trip.rest to planner(prefs)
+        return Job(
+            job.corridor,
+            job.drivenKm,
+            rest,
+            planner,
+            // The level on screen for the next arrival; further on, none is shown yet.
+            if (gap.next) {
+                shown.copy(prudentPercent = gap.prudentPercent)
+            } else {
+                ArrivalNow(shown.atMs, trip.destination.remainingKm, gap.percent, gap.prudentPercent)
+            },
+            ChargeNeed.BREAKDOWN,
+            job.excluded,
+            uncovered = true,
+            endPercent = if (gap.next) shown.percent else trip.destination.percent,
+            planned = if (gap.next) emptyList() else plannedOn(trip),
+        )
+    }
+
+    private fun plannedOn(trip: VoltSpareCharge.Trip): List<StationOnRoute> =
+        VoltSpareCharge.planned(VoltSpareCharge.pointsAhead(), trip).orEmpty().map { it.stationOnRoute }
+
+    private fun planner(prefs: PlannerPreferences) = EnRouteChargePlanner(
+        VoltVehicle.planningProfile(),
+        VoltVehicle.estimator.withTripRatio(VoltVehicle.inTripRatio()),
+        prefs,
+    )
+
     private fun decide(context: Context, job: Job, prefs: PlannerPreferences, now: Long) {
         val watch = watch ?: ChargeWatch(
             prefs.arrivalMinSocPercent,
@@ -335,7 +390,7 @@ object VoltEnRouteCharge {
         val found = search
         val driven = found?.let { it.remainingKm - job.arrival.remainingKm } ?: 0.0
         val lastStation = found?.lastStationKm?.minus(driven)?.takeIf { it > 0 }
-        val verdict = watch.update(job.arrival, lastStation)
+        val verdict = if (job.uncovered) watch.uncovered(job.arrival) else watch.update(job.arrival, lastStation)
         val proposal = found?.proposal?.after(driven, watch.need, job.arrival)
         // Without any station that helps, only a real risk is worth a word.
         val useful = proposal?.takeIf { it.first != null || watch.need == ChargeNeed.BREAKDOWN }
@@ -381,6 +436,7 @@ object VoltEnRouteCharge {
             } else {
                 Log.i(TAG, "Charge proposal declined at ${proposal.arrivalWithoutPercent}")
                 watch?.refused(proposal.arrivalWithoutPercent)
+                VoltBuiltRoute.forget()
                 spokenNeed = ChargeNeed.NONE // asked again only when clearly worse: worth a word then
                 voice.clear()
             }
@@ -415,11 +471,12 @@ object VoltEnRouteCharge {
 
     /** Worker: the best station, its real access asked to the router, and the choice made again with the answer. */
     private fun find(job: Job, need: ChargeNeed): Search {
-        var along = VoltChargeAvailability.mark(VoltRouteCharging.stationsAlong(job.corridor))
+        var along = VoltChargeAvailability.mark(stationsAlong(job.corridor))
             .filter { it.station.id !in job.excluded }
         var request = request(job, along)
         var proposal = job.planner.propose(request, need, job.arrival)
-        var checks = 0
+        // A battery that does not hold is said now: one answer of the router, not up to three.
+        var checks = if (job.uncovered) MAX_ACCESS_CHECKS - 1 else 0
         while (checks++ < MAX_ACCESS_CHECKS) {
             val shown = listOfNotNull(proposal.first?.stationOnRoute, proposal.backup).map { it.station.id }
             val unknown = along.filter {
@@ -437,7 +494,7 @@ object VoltEnRouteCharge {
     private fun request(job: Job, along: List<StationOnRoute>): EnRouteChargePlanner.Request {
         val end = job.rest.sumOf { it.lengthKm }
         val ahead = along.map { it.copy(routeKm = it.routeKm - job.drivenKm) }.filter { it.routeKm in 0.0..end }
-        return EnRouteChargePlanner.Request(job.rest, job.arrival.percent, ahead)
+        return EnRouteChargePlanner.Request(job.rest, job.endPercent, ahead, job.planned)
     }
 
     private fun accept(context: Context, proposal: ChargeProposal) {

@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app
 
 import android.content.Context
+import android.os.Looper
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.ev.RouteCorridor
@@ -40,6 +41,12 @@ object VoltRoadAhead {
         val trip = planned.filterNotNull().takeIf { it.size == planned.size }
             ?.let { RestOfTrip(rest, it, profile, estimator, prefs, VoltDestinationCharge.chargesThere()) }
         return Seen(road, trip)
+    }
+
+    /** What is driven of the route in progress; null without one, or off the main thread, which the engine is on. */
+    internal fun drivenKm(): Double? {
+        if (Looper.myLooper() != Looper.getMainLooper()) return null
+        return (Framework.nativeGetRouteDistanceFromBeginM() / M_PER_KM).takeIf { it >= 0 }
     }
 
     private const val M_PER_KM = 1000.0

@@ -44,6 +44,7 @@ data class TripKey(
             socOrigin = older.socOrigin,
             variant = older.variant,
             stationsVersion = older.stationsVersion,
+            prefs = prefs.copy(startErrorPercent = older.prefs.startErrorPercent),
         )
     }
 
@@ -79,12 +80,12 @@ sealed interface BatteryInput {
     companion object {
         /**
          * A fresh, allowed reading (validated OBD2, recent manual entry, or the estimate that follows it) is used as
-         * is. Otherwise the driver is asked; a full battery is only assumed when they chose to simulate it, and that
-         * choice is never stored as a reading.
+         * is, unless a charge nobody confirmed may have raised it. Otherwise the driver is asked; a full
+         * battery is only assumed when they chose to simulate it, and that choice is never stored as a reading.
          */
         @JvmStatic
         fun choose(battery: BatteryState?, usable: Boolean, assumeFull: Boolean): BatteryInput = when {
-            battery != null && usable -> Use(battery.socPercent, battery.origin)
+            battery != null && usable && !battery.toConfirm -> Use(battery.socPercent, battery.origin)
             assumeFull -> Use(FULL, DataOrigin.MANUAL, assumedFull = true)
             else -> Ask(battery?.socPercent, battery?.origin)
         }
@@ -256,9 +257,15 @@ class TripPreparation {
         else -> PrepState.WaitingForStations(gen)
     }
 
-    /** The planner answered. True when the router must now build the route through the chargers. */
-    fun planned(gen: Int, plan: ChargePlan): Boolean {
+    /**
+     * The planner answered. True when the router must now build the route through the chargers.
+     *
+     * @param accepted the driver has said yes to these stops. They were chosen with the doubt on the level counted: it
+     * is not held against them again, which leaves them that much to lose on the way.
+     */
+    fun planned(gen: Int, plan: ChargePlan, accepted: Boolean = false): Boolean {
         if (!isCurrent(gen)) return false
+        if (accepted) prefs = prefs.copy(startErrorPercent = 0.0)
         // The route check must judge the first leg with the margin the plan was made with.
         if (plan.lowFirstLeg) {
             prefs = prefs.copy(
@@ -360,6 +367,7 @@ class TripPreparation {
             state = PrepState.Ready(gen, finalizing.plan, check)
             return false
         }
+        prefs = prefs.copy(startErrorPercent = configured.startErrorPercent)
         if (otherRoute && otherRouteIn != gen) {
             // D7: the route through the chargers is not the road the plan was made on (Royan without motorways:
             // 10 km shorter but hungrier). Planned again on the road really built, once, before raising any margin.

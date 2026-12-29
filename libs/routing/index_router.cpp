@@ -576,8 +576,9 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
           auto const pick = resumed.value_or(volt::RoutePick());
           m_activeStrategy = pick.m_shorter ? RoadRoutingStrategy::DistanceBiased : RoadRoutingStrategy::Normal;
           m_activeAvoidTolls = pick.m_avoidTolls;
-          m_activePenalized =
-              pick.m_secondFrom ? std::make_shared<Corridor const>(Corridor{*pick.m_secondFrom, {}}) : nullptr;
+          m_activePenalized = pick.m_secondFrom
+                                ? std::make_shared<Corridor const>(Corridor{*pick.m_secondFrom, pick.m_secondBy, {}})
+                                : nullptr;
         }
       }
     }
@@ -625,7 +626,7 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     m_estimator->SetStrategy(m_activeStrategy, !m_guides.IsActive() /* tightHeuristicAllowed */);
     // The picked variant may be the second toll-free route: keep its corridor (stops added, guidance rebuilds).
     if (m_activePenalized && m_activePenalized->m_segments.empty())
-      FindActiveCorridor(finalPoint, delegate);
+      FindActiveCorridor(startPoint, finalPoint, delegate);
     m_estimator->SetVoltPenalizedSegments(
         m_activePenalized ? m_activePenalized->m_segments : std::unordered_set<uint64_t>{}, kVoltSecondRoutePenalty);
 
@@ -772,23 +773,55 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
 volt::RoutePick IndexRouter::MakeRoutePick(RoadRoutingStrategy strategy, bool avoidTolls, Corridor const * penalized)
 {
   return {avoidTolls, strategy != RoadRoutingStrategy::Normal,
-          penalized ? std::make_optional(penalized->m_from) : std::nullopt};
+          penalized ? std::make_optional(penalized->m_from) : std::nullopt, penalized ? penalized->m_by : std::nullopt};
 }
 
-void IndexRouter::FindActiveCorridor(m2::PointD const & finish, RouterDelegate const & delegate)
+void IndexRouter::FindActiveCorridor(m2::PointD const & start, m2::PointD const & finish,
+                                     RouterDelegate const & delegate)
 {
   auto const from = m_activePenalized->m_from;
-  Route first;
-  auto const code =
-      DoCalculateRoute(Checkpoints(from, finish), m2::PointD::Zero() /* startDirection */, delegate, first);
-  m_lastRoute.reset();
-  m_lastFakeEdges.reset();
+  auto const by = m_activePenalized->m_by;
+  auto const build = [&](m2::PointD const & point) -> std::optional<Route>
+  {
+    Route route;
+    auto const code =
+        DoCalculateRoute(Checkpoints(point, finish), m2::PointD::Zero() /* startDirection */, delegate, route);
+    m_lastRoute.reset();
+    m_lastFakeEdges.reset();
+    if (delegate.IsCancelled() || (code != RouterResultCode::NoError && code != RouterResultCode::HasWarnings))
+      return {};
+    return route;
+  };
+  auto const goesBy = [&by](std::optional<Route> const & route)
+  {
+    double const nearby = mercator::RectByCenterXYAndSizeInMeters(*by, 50.0).SizeX() / 2;
+    return route && route->GetPoly().CalcMinSquaredDistance(*by).first < nearby * nearby;
+  };
+
+  auto first = build(from);
+  if (!first && by && !delegate.IsCancelled())
+  {
+    // No road left where the trip started (its map removed): the two routes are told apart from the car on.
+    first = build(start);
+    if (goesBy(first))
+      return;  // The best one from here is the picked one: nothing to make dearer.
+    if (first)
+    {
+      m_estimator->SetVoltPenalizedSegments(GetVoltSegmentKeys(*first), kVoltSecondRoutePenalty);
+      // Neither goes there, the car is past it: dearer roads would only send it on a third route.
+      if (!goesBy(build(start)))
+        first.reset();
+    }
+  }
   if (delegate.IsCancelled())
     return;  // The next request of this trip does it.
-  if (code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings)
-    m_activePenalized = std::make_shared<Corridor const>(Corridor{from, GetVoltSegmentKeys(first)});
-  else
-    m_activePenalized.reset();
+  if (first)
+  {
+    m_activePenalized = std::make_shared<Corridor const>(Corridor{from, by, GetVoltSegmentKeys(*first)});
+    return;
+  }
+  LOG(LWARNING, ("VoltNav: the second toll-free route is not found again"));
+  m_activePenalized.reset();
 }
 
 void IndexRouter::DropAlternatives()
@@ -923,13 +956,16 @@ void IndexRouter::AddAlternatives(AlternativesRequest const & request, RouterDel
       // penalty: its adjust-cache keeps it while the driver follows it, a full rebuild after leaving it gives the
       // best toll-free route from there.
       auto const penalized =
-          std::make_shared<Corridor const>(Corridor{checkpoints.GetStart(), GetVoltSegmentKeys(first->m_route)});
+          std::make_shared<Corridor>(Corridor{checkpoints.GetStart(), {}, GetVoltSegmentKeys(first->m_route)});
       tollFreeShown.push_back(std::move(*first));
       if (!delegate.IsCancelled())
       {
         m_estimator->SetVoltPenalizedSegments(penalized->m_segments, kVoltSecondRoutePenalty);
         if (auto second = search({RoadRoutingStrategy::Normal, true /* avoidTolls */, nullptr, nullptr, penalized}))
+        {
+          penalized->m_by = second->m_route.FindMaxDiffMidpoint(tollFreeShown.front().m_route.GetRouteSegments());
           tollFreeShown.push_back(std::move(*second));
+        }
         m_estimator->SetVoltPenalizedSegments({}, 1.0);
       }
     }

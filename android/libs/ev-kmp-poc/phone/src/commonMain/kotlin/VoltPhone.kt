@@ -116,7 +116,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     init {
         manual.restoreFrom(read(LEVEL_FILE))
         garage.selectedId?.let { id ->
-            levels().estimateAfterRestart(id, manual.lastBattery, clock())?.let(estimate::resume)
+            levels().run { estimateAfterRestart(id, manual.lastBattery, clock())?.let { estimate.resume(it, seenAt(id)) } }
         }
         // From the typed level on, not once it expired: closed before that, the trip would come back without a level.
         estimate.addListener { _, battery -> if (battery?.origin == DataOrigin.ESTIMATED) keepEstimate() }
@@ -203,6 +203,8 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         charge?.takeIf { trip.charging && ChargeSessions.belongsTo(it.openSession, trip) }?.session
 
     /** As the router displays it, null before it does. */
+    internal fun wayDriven(km: Double) = estimate.wayDriven(km)
+
     internal fun remainingKm(): Double? = resume?.remainingKm
 
     internal val isAtCharge: Boolean get() = charge?.isAtCharge == true
@@ -434,9 +436,14 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         inputsChanged()
     }
 
-    /** The level before a probable charge: shown, no longer used. */
+    /** A probable charge nobody confirmed: the level goes on as if the car had not charged, to be confirmed. */
     internal fun doubt() {
         estimate.doubt()
+        inputsChanged()
+    }
+
+    internal fun notCharged() {
+        estimate.notCharged()
         inputsChanged()
     }
 
@@ -470,7 +477,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         val id = garage.selectedId ?: return
         if (now - estimateSavedAtMs < ESTIMATE_SAVE_EVERY_MS) return
         estimateSavedAtMs = now
-        write(LEVELS_FILE, levels().leave(id, estimate.lastBattery).encode(now))
+        write(LEVELS_FILE, levels().leave(id, estimate.lastBattery, estimate.lastSeen).encode(now))
     }
 
     private fun levels() = ManualLevels.decode(read(LEVELS_FILE))
@@ -657,7 +664,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     private fun followed(latitude: Double, longitude: Double, speedMps: Double, timeMs: Long) {
         weather.at(latitude, longitude)
         announcer?.listen()
-        estimate.onFix(speedMps, timeMs, SocEstimator.Position(latitude, longitude))
+        estimate.onFix(speedMps, timeMs, SocEstimator.Position(latitude, longitude), charge?.stood)
         stretches.onFix(speedMps, timeMs)
         if (motion.onFix(speedMps, timeMs)) updateDriving()
     }

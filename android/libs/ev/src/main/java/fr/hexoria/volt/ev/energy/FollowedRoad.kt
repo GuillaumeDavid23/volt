@@ -29,7 +29,45 @@ class FollowedRoad {
         return step.copy(elevationDeltaM = climb * step.lengthKm, startS = sinceS)
     }
 
+    @Volatile
+    private var drivenAtMs = 0L
+
+    /** When the cabin last had to be warmed; null: at the start of the guidance. */
+    @Volatile
+    private var coldAtMs: Long? = null
+
+    /** The guidance starts or ends. */
+    fun reset() {
+        slope = null
+        drivenAtMs = 0L
+        coldAtMs = null
+    }
+
+    /** The car drives at [nowMs]. After a long pause the cabin is warmed again, as at the start. */
+    fun drives(step: RouteSegment, nowMs: Long) {
+        if (step.speedKmh < DRIVING_KMH) return
+        if (cooled(nowMs)) coldAtMs = nowMs
+        drivenAtMs = nowMs
+    }
+
+    private fun cooled(nowMs: Long) = drivenAtMs != 0L && nowMs - drivenAtMs >= COOLED_MS
+
+    /** Heat the cabin still needs at [nowMs], [next] being the road from there. */
+    fun warmUpLeftKwh(est: EnergyConsumptionEstimator, next: RouteSegment, nowMs: Long): Double =
+        warmUpLeftKwh(est, next, nowMs, if (cooled(nowMs)) nowMs else coldAtMs ?: est.environment.departureMs)
+
+    /** The part of it spent while driving [step]. */
+    fun warmUpKwh(est: EnergyConsumptionEstimator, step: RouteSegment, nowMs: Long): Double {
+        val tookMs = (step.lengthKm / step.speedKmh * MS_PER_H).toLong()
+        val from = coldAtMs ?: est.environment.departureMs
+        return warmUpLeftKwh(est, step, nowMs - tookMs, from) - warmUpLeftKwh(est, step, nowMs, from)
+    }
+
     companion object {
+        /** A parked car has lost most of its heat by then: a rounded order of magnitude, as [WARM_UP_MS]. */
+        private const val COOLED_MS = 30 * 60_000L
+        private const val DRIVING_KMH = 10.0
+
         /** The cabin warm-up is spread evenly over this start of a trip: an order of magnitude, a few kW of heating. */
         private const val WARM_UP_MS = 10 * 60_000.0
 
@@ -43,19 +81,18 @@ class FollowedRoad {
          * Dropped when guidance started, it made the arrival a point better there than in the preparation, which
          * counts it itself ([EnergyEnvironment.cabinCold]).
          */
-        fun warmUpLeftKwh(est: EnergyConsumptionEstimator, next: RouteSegment, nowMs: Long): Double {
+        private fun warmUpLeftKwh(
+            est: EnergyConsumptionEstimator,
+            next: RouteSegment,
+            nowMs: Long,
+            fromMs: Long,
+        ): Double {
             val env = est.environment
             if (est.physics == null || env.cabinCold) return 0.0
-            val left = 1 - (nowMs - env.departureMs).coerceAtLeast(0L) / WARM_UP_MS
+            val left = 1 - (nowMs - fromMs).coerceAtLeast(0L) / WARM_UP_MS
             if (left <= 0) return 0.0
             val start = next.copy(startS = 0.0)
             return left * (est.withEnvironment(env.copy(cabinCold = true)).segmentKwh(start) - est.segmentKwh(start))
-        }
-
-        /** The part of it spent while driving [step]. */
-        fun warmUpKwh(est: EnergyConsumptionEstimator, step: RouteSegment, nowMs: Long): Double {
-            val tookMs = (step.lengthKm / step.speedKmh * MS_PER_H).toLong()
-            return warmUpLeftKwh(est, step, nowMs - tookMs) - warmUpLeftKwh(est, step, nowMs)
         }
     }
 }

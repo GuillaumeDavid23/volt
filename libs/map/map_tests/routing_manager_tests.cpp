@@ -3514,10 +3514,41 @@ UNIT_TEST(RoutingManager_SecondTollFreeRouteIsTakenUpAgain)
     TEST_EQUAL(*session.GetRoute()->GetVoltPick() == *pick, true, (from));
   }
 
+  // The map of the start was removed: still found from the car, before the routes part and on the second one.
+  ms::LatLon const noRoad(10.0, 10.0);
+  auto gone = *pick;
+  gone.m_secondFrom = mercator::FromLatLon(noRoad);
+  TEST(gone.m_secondBy, ());
+  for (auto const & from : {start, ms::LatLon(47.3475, 8.54)})
+  {
+    manager.CloseRouting(true /* removeRoutePoints */);
+    routing::volt::SetResumedRoutePick(mercator::FromLatLon(47.35, 8.62), gone);
+    plan(from);
+    TEST(goesBy(onSecond), (from));
+    TEST_EQUAL(*session.GetRoute()->GetVoltPick() == gone, true, (from));
+    // Planned again from about the same place, as for a stop changed.
+    plan(from);
+    TEST(goesBy(onSecond), (from));
+  }
+  // Past the only place known on it: the rest of it, not a third route.
+  manager.CloseRouting(true /* removeRoutePoints */);
+  routing::volt::SetResumedRoutePick(mercator::FromLatLon(47.35, 8.62), gone);
+  plan(ms::LatLon(47.345, 8.59));
+  TEST_LESS(session.GetRoute()->GetTotalDistanceMeters(),
+            ms::DistanceOnEarth(ms::LatLon(47.345, 8.59), ms::LatLon(47.35, 8.62)) + 200.0, ());
+  // Nothing tells them apart any more: no third route, and the route says it is not the picked one.
+  gone.m_secondBy.reset();
+  manager.CloseRouting(true /* removeRoutePoints */);
+  routing::volt::SetResumedRoutePick(mercator::FromLatLon(47.35, 8.62), gone);
+  plan(start);
+  TEST(!goesBy(onSecond), ());
+  TEST(session.GetRoute()->GetVoltPick()->m_avoidTolls && !session.GetRoute()->GetVoltPick()->m_secondFrom, ());
+
   // Without what tells it from the first one, the first one comes back.
   manager.CloseRouting(true /* removeRoutePoints */);
-  routing::volt::SetResumedRoutePick(mercator::FromLatLon(47.35, 8.62),
-                                     routing::volt::RoutePick{true /* m_avoidTolls */, false, std::nullopt});
+  routing::volt::SetResumedRoutePick(
+      mercator::FromLatLon(47.35, 8.62),
+      routing::volt::RoutePick{true /* m_avoidTolls */, false, std::nullopt, std::nullopt});
   plan(start);
   TEST(!goesBy(onSecond), ());
 }
@@ -3601,6 +3632,19 @@ UNIT_TEST(RoutingManager_StopReplacedWhileFollowing)
   TEST_EQUAL(stopsAhead(), std::vector<double>({8.58, 8.59}), ());
   TEST(manager.IsRoutingFollowing(), ());
   TEST_EQUAL(manager.RoutingSession().GetRoute()->GetSubrouteCount(), 3, ());
+
+  // A stop further on taken off (VoltGuidedStops.takeOff): its point leaves the list, the next stop replaces itself.
+  auto const next = mercator::FromLatLon(47.35, 8.58);
+  followed = manager.RoutingSession().GetRoute();
+  manager.RemoveRoutePoint(RouteMarkType::Intermediate, 1);
+  TEST(manager.IsRoutingFollowing(), ());
+  TEST_EQUAL(manager.RoutingSession().GetRoute(), followed, ("Until the new route is ready"));
+  UpdateGps(fixture, fix);
+  TEST(manager.ReplaceVoltStopWhileFollowing(point(RouteMarkType::Intermediate, 47.35, 8.58), next), ());
+  TEST(wait() == Status::Added, ());
+  TEST_EQUAL(stopsAhead(), std::vector<double>({8.58}), ());
+  TEST(manager.IsRoutingFollowing(), ());
+  TEST_EQUAL(manager.RoutingSession().GetRoute()->GetSubrouteCount(), 2, ());
 }
 
 UNIT_TEST(RoutingManager_RecoveryOperationsCompleteBeforeReturning)

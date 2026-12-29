@@ -97,7 +97,9 @@ class DriveTest(unittest.TestCase):
         self.assertIn("3D view prepared, 3 lanes", self.said())
 
     def test_a_charging_stop_ahead_is_never_jumped_over(self):
+        start = (self.out / "pos").read_text()
         for way in ("go 4.3", "arrive"):
+            (self.out / "pos").write_text(start)
             phone = ElectricPhone(self.out)
             self.drive(phone, way)
             self.assertTrue(phone.passed, way)

@@ -2,7 +2,8 @@
 # change nothing; 97 % makes the charge useless: VoltNav offers to remove it, and the route changes only with a yes.
 # VOLT_ANSWER=keep: the driver keeps it, and is not asked again.
 spare_level() { # the level at the end told by the question, empty without a question
-  grep -aoE 'SPARE .*' "$VOLT_OUT/maestro.log" | tail -1 | grep -oE '[0-9]+[^0-9]{0,4}%' | head -1 | tr -dc 0-9
+  # The output of the console is in the folder of the flow, not in the log of the commands.
+  grep -rhaoE 'SPARE .*%' "$VOLT_OUT/maestro" | tail -1 | grep -oE '[0-9]+[^0-9]{0,4}%' | head -1 | tr -dc 0-9
 }
 never_asked() { flow "$1" scenarios/spare-silent.yaml; }
 

@@ -243,6 +243,23 @@ class DriveTest(unittest.TestCase):
         self.assertFalse(self.timed(ElectricPhone(self.out), "added", lambda said: said | {"next": "D 1314"}))
         self.assertFalse(self.timed(ElectricPhone(self.out), "added", lambda said: said | {"stops": []}))
 
+    def test_the_route_chosen_is_kept_but_around_the_charge(self):
+        phone = ElectricPhone(self.out)
+        self.assertTrue(self.timed(phone, "axis", lambda said: said))
+        self.assertTrue(self.timed(phone, "kept 1", lambda said: said), self.said())
+        self.assertFalse(self.timed(phone, "kept 0", lambda said: said))
+        self.assertTrue(self.timed(phone, "kept 0", lambda said: said | {"stops": []}))
+        # Another way to the same place.
+        phone.route = drive.Route([POINTS[0], (49.03, 2.06), POINTS[-1]])
+        self.assertFalse(self.timed(phone, "kept 0", lambda said: said | {"stops": []}))
+        self.assertRegex(self.said(), r"FAIL route kept: \d+% of the way")
+
+    def test_a_level_corrected_upwards_is_told_higher(self):
+        for there, result in (("30 %", True), ("16 %", False)):
+            self.timed(ElectricPhone(self.out), "levels", lambda said: said | {"now": "20 %", "next": "16 %"})
+            change = lambda said, there=there: said | {"now": "28 %", "next": there}
+            self.assertEqual(result, self.timed(ElectricPhone(self.out), "levels higher", change), self.said())
+
     def test_a_level_lost_before_the_charger_is_told(self):
         phone = ElectricPhone(self.out)
         real = phone.ask

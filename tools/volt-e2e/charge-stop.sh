@@ -26,6 +26,7 @@ memory resumed
 drive charge "${VOLT_PARK_M:-0}" || exit
 flow "charge started, followed and corrected" scenarios/charge-begin.yaml SLIDERS=yes || exit
 drive charging
+. "$DIR/charge-note.sh"
 drive walk 150
 if [ "${VOLT_CHARGE_KILL:-yes}" = yes ]; then
   kill_app

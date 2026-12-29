@@ -11,6 +11,7 @@ name: VoltNav delivered app
 # a charger without a charge, the update; "delivered-answers", what VoltNav asks or says when the trip changes or goes abroad;
 # "delivered-replan", the stops changed after a charge, the arrival under the reserve, the update during a trip;
 # "delivered-reference", the reference trips, each with a level corrected, no position, no network and the app killed;
+# "delivered-asked", what the 6.2 must show before its delivery; "delivered-kept", its chosen route alone;
 # "delivered-freeze", a candidate frozen before its delivery: the battery, the charges, a new phone, the update.
 # Not covered: arm64, the bundle split by Google Play, its signature.
 on:
@@ -38,7 +39,7 @@ env:
   VOLT_PKG: fr.hexoria.volt
   # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
-  FIX: c56c6edfccab1e2d71195fb83075860e47330436 1b4b348b19c16f0de7540ccb5a1b16bf3e2fa4fa
+  FIX: a8d1ab1e0d2345d08a75d44bddcfdf795e87d80d fed926d51f629a0d47d2937d40a7fd05c0e7e3d6 e69f9b2ea13cd3c0d444bef05280d8707c383bad c56c6edfccab1e2d71195fb83075860e47330436 1b4b348b19c16f0de7540ccb5a1b16bf3e2fa4fa
   # Maps of the destinations, with their search packs: on the phone from the start, kept from one run to the next
   # (tools/volt-e2e/phone_data.py), but for the jobs with VOLT_FRESH, where the app downloads them all from our server.
   PHONE_MAPS: France_Upper Normandy,France_Lower Normandy_Calvados
@@ -64,6 +65,8 @@ jobs:
       || contains(github.event.pull_request.labels.*.name, 'delivered-answers')
       || contains(github.event.pull_request.labels.*.name, 'delivered-chargers')
       || contains(github.event.pull_request.labels.*.name, 'delivered-added')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-asked')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-kept')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -490,6 +493,51 @@ jobs:
       VOLT_AT: ${{ matrix.at }}
       VOLT_FRESH: ${{ matrix.fresh }}
       REPORT: ${{ matrix.report }}
+    steps: *drive
+
+  # What was asked to be played on the 6.2 before its delivery, with its own label: the notification of the charge, the
+  # level corrected both ways, the position lost, the app killed, a trip resumed after its charge.
+  asked:
+    name: Delivered app, ${{ matrix.name }}
+    needs: new
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'delivered-asked')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: the level corrected both ways, report: twice, story: twice, dest: Caen, start: 60 }
+          - { name: the notification of the charge, report: note, story: charge, dest: Le Havre }
+          - { name: position network and app lost, report: lost, story: reference, from: 50.1055 1.8358, dest: Le Havre, start: 100 }
+          - { name: resumed after a charge, report: after-charge, story: restart, dest: Caen, start: 100 }
+    env:
+      CAR: electric
+      VOLT_STORY: ${{ matrix.story }}
+      VOLT_FROM: ${{ matrix.from }}
+      VOLT_DEST: ${{ matrix.dest }}
+      VOLT_START: ${{ matrix.start }}
+      REPORT: ${{ matrix.report }}
+    steps: *drive
+
+  kept:
+    name: Delivered app, the chosen route with a charge added then removed
+    needs: new
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'delivered-asked')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-kept')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CAR: electric
+      VOLT_STORY: kept
+      VOLT_PICK: B
+      VOLT_DEST: Le Havre
+      VOLT_START: 100
+      REPORT: kept
     steps: *drive
 
   # Alone with its own label: the map once stood still after the stop was added.

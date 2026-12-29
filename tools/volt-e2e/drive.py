@@ -15,8 +15,9 @@
                       first charging stop, no charge started: no level may be told ahead until the car drives on
   drive.py axis       notes the route, before a stop is added to it
   drive.py added      a charging stop was added since: the levels at it and at the end are said, its way off the route
+  drive.py kept N     N charging stops are ahead, and the way is still the one axis noted but around them
   drive.py alert MIN  within MIN minutes at that speed, the driver is told that the battery may not be enough
-  drive.py levels [lower|same]  notes the battery levels said; lower: now and at the next stop went down since;
+  drive.py levels [lower|higher|same]  notes the battery levels said; lower, higher: now and at the next stop did since;
                       same: none moved by more than 2 points since, the car standing still
   drive.py arrival PCT BY  the level said at the end is PCT, BY points apart at most, without a charge ahead
   drive.py reached PCT BY  the level now, close to the end, is the PCT told long before, BY points under it at most
@@ -71,6 +72,7 @@ LEFT_LEAP_M = 20_000  # a detour adds some, the whole route much more
 LEFT_ROUNDING_M = 2_000  # a long distance is said to the kilometre
 LEFT_FILE, STOPS_FILE, LEVELS_FILE = "left-before.txt", "stops-before.json", "levels-before.json"
 AXIS_FILE, ADDED_S, UNKNOWN_AFTER_S = "route-before.json", 90, 5
+KEPT_EVERY_M, KEPT_M, KEPT_AROUND_M, KEPT_SHARE = 500, 60, 5000, 0.97
 LATE_M = SLOW_BEFORE_EXIT_M + 4 * FAST_M  # what a late answer can hide
 SETTLE_FIXES = 10
 SHOTS_M = (1000, 500, 250, 100)
@@ -496,7 +498,8 @@ class Drive:
                      and not (k == "next" and street)]
             return say("FAIL" if moved else "PASS", f"levels: {text}; before " + "/".join(before.values())
                        + (f", moved: {', '.join(moved)}" if moved else ""))
-        stuck = [k for k in ("now", "next") if not percent(now[k]) < percent(before[k])
+        way = -1 if since == "higher" else 1
+        stuck = [k for k in ("now", "next") if not percent(now[k]) * way < percent(before[k]) * way
                  and not (k == "next" and street)]
         return say("FAIL" if stuck else "PASS", f"levels: {text}; before " + "/".join(before.values())
                    + (f", stuck: {', '.join(stuck)}" if stuck else ""))
@@ -566,6 +569,24 @@ class Drive:
         text = (f"added: {len(ahead)} charging stop(s), the first {off:.0f} m off the route before, "
                 f"{levels[0]} % there, {levels[1]} % at the end, after {time.time() - begun:.0f} s")
         return say("FAIL" if any(map(math.isnan, levels)) else "PASS", text)
+
+    def kept(self, stops):
+        """The way ahead is still the one noted by axis, [stops] charges on it: only the way in and out of them may differ."""
+        before = Route([tuple(p) for p in json.loads((OUT / AXIS_FILE).read_text())])
+        begun, wanted, ahead = time.time(), int(stops), []
+        while True:
+            self.fix(self.route.place(self.m), 0)
+            ahead = [s for s in self.said.get("stops", []) if not s["passed"]]
+            if len(ahead) == wanted or time.time() - begun > ADDED_S:
+                break
+        car, self.route = self.route.place(self.m), app_route()
+        self.m, _ = self.route.nearest(car)
+        looked = [self.route.place(m) for m in range(0, int(self.route.length), KEPT_EVERY_M)]
+        looked = [p for p in looked if all(metres(p, (s["lat"], s["lon"])) > KEPT_AROUND_M for s in ahead)]
+        same = sum(before.nearest(p)[1] <= KEPT_M for p in looked) / max(len(looked), 1)
+        text = (f"route kept: {same:.0%} of the way is the one chosen, {len(ahead)} charge(s) ahead, {wanted} expected, "
+                f"{self.route.length / 1000:.0f} km for {before.length / 1000:.0f} km")
+        return say("PASS" if len(ahead) == wanted and same >= KEPT_SHARE else "FAIL", text)
 
     def parked(self, seconds):
         """At a charger without a charge: how much was taken is not known, so no level may be told ahead."""
@@ -735,6 +756,8 @@ def main(args):
         return drive.reached(*args[1:])
     if what == "walk":
         return drive.walk(float(args[1]))
+    if what == "kept":
+        return drive.kept(args[1])
     if what in ("exit", "miss", "plan", "via", "levels", "axis", "added", "charging", "leave", "resumed", "arrival",
                 "arrive", "near"):
         return getattr(drive, what)(*args[1:])

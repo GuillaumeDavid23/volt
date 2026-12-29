@@ -23,6 +23,8 @@
 #   reference: a reference trip and what goes wrong on every trip (reference.sh). VOLT_WHOLE=yes: to the arrival.
 #   abroad: what the app says of a trip to a country it has no charger for.
 #   spare: the level corrected upwards makes a planned charge useless (spare-charge.sh). VOLT_ANSWER=keep: it is kept.
+#   kept: the second route chosen, a charge added on the way then removed: the same route, and a map that keeps up.
+#   twice: the level corrected upwards then downwards during the guidance.
 #   guidance: an exit missed at 108 km/h along the real motorway, then parked close to the destination, not at it.
 #   map: the chargers drawn on the map, one to confirm touched, the slow ones hidden (map-chargers.sh).
 #   VOLT_CLOCK=1850: the phone is set to that hour first.
@@ -258,6 +260,41 @@ if [ "${VOLT_STORY:-}" = added ]; then
   done) & looks=$!
   drive charge 0
   kill "$looks" 2> /dev/null
+  exit
+fi
+if [ "${VOLT_STORY:-}" = kept ]; then
+  # The route chosen is the second one: it stays the one guided once a charge is added to it, then removed, and the map
+  # keeps up with the car each time, however slowly this emulator draws.
+  moves() { python3 "$DIR/map_moves.py" 30 30 -- python3 "$DIR/drive.py" "$@" && "$DIR/guidance_look.sh" || fail=1; }
+  [ -n "$(find "$VOLT_OUT/maestro" -name 14-other-route-chosen.png)" ] || { say "FAIL no other route: nothing is proven"; fail=1; exit; }
+  drive axis || exit
+  moves go 5
+  flow "level corrected to 40 %" scenarios/level.yaml LEVEL=40 || exit
+  flow "charge proposed on the way, added" scenarios/stop-added.yaml || exit
+  drive kept 1
+  moves go 4
+  flow "level corrected to 97 %" scenarios/level.yaml LEVEL=97 || exit
+  flow "the charge is told useless within a minute" scenarios/spare-asked.yaml || exit
+  flow "the charge is removed" scenarios/spare-answer.yaml ANSWER="Remove the stop|Retirer l.arrêt" || exit
+  drive kept 0
+  moves go 15
+  exit
+fi
+if [ "${VOLT_STORY:-}" = twice ]; then
+  # The driver reads more on the car, then less: back at the first level everything is told as at first, then it goes down.
+  drive levels || exit
+  cp "$VOLT_OUT/levels-before.json" "$VOLT_OUT/levels-first.json"
+  flow "level corrected, 8 points more" scenarios/level.yaml DROP=-8 || exit
+  drive levels higher
+  flow "level corrected, 8 points less" scenarios/level.yaml DROP=8 || exit
+  drive levels lower
+  cp "$VOLT_OUT/levels-first.json" "$VOLT_OUT/levels-before.json"
+  drive levels same
+  drive go 5
+  drive levels
+  flow "level corrected, 12 points less" scenarios/level.yaml DROP=12 || exit
+  drive levels lower
+  drive go 5 && "$DIR/guidance_look.sh" || fail=1
   exit
 fi
 if [ "${VOLT_STORY:-}" = restart ] || [ "${VOLT_STORY:-}" = thirsty ]; then . "$DIR/restart.sh"; exit; fi

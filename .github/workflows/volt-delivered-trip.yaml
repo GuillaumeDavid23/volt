@@ -45,7 +45,7 @@ env:
   VOLT_PKG: fr.hexoria.volt
   # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
-  FIX: ac948ab33dd1b2c482c82633076b8475eac92956
+  FIX: 6519411f4c2db79acaebf62c1219a63189448cdc
   # Maps of the destinations, with their search packs: on the phone from the start, kept from one run to the next
   # (tools/volt-e2e/phone_data.py), but for the jobs with VOLT_FRESH, where the app downloads them all from our server.
   PHONE_MAPS: France_Upper Normandy,France_Lower Normandy_Calvados
@@ -645,7 +645,7 @@ jobs:
       REPORT: ${{ matrix.report }}
     steps: *drive
 
-  # Emptied and filled again for each candidate: what failed because of its own script.
+  # Emptied and filled again for each candidate: what its last change may touch, and what failed because of its script.
   replay:
     name: Delivered app again, ${{ matrix.name }}
     needs: new
@@ -656,6 +656,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { name: the app closed while the car drives 15 km, report: carried-15, story: carried, start: 90, km: 15, dest: Le Havre }
+          - { name: the app closed while the car drives on, report: carried, story: carried, start: 90, dest: Le Havre }
+          - { name: position network and app lost, report: lost, story: reference, from: 50.1055 1.8358, dest: Le Havre, start: 100 }
+          - { name: a trip resumed before its charge, report: resumed, story: reference, from: 50.1055 1.8358, dest: Le Havre, start: 100 }
+          - { name: the level typed 20 minutes before leaving, report: early, story: early, start: 60, dest: Le Havre }
+          - { name: a toll-free route with a town added and the app killed, report: picked, story: picked, pick: B, start: 100, town: Gournay-en-Bray, dest: Le Havre }
+          - { name: the notification of the charge, report: note, story: charge, start: 58 }
+          - { name: a stop added close to the end, report: late-stop, story: thirsty, start: 100, clock: 1930, leave: 95 }
           - { name: a charge the corrected level makes useless and removed, report: spare, story: spare, dest: Yvetot, start: 60 }
           - { name: the state of the chargers cut or old, report: chargers, story: chargers, start: 20 }
     env:

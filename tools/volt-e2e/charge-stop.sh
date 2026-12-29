@@ -32,7 +32,8 @@ if [ "${VOLT_CHARGE_KILL:-yes}" = yes ]; then
   kill_app
   flow "trip and charge resumed" scenarios/charge-resumed.yaml || exit
 fi
-flow "the charger of this stop is not ahead any more" scenarios/charge-not-ahead.yaml
+flow "the charger of this stop is not ahead any more" scenarios/charge-not-ahead.yaml \
+  STOPS="$(python3 -c 'import json, sys; print(len(json.load(open(sys.argv[1]))))' "$VOLT_OUT/stops-before.json")"
 flow "charge ended, level confirmed" scenarios/charge-end.yaml LEVEL="${VOLT_LEAVE_AT:-70}" || exit
 drive levels
 drive go 25

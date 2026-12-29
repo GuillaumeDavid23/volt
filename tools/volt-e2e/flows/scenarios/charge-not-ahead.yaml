@@ -29,7 +29,12 @@ tags: [reroute]
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: charge-not-ahead
-- assertNotVisible: ^(Batterie à la prochaine recharge|Battery at the next charge).*
+# With another charge planned after this one, the next one is that one.
+- runFlow:
+    when:
+      true: ${typeof STOPS === 'undefined' || STOPS == '1'}
+    commands:
+      - assertNotVisible: ^(Batterie à la prochaine recharge|Battery at the next charge).*
 # As it was found: the state of the charge is at the top.
 - scrollUntilVisible:
     element:

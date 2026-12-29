@@ -12,8 +12,9 @@ tags: [reroute]
 # The panel grows and shrinks with the levels it shows: a tap aimed at the button before that opens the panel instead.
 - waitForAnimationToEnd:
     timeout: 5000
+# Since pull request 375 the whole card opens the charging screen: its text is tapped, the button only when that failed.
 - tapOn:
-    id: volt_nav_charge_follow
+    id: volt_nav_charge_prompt
 - waitForAnimationToEnd:
     timeout: 5000
 - runFlow:

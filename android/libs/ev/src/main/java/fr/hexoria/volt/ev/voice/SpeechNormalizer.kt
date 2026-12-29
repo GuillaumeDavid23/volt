@@ -12,23 +12,31 @@ class SpeechNormalizer(private val language: String, private val phonemizer: Pho
         var t = text.replace(' ', ' ').replace('’', '\'')
         if (language.startsWith("fr")) {
             for ((regex, replacement) in FR_REWRITES) t = regex.replace(t, replacement)
-            if (phonemizer == Phonemizer.ESPEAK_NG) t = applyEspeakFr(t)
+            t = when (phonemizer) {
+                Phonemizer.ESPEAK_NG -> SAINT_LIAISON.replace(respell(t, ESPEAK_FR_RESPELLINGS)) {
+                    "Sain-T" + it.groupValues[1].lowercase()
+                }
+
+                Phonemizer.POCKET_TTS -> respell(t, POCKET_FR_RESPELLINGS)
+
+                Phonemizer.SYSTEM_ENGINE -> t
+            }
         }
         t = t.replace(Regex("\\s+"), " ").trim()
         if (t.isNotEmpty() && t.last() !in ".!?") t += "."
         return t
     }
 
-    private fun applyEspeakFr(text: String): String {
+    private fun respell(text: String, respellings: Map<String, String>): String {
         var t = text
-        for ((word, spoken) in ESPEAK_FR_RESPELLINGS) {
+        for ((word, spoken) in respellings) {
             t = Regex("(?<!\\p{L})${Regex.escape(word)}(?!\\p{L})", RegexOption.IGNORE_CASE).replace(t, spoken)
         }
-        return SAINT_LIAISON.replace(t) { "Sain-T" + it.groupValues[1].lowercase() }
+        return t
     }
 
     companion object {
-        const val VERSION = 4
+        const val VERSION = 5
 
         private val FR_REWRITES = listOf(
             Regex("\\bun virgule cinq kilomètres?\\b") to "un kilomètre et demi",
@@ -64,5 +72,8 @@ class SpeechNormalizer(private val language: String, private val phonemizer: Pho
             "Lens" to "Lance",
             "Saint-Omer" to "Saint-Omère",
         )
+
+        /** VoltNav Natural, each one compared by transcription over several draws (docs/volt/VOICE.md). */
+        val POCKET_FR_RESPELLINGS = mapOf("Yvetot" to "Yveto")
     }
 }

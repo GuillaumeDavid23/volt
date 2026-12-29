@@ -9,6 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceManager
 import androidx.preference.PreferenceScreen
 import androidx.preference.SwitchPreferenceCompat
@@ -124,6 +125,34 @@ class SettingsInteractionTest {
                 .setMessage("Text").setPositiveButton("OK", null).show()
         }
         assertTrue(ShadowDialog.getLatestDialog().isShowing)
+    }
+
+    private fun rows(group: PreferenceGroup): List<Preference> = (0 until group.preferenceCount).flatMap {
+        val pref = group.getPreference(it)
+        listOf(pref) + if (pref is PreferenceGroup) rows(pref) else emptyList()
+    }
+
+    /** A list whose dialog cannot be drawn, or a row leading nowhere, closes the app: every one is opened. */
+    @Test
+    fun everyListOpensAndEveryLinkLeadsToAScreen() {
+        val hub = boundHub(FakeRoutingProfile("fast"))
+        val all = rows(hub.preferenceScreen)
+        // The values of the light or dark mode come from the engine, not loaded here.
+        val lists = all.filterIsInstance<ListPreference>().filter { it.key != key(R.string.pref_map_appearance) }
+        assertTrue("${lists.size} lists", lists.size > 4)
+        lists.forEach { list ->
+            hub.onDisplayPreferenceDialog(list)
+            ShadowLooper.idleMainLooper()
+            val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+            assertTrue(list.key, dialog.isShowing)
+            assertEquals(list.key, list.entries.size, dialog.listView.adapter.count)
+            dialog.dismiss()
+            ShadowLooper.idleMainLooper()
+        }
+        val packages = hub.requireContext().packageManager
+        val screens = all.mapNotNull { it.intent?.component }
+        assertTrue("${screens.size} screens", screens.size > 10)
+        screens.forEach { assertEquals(it.className, packages.getActivityInfo(it, 0).name) }
     }
 
     @Test

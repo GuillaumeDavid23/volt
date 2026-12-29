@@ -19,7 +19,7 @@ Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur
 |---|---|
 | Type | **Bug** (comportement contraire à l'attendu), **Ergonomie** (fonction existante difficile à utiliser ou à lire), **Fonctionnalité** (absente aujourd'hui), **Positif** (à préserver : sert de test de non-régression) |
 | Priorité | **P0** à traiter d'abord · **P1** prochaine version · **P2** étude, puis décision · **—** rien à faire hormis préserver |
-| Statut | ⬜ nouveau · 🔎 cause en cours d'analyse · 📐 proposition à valider · 🛠️ en cours · 🟡 corrigé, non vérifié sur téléphone · ✅ vérifié · ⏸️ rattaché à un chantier gelé |
+| Statut | ⬜ nouveau · 🔎 cause en cours d'analyse · 📐 proposition à valider · 🛠️ en cours · 🟡 codé et testé sur ordinateur · 🧪 vu sur émulateur, pas sur téléphone · ✅ vérifié · ⏸️ rattaché à un chantier gelé |
 
 ## Chantiers
 
@@ -37,35 +37,35 @@ Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur
 
 | ID | Résumé | Type | Prio | Chantier | Source | Statut |
 |---|---|---|---|---|---|---|
-| FB-009 | La touche Rechercher du clavier replie le volet de recherche | Bug | P0 | 2 | Mainteneur | 🟡 corrigé PR #21, à vérifier sur téléphone |
+| FB-009 | La touche Rechercher du clavier replie le volet de recherche | Bug | P0 | 2 | Mainteneur | 🟡 PR #21, `SearchFragmentControllerSubmitTest` |
 | FB-010 | « My Kebab House » (Crécy-en-Ponthieu) introuvable | Bug (à qualifier) | P0 | 2 | Mainteneur | ✅ cause confirmée : nom OSM périmé |
-| FB-006 | Une seule carte (celle de la position) ne suffit pas en zone frontière | Fonctionnalité | P0 | 1 | Mainteneur | 📐 étude PR #19, bloqué licence |
-| FB-007 | Télécharger les cartes manquantes le long d'un itinéraire | Ergonomie | P0 | 1 | Mainteneur | 📐 étude PR #19, bloqué licence |
-| FB-008 | Espace estimé, Wi-Fi / données mobiles, aucun téléchargement massif silencieux | Fonctionnalité (contrainte) | P0 | 1 | Mainteneur | 📐 étude PR #19, bloqué licence |
-| FB-013 | Barre de navigation inférieure peu pratique ; bouton logo → À propos mal placé | Ergonomie | P1 | 3 | Mainteneur | 📐 proposition PR #20 |
-| FB-012 | Signets et parcours trop génériques (bleu « Bootstrap ») | Ergonomie | P1 | 3 | Mainteneur | 📐 proposition PR #20 |
-| FB-014 | Refonte ergonomique globale (carte, volets, une main, conduite) | Ergonomie | P1 | 3 | Mainteneur | 📐 proposition PR #20 |
-| FB-001 | Routes moins lisibles que dans Waze | Ergonomie | P1 | 3 | Testeur A | 📐 proposition PR #20 |
-| FB-011 | Moderniser la recherche (fautes, accents, suggestions, classement) | Fonctionnalité | P2 | 2 | Mainteneur | 📐 proposition PR #21 |
-| FB-003 | Éviter une ville entière (ex. Paris en départ de vacances) | Fonctionnalité | P2 | 4 | Testeur A | ⏸️ |
-| FB-015 | Évitement personnalisé (zone, route, segment, temporaire/permanent) | Fonctionnalité | P2 | 4 | Mainteneur | ⏸️ |
-| FB-002 | Signalements des autres conducteurs, travaux, accidents | Fonctionnalité | P2 | 5 | Testeur A | ⏸️ |
-| FB-016 | Accidents, travaux, ralentissements, fermetures, dangers | Fonctionnalité | P2 | 5 | Mainteneur | ⏸️ |
-| FB-017 | Alertes radars conformes aux règles locales | Fonctionnalité | P2 | 5 | Mainteneur | ⏸️ |
+| FB-006 | Une seule carte (celle de la position) ne suffit pas en zone frontière | Fonctionnalité | P0 | 1 | Mainteneur | 🟡 « Cartes autour de vous » (`NearbyMapsTest`) ; cartes des pays voisins non publiées |
+| FB-007 | Télécharger les cartes manquantes le long d'un itinéraire | Ergonomie | P0 | 1 | Mainteneur | 🟡 cartes manquantes proposées pendant la préparation du trajet (`RoutingDownloadSizeTest`) |
+| FB-008 | Espace estimé, Wi-Fi / données mobiles, aucun téléchargement massif silencieux | Fonctionnalité (contrainte) | P0 | 1 | Mainteneur | 🟡 taille annoncée, rien sans appui, pas de données mobiles sans accord (`NearbyMapsTest`, commit c3213bc17) |
+| FB-013 | Barre de navigation inférieure peu pratique ; bouton logo → À propos mal placé | Ergonomie | P1 | 3 | Mainteneur | 🧪 barre retirée, menu « Plus » en grille ; avis du Mainteneur attendu sur la 6.2 |
+| FB-012 | Signets et parcours trop génériques (bleu « Bootstrap ») | Ergonomie | P1 | 3 | Mainteneur | 🧪 « Mes lieux » et « Mes trajets » ; avis du Mainteneur attendu sur la 6.2 |
+| FB-014 | Refonte ergonomique globale (carte, volets, une main, conduite) | Ergonomie | P1 | 3 | Mainteneur | 🧪 refaite depuis l'Alpha 4.5, revue écran par écran dans la 6.2 ; avis du Mainteneur attendu |
+| FB-001 | Routes moins lisibles que dans Waze | Ergonomie | P1 | 3 | Testeur A | 🛠️ ouvert : palettes et rendu repris (PR #80, #141), aucune comparaison en conduite |
+| FB-011 | Moderniser la recherche (fautes, accents, suggestions, classement) | Fonctionnalité | P2 | 2 | Mainteneur | 🧪 fautes, accents, classement, résultats pendant la frappe ; mesuré au banc |
+| FB-003 | Éviter une ville entière (ex. Paris en départ de vacances) | Fonctionnalité | P2 | 4 | Testeur A | 🧪 « Éviter Paris », « Éviter les grandes villes » ; évitées si le détour reste raisonnable, jamais interdites |
+| FB-015 | Évitement personnalisé (zone, route, segment, temporaire/permanent) | Fonctionnalité | P2 | 4 | Mainteneur | 🟡 partiel : zones, permanentes ou pour un temps (`AvoidAreasFileTest`, `VoltAvoidAreasTest`) ; ni route ni segment |
+| FB-002 | Signalements des autres conducteurs, travaux, accidents | Fonctionnalité | P2 | 5 | Testeur A | ⏸️ aucun signalement entre conducteurs |
+| FB-016 | Accidents, travaux, ralentissements, fermetures, dangers | Fonctionnalité | P2 | 5 | Mainteneur | 🟡 partiel : fermetures et événements publiés par l'État (`ClosureAvoidanceTest`, `TrafficAlongRouteTest`) ; état inconnu ailleurs |
+| FB-017 | Alertes radars conformes aux règles locales | Fonctionnalité | P2 | 5 | Mainteneur | 🧪 zones de danger, réglables ; à voir avec les cartes 261226 (cahier 6.1) |
 | FB-005 | Apprécie les alertes radars, travaux et ralentissements | Positif | — | 5 | Testeur B | à préserver |
 | FB-004 | Apprécie les propositions de plusieurs itinéraires | Positif | — | 4 | Testeur B | à préserver |
-| FB-018 | Renseigner le gabarit du véhicule (hauteur, largeur, longueur, poids, remorque, utilitaire, camping-car) | Fonctionnalité | P2 | 4 | Retour relayé par le Mainteneur | 📐 étude confiée au chantier Routing |
-| FB-019 | Ajouter une étape ne doit pas changer tout l'itinéraire choisi | Ergonomie | P1 | 4 | Retour relayé par le Mainteneur | 📐 étude confiée au chantier Routing |
-| FB-020 | Prévisions de trafic selon l'heure réelle de passage sur chaque portion du trajet | Fonctionnalité | P2 | 6 | Mainteneur | ⬜ inscrit à la roadmap (Alpha 3) |
-| FB-021 | Garage VoltNav : véhicule par immatriculation ou marque, modèle, année, motorisation (électrique, thermique, hybride), données importées avec leur provenance | Fonctionnalité | P2 | 7 | Mainteneur | 📐 étude (Alpha 3) |
-| FB-022 | Proposer la configuration du véhicule au premier lancement, rapide et facultative | Ergonomie | P2 | 7 | Mainteneur | 📐 étude (Alpha 3) |
-| FB-023 | Estimation du coût du trajet selon la motorisation (énergie, carburant, péages), tarifs personnalisables | Fonctionnalité | P2 | 7 | Mainteneur | 📐 étude (Alpha 3) |
-| FB-024 | Recherche lente, qui ne semble démarrer qu'après validation du clavier | Bug | P0 | 7 | Mainteneur | 🛠️ reproduit sur émulateur, correctif en PR |
-| FB-025 | Dézoom automatique selon la vitesse : transitions saccadées | Bug | P1 | 7 | Mainteneur | 🛠️ reproduit sur émulateur, correctif en PR |
-| FB-026 | Annonces vocales superflues (« Sortez du rond-point »), répétitions, niveaux de verbosité | Ergonomie | P1 | 7 | Mainteneur | 🛠️ reproduit sur émulateur, correctif en PR ; niveaux de verbosité en Alpha 3 |
-| FB-027 | La recherche vocale de destination n'a pas fonctionné | Bug | P0 | 7 | Mainteneur | 🛠️ cause probable (non reproductible sur émulateur), correctif en PR, à vérifier sur téléphone |
-| FB-028 | Assistance aux sorties d'autoroute (numéro, destinations, voies recommandées) | Fonctionnalité | P2 | 7 | Mainteneur | 📐 étude (Alpha 3) |
-| FB-029 | Arrivée à destination : arrêter le guidage, garder le drapeau, revenir en exploration | Bug | P1 | 7 | Mainteneur | 🛠️ reproduit sur émulateur, correctif en PR |
+| FB-018 | Renseigner le gabarit du véhicule (hauteur, largeur, longueur, poids, remorque, utilitaire, camping-car) | Fonctionnalité | P2 | 4 | Retour relayé par le Mainteneur | 🟡 partiel : gabarit saisi, avertissement seulement (`VehicleSizeCheckTest`) ; l'itinéraire n'en tient pas compte |
+| FB-019 | Ajouter une étape ne doit pas changer tout l'itinéraire choisi | Ergonomie | P1 | 4 | Retour relayé par le Mainteneur | 🛠️ ouvert, confié au fil Guidage pour la 6.2 |
+| FB-020 | Prévisions de trafic selon l'heure réelle de passage sur chaque portion du trajet | Fonctionnalité | P2 | 6 | Mainteneur | ⬜ ouvert : aucune prévision selon l'heure de passage |
+| FB-021 | Garage VoltNav : véhicule par immatriculation ou marque, modèle, année, motorisation (électrique, thermique, hybride), données importées avec leur provenance | Fonctionnalité | P2 | 7 | Mainteneur | 🧪 garage par marque et modèle, électrique, thermique et hybride ; pas d'immatriculation (aucune source gratuite) |
+| FB-022 | Proposer la configuration du véhicule au premier lancement, rapide et facultative | Ergonomie | P2 | 7 | Mainteneur | 🧪 proposée au premier lancement, facultative (`FirstRunTest`) |
+| FB-023 | Estimation du coût du trajet selon la motorisation (énergie, carburant, péages), tarifs personnalisables | Fonctionnalité | P2 | 7 | Mainteneur | 🧪 énergie, carburant et péages (PR #319), prix réglables ; un prix inconnu reste « inconnu » |
+| FB-024 | Recherche lente, qui ne semble démarrer qu'après validation du clavier | Bug | P0 | 7 | Mainteneur | 🧪 PR #44, résultats pendant la frappe |
+| FB-025 | Dézoom automatique selon la vitesse : transitions saccadées | Bug | P1 | 7 | Mainteneur | 🟡 PR #44, retouché depuis ; fluidité à juger sur téléphone |
+| FB-026 | Annonces vocales superflues (« Sortez du rond-point »), répétitions, niveaux de verbosité | Ergonomie | P1 | 7 | Mainteneur | 🟡 PR #44 ; à écouter en voiture |
+| FB-027 | La recherche vocale de destination n'a pas fonctionné | Bug | P0 | 7 | Mainteneur | 🟡 réécrite (`CarSearchInputTest`) ; jamais prouvée sur téléphone ni en voiture |
+| FB-028 | Assistance aux sorties d'autoroute (numéro, destinations, voies recommandées) | Fonctionnalité | P2 | 7 | Mainteneur | 🟡 voies, destinations et vue de la sortie quand la carte les donne ; à voir en voiture |
+| FB-029 | Arrivée à destination : arrêter le guidage, garder le drapeau, revenir en exploration | Bug | P1 | 7 | Mainteneur | 🧪 PR #44, puis fin de trajet reprise dans la 6.1.1 (`VoltArrivalTest`) ; à revoir en conduite |
 
 ## Détail des retours
 
@@ -292,6 +292,7 @@ Essais réels du Mainteneur le 16/12/2026 sur l'Alpha 2 corrigée (#39). Les cau
 
 | Date | Événement |
 |---|---|
+| 28/12/2026 | États du tableau relus dans le code de la candidate 6.2 : la preuve citée est un test ou une PR. Aucun retour n'est déclaré vérifié sur téléphone. |
 | 16/12/2026 | Lot 4 : FB-021 à FB-029, retours d'essais réels de l'Alpha 2 (chantier 7) ; diagnostic dans `reviews/ALPHA2_FIELD_FEEDBACK.md`. |
 | 16/12/2026 | Lot 3 : FB-020 (trafic à l'heure réelle de passage), futur chantier VoltNav Predictive Traffic inscrit à la roadmap (Alpha 3), rattaché au Routing Engine 2.0 et au Traffic Engine. |
 | 16/12/2026 | Lot 2 : FB-018 (gabarit du véhicule) et FB-019 (étapes sans bouleverser l'itinéraire), rattachés au Routing Engine 2.0 ; registre tenu par le fil d'intégration Alpha 2. |

@@ -9,6 +9,7 @@
 #include "routing/speed_camera_manager.hpp"
 #include "routing/turns_notification_manager.hpp"
 #include "routing/volt_arrival.hpp"
+#include "routing/volt_departure.hpp"
 
 #include "traffic/speed_groups.hpp"
 #include "traffic/traffic_cache.hpp"
@@ -218,6 +219,8 @@ private:
   void PassCheckpoints();
   void PassCheckpoint();
   bool IsVoltArrival(location::GpsInfo const & info, bool matched);
+  /// VoltNav: the car follows another road, although close to the route.
+  bool HasVoltLeftRoute(location::GpsInfo const & info);
 
 private:
   std::unique_ptr<AsyncRouter> m_router;
@@ -239,6 +242,7 @@ private:
   /// VoltNav (FB-029): arrival near the final destination, kept across rebuilds to the same destination.
   volt::ArrivalDetector m_voltArrival;
   bool m_voltArrivalProbable = false;
+  volt::DepartureDetector m_voltDeparture;
   m2::PointD m_lastGoodPosition;
 
   m2::PointD m_userCurrentPosition;

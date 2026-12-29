@@ -20,6 +20,7 @@
 #include "map/traffic_event_mark.hpp"
 #include "map/traffic_manager.hpp"
 #include "map/transit/transit_reader.hpp"
+#include "map/volt_charger_mark.hpp"
 
 #include "drape_frontend/drape_api.hpp"
 #include "drape_frontend/drape_engine.hpp"
@@ -850,6 +851,9 @@ public:
   // Volt: replaces the road events shown on the map. An event without a subtitle, which gives its producer and time, is
   // not shown.
   void SetTrafficEvents(std::vector<TrafficEvent> && events);
+  // Volt: replaces the chargers of the app on the map. While there are some, the chargers of the map are hidden; none
+  // gives them back, so the map never goes without chargers when the app's data could not be read.
+  void SetVoltChargers(std::vector<VoltCharger> && chargers);
 
   RoutingManager & GetRoutingManager() { return m_routingManager; }
   RoutingManager const & GetRoutingManager() const { return m_routingManager; }

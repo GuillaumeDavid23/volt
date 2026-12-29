@@ -62,7 +62,8 @@ public:
   std::string GenerateTrackApproachText() const;
 
   /// Updates turn speech and turn-after-next state. Turns must be ordered from nearest to farthest.
-  /// Clears turnNotifications; emitted strings are nonempty. nextStreetInfo supplies spoken street names.
+  /// Clears turnNotifications; emitted strings are nonempty. nextStreetInfo supplies spoken street names,
+  /// at the entrance of a roundabout those of the road after its exit.
   /// A one-shot instruction is emitted only on the call that advances its notification state.
   void GenerateTurnNotifications(std::vector<TurnItemDist> const & turns, std::vector<std::string> & turnNotifications,
                                  RouteSegment::RoadNameInfo const & nextStreetInfo);
@@ -82,11 +83,13 @@ public:
 
 private:
   std::string GenerateTurnText(uint32_t distanceUnits, uint8_t exitNum, bool useThenInsteadOfDistance,
-                               TurnItem const & turn, RouteSegment::RoadNameInfo const & nextStreetInfo) const;
+                               TurnItem const & turn, RouteSegment::RoadNameInfo const & nextStreetInfo,
+                               uint8_t roundaboutExit = 0) const;
 
   /// Generates turn sound notification for the nearest to the current position turn.
+  /// VoltNav: |roundaboutExit| is the exit to say with the entrance of a roundabout, zero when it is said apart.
   std::string GenerateFirstTurnSound(TurnItem const & turn, double distanceToTurnMeters,
-                                     RouteSegment::RoadNameInfo const & nextStreetInfo);
+                                     RouteSegment::RoadNameInfo const & nextStreetInfo, uint8_t roundaboutExit);
 
   /// Marks the advance instruction as handled without emitting speech.
   void FastForwardFirstTurnNotification();

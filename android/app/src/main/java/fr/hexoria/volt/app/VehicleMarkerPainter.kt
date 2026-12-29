@@ -105,10 +105,15 @@ class VehicleMarkerPainter {
         canvas.drawRoundRect(rect, w * 0.40f, 0.12f, paint)
         paint.shader = null
 
-        // Windshield, panoramic glass roof, hatch window and side windows (same layout as car_*.png).
+        // Mirrors, windshield, sunroof, hatch window and side windows (same layout as car_*.png).
+        paint.color = edge
+        rect.set(-0.235f, -0.135f, -0.18f, -0.105f)
+        canvas.drawOval(rect, paint)
+        rect.set(0.18f, -0.135f, 0.235f, -0.105f)
+        canvas.drawOval(rect, paint)
         paint.color = GLASS
         trapezoid(canvas, -0.23f, 0.155f, -0.075f, 0.123f)
-        rect.set(-0.123f, -0.062f, 0.123f, 0.31f)
+        rect.set(-0.09f, 0.05f, 0.09f, 0.15f)
         canvas.drawRoundRect(rect, 0.02f, 0.02f, paint)
         trapezoid(canvas, 0.328f, 0.118f, 0.42f, 0.097f)
         rect.set(-0.164f, -0.2f, -0.134f, 0.34f)

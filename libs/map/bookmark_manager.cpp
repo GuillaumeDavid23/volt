@@ -2724,6 +2724,10 @@ UserMark const * BookmarkManager::FindNearestUserMark(TTouchRectHolder const & h
   if (finder.GetFoundMark() != nullptr)
     return finder.GetFoundMark();
 
+  // Volt: the chargers of the app, which replace those of the map.
+  if (finder(UserMark::Type::VOLT_CHARGER))
+    return finder.GetFoundMark();
+
   // Look for the closest TRACK_INFO or TRACK_SELECTION mark.
   finder(UserMark::Type::TRACK_INFO);
   finder(UserMark::Type::TRACK_SELECTION);

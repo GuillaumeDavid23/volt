@@ -218,7 +218,7 @@ class InTripEnergy(
             readingKwh = if (fromMeter || denseSoc) 0.0 else (COARSE_READING_POINTS + socErrorPoints) * kwhPerPoint,
             decayKwh = GaugeBehaviour.DECAY_POINTS * kwhPerPoint,
         )
-        val likeness = likeness(aheadByBand)
+        val likeness = likeness(aheadByBand, frugal = evidence.bias < 0)
         val ratio = (1 + evidence.bias * likeness.transfer).coerceIn(MIN_RATIO, MAX_RATIO)
         // The level is true when it was read changing, not later: between two changes (or for a typed level held for
         // kilometres) the car keeps using energy the level does not show yet. The arrival is counted from the last
@@ -408,14 +408,18 @@ class InTripEnergy(
      */
     private class Likeness(val transfer: Double = 1.0, val known: Double = 1.0)
 
-    private fun likeness(ahead: DoubleArray?): Likeness {
+    private fun likeness(ahead: DoubleArray?, frugal: Boolean): Likeness {
         val left = ahead?.let(::shares) ?: return Likeness()
         val done = shares(drivenByBand()) ?: return Likeness()
+        val roadShare = if (frugal) FRUGAL_ROAD_SHARE else ROAD_SHARE
         fun common(a: DoubleArray, b: DoubleArray) =
-            1 - ROAD_SHARE + ROAD_SHARE * a.indices.sumOf { a[it] * (b.getOrNull(it) ?: 0.0) }
+            1 - roadShare + roadShare * a.indices.sumOf { a[it] * (b.getOrNull(it) ?: 0.0) }
         val shared = common(left, done)
-        val transfer = (shared / common(done, done)).coerceAtMost(1.0)
-        return Likeness(transfer, (transfer * shared / common(left, left)).coerceAtMost(1.0))
+        val ofLeft = common(left, left)
+        val ofDone = common(done, done)
+        // What was saved in town must not pass for a saving on the motorway because some motorway was driven since.
+        val transfer = (shared / if (frugal) maxOf(ofDone, ofLeft) else ofDone).coerceAtMost(1.0)
+        return Likeness(transfer, (transfer * shared / ofLeft).coerceAtMost(1.0))
     }
 
     private fun shares(kwh: DoubleArray): DoubleArray? {
@@ -471,6 +475,12 @@ class InTripEnergy(
 
         /** Part of that error that belongs to the kind of road, not to the car or the day. */
         const val ROAD_SHARE = 0.35
+
+        /**
+         * The same when the car used less than expected: hardly counted for another kind of road. A slow start taken
+         * for a frugal car made the arrival over a motorway climb by 4 points, then come back.
+         */
+        const val FRUGAL_ROAD_SHARE = 0.8
 
         /**
          * Local error of the prediction (junctions, speed at the reading, a climb cut in 1 km pieces): 1 sigma.

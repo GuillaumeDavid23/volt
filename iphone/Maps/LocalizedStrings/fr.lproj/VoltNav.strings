@@ -353,7 +353,7 @@
 "volt_place_avoid" = "Éviter ce secteur";
 "volt_place_avoid_added" = "Secteur de 1 km autour de %1$@ ajouté aux zones à éviter";
 "volt_avoid_title" = "Zones à éviter";
-"volt_avoid_summary" = "Tenir les trajets en voiture à l'écart d'un centre-ville ou d'un secteur";
+"volt_avoid_summary" = "Contourner un centre-ville ou un secteur";
 "volt_avoid_intro" = "Une zone interdite n'est traversée que s'il n'existe aucune autre route, ou si une étape ou la destination s'y trouve. Une zone à éviter si possible est contournée quand le détour reste raisonnable. Chaque modification recalcule l'itinéraire en préparation.";
 "volt_avoid_add" = "Ajouter une zone autour du centre de la carte";
 "volt_avoid_empty" = "Aucune zone pour l'instant. Centrez la carte sur le lieu à éviter, puis ajoutez une zone.";

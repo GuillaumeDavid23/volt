@@ -79,6 +79,17 @@ class TripSheetTest {
         assertTrue(sheet.routes.isEmpty())
     }
 
+    /** A meal without a charge is in the total and the arrival, not in the charging time. */
+    @Test
+    fun theMealIsInTheArrival() {
+        val board = TripOptions { 35 * 60.0 }.apply { reset(1) }
+        board.settle(option(0, true, 3 * 3600.0, listOf(royan[0]), 10.0, TollInfo.None))
+        val shown = TripSheet.of(board, 62.0, emptyList())!!.shown
+        assertEquals(4 * 3600.0 + 20 * 60.0, shown.totalS, 0.0)
+        assertEquals((4 * 3600L + 20 * 60) * 1000, shown.arrivalMs(0))
+        assertEquals(45 * 60.0, shown.chargeS, 0.0)
+    }
+
     @Test
     fun noSheetWithoutAShownRoute() {
         assertNull(TripSheet.of(TripOptions().apply { reset(1) }, 62.0, emptyList()))

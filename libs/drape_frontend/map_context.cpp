@@ -116,6 +116,20 @@ private:
   LocalTransitChecker() : ftypes::BaseCheckerEx({{"highway", "bus_stop"}, {"railway", "tram_stop"}}) {}
 };
 
+// Chargers of any vehicle but a bicycle: most of them say nothing of the vehicles they take.
+class AppChargerChecker : public ftypes::BaseCheckerEx
+{
+public:
+  DECLARE_CHECKER_INSTANCE(AppChargerChecker);
+
+  bool operator()(uint32_t type) const { return BaseCheckerEx::operator()(type) && !m_bicycle(type); }
+
+private:
+  AppChargerChecker() : ftypes::BaseCheckerEx({{"amenity", "charging_station"}}) {}
+
+  ftypes::BaseCheckerEx m_bicycle{{"amenity", "charging_station", "bicycle"}};
+};
+
 // The bolt of a substation looks like the one of a charger.
 class PowerGridChecker : public ftypes::BaseCheckerEx
 {
@@ -131,6 +145,7 @@ bool MapContext::operator==(MapContext const & rhs) const
 {
   return m_isNavigating == rhs.m_isNavigating && m_road == rhs.m_road &&
          m_isNearDestination == rhs.m_isNearDestination && m_energy == rhs.m_energy &&
+         m_appDrawsChargers == rhs.m_appDrawsChargers &&
          (m_houseNumbers == rhs.m_houseNumbers ||
           (m_houseNumbers && rhs.m_houseNumbers && *m_houseNumbers == *rhs.m_houseNumbers));
 }
@@ -156,12 +171,15 @@ std::string DebugPrint(MapContext const & context)
   std::ostringstream out;
   out << "MapContext [navigating: " << context.m_isNavigating << ", road: " << DebugPrint(context.m_road)
       << ", near destination: " << context.m_isNearDestination << ", energy: " << static_cast<int>(context.m_energy)
+      << ", app chargers: " << context.m_appDrawsChargers
       << ", house numbers: " << (context.m_houseNumbers ? context.m_houseNumbers->size() : 0) << "]";
   return out.str();
 }
 
 bool IsLabelHidden(MapContext const & context, uint32_t type)
 {
+  if (context.m_appDrawsChargers && AppChargerChecker::Instance()(type))
+    return true;
   if (!context.m_isNavigating)
     return false;
 

@@ -77,6 +77,8 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   private final Runnable mPreparationListener = this::onPreparationChanged;
   @NonNull
   private final LocationListener mFirstPositionListener = this::onPosition;
+  @NonNull
+  private final VoltCarPlanningCamera mCamera;
 
   private PlaceScreen(@NonNull Builder builder)
   {
@@ -85,6 +87,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     mRoutingController = RoutingController.get();
     mOnBackPressedCallback = new OnBackPressedCallback(getCarContext(), this);
     mIsDebug = builder.mIsDebug;
+    mCamera = new VoltCarPlanningCamera(builder.mSurfaceRenderer);
   }
 
   @NonNull
@@ -138,6 +141,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
       }
     }
     getLocationHelper().addListener(mFirstPositionListener);
+    mCamera.open();
   }
 
   private void onPreparationChanged()
@@ -190,6 +194,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   {
     super.onDestroy(owner);
     getLocationHelper().removeListener(mFirstPositionListener);
+    mCamera.close();
     if (mPreparationSource != null)
       mPreparationSource.removeListener(mPreparationListener);
     if (mRoutingController.isPlanning())
@@ -495,6 +500,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
       return;
     }
     mRoutingController.cancel();
+    mCamera.backToTheCar();
     if (mPreparationSource != null)
       mPreparationSource.onPlanningClosed();
   }
@@ -521,6 +527,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     final MapObject end = mRoutingController.getEndPoint();
     if (mMapObject == null || !MapObject.same(mMapObject, end))
       mMapObject = end;
+    mCamera.onRoute();
     invalidate();
   }
 

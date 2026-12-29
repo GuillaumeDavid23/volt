@@ -77,8 +77,10 @@ import org.robolectric.RuntimeEnvironment;
 
 /// Volt: whole trips through the real screens, one after the other, with the engine and the drawing replaced.
 @RunWith(RobolectricTestRunner.class)
-@org.robolectric.annotation.Config(shadows = {SearchScreenTest.Engine.class, SearchScreenTest.Recents.class,
-                                              VoltCarVehicleScreenTest.Sdk.class, VoltPlaceScreenStartTest.Core.class})
+@org.robolectric.annotation.
+Config(shadows = {SearchScreenTest.Engine.class, SearchScreenTest.Recents.class, VoltCarVehicleScreenTest.Sdk.class,
+                  VoltPlaceScreenStartTest.Core.class, VoltCarPlanningCameraTest.Engine.class,
+                  VoltCarPlanningCameraTest.Position.class})
 public class VoltCarJourneyTest
 {
   /// What RoutingController tells its screens, without the engine.

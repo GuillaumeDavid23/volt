@@ -18,6 +18,7 @@ import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.RouteProfileCache
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.charge.ChargeStay
 import fr.hexoria.volt.ev.energy.TripEnergyOutlook
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.garage.Sourced
@@ -107,6 +108,10 @@ object VoltNavTrip {
         val charging = VoltChargeStore.active(context)?.progressAt(nowMs)?.remainingMin
             ?.takeIf { it.isFinite() }?.let { (it * SECONDS_PER_MIN).roundToLong() }
         val summary = NavTripSummary.compute(nowMs, info.totalTimeInSeconds.toLong(), remainingKm, stops, charging)
+            .let { s ->
+                val meal = VoltMealStay.ahead(nowMs) ?: return@let s
+                s.eating(meal.seconds, meal.point?.let { p -> remainingKm?.let { kmTo(p, it) } } ?: 0.0)
+            }
         val live = VoltEnRouteCharge.nextStopArrival
         val unclear = VoltEnRouteCharge.aheadUnknown && live == null
         val unknown = unclear || levelLost(context, summary.stopsAhead, nowMs)
@@ -410,12 +415,14 @@ object VoltNavTrip {
 
     private fun stopAhead(p: RouteMarkData, remainingKm: Double?): StopAhead {
         val planned = plannedCharge(p)
+        val live = VoltEnRouteCharge.nextStopArrival?.takeIf { it.stopId == stopId(p) }?.percent
         val title = p.mTitle?.removePrefix(ChargingStopMarks.title(""))?.trim()?.takeIf { it.isNotEmpty() }
         return StopAhead(
             name = planned?.stationOnRoute?.station?.let { ChargerNames.readable(it) } ?: title,
             kmAhead = remainingKm?.let { kmTo(p, it) },
             plannedArrivalSocPercent = planned?.arrivalSocPercent,
-            chargeSeconds = planned?.chargeTimeS?.takeIf { it.isFinite() }?.roundToLong(),
+            chargeSeconds = planned?.let { ChargeStay.seconds(it, live, VoltVehicle.planningProfile()) }
+                ?.takeIf { it.isFinite() }?.roundToLong(),
             eats = planned?.meal != null,
             stopId = stopId(p),
         )

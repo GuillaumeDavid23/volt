@@ -353,7 +353,7 @@
 "volt_place_avoid" = "Avoid this area";
 "volt_place_avoid_added" = "Area of 1 km around %1$@ added to the areas to avoid";
 "volt_avoid_title" = "Areas to avoid";
-"volt_avoid_summary" = "Keep car routes out of a town centre or a sector";
+"volt_avoid_summary" = "Go around a town centre or a sector";
 "volt_avoid_intro" = "A forbidden area is used only if no other road exists, or if a stop or the destination is inside it. An area to avoid if possible is left when the detour stays reasonable. Each change rebuilds the planned route.";
 "volt_avoid_add" = "Add an area around the map centre";
 "volt_avoid_empty" = "No area yet. Centre the map on the place to avoid, then add an area.";

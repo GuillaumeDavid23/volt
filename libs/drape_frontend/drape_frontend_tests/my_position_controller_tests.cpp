@@ -286,6 +286,53 @@ UNIT_TEST(SmoothCompass_OldOrBadValues)
   TEST_EQUAL(df::SmoothCompass(1.0, std::numeric_limits<double>::quiet_NaN(), 0.05), 1.0, ());
 }
 
+UNIT_TEST(VehicleTilt_LeansWithTheMap)
+{
+  TEST_EQUAL(df::GetVehicleTilt(0.0), 0.0, ("From above on a flat map"));
+  double previous = 0.0;
+  for (int degrees = 1; degrees <= 60; ++degrees)
+  {
+    double const mapTilt = math::DegToRad(static_cast<double>(degrees));
+    double const tilt = df::GetVehicleTilt(mapTilt);
+    TEST_GREATER_OR_EQUAL(tilt, mapTilt, (degrees));
+    TEST_GREATER_OR_EQUAL(tilt, previous - 1e-9, (degrees));
+    TEST_LESS(tilt - previous, math::DegToRad(5.0), ("No jump when the view goes to 3D", degrees));
+    previous = tilt;
+  }
+}
+
+UNIT_TEST(SmoothDriveCamera_FollowsTheCarThroughATurn)
+{
+  double constexpr kStep = 0.2;
+  // The car turns by 90 degrees in 2 seconds, through the north.
+  double car = math::DegToRad(320.0);
+  double camera = car;
+  double maxLag = 0.0;
+  for (int i = 0; i < 10; ++i)
+  {
+    car = ang::AngleIn2PI(car + math::DegToRad(9.0));
+    camera = df::SmoothDriveCamera(camera, car, kStep);
+    double const lag = ang::GetShortestDistance(camera, car);
+    TEST_GREATER(lag, 0.0, ("The car turns before the map", i));
+    maxLag = std::max(maxLag, lag);
+  }
+  TEST_GREATER(maxLag, math::DegToRad(10.0), ());
+  TEST_LESS(maxLag, math::DegToRad(25.0), ("The road ahead stays ahead"));
+  for (int i = 0; i < 10; ++i)
+    camera = df::SmoothDriveCamera(camera, car, kStep);
+  TEST_LESS(std::abs(ang::GetShortestDistance(camera, car)), math::DegToRad(0.5), ("Behind the car after the turn"));
+}
+
+UNIT_TEST(SmoothDriveCamera_LimitsAndBadValues)
+{
+  double const lag =
+      ang::GetShortestDistance(df::SmoothDriveCamera(0.0, math::DegToRad(170.0), 0.0), math::DegToRad(170.0));
+  TEST_ALMOST_EQUAL_ABS(lag, math::DegToRad(30.0), 1e-9, ("A U-turn is not hidden"));
+  TEST_EQUAL(df::SmoothDriveCamera(1.0, 2.0, 10.0), 2.0, ("Signal back after a tunnel"));
+  TEST_EQUAL(df::SmoothDriveCamera(1.0, std::numeric_limits<double>::quiet_NaN(), 0.2), 1.0, ());
+  TEST_ALMOST_EQUAL_ABS(df::SmoothDriveCamera(1.0, 1.2, -0.5), 1.0, 1e-9, ("The clock went back"));
+}
+
 // VoltNav (native crashes of 17/12 and 20/12): a camera animation that leaves the world, or turns NaN, must not reach
 // ScaleInto, whose LOG(LERROR) aborts Debug builds while driving.
 UNIT_TEST(UsableCameraScreen_RejectsNonFiniteAndBeyondThePole)

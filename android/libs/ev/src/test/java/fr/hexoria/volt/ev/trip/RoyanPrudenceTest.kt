@@ -18,6 +18,7 @@ import fr.hexoria.volt.ev.energy.EnergyFixtures.E208
 import fr.hexoria.volt.ev.routing.TollInfo
 import java.io.File
 import java.util.Locale
+import kotlin.math.ceil
 import kotlin.math.min
 import kotlin.math.roundToLong
 import org.junit.Assert.assertEquals
@@ -130,7 +131,7 @@ class RoyanPrudenceTest {
         val driving = corridor.segments.sumOf { it.lengthKm / it.speedKmh * S_PER_H }
         val detours = plan.stops.sumOf { it.stationOnRoute.detourKm / prefs.detourSpeedKmh * S_PER_H }
         val charging = plan.stops.sumOf { s ->
-            val kw = min(s.stationOnRoute.station.maxPowerKw, E208.dcCurve.peakKw).toInt().toDouble()
+            val kw = min(s.stationOnRoute.station.maxPowerKw, ceil(E208.dcCurve.usefulStationKw)).toInt().toDouble()
             val curve = E208.dcCurve.chargeTimeS(s.arrivalSocPercent, s.departureSocPercent, E208.usableCapacityKwh, kw)
             assertEquals(curve + prefs.stopOverheadS, s.chargeTimeS, 1e-6)
             curve + prefs.stopOverheadS

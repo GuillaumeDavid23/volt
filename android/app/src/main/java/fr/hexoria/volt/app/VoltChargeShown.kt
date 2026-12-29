@@ -32,7 +32,7 @@ internal object VoltChargeShown {
         val now = SystemClock.elapsedRealtime()
         if (roadAtMs == 0L || now - roadAtMs >= ROAD_MS) {
             roadAtMs = now
-            road = VoltRoadAhead.now(context)
+            road = VoltRoadAhead.now(context)?.road
         }
         return road
     }

@@ -25,8 +25,8 @@
   <string name="volt_dash_energy_value">%1$.1f kWh</string>
   <string name="volt_dash_energy_measured">mesurée par la voiture</string>
   <string name="volt_dash_energy_simulated">simulée (simulateur OBD2), pas mesurée</string>
-  <string name="volt_dash_energy_soh">estimée : niveau × capacité, usure comprise</string>
-  <string name="volt_dash_energy_new">estimée : niveau × capacité d’une batterie neuve</string>
+  <string name="volt_dash_energy_soh">estimée, usure comprise</string>
+  <string name="volt_dash_energy_new">estimée pour une batterie neuve</string>
   <string name="volt_dash_soh">Santé batterie</string>
   <string name="volt_dash_soh_value">%1$.1f %%</string>
   <string name="volt_dash_temp">Température batterie</string>
@@ -43,8 +43,8 @@
   <string name="volt_field_note_temp">Température extérieure affichée (°C)</string>
   <string name="volt_field_note_save">Enregistrer</string>
   <string name="volt_field_note_saved">Enregistré. Exporté avec les relevés.</string>
-  <string name="volt_dash_range_basis">estimée à %1$d km/⁠h constants</string>
-  <string name="volt_dash_range_basis_temp">estimée à %1$d km/⁠h constants, %2$d °C</string>
-  <string name="volt_dash_range_motorway">%1$d km sur autoroute (%2$d km/⁠h)</string>
+  <string name="volt_dash_range_basis">estimée à %1$d km/⁠h</string>
+  <string name="volt_dash_range_basis_temp">estimée à %1$d km/⁠h, par %2$d °C</string>
+  <string name="volt_dash_range_motorway">%1$d km à %2$d km/⁠h</string>
   <string name="volt_dash_range_planner_note">Les trajets utilisent le même modèle sur les vraies routes et gardent une marge de sécurité : sur autoroute, ils prévoient une recharge plus tôt que cette autonomie ne le laisse penser.</string>
 </resources>

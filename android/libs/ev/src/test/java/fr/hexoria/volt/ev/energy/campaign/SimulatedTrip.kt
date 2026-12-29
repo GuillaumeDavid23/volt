@@ -18,6 +18,7 @@ import fr.hexoria.volt.ev.charge.ArrivalNow
 import fr.hexoria.volt.ev.charge.ChargeReplanner
 import fr.hexoria.volt.ev.charge.ChargeWatch
 import fr.hexoria.volt.ev.energy.EnergyParamsCatalog
+import fr.hexoria.volt.ev.energy.TripTarget
 import fr.hexoria.volt.ev.energy.WeatherField
 import fr.hexoria.volt.ev.energy.WeatherPoint
 import fr.hexoria.volt.ev.range.LearnedConsumption
@@ -89,6 +90,7 @@ class SimulatedTrip(
     )
 
     init {
+        VoltVehicle.tripMemories.target = { TripTarget(profile.id, "destination") }
         wire()
         VoltVehicle.useEnergyModel(EnergyParamsCatalog.forProfile(profile), LearnedConsumption())
         val hours = List(HOURS) { now + it * MS_PER_MIN * 60 }
@@ -110,9 +112,9 @@ class SimulatedTrip(
         VoltVehicle.use(hub, profile)
     }
 
-    /** The driver types the level of the dashboard, a whole number. */
-    fun type(percent: Double = truth) {
-        truth = if (seen.isEmpty()) percent else truth
+    /** The driver types the level of the dashboard, a whole number; at the start the car may really have [real]. */
+    fun type(percent: Double = truth, real: Double = percent) {
+        truth = if (seen.isEmpty()) real else truth
         typed.enter(percent.roundToInt().toDouble())
         val power = VoltVehicle.estimator.segmentKwh(RouteSegment(PACE, PACE))
         typed.setDriving(ManualVehicleDataProvider.drivingBudgetMs(profile.usableCapacityKwh, power))
@@ -145,6 +147,15 @@ class SimulatedTrip(
         news = true
     }
 
+    /** A stop added, removed or replaced: the guidance stops for the preparation, then goes on along [segments]. */
+    fun changeStops(vararg segments: RouteSegment) {
+        VoltVehicle.setNavigating(false, now)
+        now += PREPARATION_S * MS_PER_S
+        follow(*segments)
+        VoltVehicle.setNavigating(true, now)
+        watch.restart()
+    }
+
     /** No position for [minutes], the car still driving: a long tunnel, a phone without a view of the sky. */
     fun blind(minutes: Int) {
         gps = false
@@ -156,7 +167,12 @@ class SimulatedTrip(
     fun charge(to: Double, minutes: Int) {
         now += minutes * MS_PER_MIN
         truth = to
-        if (adapter) read() else type(to)
+        if (adapter) {
+            read()
+        } else {
+            VoltVehicle.tripEnergy.afterCharge()
+            type(to)
+        }
         watch.restart()
         news = true
     }
@@ -232,6 +248,7 @@ class SimulatedTrip(
         private const val LON = 2.0
         private const val HOURS = 24
         const val RESERVE = 10.0
+        private const val PREPARATION_S = 15
         const val READ_S = 5
         const val LOOK_S = 10
         private const val PACE = 90.0
@@ -245,6 +262,8 @@ class SimulatedTrip(
 
         /** Leaves nothing behind for the other tests. */
         fun over() {
+            VoltVehicle.tripMemories.target = null
+            VoltVehicle.tripMemories.last = null
             VoltVehicle.routeAhead = null
             VoltVehicle.setWeather(null)
             VoltVehicle.setNavigating(false)

@@ -75,7 +75,7 @@
   <string name="volt_obd_not_approved">Niveau OBD2 non validé : il s’affiche ici seulement, la navigation ne l’utilise pas.</string>
   <string name="volt_obd_export_readings">Exporter les relevés horodatés (CSV)</string>
   <string name="volt_obd_export_none">Aucun relevé enregistré pour l’instant.</string>
-  <string name="volt_manual_button">Saisir le niveau affiché au tableau de bord</string>
+  <string name="volt_manual_button">Saisir le niveau de batterie</string>
   <string name="volt_manual_title">Niveau de batterie</string>
   <string name="volt_manual_message">Niveau affiché au tableau de bord, en %. Utilisé 30 minutes, puis VoltNav le redemande.</string>
   <string name="volt_battery_nav_manual">Niveau saisi (moins de 30 min) : utilisé par la navigation comme estimation.</string>

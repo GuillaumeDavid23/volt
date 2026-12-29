@@ -276,6 +276,12 @@ class DriveTest(unittest.TestCase):
             self.assertEqual(1, len(asked))  # asking would start the app
             self.assertEqual(result, self.timed(phone, "fallen", change), self.said())
 
+    def test_a_slow_start_must_not_give_the_arrival_back(self):
+        for by, result in ((0.0, True), (0.05, True), (0.2, False)):
+            phone, asked = ElectricPhone(self.out), []
+            change = lambda said, by=by, asked=asked: (asked.append(1), said | {"dest": f"{11 + int(by * len(asked))} %"})[1]
+            self.assertEqual(result, self.timed(phone, "steady 1", change), self.said())
+
     def test_a_charge_nobody_confirms_keeps_its_level(self):
         for now, left_s, result in (("12 %", 700, True), (None, 700, False), ("12 %", 100, False)):
             phone = ElectricPhone(self.out)

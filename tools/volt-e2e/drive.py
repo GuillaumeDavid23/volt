@@ -9,6 +9,7 @@
   drive.py plan [kept]     notes the charging stops ahead, there must be one; kept: they are those noted
   drive.py replaced   the first of the stops noted by plan gave its place to another, and nothing else changed
   drive.py onward KM  drives off at once: the guidance never stops
+  drive.py steady KM  slowly, on a route that stays: the arrival never climbs by many points
   drive.py fewer      one of the stops noted by plan is gone, the others are the same
   drive.py via N      at least N stops of any kind are ahead on the route
   drive.py cruise MIN MIN minutes at the speed the phone reads: the levels ahead must follow the level now
@@ -555,6 +556,20 @@ class Drive:
         noted.write_text(json.dumps(stops))
         return say("PASS" if stops else "FAIL", f"plan: {len(stops)} charging stop(s) ahead")
 
+    def steady(self, km):
+        """Slowly along the same route: a few kilometres never give the arrival back many points."""
+        told = []
+        for _ in range(int(km * 1000 / TOWN_MPS)):
+            if self.route.length - self.m < 1500 or not self.step(TOWN_MPS, TOWN_MPS * 1.944):
+                break
+            level = percent(str(self.said.get("dest")))
+            if not math.isnan(level) and (not told or told[-1] != level):
+                told.append(level)
+        climb = max((b - min(told[:i + 1]) for i, b in enumerate(told)), default=math.nan)
+        shot("steady")
+        return say("PASS" if climb <= CLIMB_POINTS else "FAIL", f"steady: {km:g} km slowly, arrival "
+                   + ", ".join(f"{level:g}" for level in told) + f" %, up by {climb:g} at most")
+
     def carried(self, km):
         """The app is closed and the car drives on: nothing may be asked meanwhile, that would start the app."""
         self.fix(self.route.place(self.m), 0)
@@ -946,6 +961,8 @@ def main(args):
         return drive.vague(float(args[1]))
     if what == "unanswered":
         return drive.unanswered(*map(float, args[1:]))
+    if what == "steady":
+        return drive.steady(float(args[1]))
     if what == "carried":
         return drive.carried(float(args[1]))
     if what == "onward":

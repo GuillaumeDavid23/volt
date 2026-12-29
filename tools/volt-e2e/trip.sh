@@ -381,6 +381,8 @@ if [ "${VOLT_STORY:-}" = short ]; then
   flow "a town away from the route added" scenarios/town-added.yaml TOWN="${VOLT_TOWN:?}" || exit
   flow "a battery too short is said on the new route" scenarios/gap-said.yaml || fail=1
   drive onward 1 || exit
+  drive steady 5
+  flow "the battery is still told too short" scenarios/gap-said.yaml || fail=1
   python3 "$DIR/gap_log.py" "$VOLT_OUT/logcat.txt" 15 | tee -a "$VOLT_OUT/summary.txt" | grep -q '^PASS' || fail=1
   drive levels
   exit

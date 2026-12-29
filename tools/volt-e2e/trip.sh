@@ -107,7 +107,9 @@ finish() {
   weather end
   adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1
   adb logcat -d -b crash > "$VOLT_OUT/crash.txt"
-  if grep -q "$VOLT_PKG" "$VOLT_OUT/crash.txt"; then say "FAIL crash during the trip (crash.txt)"; fail=1; else say "PASS no crash"; fi
+  # The crash buffer was once empty after a crash that the log of the trip held.
+  grep -aE "Fatal signal .*\($VOLT_PKG\)|AndroidRuntime: Process: $VOLT_PKG," "$VOLT_OUT/logcat.txt" >> "$VOLT_OUT/crash.txt"
+  if grep -aq "$VOLT_PKG" "$VOLT_OUT/crash.txt"; then say "FAIL crash during the trip (crash.txt)"; fail=1; else say "PASS no crash"; fi
   # An empty or cut log proves nothing: it must hold the start of the app and reach the end of the trip.
   adb shell log -t VoltTrip end-of-trip; sleep 2; kill "$LOGCAT" 2> /dev/null
   local anr late; anr=$(grep -c "ANR in $VOLT_PKG" "$VOLT_OUT/logcat.txt")

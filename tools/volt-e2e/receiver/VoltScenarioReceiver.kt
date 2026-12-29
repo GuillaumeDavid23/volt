@@ -3,8 +3,11 @@ package fr.hexoria.volt.app
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.routing.RouteMarkType
@@ -40,7 +43,7 @@ class VoltScenarioReceiver : BroadcastReceiver() {
             ASK_ROUTE -> return setResultData(writeRoute(context).toString())
         }
         if (intent.hasExtra(EXTRA_CAR) || intent.hasExtra(EXTRA_LEVEL)) {
-            return setResultData(drive(context, intent.getStringExtra(EXTRA_CAR), intent.getIntExtra(EXTRA_LEVEL, -1)))
+            return driveWhenReady(context, intent.getStringExtra(EXTRA_CAR), intent.getIntExtra(EXTRA_LEVEL, -1))
         }
         VoltTripPrep.stopObject = VoltStopObjects::of
         VoltTripPrep.beforePlanning = {}
@@ -58,6 +61,24 @@ class VoltScenarioReceiver : BroadcastReceiver() {
             }
         }
         Log.i(TAG, "scenario slow repair: delay $delayMs ms, all=${scenario.all}")
+    }
+
+    /** No screen lets a driver change anything before the core is there: neither does this, it waits for it. */
+    private fun driveWhenReady(context: Context, id: String?, level: Int) {
+        val core = MwmApplication.from(context).organicMaps
+        if (core.arePlatformAndCoreInitialized()) return setResultData(drive(context, id, level))
+        val answer = goAsync()
+        val main = Handler(Looper.getMainLooper())
+        main.post(object : Runnable {
+            override fun run() {
+                if (!core.arePlatformAndCoreInitialized()) {
+                    main.postDelayed(this, READY_EVERY_MS)
+                    return
+                }
+                answer.resultData = drive(context, id, level)
+                answer.finish()
+            }
+        })
     }
 
     /** The id of the vehicle now driven, « none » without a vehicle or for one the catalogue does not have. */
@@ -137,6 +158,7 @@ class VoltScenarioReceiver : BroadcastReceiver() {
         const val EXTRA_CAR = "car"
         const val EXTRA_LEVEL = "level"
         const val CAR_BACK = "back"
+        const val READY_EVERY_MS = 20L
         const val EXTRA_DELAY = "delay"
         const val EXTRA_ALL = "all"
         const val EXTRA_OFF = "off"

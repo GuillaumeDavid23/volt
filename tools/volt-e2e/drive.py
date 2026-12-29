@@ -6,6 +6,7 @@
   drive.py miss       to the next motorway exit, then straight on: a new route must come from where the car is
   drive.py miss road  the same at 108 km/h along the real motorway (OpenStreetMap), not a straight line
   drive.py near       to a car park 100 m or so from the destination, beside the road: the guidance must end by itself
+  drive.py typed PCT  the level now is the one typed; own PCT: it is not the one typed for another car
   drive.py plan [kept]     notes the charging stops ahead, there must be one; kept: they are those noted
   drive.py replaced   the first of the stops noted by plan gave its place to another, and nothing else changed
   drive.py onward KM  drives off at once: the guidance never stops
@@ -604,6 +605,24 @@ class Drive:
         return say("PASS" if right else "FAIL", f"fallen: {before['now']} before, {self.said.get('now')} after {km:g} km "
                    f"with the app closed, {self.said.get('dest')} at the end")
 
+    def typed(self, level):
+        """The level typed while the route was calculated is the one said: only standing since may have taken a point."""
+        for _ in range(4):
+            self.fix(self.route.place(self.m), 0)
+        shot("typed")
+        now = percent(str(self.said.get("now")))
+        return say("PASS" if level - 1 <= now <= level else "FAIL", f"typed: {level:g} % typed, {now:g} % now")
+
+    def own(self, other):
+        """The car has its own level again, lower than before it was driven, nothing of the [other] car's level."""
+        before = percent(str(json.loads((OUT / CARRIED_FILE).read_text())["now"]))
+        for _ in range(4):
+            self.fix(self.route.place(self.m), 0)
+        shot("own")
+        now = percent(str(self.said.get("now")))
+        return say("PASS" if other + 10 < now < before else "FAIL",
+                   f"own: {before:g} % before, {now:g} % now, {other:g} % typed for the other car")
+
     def onward(self, km):
         """Drives off at once, whatever is being worked out: the guidance is there at every fix."""
         fixes = 0
@@ -967,6 +986,8 @@ def main(args):
         return drive.unanswered(*map(float, args[1:]))
     if what == "steady":
         return drive.steady(float(args[1]))
+    if what in ("typed", "own"):
+        return getattr(drive, what)(float(args[1]))
     if what == "carried":
         return drive.carried(float(args[1]))
     if what == "onward":

@@ -30,6 +30,7 @@
 #   short: VOLT_TOWN added with VOLT_LEVEL %, not enough for the way through it: said within seconds.
 #   early: the level typed on the home screen 20 minutes before leaving, the app closed in between.
 #   carried: the app closed on the way, opened again 5, 15 then 20 km further on.
+#   retyped, other-car: closed on the way, and the level typed, or another car driven, while the route is calculated.
 #   unanswered: « did you charge? » left without an answer for more than ten minutes of road.
 #   unreached: VOLT_TOWN added without a network nor its map: the route of now goes on.
 #   fewer: two charges left after one that ends full: one goes, the other stays.
@@ -78,6 +79,13 @@ memory() {
   printf '%s\t%s\n' "$1" "$mb" >> "$VOLT_OUT/memory.tsv"
 }
 pid() { adb shell pidof "$VOLT_PKG" | tr -d '\r'; }
+while_routing() { # while_routing <line of the log> <broadcast ...>: sent as soon as a route is calculated after that line
+  local from=$1 extras; shift
+  for _ in $(seq 1 1200); do tail -n "+$((from + 1))" "$VOLT_OUT/logcat.txt" | grep -aq "Calculating the route" && break; sleep 0.1; done
+  for extras in "$@"; do
+    adb shell "am broadcast -n $VOLT_PKG/fr.hexoria.volt.app.VoltScenarioReceiver $extras" < /dev/null >> "$VOLT_OUT/scenario.txt"
+  done
+}
 open_app() { adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$VOLT_PKG/$VOLT_LAUNCHER" > /dev/null; }
 online() { # online <on|off>: waits until the phone really has a network, or none
   local state=off
@@ -365,6 +373,22 @@ if [ "${VOLT_STORY:-}" = carried ]; then
     flow "the trip is resumed $km km further on" interruptions/resume.yaml DEST="$DEST" PASS_LEVEL=yes || exit
     drive fallen
   done
+  exit
+fi
+if [ "${VOLT_STORY:-}" = retyped ] || [ "${VOLT_STORY:-}" = other-car ]; then
+  # Closed on the way, opened again further on; while the route is calculated, the driver types the level, or looks at
+  # another car and comes back: the way driven before is not taken off a level typed since, nor any other car's.
+  VOLT_REAL=yes drive go 5 && drive levels && drive carried "${VOLT_KM:-15}" || exit
+  opened=$(wc -l < "$VOLT_OUT/logcat.txt")
+  if [ "$VOLT_STORY" = retyped ]; then while_routing "$opened" "--ei level 70" & changing=$!
+  else while_routing "$opened" "--es car openev:peugeot/e_208/2024/e_208 --ei level 40" "--es car back" & changing=$!; fi
+  open_app
+  if [ "$VOLT_STORY" = retyped ]; then flow "the trip is resumed" interruptions/resume.yaml DEST="$DEST" PASS_LEVEL=yes || exit
+  else flow "the trip is resumed" interruptions/resume.yaml DEST="$DEST" || exit; fi
+  wait "$changing"
+  python3 "$DIR/route_race.py" "$VOLT_OUT/logcat.txt" "$opened" | tee -a "$VOLT_OUT/summary.txt" | grep -q '^PASS' || fail=1
+  if [ "$VOLT_STORY" = retyped ]; then drive typed 70; else drive own 40; fi
+  drive go 5; drive levels
   exit
 fi
 if [ "${VOLT_STORY:-}" = unanswered ]; then

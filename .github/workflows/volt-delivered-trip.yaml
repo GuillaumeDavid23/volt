@@ -49,7 +49,6 @@ env:
   # Maps of the destinations, with their search packs: on the phone from the start, kept from one run to the next
   # (tools/volt-e2e/phone_data.py), but for the jobs with VOLT_FRESH, where the app downloads them all from our server.
   PHONE_MAPS: France_Upper Normandy,France_Lower Normandy_Calvados
-  RECEIVER: 55971ab1013efdde02611aff3cbf459abb90f8d9
 
 jobs:
   new:
@@ -91,12 +90,12 @@ jobs:
           sparse-checkout: |
             tools/volt-e2e
 
-      # One receiver for all of them: drive.py asks it what an older commit did not say yet, and it calls nothing newer.
+      # One receiver for all of them (tools/volt-e2e/receiver): drive.py asks it what an older commit did not say yet,
+      # and it calls nothing newer.
       - name: What to build
         id: what
         run: |
-          mkdir -p "$RUNNER_TEMP/receiver" && git fetch -q --depth=1 origin "$RECEIVER"
-          git show FETCH_HEAD:android/app/src/debug/java/fr/hexoria/volt/app/VoltScenarioReceiver.kt > "$RUNNER_TEMP/receiver/VoltScenarioReceiver.kt"
+          cp -r tools/volt-e2e/receiver "$RUNNER_TEMP/receiver"
           read -r commit more <<< "${WANTED:-$FIX}"
           { echo "commit=$commit"; echo "more=$more"; } >> "$GITHUB_OUTPUT"
           echo "key=delivered-$commit${more:+-$(sha256sum <<< "$more" | cut -c1-16)}-$(sha256sum "$RUNNER_TEMP/receiver/VoltScenarioReceiver.kt" | cut -c1-16)${RELAY:+-relay}" >> "$GITHUB_OUTPUT"
@@ -658,6 +657,8 @@ jobs:
         include:
           - { name: the app closed while the car drives 15 km, report: carried-15, story: carried, start: 90, km: 15, dest: Le Havre }
           - { name: the app closed while the car drives on, report: carried, story: carried, start: 90, dest: Le Havre }
+          - { name: the level typed while the route comes back, report: retyped, story: retyped, start: 90, dest: Le Havre }
+          - { name: another car driven while the route comes back, report: other-car, story: other-car, start: 90, dest: Le Havre }
           - { name: position network and app lost, report: lost, story: reference, from: 50.1055 1.8358, dest: Le Havre, start: 100 }
           - { name: a trip resumed before its charge, report: resumed, story: reference, from: 50.1055 1.8358, dest: Le Havre, start: 100 }
           - { name: the level typed 20 minutes before leaving, report: early, story: early, start: 60, dest: Le Havre }
@@ -828,7 +829,7 @@ jobs:
         include:
           - { name: leaves the charger with more than at the start, report: energy-more, start: '', dest: Le Havre, leave: 70 }
           - { name: leaves the charger with less than at the start, report: energy-less, start: 100, dest: Caen, leave: 90 }
-          # To add once RECEIVER tells the question on screen: { report: energy-short, start: 100, dest: Caen, spare: 4 }
+          # To add once the receiver tells the question on screen: { report: energy-short, start: 100, dest: Caen, spare: 4 }
     env:
       CAR: electric
       VOLT_STORY: energy

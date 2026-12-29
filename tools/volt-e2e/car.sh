@@ -150,7 +150,7 @@ end_guidance() {
   local w; w=${VOLT_SCREEN%%x*}
   touch_map; sleep 1; at 3 '%$' > /dev/null || { touch_map; sleep 1; }
   adb shell input tap $((w - 50)) 124
-  tap 10 '^Arrêter le guidage$' && tap 10 '^Terminer$' && home 20
+  tap 10 '^(Arrêter le guidage|Stop guidance)$' && tap 10 '^(Terminer|End|Finish|Stop)$' && home 20
 }
 # The time left of an alert is a moving bar in one of the two looks of the host: `uiautomator` waits for a still screen
 # and reads nothing until it is gone. The first button is then pressed where the captures show it.
@@ -158,7 +158,7 @@ add_stop() {
   local y=260
   sleep 40; adb exec-out screencap -p -d "$DISPLAY_ID" > "$VOLT_OUT/08-charge-offered.png" 2> /dev/null
   tap 1 '^Ajouter' && return 0
-  [ "${VOLT_SCREEN%%x*}" -gt 1100 ] || y=292
+  [ "${VOLT_SCREEN%%x*}" -gt 1100 ] || y=276
   adb shell input tap 172 $y
 }
 # Offered once per trip, and the levels above have used it up: a new trip has its own. The car is parked, so only a

@@ -146,4 +146,7 @@ enum class MessagePriority
 };
 
 std::string_view DebugPrint(Message::Type msgType);
+/// Volt: messages of the map read with the old style. The end of an old read must not count for the new tiles, or the
+/// old map goes away with nothing to replace it.
+bool IsObsoleteAfterStyleSwitch(Message const & message);
 }  // namespace df

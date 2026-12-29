@@ -286,6 +286,21 @@ UNIT_TEST(SmoothCompass_OldOrBadValues)
   TEST_EQUAL(df::SmoothCompass(1.0, std::numeric_limits<double>::quiet_NaN(), 0.05), 1.0, ());
 }
 
+UNIT_TEST(VehicleTilt_LeansWithTheMap)
+{
+  TEST_EQUAL(df::GetVehicleTilt(0.0), 0.0, ("From above on a flat map"));
+  double previous = 0.0;
+  for (int degrees = 1; degrees <= 60; ++degrees)
+  {
+    double const mapTilt = math::DegToRad(static_cast<double>(degrees));
+    double const tilt = df::GetVehicleTilt(mapTilt);
+    TEST_GREATER_OR_EQUAL(tilt, mapTilt, (degrees));
+    TEST_GREATER_OR_EQUAL(tilt, previous - 1e-9, (degrees));
+    TEST_LESS(tilt - previous, math::DegToRad(5.0), ("No jump when the view goes to 3D", degrees));
+    previous = tilt;
+  }
+}
+
 UNIT_TEST(SmoothDriveCamera_FollowsTheCarThroughATurn)
 {
   double constexpr kStep = 0.2;

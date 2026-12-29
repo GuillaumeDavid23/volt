@@ -28,6 +28,10 @@ class ScreenBase;
 
 namespace df
 {
+// Volt: angle from which a vehicle is seen on a map tilted by |mapTilt|, in radians. The driving view is close to a
+// view from above, where a car is only a roof: the vehicle is leaned to show its back, its wheels and its lights.
+double GetVehicleTilt(double mapTilt);
+
 class Arrow3d
 {
   using Base = dp::MeshObject;
@@ -44,6 +48,7 @@ public:
   {
     std::optional<PreloadedMeshData> m_meshData;
     std::optional<PreloadedMeshData> m_shadowMeshData;
+    std::optional<PreloadedMeshData> m_headlightsMeshData;
     bool m_arrowMeshTexturingEnabled = false;
     glsl::vec2 m_texCoordFlipping{0.0f, 1.0f};
 
@@ -56,6 +61,7 @@ public:
 
     std::optional<dp::Color> m_color;
     std::optional<dp::Color> m_haloColor;
+    bool m_isVehicle = false;
   };
 
   static PreloadedData PreloadMesh(std::optional<Arrow3dCustomDecl> const & customDecl,
@@ -89,16 +95,17 @@ public:
 private:
   // Returns transform matrix and normal transform matrix.
   std::pair<glsl::mat4, glsl::mat4> CalculateTransform(ScreenBase const & screen, float dz, float scaleFactor,
-                                                       dp::ApiVersion apiVersion) const;
+                                                       glsl::vec3 const & offset, dp::ApiVersion apiVersion) const;
   void RenderArrow(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramManager> mng, dp::MeshObject & mesh,
                    ScreenBase const & screen, gpu::Program program, dp::Color const & color, float dz,
-                   float scaleFactor);
+                   float scaleFactor, glsl::vec3 const & offset = glsl::vec3(0.0f));
 
   dp::MeshObject m_arrowMesh;
   bool const m_arrowMeshTexturingEnabled;
   glsl::vec2 const m_texCoordFlipping{0.0f, 1.0f};  // Y is flipped by default.
 
   drape_ptr<dp::MeshObject> m_shadowMesh;
+  drape_ptr<dp::MeshObject> m_headlightsMesh;
 
   bool m_isValid = false;
 
@@ -118,5 +125,6 @@ private:
 
   std::optional<dp::Color> m_color;
   std::optional<dp::Color> m_haloColor;
+  bool const m_isVehicle;
 };
 }  // namespace df

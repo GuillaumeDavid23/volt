@@ -212,6 +212,8 @@ void GLProgramParamsSetter::Apply(ref_ptr<dp::GraphicsContext> context, ref_ptr<
   Parameter::CheckApply(guard, "u_transform", params.m_transform);
   Parameter::CheckApply(guard, "u_normalTransform", params.m_normalTransform);
   Parameter::CheckApply(guard, "u_color", params.m_color);
+  Parameter::CheckApply(guard, "u_light", params.m_light);
+  Parameter::CheckApply(guard, "u_view", params.m_view);
   Parameter::CheckApply(guard, "u_texCoordFlipping", params.m_texCoordFlipping);
 }
 

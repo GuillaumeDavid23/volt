@@ -9,3 +9,7 @@ tags: [reroute]
 - assertVisible: ^(Remove the stop|Retirer l.arrêt)$
 - assertVisible: ^(Keep|Garder)$
 - takeScreenshot: spare-asked
+# Read here: `uiautomator` waits for a still screen, and gives nothing while the panel of the guidance changes.
+- copyTextFrom:
+    text: (Charge no longer needed|Recharge plus nécessaire).*
+- evalScript: ${console.log('SPARE ' + maestro.copiedText)}

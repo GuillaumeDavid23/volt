@@ -25,6 +25,7 @@
 #   spare: the level corrected upwards makes a planned charge useless (spare-charge.sh). VOLT_ANSWER=keep: it is kept.
 #   kept: the second route chosen, a charge added on the way then removed: the same route, and a map that keeps up.
 #   twice: the level corrected upwards then downwards during the guidance.
+#   learned: VOLT_OLD_APK has a car that learned, then the update: the garage opens and the car keeps it all.
 #   guidance: an exit missed at 108 km/h along the real motorway, then parked close to the destination, not at it.
 #   map: the chargers drawn on the map, one to confirm touched, the slow ones hidden (map-chargers.sh).
 #   VOLT_CLOCK=1850: the phone is set to that hour first.
@@ -154,8 +155,20 @@ update() {
   else say "FAIL update refused over $was: $(tail -1 <<< "$why")"; fail=1; exit; fi
   if [ "$(maps)" = "$before" ]; then say "PASS the maps are kept"; else say "FAIL maps lost by the update"; fail=1; fi
 }
+if [ "${VOLT_STORY:-}" = learned ]; then
+  # A car that has learned in the version on the phone, then the update: the garage opens, the car and its drives stay.
+  garage="/data/data/$VOLT_PKG/files/volt_garage.json"
+  adb shell am force-stop "$VOLT_PKG"
+  adb exec-out cat "$garage" | python3 "$DIR/learned_garage.py" teach > "$VOLT_OUT/garage-before.json"
+  adb exec-in "cat > $garage" < "$VOLT_OUT/garage-before.json"
+  open_app; sleep 20
+  adb exec-out cat "$garage" > "$VOLT_OUT/garage-old.json"
+  python3 "$DIR/learned_garage.py" check "$VOLT_OUT/garage-before.json" "$VOLT_OUT/garage-old.json" > /dev/null \
+    || { say "FAIL the version before did not keep the car that learned: nothing is proven"; fail=1; exit; }
+fi
 if [ -n "${VOLT_OLD_APK:-}" ] && [ "${VOLT_STORY:-}" != update ]; then update; open_app; fi
 
+if [ "${VOLT_STORY:-}" = learned ]; then flow "the garage opens with its car after the update" scenarios/garage-open.yaml CAR=Kona || exit; fi
 if [ "${VOLT_STORY:-}" = chargers ]; then . "$DIR/chargers-state.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = map ]; then . "$DIR/map-chargers.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = abroad ]; then flow "a trip abroad: $DEST" scenarios/abroad.yaml DEST="$DEST" AT="$VOLT_AT" START="${VOLT_START:-}"; exit; fi
@@ -212,6 +225,13 @@ if [ -n "$(find "$VOLT_OUT/maestro" -name 14-other-route-chosen.png)" ]; then
 else say "INFO no other route to choose from"; fi
 memory guidance
 "$DIR/guidance_look.sh" || fail=1
+if [ "${VOLT_STORY:-}" = learned ]; then
+  drive levels && drive go 10 && drive levels
+  adb exec-out cat "$garage" > "$VOLT_OUT/garage-after.json"
+  said=$(python3 "$DIR/learned_garage.py" check "$VOLT_OUT/garage-before.json" "$VOLT_OUT/garage-after.json") || fail=1
+  say "$said"
+  exit
+fi
 if [ "${VOLT_STORY:-}" = arriving ]; then
   registered() { grep -ac "Registering downloaded file: .* Map ; success: 1" "$VOLT_OUT/logcat.txt"; }
   before=$(registered)

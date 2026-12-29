@@ -138,6 +138,16 @@ class DriveTest(unittest.TestCase):
         self.assertEqual([True, True], self.drive(phone, "walk 150", "charging"))
         self.assertEqual([False], self.drive(phone, "plan"))
 
+    def test_without_a_stop_left_only_the_level_now_must_fall(self):
+        phone = ElectricPhone(self.out)
+        with mock.patch.object(drive, "OUT", self.out):
+            before = {"now": "60%", "next": "Hesdin", "dest": "48%"}
+            for level, result in (("56%", True), ("60%", False)):
+                (self.out / drive.LEVELS_FILE).write_text(json.dumps(before))
+                trip = mock.Mock(said=before | {"now": level})
+                with mock.patch.object(drive, "say", self.say):
+                    self.assertEqual(result, drive.Drive.levels(trip, "lower"))
+
     def test_a_charge_closed_by_a_walk_is_a_failure(self):
         phone = ElectricPhone(self.out, closes_at=100)
         self.drive(phone, "charge 0")

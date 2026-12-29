@@ -16,13 +16,13 @@ online off
 drive go 5 && flow "guidance without a network" interruptions/position-back.yaml
 online on
 
-drive leave || exit
+drive leave && drive levels || exit
 adb root > /dev/null 2>&1; adb wait-for-device
 killed=$(pid); adb shell kill -9 "$killed"
 for _ in $(seq 1 50); do [ "$(pid)" != "$killed" ] && break; sleep 0.2; done
 flow "the trip is resumed after the process was killed" interruptions/resume.yaml DEST="$DEST" || exit
 drive resumed
-drive levels lower
+drive levels same
 if [ "${VOLT_WHOLE:-}" = yes ]; then
   drive arrive && flow "back to the map after the arrival" trip/after.yaml
 else drive go 40; fi

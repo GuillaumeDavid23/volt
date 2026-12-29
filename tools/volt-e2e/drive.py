@@ -488,14 +488,16 @@ class Drive:
         noted.write_text(json.dumps(now))
         if not since:
             return say("INFO", f"levels: {text}")
+        # Without a stop left, "next" is a street both times.
+        street = math.isnan(percent(now["next"])) and math.isnan(percent(before["next"]))
         if since == "same":
-            # A level lost is a failure too: nan compares false. Without a stop left, "next" is a street both times.
-            street = math.isnan(percent(now["next"])) and math.isnan(percent(before["next"]))
+            # A level lost is a failure too: nan compares false.
             moved = [k for k in now if not abs(percent(now[k]) - percent(before[k])) <= SAME_POINTS
                      and not (k == "next" and street)]
             return say("FAIL" if moved else "PASS", f"levels: {text}; before " + "/".join(before.values())
                        + (f", moved: {', '.join(moved)}" if moved else ""))
-        stuck = [k for k in ("now", "next") if not percent(now[k]) < percent(before[k])]
+        stuck = [k for k in ("now", "next") if not percent(now[k]) < percent(before[k])
+                 and not (k == "next" and street)]
         return say("FAIL" if stuck else "PASS", f"levels: {text}; before " + "/".join(before.values())
                    + (f", stuck: {', '.join(stuck)}" if stuck else ""))
 

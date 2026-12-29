@@ -164,16 +164,21 @@ data class ResumeLevelHold(val level: ResumeLevel, val decidedAtMs: Long) {
             battery.timestampMs > decidedAtMs
         if (newer) return null
         return when (level) {
-            is ResumeLevel.Used -> {
-                // Driven since, with VoltNav closed: the level decided then is better than the one left. A doubt that
-                // remains on that way is told on the road, it does not hold the driver here.
-                val since = battery?.takeIf { usable && it.origin == DataOrigin.ESTIMATED }?.socPercent
-                    ?.takeIf { level.socPercent - it > USED_SINCE_POINTS }
-                BatteryInput.Use(since ?: level.socPercent, level.origin)
-            }
-
+            is ResumeLevel.Used -> since(level, battery?.takeIf { it.origin == DataOrigin.ESTIMATED }, usable)
             is ResumeLevel.Asked -> BatteryInput.Ask(level.lastSocPercent, battery?.origin)
         }
+    }
+
+    /**
+     * Driven since the card, with VoltNav closed: the [estimate] is better than the level decided then. A doubt that
+     * remains on that way is told on the road, it does not hold the driver here; a level lost is asked (null).
+     */
+    private fun since(level: ResumeLevel.Used, estimate: BatteryState?, usable: Boolean): BatteryInput? {
+        val decided = BatteryInput.Use(level.socPercent, level.origin)
+        if (estimate == null) return decided
+        val lower = level.socPercent - estimate.socPercent > USED_SINCE_POINTS
+        if (!usable && (lower || estimate.toConfirm)) return null
+        return if (lower) decided.copy(socPercent = estimate.socPercent) else decided
     }
 
     companion object {

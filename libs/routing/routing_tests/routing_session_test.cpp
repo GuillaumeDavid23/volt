@@ -16,6 +16,7 @@
 #include "geometry/point_with_altitude.hpp"
 
 #include "base/logging.hpp"
+#include "base/scope_guard.hpp"
 
 #include <chrono>
 #include <initializer_list>
@@ -1173,6 +1174,59 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltStopGoneByWithoutA
     TEST_EQUAL(fix(775.0, 1069.0), SessionState::OnRoute, ());
     TEST_EQUAL(passed, 1, ());
     TEST_EQUAL(fix(800.0, 1070.0), SessionState::OnRoute, ());
+    m_session->SetCheckpointCallback(nullptr);
+    checked.Signal();
+  });
+  TEST(checked.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
+}
+
+// The same where the next leg goes south-west: found with the heading of the car, not with that of a receiver that
+// always says north.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltStopGoneByHeadingSouthWest)
+{
+  double constexpr kBearing = 211.0;
+  m2::PointD const way(sin(math::DegToRad(kBearing)), cos(math::DegToRad(kBearing)));
+  auto const route = kTestRoute;
+  SCOPE_GUARD(restore, [&route] { kTestRoute = route; });
+  kTestRoute[3] = kTestRoute[2] + way;
+
+  TimedSignal built;
+  size_t counter = 0;
+  size_t askedFromIdx = 0;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<StopRouter>(counter, askedFromIdx), nullptr);
+    m_session->SetRoutingCallbacks([&built](RoutesResult const &, RouterResultCode) {
+      built.Signal();
+    }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
+    m_session->BuildRoute(Checkpoints({kTestRoute[0], kTestRoute[2], kTestRoute[3]}), RouterDelegate::kNoTimeout);
+  });
+  TEST(built.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+
+  TimedSignal checked;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]
+  {
+    size_t passed = 0;
+    m_session->SetCheckpointCallback([&passed](size_t idx) { passed = idx; });
+    TEST(m_session->EnableFollowMode(), ());
+    // |alongM| from the stop on the next leg, before it on the present one when negative.
+    auto const fix = [&, this](double alongM, double timeSec, double bearing)
+    {
+      auto const at = alongM < 0.0 ? mercator::GetSmPoint(kTestRoute[2], 0.0, alongM)
+                                   : mercator::GetSmPoint(kTestRoute[2], way.x * alongM, way.y * alongM);
+      auto info = VoltFix(at, 28.0, timeSec);
+      info.m_bearing = bearing;
+      return m_session->OnLocationPositionChanged(info);
+    };
+    TEST_EQUAL(fix(-1000.0, 1000.0, 0.0), SessionState::OnRoute, ());
+    fix(1000.0, 1060.0, 0.0);
+    fix(1028.0, 1061.0, 0.0);
+    TEST_EQUAL(passed, 0, ("North is not the way of the route"));
+    fix(1056.0, 1062.0, kBearing);
+    TEST_EQUAL(passed, 0, ("One position is not enough"));
+    TEST_EQUAL(fix(1084.0, 1063.0, kBearing), SessionState::OnRoute, ());
+    TEST_EQUAL(passed, 1, ());
     m_session->SetCheckpointCallback(nullptr);
     checked.Signal();
   });

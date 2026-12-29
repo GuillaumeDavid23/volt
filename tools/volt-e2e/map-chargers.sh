@@ -9,20 +9,23 @@ drawn() { # drawn <true|false>: the last line of the log with that choice, waite
     sleep 2
   done
 }
-look() { # look <lat,lon> <zoom> <capture>
+look() { # look <lat,lon> <zoom> <capture> [seconds]
   adb shell am start -W -a android.intent.action.VIEW -d "'geo:$1?z=$2'" "$VOLT_PKG" > /dev/null
-  sleep 8
+  sleep "${4:-20}" # the emulator draws slowly
   adb exec-out screencap -p > "$VOLT_OUT/$3.png"
 }
 all=$(drawn false)
 if [ "${all%% *}" -gt 40000 ] 2> /dev/null; then say "PASS $all"
 else say "FAIL the chargers of the map are not drawn: ${all:-nothing in the log}"; fail=1; exit; fi
 CENTRE=49.8925,2.3002 # a charger only OpenStreetMap knows
-for z in 12 14 16; do look $CENTRE $z "map-zoom-$z"; done
+for z in 12 14; do look $CENTRE $z "map-zoom-$z"; done
+look $CENTRE 16 map-zoom-16 60
+# A site of 175 kW, two chargers of 22 kW and one of 11 kW around: what a driver looks for must be there.
+look 49.87100,2.30300 16 map-fast 60
 flow "a charger to confirm says so" scenarios/map-charger.yaml
 flow "chargers under 22 kW hidden from the garage" scenarios/hide-slow.yaml || exit
 fast=$(drawn true)
 if [ "${fast%% *}" -lt "${all%% *}" ] 2> /dev/null; then say "PASS $fast"
 else say "FAIL the slow chargers are still drawn: ${fast:-nothing in the log}"; fail=1; fi
-look 49.87047,2.30238 16 map-slow-hidden
+look 49.87100,2.30300 16 map-slow-hidden 60
 memory map

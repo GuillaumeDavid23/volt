@@ -8,7 +8,7 @@ tags: [reroute]
       notVisible: (?s).*(à confirmer|to be confirmed).*
     commands:
       - tapOn:
-          point: 50%,50%
+          point: 50%,36% # the middle of the map left above the panel
 - extendedWaitUntil:
     visible: (?s).*(à confirmer|to be confirmed).*
     timeout: 10000

@@ -133,6 +133,34 @@ class VoltChargeStopTest {
         assertEquals("the next stop has its own", View.VISIBLE, row.visibility)
     }
 
+    /** The levels change height while the car is parked: 2 taps out of 6 opened the panel instead of the charge. */
+    @Test
+    fun theLevelsDoNotMoveTheOfferUnderTheFinger() {
+        val panel = LayoutInflater.from(ContextThemeWrapper(app, R.style.MwmTheme))
+            .inflate(R.layout.layout_nav_bottom, null)
+        val row = panel.findViewById<View>(R.id.volt_nav_charge_prompt)
+        val levels = panel.findViewById<View>(R.id.volt_nav_energy_trio)
+        VoltChargeOffer.bind(panel, null)
+        VoltChargeOffer.bind(panel, mark("⚡ Station"))
+        assertEquals(View.VISIBLE, row.visibility)
+        fun belowOffer(levelsPx: Int): Int {
+            levels.visibility = View.VISIBLE
+            levels.layoutParams.height = levelsPx
+            levels.requestLayout()
+            val width = View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY)
+            panel.measure(width, View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            panel.layout(0, 0, panel.measuredWidth, panel.measuredHeight)
+            var bottom = row.height
+            var v = row
+            while (v !== panel) {
+                bottom += v.top
+                v = v.parent as View
+            }
+            return panel.height - bottom
+        }
+        assertEquals(belowOffer(100), belowOffer(260))
+    }
+
     @Test
     fun drivingOnWithTheChargeOpenKeepsTheEstimateAndAsks() {
         VoltVehicle.use(null, VehicleProfile.PEUGEOT_E208_2020)

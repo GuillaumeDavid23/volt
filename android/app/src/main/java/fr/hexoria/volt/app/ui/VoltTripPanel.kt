@@ -293,6 +293,7 @@ object VoltTripPanel {
         override fun checkAvailability(button: View) {
             button.isEnabled = false
             VoltChargeAvailability.refresh(ctx) { ok ->
+                button.isEnabled = true
                 if (!ok) Toast.makeText(ctx, R.string.volt_trip_availability_failed, Toast.LENGTH_LONG).show()
                 VoltTripPrep.onInputsChanged()
                 VoltTripPrep.notifyChanged()

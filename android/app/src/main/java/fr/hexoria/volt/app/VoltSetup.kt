@@ -123,9 +123,9 @@ object VoltSetup {
 
     /** Battery level carried forward between reliable readings, from GPS distance and the consumption model. */
     val estimate = SocEstimator(
-        { km, speedKmh -> VoltVehicle.estimator.segmentKwh(RouteSegment(km, speedKmh)) },
+        { VoltVehicle.followedKwh(it) },
         { VoltVehicle.profile.usableCapacityKwh },
-        rawKwhFor = { km, speedKmh -> VoltVehicle.estimator.rawSegmentKwh(RouteSegment(km, speedKmh)) },
+        rawKwhFor = { VoltVehicle.followedKwh(it, raw = true) },
         limits = { SocEstimator.Limits.of(VoltVehicle.profile) },
     )
 

@@ -208,7 +208,7 @@
 "volt_weather_source_offline" = "%1$@ · météo en ligne désactivée";
 "volt_car_prep_arrival" = "arrivée %1$ld %%";
 "volt_nav_battery_charging_planned" = "%1$@Recharge prévue sur le trajet";
-"volt_nav_duration_charge" = "dont %1$@ de recharge";
+"volt_nav_duration_charge" = "dont %1$@ d’arrêt";
 "volt_value_unknown" = "–";
 "volt_stop_subtitle" = "%1$@ %2$ld kW · %3$ld %% → %4$ld %%";
 "volt_prep_open" = "Détails";
@@ -238,7 +238,7 @@
 "volt_trip_start_line" = "Départ · %1$ld %%";
 "volt_trip_departure_unknown" = "Départ · niveau à indiquer";
 "volt_trip_charge_line" = "%1$ld km · arr. %2$@ · %3$ld %% → %4$ld %%";
-"volt_trip_charge_time" = "Recharge %1$@";
+"volt_trip_charge_time" = "Arrêt %1$@";
 "volt_trip_station_power" = "Borne %1$ld kW";
 "volt_trip_arrival_title" = "Arrivée";
 "volt_trip_arrival_detail" = "arr. %1$@ · %2$ld %% à l'arrivée";
@@ -258,7 +258,7 @@
 "volt_trip_availability_too_far" = "statut non utilisé : arrivée dans plus de 30 min";
 "volt_trip_check_availability" = "Vérifier l'état des bornes (environ 7 Mo)";
 "volt_trip_availability_failed" = "L'état des bornes n'a pas pu être téléchargé.";
-"volt_prep_charge_time" = "%1$@ de charge";
+"volt_prep_charge_time" = "%1$@ d’arrêt";
 "volt_prep_soc_range" = "%1$ld → %2$ld %%";
 "volt_prep_direct_none" = "Aucune recharge nécessaire";
 "volt_topup_title_below" = "Arrivée à %1$ld %%, sous votre réserve de %2$ld %%";
@@ -290,8 +290,8 @@
 "volt_charger_section_before" = "Avant d’y aller";
 "volt_charger_section_charger" = "La borne";
 "volt_charger_availability_short" = "Disponibilité inconnue : à vérifier sur place.";
-"volt_charger_here" = "Station IRVE à moins de 25 m";
-"volt_charger_nearby" = "Station IRVE la plus proche, à %1$ld m";
+"volt_charger_here" = "Station de recharge à moins de 25 m";
+"volt_charger_nearby" = "Station de recharge la plus proche, à %1$ld m";
 "volt_charger_network_unknown" = "Opérateur non renseigné";
 "volt_charger_power_kw" = "%1$@ kW";
 "volt_charger_class_normal" = "Recharge normale, maximum de la station";

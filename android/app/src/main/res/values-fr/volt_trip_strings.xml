@@ -178,7 +178,7 @@
   <string name="volt_trip_card_infeasible">Irréalisable avec ce niveau</string>
   <string name="volt_trip_departure_unknown">Départ · niveau à indiquer</string>
   <string name="volt_trip_charge_line">%1$d km · arr. %2$s · %3$d %% → %4$d %%</string>
-  <string name="volt_trip_charge_time">Recharge %1$s</string>
+  <string name="volt_trip_charge_time">Arrêt %1$s</string>
   <string name="volt_trip_station_power">Borne %1$d kW</string>
   <string name="volt_trip_arrival_title">Arrivée</string>
   <string name="volt_trip_arrival_detail">arr. %1$s · %2$d %% à l\'arrivée</string>

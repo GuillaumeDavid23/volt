@@ -62,11 +62,11 @@ class CalibrationExclusionTest {
     @Test
     fun aProcessKillNeverJoinsTwoLevelsAcrossIt() {
         var now = 1_000_000L
-        val before = SocEstimator({ km, _ -> 0.15 * km }, { 50.0 }, { now })
+        val before = SocEstimator({ 0.15 * it.lengthKm }, { 50.0 }, { now })
         before.anchor(obd(80.0, now))
         val carried = before.lastBattery!!
         // Restart: new objects, the estimate resumed, then a new OBD2 level.
-        val after = SocEstimator({ km, _ -> 0.15 * km }, { 50.0 }, { now })
+        val after = SocEstimator({ 0.15 * it.lengthKm }, { 50.0 }, { now })
         val segments = mutableListOf<EnergySegment>()
         after.onSegment = { segments += it }
         now += 60_000

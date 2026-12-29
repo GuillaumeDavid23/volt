@@ -35,6 +35,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 class CategoriesHolder;
@@ -338,6 +339,11 @@ private:
 
   // Context of the currently processed mwm.
   std::unique_ptr<MwmContext> m_context;
+
+  // Search type of the features of |m_typesMwm| already read in this query: MatchPOIsAndBuildings asks again for the
+  // same ids at each token range and street, and each ask read the feature from the file. TYPE_COUNT = no feature.
+  MwmSet::MwmId m_typesMwm;
+  std::unordered_map<uint32_t, Model::Type> m_types;
 
   // m_cities stores both big cities that are visible at World.mwm
   // and small villages and hamlets that are not.

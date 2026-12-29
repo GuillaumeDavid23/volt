@@ -8,8 +8,6 @@ import fr.hexoria.volt.ev.Availability
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.StationOnRoute
-import fr.hexoria.volt.ev.ask.DriverNotice
-import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.tables.DataTable
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -35,6 +33,30 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
+/** The files of VoltNav's server with [rows], columns separated by a space, as [VoltChargeAvailability] reads them. */
+internal fun serveChargerStates(
+    rows: List<String>,
+    madeMs: Long = System.currentTimeMillis(),
+    sha: String? = null,
+    onAsked: (String) -> Unit = {},
+) {
+    val text = "#volt-chargers-1\tproduced_s=${madeMs / 1000}\nstation\tfree\toccupied\tout\tunknown\tfast_free\t" +
+        "fast_occupied\tfast_out\tfast_unknown\tchanged_min\tnetwork_min\tfast_changed_min\n" +
+        rows.joinToString("\n") { it.replace(' ', '\t') }
+    val data = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(text.toByteArray()) } }
+        .toByteArray()
+    val real = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
+    VoltChargeAvailability.fetch = { url, _ ->
+        onAsked(url)
+        if (url.endsWith(".json")) {
+            """{"file": "chargers-FR-1.tsv.gz", "sha256": "${sha ?: real}", "produced_s": ${madeMs / 1000}}"""
+                .toByteArray()
+        } else {
+            data
+        }
+    }
+}
+
 /** The statuses made by VoltNav's server, from the download to the words shown. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "fr", application = VoltAppStartTest.NoCoreApplication::class)
@@ -50,23 +72,8 @@ class VoltChargeAvailabilityTest {
         VoltChargeAvailability.forgetForTests()
     }
 
-    private fun serve(vararg rows: String, sha: String? = null, madeMs: Long = now) {
-        val text = "#volt-chargers-1\tproduced_s=${madeMs / 1000}\nstation\tfree\toccupied\tout\tunknown\tfast_free\t" +
-            "fast_occupied\tfast_out\tfast_unknown\tchanged_min\tnetwork_min\tfast_changed_min\n" +
-            rows.joinToString("\n") { it.replace(' ', '\t') }
-        val data = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(text.toByteArray()) } }
-            .toByteArray()
-        val real = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
-        VoltChargeAvailability.fetch = { url, _ ->
-            asked += url
-            if (url.endsWith(".json")) {
-                """{"file": "chargers-FR-1.tsv.gz", "sha256": "${sha ?: real}", "produced_s": ${madeMs / 1000}}"""
-                    .toByteArray()
-            } else {
-                data
-            }
-        }
-    }
+    private fun serve(vararg rows: String, sha: String? = null, madeMs: Long = now) =
+        serveChargerStates(rows.toList(), madeMs, sha) { asked += it }
 
     private fun load(atMs: Long = now): Boolean {
         var came = false
@@ -120,28 +127,6 @@ class VoltChargeAvailabilityTest {
         assertTrue("its network went silent", words("D").startsWith("statut trop ancien"))
         assertEquals("disponibilité inconnue", words("E"))
         assertTrue("reached too late to say", words("A", km = 200).startsWith("statut non utilisé"))
-    }
-
-    @Test
-    fun theNextStopReportedOutOfServiceIsToldOnceWhileDriving() {
-        serve("A 1 0 2 0 0 0 2 0 30 1 30", "B 2 0 0 0 2 0 0 0 30 1 30")
-        load()
-        val told = mutableListOf<DriverNotice>()
-        val listen: (DriverNotice) -> Unit = { told += it }
-        DriverQuestions.board.addNoticeListener(listen)
-        try {
-            VoltNextStopStatus.check(app, null)
-            VoltNextStopStatus.check(app, "B")
-            assertTrue("a charger that works is not a word", told.isEmpty())
-            repeat(3) { VoltNextStopStatus.check(app, "A") }
-            assertEquals(listOf(DriverNotice.CHARGER_OUT), told)
-            VoltNextStopStatus.reset()
-            VoltNextStopStatus.check(app, "A")
-            assertEquals("another trip", 2, told.size)
-        } finally {
-            DriverQuestions.board.removeNoticeListener(listen)
-            VoltNextStopStatus.reset()
-        }
     }
 
     /** Second review of 6.2: a state of several weeks was shown « 2 min ago » because its network was active. */

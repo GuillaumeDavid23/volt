@@ -2,6 +2,7 @@ package fr.hexoria.volt.ev.ask
 
 import fr.hexoria.volt.ev.charge.ChargeNeed
 import fr.hexoria.volt.ev.charge.ChargeProposal
+import fr.hexoria.volt.ev.charge.ChargeSwap
 import fr.hexoria.volt.ev.charge.SpareCharge
 import fr.hexoria.volt.ev.refuel.FuelNeed
 import fr.hexoria.volt.ev.refuel.FuelProposal
@@ -40,6 +41,13 @@ sealed interface DriverQuestion {
         override val id = "drop-charge"
         override val rank = 3
         override val choices = listOf(DriverChoice.REMOVE_STOP, DriverChoice.KEEP_STOP)
+    }
+
+    /** « Remplacer | Garder »: the next charger is reported out of service, and another one can take its place. */
+    data class ReplaceCharge(val swap: ChargeSwap) : DriverQuestion {
+        override val id = "replace-charge"
+        override val rank = 1
+        override val choices = listOf(DriverChoice.REPLACE_STOP, DriverChoice.KEEP_STOP)
     }
 
     /** [AddCharge] for a fuel station. An economy is never critical, whatever the price. */
@@ -120,6 +128,7 @@ enum class DriverChoice(val answer: DriverAnswer?, val whileDriving: Boolean) {
     ADD_STOP(DriverAnswer.Yes, true),
     GO_ON(DriverAnswer.No, true),
     REMOVE_STOP(DriverAnswer.Yes, true),
+    REPLACE_STOP(DriverAnswer.Yes, true),
     KEEP_STOP(DriverAnswer.No, true),
     YES(DriverAnswer.Yes, true),
     NO(DriverAnswer.No, true),
@@ -156,7 +165,15 @@ sealed interface DriverAnswer {
  * Told on every screen, nothing to answer: what becomes of a stop the driver accepted, a way back in doubt, the next
  * charging stop reported out of service.
  */
-enum class DriverNotice { ADDING_STOP, STOP_ADDED, STOP_NOT_ADDED, STOP_PARTLY_ADDED, RETURN_TO_CHECK, CHARGER_OUT }
+enum class DriverNotice {
+    ADDING_STOP,
+    STOP_ADDED,
+    STOP_REPLACED,
+    STOP_NOT_ADDED,
+    STOP_PARTLY_ADDED,
+    RETURN_TO_CHECK,
+    CHARGER_OUT,
+}
 
 /**
  * The question waiting for the driver, one at a time, shared by every screen: answered on one, it leaves the others.

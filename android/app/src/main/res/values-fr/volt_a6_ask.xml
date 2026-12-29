@@ -30,6 +30,8 @@
   <string name="volt_a6_stop_added">Arrêt ajouté. Votre destination ne change pas.</string>
   <string name="volt_a6_stop_not_added">Cet arrêt n’a pas pu être ajouté. Votre itinéraire continue.</string>
   <string name="volt_a6_stop_partly_added">Une partie des arrêts a été ajoutée. L’arrivée affichée en tient compte.</string>
+  <string name="volt_a6_ask_replace">Prochaine borne signalée hors service. La remplacer ?</string>
+  <string name="volt_a6_stop_replaced">Borne remplacée. Votre destination ne change pas.</string>
   <string name="volt_a6_next_charger_out">Prochaine borne signalée hors service : prévoyez-en une autre.</string>
   <string name="volt_a6_return_to_check">Vous arriverez avec moins que prévu : retour à vérifier.</string>
   <string name="volt_a6_garage_range">Autonomie affichée par la voiture maintenant (km), facultatif</string>

@@ -17,6 +17,7 @@ import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.VoltAutoStops
 import fr.hexoria.volt.app.VoltCarTripPlan
 import fr.hexoria.volt.app.VoltCarVehicleSource
+import fr.hexoria.volt.app.VoltChargeAvailability
 import fr.hexoria.volt.app.VoltChargeOffer
 import fr.hexoria.volt.app.VoltEnRouteCharge
 import fr.hexoria.volt.app.VoltGarage
@@ -47,6 +48,7 @@ import fr.hexoria.volt.ev.refuel.LocalTime
 import fr.hexoria.volt.ev.trip.Meal
 import fr.hexoria.volt.ev.trip.MealPause
 import fr.hexoria.volt.ev.trip.MealStop
+import java.io.IOException
 import java.time.Duration
 import kotlin.math.roundToInt
 import org.junit.After
@@ -117,6 +119,7 @@ class VoltEnergyCoherenceTest {
         VoltCarTripSource.set(VoltCarTripPlan(app))
         VoltCarVehicle.set(VoltCarVehicleSource(app))
         VoltEnRouteCharge.onRouteBuilt()
+        VoltChargeAvailability.fetch = { _, _ -> throw IOException("no network in the tests") }
         val station =
             ChargingStation("a", "Borne A", lat(CHARGER_KM), 2.0, 150.0, setOf(Connector.CCS), source = "test")
         val planned = ChargeStop(StationOnRoute(station, CHARGER_KM, 0.0), 40.0, 80.0, 1200.0)
@@ -129,6 +132,7 @@ class VoltEnergyCoherenceTest {
         VoltCarVehicle.set(null)
         VoltAutoStops.clear()
         VoltEnRouteCharge.reset()
+        VoltChargeAvailability.forgetForTests()
         VoltChargeOffer.passStop = { Framework.nativeVoltPassStop() }
         `when`(phone.savedLocation).thenReturn(null)
         VoltVehicle.setNavigating(false)

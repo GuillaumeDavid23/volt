@@ -103,6 +103,7 @@ tags: [reroute]
             id: volt_charge_target
           direction: DOWN
           timeout: 30000
+          visibilityPercentage: 20
       - takeScreenshot: charge-sliders
 - back
 - extendedWaitUntil:

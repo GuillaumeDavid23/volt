@@ -1,0 +1,529 @@
+# Volt charger pack v1, Luxembourg
+# Source: Chargy, data.public.lu, CC0
+# Source last modified: 2026-12-28
+LUCHARGYCP0001	49.62031	6.12311	22	T	4	Chargy	VdL - Limpertsberg - Cour Hall Victor Hugo			Luxembourg/Limpertsberg		0
+LUCHARGYCP0003	49.62104	6.11848	22.1	T	8	Chargy	VdL - Limpertsberg - Tramsschapp			Luxembourg/Limpertsberg		0
+LUCHARGYCP0007	49.61920	6.10801	22	T	2	Chargy	VdL - Rollingergrund - Place Maurice Pescatore			Luxembourg / Rollingergrund		0
+LUCHARGYCP0009	49.61026	6.13077	22.1	T	2	Chargy	VdL - Luxembourg - Klenge Knuedler			Luxembourg		0
+LUCHARGYCP0010	49.61424	6.10748	22.1	T	2	Chargy	VdL - Belair - rue Aloyse Kayser			Luxembourg/Belair		0
+LUCHARGYCP0011	49.60025	6.12771	22	T	2	Chargy	VdL - Luxembourg - rue de Strasbourg			Luxembourg		0
+LUCHARGYCP0012	49.60362	6.10288	22	T	2	Chargy	VdL - Merl - Jardins Luxembourg - blvd Marcel Cahen			Luxembourg/Merl		0
+LUCHARGYCP0013	49.58171	6.11972	22.1	T	2	Chargy	VdL - Cloche d'Or - Rue Hildegard von Bingen			Luxembourg/Ban de Gasperich		0
+LUCHARGYCP0014	49.62469	6.14900	22	T	4	Chargy	VdL - Kirchberg - rue Erasme			Luxembourg		0
+LUCHARGYCP0016	49.61689	6.12541	22	T	16	Chargy	VdL - Parking Glacis - Foire Haute Rond-Point Schuman			Luxembourg		0
+LUCHARGYCP0024	49.61692	6.12273	22	T	16	Chargy	VdL - Parking Glacis - Foire Basse Allée Scheffer			Luxembourg		0
+LUCHARGYCP0032	49.61788	6.12533	22	T	10	Chargy	VdL - Parking souterrain R.P. Schuman			Luxembourg/Limpertsberg		0
+LUCHARGYCP0037	49.60859	6.10814	22	T	2	Chargy	VdL - Belair - Place de Liège			Luxembourg/Belair		0
+LUCHARGYCP0038	49.60338	6.11837	22.1	T	4	Chargy	VdL - Hollerich - Place de Nancy			Luxembourg/Hollerich		0
+LUCHARGYCP0040	49.61135	6.10362	22	T	2	Chargy	VdL - Parking Boulevard G.-D. Joséphine-Charlotte			Luxembourg/Belair		0
+LUCHARGYCP0041	49.61819	6.11719	22	T	4	Chargy	VdL - Limptertsberg - Rue Joseph Hansen			Luxembourg/Limpertsberg		0
+LUCHARGYCP0043	49.60142	6.13740	22	T	2	Chargy	VdL - Bonnevoie - Rue des Gaulois			Luxembourg/Bonnevoie		0
+LUCHARGYCP0044	49.62778	6.13051	22	T	2	Chargy	VdL - Eich - Parking Place Dargent			Luxembourg/Eich		0
+LUCHARGYCP0045	49.58440	6.12412	22	T	2	Chargy	VdL - Ban de Gasperich - rue Charles Darwin			Ban de Gasperich		0
+LUCHARGYCP0046	49.61401	6.17164	22	T	2	Chargy	VdL - Hamm - rue de Bitbourg			Luxembourg/Hamm		0
+LUCHARGYCP0047	49.59111	6.10570	22.1	T	2	Chargy	VdL - Cessange - Place de Roedgen			Luxembourg/Cessange		0
+LUCHARGYCP0048	49.61129	6.11971	22.1	T	2	Chargy	VdL - Luxembourg - Place Winston Churchill			Luxembourg/Ville-Haute		0
+LUCHARGYCP0049	49.60604	6.13591	22	T	4	Chargy	VdL - Luxembourg - Parking Pétrusse (Mini-Golf)			Luxembourg		0
+LUCHARGYCP0050	49.61034	6.13007	22.1	T	18	Chargy	VdL - Parking souterrain Knuedler			Ville-Haute Luxembourg		0
+LUCHARGYCP0059	49.60419	6.11242	22	T	4	Chargy	VdL - Parking Parc Merl			Luxembourg		0
+LUCHARGYCP0061	49.60497	6.12905	22.1	T	12	Chargy	VdL - Parking Martyrs			Luxembourg		0
+LUCHARGYCP0067	49.60350	6.13672	22.1	T	12	Chargy	VdL - Parking Rocade			Luxembourg/Bonnevoie-Nord		0
+LUCHARGYCP0074	49.60196	6.13477	22	T	20	Chargy	VdL - Luxembourg - Fort Neipperg			Luxembourg		0
+LUCHARGYCP0084	49.60212	6.13948	22	T	2	Chargy	VdL - Bonnevoie - Place Virchow			Luxembourg/Bonnevoie		0
+LUCHARGYCP0085	49.59966	6.13002	22.1	T	10	Chargy	VdL - Luxembourg - Fort Wedell			Luxembourg		0
+LUCHARGYCP0090	49.59836	6.11814	22	T	2	Chargy	VdL - Hollerich - Place St. Pierre et Paul			Luxembourg/Hollerich		0
+LUCHARGYCP0091	49.59142	6.12366	22	T	2	Chargy	VdL - Gasperich - rue de Gasperich			Luxembourg/Gasperich		0
+LUCHARGYCP0092	49.59139	6.12508	22	T	2	Chargy	VdL - Gasperich - Bei der Auer			Luxembourg/Gasperich		0
+LUCHARGYCP0093	49.59709	6.13566	22.1	T	4	Chargy	VdL - Bonnevoie - Rue des Ardennes			Luxembourg/Bonnevoie		0
+LUCHARGYCP0095	49.59389	6.14064	22	T	2	Chargy	VdL - Bonnevoie - Place Saint Willibrord			Luxembourg/Bonnevoie		0
+LUCHARGYCP0097	49.59772	6.13744	22	T	2	Chargy	VdL - Bonnevoie - Rue Sigismond			Luxembourg/Bonnevoie		0
+LUCHARGYCP0098	49.62661	6.16056	22	T	4	Chargy	VdL - Kirchberg - Uni Lëtzebuerg			Kirchberg		0
+LUCHARGYCP0100	49.61650	6.16445	22.1	T	2	Chargy	VdL - Cents - Centre Sociétaire Schwaarzt Haus			Luxembourg/Cents		0
+LUCHARGYCP0101	49.63182	6.17508	22	T	4	Chargy	VdL - Kirchberg - Rue Dr. Nicolas Clasen			Luxembourg/Kirchberg		0
+LUCHARGYCP0103	49.57344	6.15842	22	T	2	Chargy	Hesperange - Parking route de Thionville			Hesperange		0
+LUCHARGYCP0104	49.58703	6.14461	22	T	2	Chargy	Howald - Parking rue de la Redoute			Howald		0
+LUCHARGYCP0105	49.58412	6.14336	22	T	2	Chargy	Howald - Parking av. G-D Jean			Howald		0
+LUCHARGYCP0106	49.56759	6.15272	22	T	2	Chargy	Fentange - Parking Ecole			Fentange		0
+LUCHARGYCP0107	49.56587	6.15172	22	T	2	Chargy	Fentange - Parking Op der Sterz			Fentange		0
+LUCHARGYCP0108	49.56499	6.16151	22	T	2	Chargy	Alzingen - Parking rue Nicolas Wester			Alzingen		0
+LUCHARGYCP0109	49.57357	6.16639	22	T	2	Chargy	Alzingen - Parking rue Seitert			Alzingen		0
+LUCHARGYCP0110	49.58743	6.17006	22	T	2	Chargy	Itzig - Parking rue de la Libération			Itzig		0
+LUCHARGYCP0111	49.58595	6.17193	22	T	2	Chargy	Itzig - Parking Eglise			Itzig		0
+LUCHARGYCP0112	49.57576	6.15768	22	T	2	Chargy	Hesperange - Parking Holleschbierg			Hesperange		0
+LUCHARGYCP0113	49.61920	6.07198	22	T	2	Chargy	Strassen - Parking Mairie			Strassen		0
+LUCHARGYCP0114	49.61728	6.07310	22	T	2	Chargy	Strassen - Parking Hall Omnisports			Strassen		0
+LUCHARGYCP0115	49.62181	6.08426	22.1	T	2	Chargy	Strassen - Parking Hall Tir à l'Arc			Strassen		0
+LUCHARGYCP0116	49.62006	6.06914	22	T	2	Chargy	Strassen - Parking Pall Center			Strassen		0
+LUCHARGYCP0117	49.62055	6.09641	22	T	2	Chargy	Strassen - Parking Zone Administrative			Strassen		0
+LUCHARGYCP0118	49.61046	6.07919	22	T	2	Chargy	Strassen - Parking Autopolis			Strassen		0
+LUCHARGYCP0119	49.61678	6.06995	22	T	2	Chargy	Strassen - Parking Cimetière			Strassen		0
+LUCHARGYCP0120	49.61125	6.05854	22	T	4	Chargy	Bertrange - Parking Stade A. Wolff			Bertrange		0
+LUCHARGYCP0122	49.61070	6.05243	22	T	4	Chargy	Bertrange - Parking Central			Bertrange		0
+LUCHARGYCP0124	49.61140	6.05684	22	T	2	Chargy	Bertrange - Parking Cimetière			Bertrange		0
+LUCHARGYCP0125	49.60914	6.05446	22	T	2	Chargy	Bertrange - Parking Tennis			Bertrange		0
+LUCHARGYCP0126	49.60971	6.05009	22	T	2	Chargy	Bertrange - Parking Mairie			Bertrange		0
+LUCHARGYCP0127	49.56938	6.08151	22	T	2	Chargy	Leudelange - Parking rue Leon Laval			Leudelange		0
+LUCHARGYCP0128	49.56835	6.06290	22	T	2	Chargy	Leudelange - Parking Centre Culturel			Leudelange		0
+LUCHARGYCP0130	49.56435	6.07810	22	T	2	Chargy	Leudelange - Parking rue du Château d'eau			Leudelange		0
+LUCHARGYCP0131	49.57545	5.90921	22	T	2	Chargy	Hautcharage - Parking rue de la Libération			Hautcharage		0
+LUCHARGYCP0132	49.56531	5.90784	22	T	2	Chargy	Bascharage - Parking Place Robert Schuman			Bascharage		0
+LUCHARGYCP0133	49.56608	5.90703	22	T	2	Chargy	Bascharage - Parking du Centre			Bascharage (Käerjeng)		0
+LUCHARGYCP0134	49.56507	5.88623	22	T	2	Chargy	Linger - Parking rue de la Libération			Käerjeng (Linger)		0
+LUCHARGYCP0135	49.59833	5.87151	22	T	2	Chargy	Clemency - Parking Préscolaire			Käerjeng		0
+LUCHARGYCP0136	49.56292	5.90527	22.1	T	2	Chargy	Bascharage - Parking du Treff Dribbel			Bascharage (Käerjeng)		0
+LUCHARGYCP0147	49.51871	6.09736	22	T	2	Chargy	Bettembourg - Parking Place de l'Eglise			Bettembourg		0
+LUCHARGYCP0148	49.51616	6.09923	22	T	2	Chargy	Bettembourg - Parking Centre Sportif / Piscine			Bettembourg		0
+LUCHARGYCP0149	49.51640	6.11360	22	T	2	Chargy	Bettembourg - Parking rue Président J-F Kennedy			Bettembourg		0
+LUCHARGYCP0150	49.52459	6.10001	22	T	2	Chargy	Bettembourg - Parking route de Luxembourg			Bettembourg		0
+LUCHARGYCP0151	49.51650	6.11019	22.1	T	2	Chargy	Bettembourg - Parking Maison Relais			Bettembourg		0
+LUCHARGYCP0152	49.50782	6.05045	22	T	2	Chargy	Noertzange - Parking rue de la Gare			Noertzange		0
+LUCHARGYCP0153	49.51728	5.91452	22	T	2	Chargy	Differdange - Parking Cité O			Differdange		0
+LUCHARGYCP0154	49.53341	5.88802	22	T	2	Chargy	Niederkorn - Parking CHEM			Niederkorn		0
+LUCHARGYCP0155	49.52355	5.89063	22	T	2	Chargy	Differdange - Parking Gerlache			Differdange		0
+LUCHARGYCP0156	49.52359	5.83495	22	T	2	Chargy	Lasauvage - Parking Ecole			Lasauvage		0
+LUCHARGYCP0157	49.51474	5.90298	22	T	2	Chargy	Oberkorn - Parking rue Duchscher			Oberkorn		0
+LUCHARGYCP0158	49.51980	5.90810	22	T	2	Chargy	Differdange - Parking rue Neuwies			Differdange		0
+LUCHARGYCP0159	49.52343	5.88706	22	T	2	Chargy	Differdange - Parking rue Henri Dunant			Differdange		0
+LUCHARGYCP0160	49.52103	5.88198	22	T	2	Chargy	Differdange - Parking Place de la Résistance			Differdange		0
+LUCHARGYCP0161	49.48415	6.08776	22	T	2	Chargy	Dudelange - Parking Lycée Nic-Biever			Dudelange		0
+LUCHARGYCP0162	49.47074	6.07960	22	T	2	Chargy	Dudelange - Parking Skatepark			Dudelange		0
+LUCHARGYCP0163	49.48429	6.08270	22	T	2	Chargy	Dudelange - Parking Cimetière			Dudelange		0
+LUCHARGYCP0164	49.48669	6.09903	22	T	2	Chargy	Dudelange - Parking Parc Leh			Dudelange		0
+LUCHARGYCP0165	49.48452	6.08883	22	T	2	Chargy	Dudelange - Parking CSRH			Dudelange		0
+LUCHARGYCP0166	49.47416	6.08223	22.1	T	2	Chargy	Dudelange - Parking Centre Culturel Op der Schmelz			Dudelange		0
+LUCHARGYCP0167	49.47728	6.08407	22	T	2	Chargy	Dudelange - Parking Place Fohrmann			Dudelange		0
+LUCHARGYCP0168	49.47811	6.08373	22	T	2	Chargy	Dudelange - Parking rue Karl Marx			Dudelange		0
+LUCHARGYCP0169	49.47056	6.08777	22.1	T	2	Chargy	Dudelange - Parking CHEM			Dudelange		0
+LUCHARGYCP0170	49.48001	6.09847	22.1	T	2	Chargy	Dudelange - Parking rue Marthe Bigelbach-Fohrmann			Dudelange		0
+LUCHARGYCP0171	49.48758	6.03746	22	T	2	Chargy	Kayl - Parking Mairie			Kayl		0
+LUCHARGYCP0172	49.47935	6.04323	22	T	2	Chargy	Tétange - Parking Cimetière			Tétange		0
+LUCHARGYCP0173	49.47368	6.03853	22	T	2	Chargy	Tétange - Parking rue des Légionnaires			Tétange		0
+LUCHARGYCP0174	49.53050	5.98655	22.1	T	4	Chargy	Mondercange - Parking Mairie			Mondercange		0
+LUCHARGYCP0176	49.53320	6.02981	22	T	2	Chargy	Pontpierre - Parking Eglise			Pontpierre		0
+LUCHARGYCP0177	49.52365	6.04028	22	T	2	Chargy	Bergem - Parking Centre Culturel Beim Nessert			Bergem		0
+LUCHARGYCP0178	49.52190	6.04568	22	T	2	Chargy	Bergem - Parking Cimetière			Bergem		0
+LUCHARGYCP0179	49.55923	5.87614	22	T	2	Chargy	Pétange - Parking Place de la Libération			Pétange		0
+LUCHARGYCP0180	49.54628	5.84061	22	T	2	Chargy	Rodange - Parking Centre Square			Rodange		0
+LUCHARGYCP0181	49.55755	5.86790	22	T	2	Chargy	Pétange - Parking Centre de Quilles QT			Pétange		0
+LUCHARGYCP0182	49.54670	5.85598	22	T	2	Chargy	Lamadelaine - Parking Centre Squaire François Ney			Lamadelaine		0
+LUCHARGYCP0183	49.55846	5.87055	22	T	2	Chargy	Pétange - Parking Centre Sportif Bim Diederich			Pétange		0
+LUCHARGYCP0184	49.55068	5.84322	22	T	2	Chargy	Rodange - Parking Gare			Rodange		0
+LUCHARGYCP0186	49.55612	5.87652	22	T	2	Chargy	Pétange - Parking Place du Marché			Pétange		0
+LUCHARGYCP0187	49.54623	5.83608	22	T	2	Chargy	Rodange - Parking Hall Polyvalent et Sportif			Rodange		0
+LUCHARGYCP0188	49.46131	6.03161	22	T	2	Chargy	Rumelange - Parking derrière Mairie			Rumelange		0
+LUCHARGYCP0189	49.46210	6.02630	22	T	2	Chargy	Rumelange - Parking Centre Culturel			Rumelange		0
+LUCHARGYCP0190	49.54505	5.92410	22	T	2	Chargy	Sanem - Parking Hall Omnisport			Sanem		0
+LUCHARGYCP0191	49.51932	5.96943	22.1	T	2	Chargy	Ehlerange - Parking ZARE Ilot Ouest			Ehlerange		0
+LUCHARGYCP0192	49.52043	5.91599	22	T	2	Chargy	Soleuvre - Parking Place Edmond Zinnen			Soleuvre		0
+LUCHARGYCP0193	49.51763	5.92645	22	T	2	Chargy	Soleuvre - Parking Kuss (Centre sportif Roger Klein)			Soleuvre		0
+LUCHARGYCP0194	49.52246	5.93676	22	T	2	Chargy	Soleuvre - Parking Place de l'Indépendance			Soleuvre		0
+LUCHARGYCP0195	49.52197	5.96339	22	T	2	Chargy	Ehlerange - Parking Kulturschapp			Ehlerange		0
+LUCHARGYCP0196	49.51446	5.95058	22	T	2	Chargy	Belvaux - Parking Boulodrome National			Belvaux		0
+LUCHARGYCP0197	49.51446	5.93977	22	T	2	Chargy	Belvaux - Parking Centre Culturel Metzerlach			Belvaux		0
+LUCHARGYCP0198	49.50877	5.92522	22	T	2	Chargy	Belvaux - Parking Ecole			Belvaux		0
+LUCHARGYCP0199	49.50731	6.00471	22	T	2	Chargy	Schifflange - Parking Cité Emile Mayrisch			Schifflange		0
+LUCHARGYCP0200	49.50320	6.01184	22	T	2	Chargy	Schifflange - Parking Centre Sportif			Schifflange		0
+LUCHARGYCP0201	49.50410	6.00115	22	T	2	Chargy	Schifflange - Parking rue d'Esch			Schifflange		0
+LUCHARGYCP0202	49.51074	6.01664	22	T	2	Chargy	Schifflange - Parking Sports Complex			Schifflange		0
+LUCHARGYCP0203	49.50755	6.02288	22	T	2	Chargy	Schifflange - Parking Cité Op Hudelen			Schifflange		0
+LUCHARGYCP0204	49.86704	6.18229	22	T	2	Chargy	Gilsdorf - Parking rue des Près			Gilsdorf		0
+LUCHARGYCP0205	49.81147	6.09565	22	T	2	Chargy	Colmar-Berg - Parking Centre Culturel			Colmar-Berg		0
+LUCHARGYCP0206	49.81443	6.09918	22	T	2	Chargy	Colmar-Berg - Parking Cité Morisacker			Colmar-Berg		0
+LUCHARGYCP0207	49.81348	6.08675	22	T	2	Chargy	Berg (Colmar) - Parking rue Homecht			Berg		0
+LUCHARGYCP0208	49.86155	6.11294	22	T	2	Chargy	Erpeldange - Parking Porte des Ardennes			Erpeldange		0
+LUCHARGYCP0209	49.85157	6.13358	22	T	2	Chargy	Ingeldorf - Parking rue du Berger			Ingeldorf		0
+LUCHARGYCP0210	49.82867	6.09581	22	T	2	Chargy	Schieren - Parking Mairie			Schieren		0
+LUCHARGYCP0211	49.72192	6.12814	22	T	2	Chargy	Lintgen - Parking Ecole			Lintgen		0
+LUCHARGYCP0212	49.69923	6.14110	22	T	2	Chargy	Lorentzweiler - Parking Mairie			Lorentzweiler		0
+LUCHARGYCP0213	49.70230	6.14510	22	T	2	Chargy	Lorentzweiler - Parking Complexe Scolaire			Lorentzweiler		0
+LUCHARGYCP0214	49.67775	6.12936	22	T	2	Chargy	Steinsel (Müllendorf) - Parking rue de l'Alzette			Steinsel		0
+LUCHARGYCP0215	49.67934	6.12528	22	T	2	Chargy	Steinsel (Müllendorf) - Parking Hall Omnisports			Müllendorf		0
+LUCHARGYCP0216	49.67512	6.13977	22	T	2	Chargy	Heisdorf - Parking rue du Cimetière			Heisdorf		0
+LUCHARGYCP0217	49.65961	6.13213	22	T	2	Chargy	Helmsange - Parking Biergercenter			Helmsange		0
+LUCHARGYCP0218	49.66188	6.13170	22	T	2	Chargy	Helmsange - Parking Hall des Sports			Helmsange		0
+LUCHARGYCP0219	49.66733	6.12997	22	T	2	Chargy	Helmsange - Parking Pidal			Helmsange		0
+LUCHARGYCP0220	49.65469	6.12588	22	T	2	Chargy	Bereldange - Parking Haus am Becheler			Bereldange		0
+LUCHARGYCP0221	49.58448	6.22827	22	T	2	Chargy	Contern - Parking Mairie			Contern		0
+LUCHARGYCP0222	49.57754	6.22001	22	T	2	Chargy	Contern - Parking Centre Scolaire et Sportif			Contern		0
+LUCHARGYCP0223	49.58688	6.25654	22	T	2	Chargy	Moutfort - Parking Centre Culturel			Moutfort		0
+LUCHARGYCP0224	49.60052	6.25920	22	T	2	Chargy	Oetrange - Parking Centre Culturel			Oetrange		0
+LUCHARGYCP0225	49.65007	6.22676	22.1	T	2	Chargy	Senningerberg - Parking rue des Romains			Senningerberg		0
+LUCHARGYCP0226	49.64953	6.24721	22	T	2	Chargy	Senningen - Parking Jugendhaus			Senningen		0
+LUCHARGYCP0227	49.65154	6.25495	22.1	T	2	Chargy	Niederanven - Parking rue Laach			Niederanven		0
+LUCHARGYCP0228	49.65309	6.24569	22.1	T	2	Chargy	Oberanven - Parking am Sand			Oberanven		0
+LUCHARGYCP0229	49.64628	6.22774	22	T	2	Chargy	Senningerberg - Parking rue du Bois			Senningerberg		0
+LUCHARGYCP0230	49.65973	6.24181	22.1	T	2	Chargy	Oberanven - Parking Centre Culturel / Mairie			Oberanven		0
+LUCHARGYCP0231	49.65882	6.23306	22	T	2	Chargy	Hostert - Parking Place G-D Charlotte			Hostert		0
+LUCHARGYCP0232	49.67956	6.24837	22.1	T	2	Chargy	Ernster - Parking Duerfplaz			Ernster		0
+LUCHARGYCP0233	49.61342	6.22671	22	T	2	Chargy	Sandweiler - Parking Carrefour			Sandweiler		0
+LUCHARGYCP0234	49.61577	6.21980	22	T	2	Chargy	Sandweiler - Parking Centre Culturel			Sandweiler		0
+LUCHARGYCP0235	49.61050	6.21562	22	T	2	Chargy	Sandweiler - Parking Terrain Football / Tennis			Sandweiler		0
+LUCHARGYCP0236	49.61395	6.21512	22	T	2	Chargy	Sandweiler - Parking rue d'Izig			Sandweiler		0
+LUCHARGYCP0237	49.62387	6.26838	22	T	2	Chargy	Schuttrange - Parking Eglise			Schuttrange		0
+LUCHARGYCP0238	49.63068	6.26929	22	T	2	Chargy	Munsbach - Parking Cadolto			Munsbach		0
+LUCHARGYCP0240	49.63067	6.26715	22	T	2	Chargy	Schuttrange - Parking Campus An der Dällt			Schuttrange (Munsbach)		0
+LUCHARGYCP0241	49.58176	5.95646	22	T	2	Chargy	Schouweiler - Parking Mairie			Schouweiler		0
+LUCHARGYCP0242	49.58705	5.98068	22	T	2	Chargy	Dippach - Parking rue Centrale			Dippach		0
+LUCHARGYCP0243	49.57427	5.98525	22	T	2	Chargy	Bettange-sur-Mess - Parking rue de la Gare			Bettange-sur-Mess		0
+LUCHARGYCP0244	49.68377	5.87776	22	T	2	Chargy	Eischen - Parking Mairie Um Denn			Eischen		0
+LUCHARGYCP0245	49.68865	5.91359	22	T	2	Chargy	Hobscheid - Parking Grand-Rue			Hobscheid		0
+LUCHARGYCP0246	49.65528	5.99825	22	T	2	Chargy	Olm - Parking rue de Capellen			Olm		0
+LUCHARGYCP0247	49.66767	6.03440	22	T	2	Chargy	Kehlen - Parking Mairie			Kehlen		0
+LUCHARGYCP0248	49.69516	6.06663	22.1	T	2	Chargy	Keispelt - Rue Pierre Dupong			Keispelt		0
+LUCHARGYCP0249	49.67351	6.00833	22	T	2	Chargy	Nospelt - Parking rue de Kehlen			Nospelt		0
+LUCHARGYCP0250	49.66948	5.96568	22	T	2	Chargy	Goeblange - Parking rue Principale			Goeblange		0
+LUCHARGYCP0251	49.66972	5.94905	22	T	2	Chargy	Koerich - Parking Mairie			Koerich		0
+LUCHARGYCP0252	49.66448	6.07241	22	T	2	Chargy	Kopstal - Parking rue de Mersch			Kopstal		0
+LUCHARGYCP0253	49.65664	6.08272	22	T	2	Chargy	Bridel - Parking BIL			Bridel		0
+LUCHARGYCP0254	49.69973	5.96393	22	T	2	Chargy	Septfontaines - Parking Mairie			Septfontaines		0
+LUCHARGYCP0255	49.66007	5.91490	22	T	2	Chargy	Steinfort - Parking Mairie			Steinfort		0
+LUCHARGYCP0256	49.66146	5.91125	22	T	2	Chargy	Steinfort - Centre d'accueil Mirador			Steinfort		0
+LUCHARGYCP0257	49.65832	5.91384	22	T	2	Chargy	Steinfort - Parking rue de Kleinbettingen			Steinfort		0
+LUCHARGYCP0258	49.61281	5.94959	22	T	2	Chargy	Garnich - Parking Botterkräiz			Garnich		0
+LUCHARGYCP0260	49.62759	6.02143	22	T	2	Chargy	Mamer - Parking rue du Millénaire			Mamer		0
+LUCHARGYCP0261	49.62766	6.02288	22	T	2	Chargy	Mamer - Parking rue Maximins			Mamer		0
+LUCHARGYCP0262	49.62318	6.02414	22	T	2	Chargy	Mamer - Parking Hall Sportif Nic Frantz			Mamer		0
+LUCHARGYCP0263	49.64088	6.00940	22	T	2	Chargy	Capellen - Parking ZA Pafebruch			Capellen		0
+LUCHARGYCP0264	49.64386	5.98847	22	T	2	Chargy	Capellen - Parking Campus Scolaire			Capellen		0
+LUCHARGYCP0265	49.61522	5.99113	22	T	2	Chargy	Holzem - Parking Place de la Résistance			Holzem		0
+LUCHARGYCP0266	49.56253	6.00684	22	T	2	Chargy	Reckange-sur-Mess - Parking Centre			Reckange-sur-Mess		0
+LUCHARGYCP0267	49.54780	6.01730	22	T	2	Chargy	Ehlange-sur-Mess - Parking Centre de Rencontre			Ehlange-sur-Mess		0
+LUCHARGYCP0268	50.05356	6.02987	22.1	T	2	Chargy	Clervaux - Parking Place de la Libération			Clervaux		0
+LUCHARGYCP0269	50.03272	6.03770	22.1	T	2	Chargy	Munshausen - Parking Robbesscheier			Munshausen		0
+LUCHARGYCP0270	50.09638	6.08598	22.1	T	2	Chargy	Heinerscheid - Parking Cornelyshaff			Heinerscheid		0
+LUCHARGYCP0272	50.01102	6.08990	22	T	2	Chargy	Parc Hosingen - Parking Mairie			Parc Hosingen		0
+LUCHARGYCP0273	50.16092	6.02843	22	T	2	Chargy	Huldange - Parking Burgplatz			Huldange		0
+LUCHARGYCP0274	50.12060	6.00102	22	T	2	Chargy	Troisvierges - Parking Nicolas Adames			Troisvierges		0
+LUCHARGYCP0275	50.14225	6.07657	22	T	2	Chargy	Weiswampach - Parking Mairie			Weiswampach		0
+LUCHARGYCP0276	50.05884	5.92195	22	T	2	Chargy	Wincrange - Parking Bâtiments Communaux			Wëntger		0
+LUCHARGYCP0277	50.05991	5.92278	22	T	2	Chargy	Wincrange - Parking Ecole + Maison Relais			Wëntger		0
+LUCHARGYCP0278	50.09976	5.92204	22	T	2	Chargy	Houffelt - Parking Barteshaus			Houfelt		0
+LUCHARGYCP0279	49.83726	6.29096	22	T	2	Chargy	Beaufort - Parking Kiosque			Beaufort		0
+LUCHARGYCP0280	49.75313	6.35471	22	T	2	Chargy	Bech - Parking Bécher Gare			Bech		0
+LUCHARGYCP0281	49.84961	6.35506	22	T	2	Chargy	Bollendorf-Pont - Route de Diekirch			Bollendorf-Pont		0
+LUCHARGYCP0282	49.77997	6.33850	22.1	T	2	Chargy	Consdorf - Parking Mairie			Consdorf		0
+LUCHARGYCP0283	49.81120	6.42028	22	T	2	Chargy	Echternach - Parking rue Comté Sigefroi			Echternach		0
+LUCHARGYCP0284	49.81275	6.42541	22	T	2	Chargy	Echternach - Parking Douane			Echternach		0
+LUCHARGYCP0285	49.81384	6.42042	22	T	2	Chargy	Echternach - Parking Centre Culturel Trifolion			Echternach		0
+LUCHARGYCP0286	49.80973	6.42874	22	T	2	Chargy	Echternach - Parking rue des Bénédictins			Echternach		0
+LUCHARGYCP0287	49.75503	6.50249	22	T	2	Chargy	Born - Parking Centre Polyvalent			Born		0
+LUCHARGYCP0288	49.80404	6.49869	22	T	2	Chargy	Rosport - Parking Mairie			Rosport		0
+LUCHARGYCP0289	49.79103	6.27636	22	T	2	Chargy	Christnach - Parking Terrain Football			Christnach		0
+LUCHARGYCP0290	49.68323	6.35804	22	T	2	Chargy	Berg (Betzdorf) - Parking Mairie			Berg		0
+LUCHARGYCP0291	49.66598	6.30501	22	T	2	Chargy	Roodt-sur-Syre - Parking Nico Maria Klein			Roodt-sur-Syre		0
+LUCHARGYCP0292	49.66427	6.29846	22	T	2	Chargy	Roodt-sur-Syre - Parking Campus Scolaire			Rood-sur-Syre		0
+LUCHARGYCP0293	49.69896	6.38054	22	T	2	Chargy	Biwer - Parking Z.A. Grousswiss			Biwer		0
+LUCHARGYCP0294	49.66649	6.34282	22	T	2	Chargy	Flaxweiler - Parking Mairie			Flaxweiler		0
+LUCHARGYCP0295	49.67815	6.44346	22	T	2	Chargy	Grevenmacher - Parking rue Victor Prost			Grevenmacher		0
+LUCHARGYCP0296	49.68031	6.44579	22.1	T	4	Chargy	Grevenmacher - Parking Centre Sportif et Culturel			Grevenmacher		0
+LUCHARGYCP0297	49.68598	6.44887	22.1	T	2	Chargy	Grevenmacher - Parking Hall Omnisport Op Flohr			Grevenmacher		0
+LUCHARGYCP0298	49.67902	6.43863	22.1	T	2	Chargy	Grevenmacher - Parking Cimetière "Am Pietert"			Grevenmacher		0
+LUCHARGYCP0299	49.70768	6.42334	22	T	2	Chargy	Manternach - Parking Mairie			Manternach		0
+LUCHARGYCP0300	49.71303	6.49625	22	T	2	Chargy	Wasserbillig - Parking Centre Culturel			Wasserbillig		0
+LUCHARGYCP0301	49.71341	6.49839	22	T	2	Chargy	Wasserbillig - Parking Mairie			Wasserbillig		0
+LUCHARGYCP0302	49.70132	6.48041	22	T	2	Chargy	Mertert - Parking Eglise			Mertert		0
+LUCHARGYCP0303	49.65944	6.43608	22	T	2	Chargy	Machtum - Parking Schliikebau			Machtum		0
+LUCHARGYCP0304	49.61558	6.39603	22	T	2	Chargy	Wormeldange - Parking Kundel			Wormeldange-Haut		0
+LUCHARGYCP0305	49.69284	6.24798	22.1	T	2	Chargy	Gonderange - Parking Ecole			Gonderange		0
+LUCHARGYCP0306	49.71586	6.25020	22	T	2	Chargy	Junglinster - Parking Mairie			Junglinster		0
+LUCHARGYCP0307	49.70230	6.24572	22	T	2	Chargy	Junglinster - Parking Centre Sportif Op Fréinen			Junglinster		0
+LUCHARGYCP0308	49.76382	6.16350	22	T	2	Chargy	Angelsberg - Parking Ecole			Angelsberg		0
+LUCHARGYCP0309	49.75212	6.26122	22	T	2	Chargy	Reuland - Parking Maison Relais			Reuland		0
+LUCHARGYCP0310	49.78921	6.21881	22	T	2	Chargy	Larochette - Parking rue Osterbour			Larochette		0
+LUCHARGYCP0311	49.79535	6.17401	22	T	2	Chargy	Nommern - Parking Ecole			Nommern		0
+LUCHARGYCP0312	49.72433	5.89907	22	T	2	Chargy	Beckerich - Parking Hall Sportif			Beckerich		0
+LUCHARGYCP0313	49.72717	5.89555	22	T	2	Chargy	Beckerich - Parking An der Millen			Beckerich		0
+LUCHARGYCP0314	49.76334	5.85262	22	T	2	Chargy	Ell - Parking Centre Culturel			Ell		0
+LUCHARGYCP0315	49.82820	5.96503	22	T	2	Chargy	Grosbous - Parking Prommenhaff			Grosbous		0
+LUCHARGYCP0316	49.79525	5.94022	22.1	T	2	Chargy	Bettborn - Parking Cimetière			Bettborn		0
+LUCHARGYCP0317	49.83051	5.84946	22.1	T	2	Chargy	Rambrouch - Parking Centre Culturel			Rambrouch		0
+LUCHARGYCP0318	49.83247	5.74300	22	T	2	Chargy	Rombach - Parking rue des Tilleuls			Rombach-Martelange		0
+LUCHARGYCP0319	49.80977	5.76409	22	T	2	Chargy	Perlé - Ancienne ecole			Perlé		0
+LUCHARGYCP0320	49.76803	5.89723	22	T	2	Chargy	Redange-sur-Attert - Parking rue Seitert			Redange-sur-Attert		0
+LUCHARGYCP0321	49.72706	5.98479	22.1	T	2	Chargy	Saeul - Parking Eglise			Saeul		0
+LUCHARGYCP0322	49.76888	5.97815	22	T	2	Chargy	Useldange - Parking rue d'Everlange			Useldange		0
+LUCHARGYCP0323	49.80261	6.00155	22	T	2	Chargy	Vichten - Parking Cimetière			Vichten		0
+LUCHARGYCP0324	49.84829	5.90815	22	T	2	Chargy	Grevels - Parking Centre Nei Brasilien			Grevels		0
+LUCHARGYCP0325	49.78808	6.06677	22	T	2	Chargy	Bissen - Parking Mairie			Bissen		0
+LUCHARGYCP0326	49.79116	6.06791	22	T	2	Chargy	Bissen - Parking Am Brill			Bissen		0
+LUCHARGYCP0327	49.77181	6.01897	22	T	2	Chargy	Boevange/Attert - Parking Ecole			Boevange-sur-Attert		0
+LUCHARGYCP0328	49.71744	6.01109	22.1	T	2	Chargy	Tuntange - Parking Verainsbau			Tuntange		0
+LUCHARGYCP0329	49.55580	6.33414	22	T	2	Chargy	Bous - Parking Om Hiewel			Bous		0
+LUCHARGYCP0330	49.54310	6.25860	22	T	2	Chargy	Dalheim - Parking Mairie			Dalheim		0
+LUCHARGYCP0331	49.61038	6.32420	22	T	2	Chargy	Canach - Parking Mairie			Canach		0
+LUCHARGYCP0332	49.51609	6.19093	22	T	2	Chargy	Frisange - Parking Maison Communale			Frisange		0
+LUCHARGYCP0333	49.50744	6.14939	22	T	2	Chargy	Hellange - Parking Eglise			Hellange		0
+LUCHARGYCP0334	49.52070	6.22332	22.1	T	2	Chargy	Aspelt - Parking Cimetière			Aspelt		0
+LUCHARGYCP0335	49.54128	6.14587	22	T	2	Chargy	Roeser - Parking Mairie			Roeser		0
+LUCHARGYCP0336	49.53844	6.14698	22.1	T	2	Chargy	Crauthem - Parking Hall Polyvalent			Crauthem		0
+LUCHARGYCP0337	49.53800	6.15060	22.1	T	2	Chargy	Crauthem - Parking Cimetière			Crauthem		0
+LUCHARGYCP0338	49.54348	6.13710	22	T	2	Chargy	Bivange - Parking Eglise			Bivange		0
+LUCHARGYCP0339	49.54120	6.19757	22	T	2	Chargy	Weiler-la-Tour - Parking Mairie			Weiler-la-Tour		0
+LUCHARGYCP0340	49.50399	6.28145	22	T	2	Chargy	Mondorf-les-Bains - Parking Domaine Thermal			Mondorf-les-Bains		0
+LUCHARGYCP0341	49.50859	6.25782	22	T	2	Chargy	Altwies - Parking Kaz			Altwies		0
+LUCHARGYCP0342	49.51962	6.29895	22	T	2	Chargy	Ellange - Parking Cimetière			Ellange		0
+LUCHARGYCP0343	49.54774	6.36495	22	T	2	Chargy	Remich - Parking Ecole Gewännchen			Remich		0
+LUCHARGYCP0344	49.54692	6.36206	22	T	2	Chargy	Remich - Parking Place Nico Klopp			Remich		0
+LUCHARGYCP0345	49.54466	6.36814	22	T	2	Chargy	Remich - Parking Mairie			Remich		0
+LUCHARGYCP0346	49.48647	6.32172	22	T	2	Chargy	Burmerange - Parking Eglise			Burmerang		0
+LUCHARGYCP0347	49.48855	6.35048	22	T	2	Chargy	Remerschen - Parking Mairie			Schengen		0
+LUCHARGYCP0348	49.50526	6.31542	22	T	2	Chargy	Elvange - Parking Eglise			Elvange		0
+LUCHARGYCP0349	49.58647	6.35769	22	T	2	Chargy	Greiveldange - Parking Ecole			Greiveldange		0
+LUCHARGYCP0350	49.55690	6.28744	22	T	2	Chargy	Waldbredimus - Parking Presbytère			Waldbredimus		0
+LUCHARGYCP0351	49.89843	5.81823	22	T	2	Chargy	Baschleiden - Parking Abri-Bus			Baschleiden		0
+LUCHARGYCP0352	49.88470	5.93606	22.1	T	2	Chargy	Eschdorf - Parking Mairie			Eschdorf		0
+LUCHARGYCP0353	49.90997	5.93698	22	T	2	Chargy	Esch-sur-Sûre - Place des Jardins			Esch-sur-Sûre		0
+LUCHARGYCP0354	49.92040	5.97067	22.1	T	2	Chargy	Goesdorf - Parking Mairie			Goesdorf		0
+LUCHARGYCP0355	49.99558	5.99613	22	T	2	Chargy	Wilwerwiltz - Parking Terrain de foot			Kiischpelt/Wilwerwiltz		0
+LUCHARGYCP0356	49.93099	5.78870	22	T	2	Chargy	Harlange - Parking Salle des Fêtes			Harlange		0
+LUCHARGYCP0357	49.96688	5.93030	22	T	2	Chargy	Wiltz - Parking av. de la Gare			Wiltz		0
+LUCHARGYCP0358	49.96713	5.93663	22	T	2	Chargy	Wiltz - Parking du Château			Wiltz		0
+LUCHARGYCP0359	49.96271	5.93493	22	T	2	Chargy	Wiltz - Parking Place des Martyrs			Wiltz		0
+LUCHARGYCP0360	49.99023	5.85628	22	T	2	Chargy	Schleif - Parking public			Schleif		0
+LUCHARGYCP0361	49.83147	6.00333	22	T	2	Chargy	Mertzig - Parking rue de l'Ecole			Mertzig		0
+LUCHARGYCP0362	49.90985	6.06444	22	T	2	Chargy	Bourscheid - Parking Eglise			Bourscheid		0
+LUCHARGYCP0363	49.85349	6.04618	22	T	2	Chargy	Niederfeulen - Parking Mairie			Niederfeulen		0
+LUCHARGYCP0364	49.96394	6.13151	22	T	2	Chargy	Putscheid - Parking Mairie			Putscheid		0
+LUCHARGYCP0365	49.89094	6.16478	22	T	2	Chargy	Bastendorf - Parking Mairie			Bastendorf		0
+LUCHARGYCP0366	49.93438	6.20721	22.1	T	2	Chargy	Vianden - Parking rue Victor Hugo			Vianden		0
+LUCHARGYCP0367	49.86707	6.26484	22	T	2	Chargy	Reisdorf - Parking Ecole			Reisdorf		0
+LUCHARGYCP0368	49.80628	6.21163	22.1	T	2	Chargy	Medernach - Parking Ecole et Maison Relais 47/48			Medernach		0
+LUCHARGYCP0369	49.80569	6.21211	22.1	T	2	Chargy	Medernach - Parking Ecole et Maison Relais 120/121			Medernach		0
+LUCHARGYCP0371	49.80586	6.40665	22.1	T	14	Chargy	Echternach - P+R du Lac			Echternach		0
+LUCHARGYCP0378	49.71864	6.26996	22.1	T	6	Chargy	Junglinster Contournement - P+R			Junglinster		0
+LUCHARGYCP0381	49.89677	6.09175	22	T	2	Chargy	Michelau - P+R Gare			Michelau		0
+LUCHARGYCP0408	49.69969	6.38817	22.1	T	2	Chargy	Wecker - P+R CFL					0
+LUCHARGYCP0409	49.66624	6.30290	22.1	T	2	Chargy	Roodt-sur-Syre - P+R Gare			Roodt/Syre		0
+LUCHARGYCP0410	49.63098	6.26835	22.1	T	2	Chargy	Munsbach - P+R Gare			Schuttrange (Munsbach)		0
+LUCHARGYCP0466	49.63612	6.17501	22	T	14	Chargy	VDL - Kirchberg - P+R Gernsback (Serra)			Luxembourg/Kirchberg		0
+LUCHARGYCP0473	49.60258	6.25891	22.1	T	2	Chargy	Oetrange - P+R Gare			Oetrange		0
+LUCHARGYCP0474	49.59920	6.21265	22	T	2	Chargy	Sandweiler/Contern - P+R Gare			Contern		0
+LUCHARGYCP0475	49.50664	6.19403	22.1	T	22	Chargy	Frisange - Parking P+R					0
+LUCHARGYCP0486	49.47257	6.07874	22.1	T	2	Chargy	Dudelange - P+R Usines			Dudelange		0
+LUCHARGYCP0489	49.48436	6.08378	22.1	T	4	Chargy	Dudelange - P+R Ville			Dudelange		0
+LUCHARGYCP0491	49.45929	6.03199	22.1	T	4	Chargy	Rumelange - P+R Gare			Rumelange		0
+LUCHARGYCP0493	49.48517	6.03551	22.1	T	2	Chargy	Kayl - P+R Gare			Kayl		0
+LUCHARGYCP0494	49.51587	6.10210	22.1	T	30	Chargy	Bettembourg - P+R Gare			Bettembourg		0
+LUCHARGYCP0509	49.54340	6.13448	22.1	T	4	Chargy	Berchem - P+R Gare			Roeser		0
+LUCHARGYCP0511	49.56540	6.10827	22	T	16	Chargy	Kockelscheuer - P+R			Roeser		0
+LUCHARGYCP0519	49.58029	6.12802	22	T	54	Chargy	Howald - P+R Sud			Howald		0
+LUCHARGYCP0546	49.49981	5.94500	22	T	42	Chargy	Belval - P+R Gare			Belval		0
+LUCHARGYCP0579	49.50624	6.00938	22	T	4	Chargy	Schifflange - P+R Gare			Schifflange		0
+LUCHARGYCP0581	49.57731	6.11089	22.1	T	56	Chargy	Cloche d'Or - P+R			Luxembourg/Cloche d'Or		0
+LUCHARGYCP0609	49.59981	6.10836	22.1	T	68	Chargy	VdL - Luxembourg - P+R Bouillon			Luxembourg		0
+LUCHARGYCP0643	49.52497	5.89320	22	T	4	Chargy	Differdange - P+R Contournement (Hauts-Fourneaux)			Differdange		0
+LUCHARGYCP0645	49.53576	5.89373	22.1	T	2	Chargy	Differdange - P+R rue des Trevires			Niederkorn		0
+LUCHARGYCP0647	49.55342	5.84496	22.1	T	44	Chargy	Rodange P+R Gare			Rodange		0
+LUCHARGYCP0669	49.55472	5.88072	22	T	8	Chargy	Pétange-Nord - P+R Gare			Pétange		0
+LUCHARGYCP0673	49.55342	5.87793	22.1	T	2	Chargy	Pétange-Sud - P+R Gare			Pétange		0
+LUCHARGYCP0674	49.55913	5.92633	22.1	T	6	Chargy	Bascharage - P+R Gare			Bascharage		0
+LUCHARGYCP0677	49.57264	5.99547	22.1	T	6	Chargy	Dippach - P+R Gare			Dippach		0
+LUCHARGYCP0684	49.58693	6.05914	22.1	T	2	Chargy	Leudelange - P+R Gare			Leudelange		0
+LUCHARGYCP0685	49.65870	5.91086	22.1	T	6	Chargy	Steinfort - P+R Gare			Steinfort		0
+LUCHARGYCP0688	49.64402	5.91692	22	T	4	Chargy	Kleinbettingen - P+R Gare			Kleinbettingen		0
+LUCHARGYCP0697	49.63863	5.98203	22.1	T	2	Chargy	Capellen - P+R Gare			Capellen		0
+LUCHARGYCP0705	49.62559	6.02068	22	T	2	Chargy	Mamer - P+R Gare			Mamer		0
+LUCHARGYCP0706	49.61306	6.05957	22.1	T	2	Chargy	Bertrange - P+R Gare			Bertrange		0
+LUCHARGYCP0707	49.74675	5.97405	22	T	4	Chargy	Schwebach - P+R			Saeul		0
+LUCHARGYCP0709	49.67209	6.03718	22	T	4	Chargy	Kehlen - P+R Quatre-Vents			Kehlen		0
+LUCHARGYCP0711	50.12046	5.98953	22.1	T	6	Chargy	Troisvierges - P+R Gare			Troisvierges		0
+LUCHARGYCP0714	50.06124	6.02466	22	T	8	Chargy	Clervaux - P+R Gare			Clervaux		0
+LUCHARGYCP0718	49.98830	6.00099	22	T	2	Chargy	Wilwerwiltz - P+R Gare			Wilwerwiltz		0
+LUCHARGYCP0722	49.94901	6.02179	22	T	2	Chargy	Kautenbach - P+R Gare			Kiischpelt		0
+LUCHARGYCP0723	49.82983	6.09506	22.1	T	2	Chargy	Schieren - P+R Gare			Schieren		0
+LUCHARGYCP0724	49.81535	6.10083	22	T	2	Chargy	Colmar-Berg - P+R Gare			Colmar-Berg		0
+LUCHARGYCP0734	49.72057	6.12334	22	T	4	Chargy	Lintgen - P+R Gare			Lintgen		0
+LUCHARGYCP0736	49.69805	6.14037	22.1	T	4	Chargy	Lorentzweiler - P+R Gare			Lorentzweiler		0
+LUCHARGYCP0738	49.66297	6.13642	22.1	T	2	Chargy	Walferdange - P+R Gare			Helmsange		0
+LUCHARGYCP0741	49.63382	6.13701	22	T	2	Chargy	Dommeldange - P+R Gare			Dommeldange		0
+LUCHARGYCP0742	49.59672	6.13179	22	T	18	Chargy	VdL - Luxembourg - P+R Gare Centrale			Luxembourg		0
+LUCHARGYCP0751	49.78629	6.44241	13.8	T	2	Chargy	Chargy Ok - Osweiler - Parking Centre Culturel			Osweiler		0
+LUCHARGYCP0752	49.51034	6.11584	22	T	4	Chargy	Chargy Ok - Bettembourg - Parking Terrain de Football / Parc Merveilleux			Bettembourg		0
+LUCHARGYCP0755	49.64482	5.98022	22	T	2	Chargy	Chargy Ok - Capellen - Parking Zolwerfeld II			Capellen		0
+LUCHARGYCP0756	49.80571	6.49858	22	T	2	Chargy	Chargy Ok - Rosport - Parking Campus scolaire et sportif (Am Bongert)			Rosport		0
+LUCHARGYCP0757	49.75167	6.46393	22.1	T	2	Chargy	Chargy Ok - Mompach - Parking Ecole			Mompach		0
+LUCHARGYCP0758	49.64772	5.95588	13.8	T	2	Chargy	Chargy Ok - Windhof - Parking route d'Arlon			Windhof		0
+LUCHARGYCP0759	49.65963	5.98082	22	T	2	Chargy	Chargy Ok - Goetzingen - Parking route de Luxembourg			Goetzingen		0
+LUCHARGYCP0760	49.50524	6.01455	22	T	2	Chargy	Chargy Ok - Schifflange - Parking Place G.D. Charlotte			Schifflange		0
+LUCHARGYCP0761	49.65890	6.13026	13.8	T	2	Chargy	Chargy Ok - Walferdange - Parking Mairie			Walferdange		0
+LUCHARGYCP0762	49.76825	6.24215	22	T	2	Chargy	Chargy Ok - Heffingen - Parking Centre Cuturel et Sportif			Heffingen		0
+LUCHARGYCP0763	49.58588	5.97132	22	T	2	Chargy	Chargy Ok - Sprinkange - Parking ZAE Op den Geieren			Dippach (Sprinkange)		0
+LUCHARGYCP0764	49.50675	6.01168	22.1	T	2	Chargy	Chargy Ok - Schifflange - Parking Place de l'Eglise			Schifflange		0
+LUCHARGYCP0765	49.51593	6.06412	22	T	2	Chargy	Chargy Ok - Huncherange - Parking Eglise			Huncherange		0
+LUCHARGYCP0766	49.74648	6.42789	13.8	T	2	Chargy	Chargy Ok - Herborn - Parking Scheier Bei den Nesserten			Herborn		0
+LUCHARGYCP0768	49.65557	6.30260	22	T	2	Chargy	Chargy Ok - Mensdorf - Parking Centre Culturel			Mensdorf		0
+LUCHARGYCP0770	49.68939	6.34891	22	T	2	Chargy	Chargy Ok - Betzdorf - Parking rue de la Gare			Betzdorf		0
+LUCHARGYCP0771	49.80478	6.50707	22.1	T	2	Chargy	Chargy Ok - Rosport - Parking Beim Sauerpark			Rosport		0
+LUCHARGYCP0775	49.53325	6.24585	22	T	2	Chargy	Chargy Ok - Filsdorf - Parking Wäschbour			Filsdorf		0
+LUCHARGYCP0776	49.53909	6.28365	22	T	2	Chargy	Chargy Ok - Welfrange - Parking Eglise			Welfrange		0
+LUCHARGYCP0778	49.67271	6.03418	22.1	T	2	Chargy	Chargy Ok - Kehlen - Parking rue de la Libération			Kehlen		0
+LUCHARGYCP0779	49.82695	6.34288	22	T	2	Chargy	Chargy Ok - Berdorf - Parking Martbusch II			Berdorf		0
+LUCHARGYCP0780	49.82696	6.34285	22	T	2	Chargy	Chargy Ok - Berdorf - Parking Martbusch I			Berdorf		0
+LUCHARGYCP0781	49.65973	6.14065	22	T	2	Chargy	Chargy Ok - Helmsange - Cité Princesse Amelie			Helmsange (Walferdange)		0
+LUCHARGYCP0782	49.65789	6.28935	22	T	2	Chargy	Chargy Ok - Roodt/Syre - Caserne Pompiers			Betzdorf		0
+LUCHARGYCP0783	49.97406	5.94296	22.1	T	2	Chargy	Chargy Ok - Weidingen - Parking Am Pëtz			Weidingen		0
+LUCHARGYCP0785	49.61918	5.98416	22.1	T	2	Chargy	Chargy Ok - Holzem - Parking Verhäinshaus			Holzem		0
+LUCHARGYCP0786	49.46934	6.36120	22	T	2	Chargy	Chargy Ok - Commune Schengen - Parking Wäistross (PR400-PR460)			Schengen		0
+LUCHARGYCP0787	49.46946	6.36147	22	T	2	Chargy	Chargy Ok - Commune Schengen - Parking Aal Schoul			Schengen		0
+LUCHARGYCP0788	49.78348	6.21973	22	T	2	Chargy	Chargy Ok - Larochette - Place Bleech			Larochette		0
+LUCHARGYCP0789	49.81929	6.47387	22	T	2	Chargy	Chargy Ok - Steinheim - Parking Centre Culturel			Rosport (Steinheim)		0
+LUCHARGYCP0790	49.74550	6.50079	22	T	2	Chargy	Chargy Ok - Moersdorf - Parking Eglise			Moersdorf		0
+LUCHARGYCP0791	49.74910	6.42943	22.1	T	2	Chargy	Chargy Ok - Herborn - Parking Momperwee			Herborn		0
+LUCHARGYCP0792	49.78314	6.47228	22.1	T	2	Chargy	Chargy Ok - Dickweiler - Parking Duerfplaz			Dickweiler		0
+LUCHARGYCP0793	49.73098	6.39916	22	T	4	Chargy	Chargy Ok - Berbourg - Parking Ecole			Berbourg		0
+LUCHARGYCP0796	49.69928	6.38984	22	T	4	Chargy	Chargy Ok - Wecker - Parking Am Scheerleck			Wecker		0
+LUCHARGYCP0803	49.70275	6.47648	22.1	T	2	Chargy	Chargy Ok - Mertert - Parking Centre d'Intervention			Mertert		0
+LUCHARGYCP0804	49.70767	6.42328	22	T	2	Chargy	Chargy Ok - Manternach - Parking Mairie			Manternach		0
+LUCHARGYCP0805	49.51645	6.06464	22	T	2	Chargy	Chargy Ok - Huncherange - Parking route de Noertzange			Huncherange		0
+LUCHARGYCP0806	49.64390	5.99274	22	T	2	Chargy	Chargy Ok - Capellen - Parking rue du Kiem			Capellen		0
+LUCHARGYCP0807	49.58747	5.98041	22.1	T	2	Chargy	Chargy Ok - Commune Dippach - Parking Centre Culturel			Dippach		0
+LUCHARGYCP2001	49.62652	6.16070	350	C	4	Chargy	SuperChargy - Kirchberg			Luxembourg/Kirchberg		4
+LUCHARGYCP2005	49.71828	6.26936	350	C	4	Chargy	SuperChargy - Junglinster			Junglinster		4
+LUCHARGYCP2009	49.74680	5.97403	350	C	4	Chargy	SuperChargy - P+R Schwebach-Pont			Saeul		4
+LUCHARGYCP2013	49.54182	6.11555	400	C	6	Chargy	SuperChargy - Aire de Berchem direction Thionville			Roeser		6
+LUCHARGYCP2019	49.50677	6.19405	240	C	4	Chargy	SuperChargy - Parking P+R Frisange					4
+LUCHARGYCP2023	49.63483	5.97275	400	C	6	Chargy	SuperChargy - Aire de Capellen direction Luxembourg			Capellen		6
+LUCHARGYCP2029	49.54182	6.12095	400	C	6	Chargy	SuperChargy - Aire de Berchem direction Luxembourg			Roeser		6
+LUCHARGYCP2035	49.63758	5.97058	400	C	12	Chargy	SuperChargy - Aire de Capellen direction Arlon			Mamer		12
+LUCHARGYCP2041	49.72873	6.49381	200	C	12	Chargy	SuperChargy - Aire de Wasserbillig direction Trier			Wasserbillig		12
+LUCHARGYCP2053	50.00564	6.08387	350	C	4	Chargy	SuperChargy - Hosingen			Parc Hosingen		4
+LUCHARGYCP2057	49.70542	6.13816	350	C	4	Chargy	SuperChargy - Lorentzweiler			Lorentzweiler		4
+LUCHARGYCP2061	49.54843	6.04450	400	C	3	Chargy	SuperChargy - Aire de Pontpierre direction Esch					3
+LUCHARGYCP2064	49.54718	6.36232	400	C	4	Chargy	SuperChargy - Parking Remich					4
+LUCHARGYCP2068	49.72768	6.48939	400	C	6	Chargy	SuperChargy - Aire de Wasserbillig direction Luxembourg			Wasserbillig		6
+LUCHARGYCP2080	49.51014	5.95786	350	C	4	Chargy	SuperChargy - Esch-sur-Alzette Raemerich			Esch-sur-Alzette		4
+LUCHARGYCP2084	49.86445	6.15314	160	C	1	Chargy	SuperChargy - Gare de Diekirch			Diekirch		1
+LUCHARGYCP2089	49.59625	6.13176	200	C	2	Chargy	SuperChargy - P+R CFL Luxembourg			Luxembourg		2
+LUCHARGYCP2500	49.49273	5.97622	22.1	T	4	Chargy	Esch-sur-Alzette - Parking souterrain Brill - Place de la Résistance			Esch-sur-Alzette		0
+LUCHARGYCP2502	49.50463	5.98402	22	T	2	Chargy	Esch-sur-Alzette - Parking Place de la Paix			Esch-sur-Alzette		0
+LUCHARGYCP2504	49.49517	5.97199	22	T	2	Chargy	Esch-sur-Alzette - Parking Place Stalingrad			Esch-sur-Alzette		0
+LUCHARGYCP2505	49.50836	5.96510	22	T	2	Chargy	Esch-sur-Alzette - Parking Op Sommet			Esch-sur-Alzette		0
+LUCHARGYCP2506	49.49844	5.98074	22	T	2	Chargy	Esch-sur-Alzette - Parking Cimetière St. Joseph			Esch-sur-Alzette		0
+LUCHARGYCP2507	49.47733	5.97977	22	T	2	Chargy	Esch-sur-Alzette - Parking Ellergronn			Esch-sur-Alzette		0
+LUCHARGYCP2508	49.50009	5.97789	22	T	2	Chargy	Esch-sur-Alzette - Parking Place des Sacrifiés			Esch-sur-Alzette		0
+LUCHARGYCP2509	49.49631	5.98433	22.1	T	4	Chargy	Esch-sur-Alzette - Parking souterrain Hôtel de Ville			Esch-sur-Alzette		0
+LUCHARGYCP2511	49.51104	5.99468	22	T	2	Chargy	Esch-sur-Alzette - Parking Pudel II			Esch-sur-Alzette		0
+LUCHARGYCP2512	49.50244	5.97178	22	T	2	Chargy	Esch-sur-Alzette - Parking Place Benelux			Esch-sur-Alzette		0
+LUCHARGYCP2513	49.50677	5.98962	22	T	2	Chargy	Esch-sur-Alzette - Parking Boulevard Aloyse Meyer (Theisen9)			Esch-sur-Alzette		0
+LUCHARGYCP2514	49.49303	5.99263	22	T	2	Chargy	Esch-sur-Alzette - Parking rue Neudorf			Esch-sur-Alzette		0
+LUCHARGYCP2515	49.50749	5.97161	22	T	2	Chargy	Esch-sur-Alzette - Parking rue Rosalind Franklin			Esch-sur-Alzette		0
+LUCHARGYCP2516	49.50412	5.98105	22	T	2	Chargy	Esch-sur-Alzette - Parking rue Henri Dunant			Esch-sur-Alzette		0
+LUCHARGYCP2517	49.50006	5.94727	22	T	10	Chargy	Belval - Parking souterrain Rockhal			Esch-sur-Alzette (Belval)		0
+LUCHARGYCP2522	49.50567	5.94879	22	T	10	Chargy	Esch-sur-Alzette - Parking souterrain Maison du Savoir			Belval		0
+LUCHARGYCP3500	49.74683	6.10154	22	T	2	Chargy	Mersch - Ecole Albert Elsen			Mersch		0
+LUCHARGYCP3501	49.74281	6.09301	22	T	2	Chargy	Mersch - Ecole Krounebierg			Mersch		0
+LUCHARGYCP3502	49.75505	6.11017	22	T	2	Chargy	Mersch - P+R Valfond			Mersch		0
+LUCHARGYCP3503	49.74873	6.11126	22	T	6	Chargy	Mersch - P+R rue Lohr			Mersch		0
+LUCHARGYCP3504	49.75075	6.11110	22.1	T	10	Chargy	Mersch - P+R CFL Silo			Mersch		0
+LUCHARGYCP3509	49.74972	6.10564	22	T	2	Chargy	Mersch - Parking Electris			Mersch		0
+LUCHARGYCP4000	49.84384	6.09621	22	T	2	Chargy	Ettelbruck - Parking Deichwiesen			Ettelbruck		0
+LUCHARGYCP4001	49.84635	6.09961	22	T	2	Chargy	Ettelbruck - Parking Place Hôtel de Ville			Ettelbruck		0
+LUCHARGYCP4002	49.84710	6.09887	22	T	2	Chargy	Ettelbruck - Parking Place de la Libération			Ettelbruck		0
+LUCHARGYCP4003	49.85082	6.09821	22	T	2	Chargy	Ettelbruck - Parking Salentiny LTETT			Ettelbruck		0
+LUCHARGYCP4004	49.85313	6.09532	22	T	2	Chargy	Ettelbruck - Parking Centre Hospitalier du Nord			Ettelbruck		0
+LUCHARGYCP4502	49.86818	6.15915	22	T	2	Chargy	Diekirch - Parking Place Goethals			Diekirch		0
+LUCHARGYCP4503	49.87039	6.15825	22	T	2	Chargy	Diekirch - Parking Op der Meierchen			Diekirch		0
+LUCHARGYCP4504	49.86494	6.16002	22	T	2	Chargy	Diekirch - Parking rue Promenade de la Sûre			Diekirch		0
+LUCHARGYCP4505	49.86444	6.15327	22	T	6	Chargy	Diekirch - P+R Gare			Diekirch		0
+LUCHARGYCP4508	49.86416	6.15086	22	T	4	Chargy	Diekirch - P+R Al Seeërei / Ciné Scala			Diekirch		0
+LUCHARGYCP4510	49.86570	6.15839	22	T	2	Chargy	Diekirch - Parking Recette Communale			Diekirch		0
+LUCHARGYCP5008	49.54984	6.20946	22	T	2	Chargy	Chargy Ok - Commune Weiler-la-Tour - Hassel - Parking Eglise			Hassel		0
+LUCHARGYCP5009	49.60335	6.12838	22.1	T	8	Chargy	Chargy Ok - HRS - Hôpitaux Robert Schuman S.A. (Zitha Klinik)			Luxembourg		0
+LUCHARGYCP5010	49.87040	6.13051	22	T	2	Chargy	Chargy Ok - Nordstad Startlokal			Erpeldange-sur-Sûre		0
+LUCHARGYCP5018	49.75925	6.11425	22.1	T	2	Chargy	Chargy Ok - Guddesch			Beringen / Mersch		0
+LUCHARGYCP5022	49.78815	6.06305	22	T	2	Chargy	Chargy Ok - Bissen - Rue de la Laiterie			Bissen		0
+LUCHARGYCP5023	49.60421	6.13658	22	T	2	Chargy	Chargy Ok - Parking souterrain ROCADE			Luxembourg		0
+LUCHARGYCP5024	49.61827	6.12516	22	T	2	Chargy	Chargy Ok - Parking souterrain R.P. SCHUMAN			Luxembourg		0
+LUCHARGYCP5025	49.59996	6.10620	22	T	2	Chargy	Chargy Ok - Parking aérien BOUILLON			Luxembourg		0
+LUCHARGYCP5026	49.60213	6.10647	22	T	3	Chargy	Chargy Ok - Parking souterrain CONSERVATOIRE			Luxembourg		0
+LUCHARGYCP5035	49.80950	6.09300	22	T	2	Chargy	Chargy Ok - Colmar-Berg - rue de l'Ecole			Colmar-Berg		0
+LUCHARGYCP5038	49.85760	6.08910	22	T	2	Chargy	Chargy Ok - Ettelbruck - rue Bourschterbach			Ettelbruck		0
+LUCHARGYCP5063	49.85356	6.09684	22	T	4	Chargy	Chargy Ok - CHDN			Ettelbruck		0
+LUCHARGYCP5069	49.65862	5.91804	22.1	T	2	Chargy	Chargy Ok - Commune Steinfort - Aischzenter Phase 1			Steinfort		0
+LUCHARGYCP5070	49.52180	5.89240	22	T	16	Chargy	Chargy Ok - Opkorn			Differdange		0
+LUCHARGYCP5098	49.87627	6.21797	22	T	2	Chargy	Chargy Ok - Bettendorf - route de Diekirch			Bettendorf		0
+LUCHARGYCP5100	49.84610	6.10080	22.1	T	2	Chargy	Chargy Ok - Ettelbruck - rue Abbé Muller			Ettelbruck		0
+LUCHARGYCP5105	49.70572	6.37269	22	T	2	Chargy	Chargy OK - Biwer - Parking Mairie					0
+LUCHARGYCP5114	49.63174	6.02178	22	T	2	Chargy	Chargy Ok - Mamer - Parking Mambra			Mamer		0
+LUCHARGYCP5117	49.61048	6.12463	22.1	T	6	Chargy	Chargy Ok - Parking Royal Hamilius APCOA			Luxembourg		0
+LUCHARGYCP5172	49.84442	6.08966	22.1	T	2	Chargy	Chargy Ok - Ettelbruck - Auf dem Moor 1 - rue Pierre Kraus			Ettelbruck		0
+LUCHARGYCP5173	49.84489	6.08772	22.1	T	2	Chargy	Chargy Ok - Ettelbruck - Auf dem Moor 2 - rue Eugène Simon			Ettelbruck		0
+LUCHARGYCP5205	49.70739	6.48582	22	T	2	Chargy	Chargy Ok - Cité Herrenberg II			Mertert		0
+LUCHARGYCP5213	49.60219	6.06764	22	T	8	Chargy	Chargy Ok - City Concorde - Parking Vendome			Bertrange		0
+LUCHARGYCP5217	49.54333	6.36869	22.1	T	2	Chargy	Chargy Ok - Commune Remich - Parking Um Grein			Remich		0
+LUCHARGYCP5218	49.54183	6.36609	22.1	T	2	Chargy	Chargy Ok - Commune Remich - Parking du Port			Remich		0
+LUCHARGYCP5250	49.77300	6.22137	22	T	2	Chargy	Chargy Ok - Larochette - Parking rue de Larochette			Ernzen		0
+LUCHARGYCP5259	49.84831	6.10242	22	T	2	Chargy	Chargy Ok - Ettelbruck - avenue Salentiny			Ettelbruck		0
+LUCHARGYCP5260	49.61915	6.14204	22.1	T	37	Chargy	Chargy Ok - Place de l'Europe (Indigo)			Luxembourg/Kirchberg		0
+LUCHARGYCP5283	49.48104	6.36410	22.1	T	4	Chargy	Chargy Ok - Shopping Centre Borders			Remerschen		0
+LUCHARGYCP5296	49.63662	6.22000	22	T	9	Chargy	Chargy Ok - Attrax			Senningerberg		0
+LUCHARGYCP5332	49.62953	6.16511	22	T	2	Chargy	Chargy Ok - Bibliothèque nationale			Luxembourg/Kirchberg		0
+LUCHARGYCP5339	49.55527	6.32980	22	T	2	Chargy	Chargy Ok - Commune Bous - Parking Maison Relais			Bous		0
+LUCHARGYCP5342	49.51083	5.98235	22	T	10	Chargy	Chargy Ok - Parking Centre Omnisports Henri Schmitz			Esch-sur-Alzette		0
+LUCHARGYCP5347	49.73800	6.02245	22	T	4	Chargy	Chargy Ok - Campus Helperknapp			Helperknapp		0
+LUCHARGYCP5349	49.63007	6.03016	22	T	2	Chargy	Chargy Ok - Mamer - Parking Campus Scolaire Kinneksbond			Mamer		0
+LUCHARGYCP5350	49.82170	6.34940	22	T	2	Chargy	Chargy Ok - Commune Berdorf - rue d'Echternach			Berdorf		0
+LUCHARGYCP5377	49.51600	6.01244	22	T	6	Chargy	Chargy Ok - Bâtiself Schifflange			Schifflange		0
+LUCHARGYCP5392	49.50697	6.28013	22	T	4	Chargy	Chargy Ok - Casino 2000			Mondorf-les-Bains		0
+LUCHARGYCP5394	49.86111	6.11881	22	T	4	Chargy	Chargy Ok - Alzheimer			Erpeldange		0
+LUCHARGYCP5398	49.96352	5.85827	22	T	12	Chargy	Chargy Ok - Knauf Shopping Center Pommerloch			Pommerloch		0
+LUCHARGYCP5399	49.69470	6.38295	22	T	4	Chargy	Chargy Ok - Cobolux			Biwer		0
+LUCHARGYCP5404	49.84442	6.09542	22.1	T	10	Chargy	Chargy Ok - Ettelbruck - Parkhaus am Daich			Ettelbruck		0
+LUCHARGYCP5419	49.91709	6.19272	22	T	2	Chargy	Chargy Ok - Centre d'accueil pour Jeunes Movida			Fouhren (Tandel)		0
+LUCHARGYCP5426	49.51075	5.92876	22	T	2	Chargy	Chargy Ok - Commune Sanem - Parking Mairie			Sanem		0
+LUCHARGYCP5427	49.78653	6.07638	22	T	8	Chargy	Chargy Ok - Bissen - An der Bléi			Bissen		0
+LUCHARGYCP5431	49.70879	6.48991	22	T	2	Chargy	Chargy Ok - Commune Mertert - Atelier Service Technique			Mertert		0
+LUCHARGYCP5436	49.65046	6.08088	22	T	2	Chargy	Chargy Ok - Hazard Bridel			Bridel		0
+LUCHARGYCP5450	49.60857	6.13275	22	T	21	Chargy	Chargy Ok - 1475_B_00 - Parking St. Esprit			Luxembourg		0
+LUCHARGYCP5475	49.85080	6.10132	22	T	2	Chargy	Chargy Ok - Ettelbruck - rue Ecole Agricole			Ettelbruck		0
+LUCHARGYCP5476	49.61908	6.10416	22	T	2	Chargy	Chargy Ok - CHL			Luxembourg		0
+LUCHARGYCP5484	49.59414	6.31008	22	T	2	Chargy	Chargy Ok - Hotel Mercure Kikuoka Golfclub			Canach		0
+LUCHARGYCP5485	49.62673	6.16151	22	T	4	Chargy	Chargy Ok - K2 Ellipse (Cushman)			Luxembourg/Kirchberg		0
+LUCHARGYCP5489	49.49890	6.08455	22	T	6	Chargy	Chargy Ok - 3555_A_00 - LNS - Administration Bâtiments Publics			Dudelange		0
+LUCHARGYCP5527	50.18064	6.02407	22	T	6	Chargy	Chargy Ok - Knauf Shopping Center Schmiede			Huldange		0
+LUCHARGYCP5530	49.91134	6.13901	22	T	2	Chargy	Chargy Ok - 9360_A_00 - Ecole du Goût - Administration Bâtiments Publics			Brandenbourg		0
+LUCHARGYCP5531	49.87733	6.13544	22.1	T	6	Chargy	Chargy Ok - Parking ZANO Fridhaff			Diekirch		0
+LUCHARGYCP5534	49.55230	5.84199	22	T	2	Chargy	Chargy Ok - ArcelorMittal Rodange			Rodange		0
+LUCHARGYCP5535	49.50623	6.15017	22	T	2	Chargy	Chargy Ok - Hellange - Atelier Communal			Hellange		0
+LUCHARGYCP5536	49.64365	5.91765	22	T	2	Chargy	Chargy Ok - Presta Cylinders			Kleinbettingen		0
+LUCHARGYCP5545	49.76357	5.88095	22	T	2	Chargy	Chargy Ok - HPPA - Redange			Rédange-sur-Attert		0
+LUCHARGYCP5595	49.59864	6.13097	22	T	2	Chargy	Chargy Ok - Fonds de Compensation			Luxembourg		0
+LUCHARGYCP5620	49.86422	6.16457	22	T	2	Chargy	Chargy Ok - Diekirch - Parking Piscine Municipale			Diekirch		0
+LUCHARGYCP5621	49.87017	6.16092	22	T	2	Chargy	Chargy Ok - Diekirch - Parking Internat Jos Schmit			Diekirch		0
+LUCHARGYCP5624	49.87622	6.13520	22	T	4	Chargy	Chargy Ok - SNCA Diekirch			Diekrich		0
+LUCHARGYCP5637	49.83388	6.00570	22	T	4	Chargy	Chargy Ok - Commune Mertzig - Parking Mairie			Mertzig		0
+LUCHARGYCP5657	49.61920	6.14376	22	T	1	Chargy	Chargy Ok - 1855_A_00 - Tour A - Administration Bâtiments Publics			Luxembourg/Kirchberg		0
+LUCHARGYCP5659	49.49847	6.09842	22	T	4	Chargy	Chargy Ok - CFL multimodal			Dudelange		0
+LUCHARGYCP5700	49.63237	6.16860	22	T	2	Chargy	Chargy Ok - Campus Weicker Kirchberg (Colliers)			Luxembourg-Kirchberg		0
+LUCHARGYCP5703	49.81634	6.41553	22	T	10	Chargy	Chargy Ok - Commune Echternach - Parking Campus Gare			Echternach		0
+LUCHARGYCP5722	49.50924	6.09628	22	T	4	Chargy	Chargy Ok - CFL Bâtiment administratif CRS			Bettembourg		0
+LUCHARGYCP5734	49.50797	6.09771	22	T	2	Chargy	Chargy Ok - CFL technics S.A- Atelier technics CRS			Bettembourg		0
+LUCHARGYCP5737	49.62852	6.04091	22	T	2	Chargy	Chargy Ok - Mamer - Parking rue Gaaschtbierg			Mamer		0
+LUCHARGYCP5743	49.70653	6.48509	22	T	2	Chargy	Chargy Ok - Cité Herrenberg I			Mertert		0
+LUCHARGYCP5744	49.70788	6.48629	22	T	4	Chargy	Chargy Ok - Cité Herrenberg III			Mertert		0
+LUCHARGYCP5745	49.49723	6.10496	22	T	2	Chargy	Chargy Ok - CFL Bâtiment triage COP			Dudelange		0
+LUCHARGYCP5747	49.60244	6.13481	22	T	7	Chargy	Chargy Ok - Parking Nobilis Park Inn			Luxembourg		0
+LUCHARGYCP5754	49.88440	5.95077	22	T	4	Chargy	Chargy Ok - Campus Eschdorf			Eschdorf		0
+LUCHARGYCP5764	49.78663	6.08143	22	T	4	Chargy	Chargy Ok - Bissen - Complexe Sportif			Bissen		0
+LUCHARGYCP5766	49.52366	5.88718	22	T	6	Chargy	Chargy Ok - Parking OPUS Differdange			Differdange		0
+LUCHARGYCP5769	50.06333	6.03535	22	T	10	Chargy	Chargy Ok - Clervaux - Parking Hall Omnisports			Reuler		0
+LUCHARGYCP5771	49.55036	5.84141	22	T	2	Chargy	Chargy Ok - Parking route de Longwy			Rodange		0
+LUCHARGYCP5773	49.50709	5.93446	22	T	2	Chargy	Chargy Ok - 4368_A_00 - CDI Belvaux - Administration Bâtiments Publics			Belvaux		0
+LUCHARGYCP5774	49.75380	6.10208	22	T	2	Chargy	Chargy Ok - HPPA - CIPA Mersch			Mersch		0
+LUCHARGYCP5790	49.55542	6.37854	22	T	2	Chargy	Chargy Ok - Chambre des Salariés			Remich		0
+LUCHARGYCP5791	49.84968	6.36292	22	T	2	Chargy	Chargy Ok - Berdorf - Route de Diekirch					0
+LUCHARGYCP5827	49.63504	6.21410	22	T	10	Chargy	Chargy Ok - Lux-airport (Parking souterrain Niveau -2, Partie B, Rangée I)			Luxembourg / Findel		0
+LUCHARGYCP5847	50.05544	6.03142	22	T	10	Chargy	Chargy Ok - Clervaux - Parking Benelux			Clervaux		0
+LUCHARGYCP5878	49.55598	5.87654	22	T	4	Chargy	Chargy Ok - Pétange - Place du Marché			Pétange		0
+LUCHARGYCP5880	49.63430	6.21315	22	T	2	Chargy	Chargy Ok - Lux-airport (Parking H)			Luxembourg/Findel		0
+LUCHARGYCP5889	49.86404	6.17031	22	T	2	Chargy	Chargy Ok - 9257_D_00 - EHTL - Ecole Hôtellerie et Tourisme			Diekirch		0
+LUCHARGYCP5912	49.56444	6.07695	22	T	2	Chargy	Chargy Ok - Baloise - Wooden					0
+LUCHARGYCP5922	49.60194	6.06893	22	T	2	Chargy	Chargy Ok - ACL- Automobile Club du Luxembourg					0
+LUCHARGYCP5923	49.60194	6.06893	22	T	2	Chargy	Chargy Ok - ACL- ACL Locations					0
+LUCHARGYCP5924	49.78656	6.07403	22	T	2	Chargy	Chargy Ok- Bissen- Rue du Roost					0
+LUCHARGYCP5944	49.58669	6.22260	22	T	1	Chargy	Chargy Ok - 5315A00 SITE ADMINISTRATIF BLISS					0
+LUCHARGYCP5947	49.57083	6.08095	22	T	2	Chargy	Chargy Ok - Loterie Nationale			Leudelange		0
+LUCHARGYCP5954	49.63305	6.25999	22	T	2	Chargy	Chargy ok -5374_A_00_CHATEAU DE MUNSBACH					0
+LUCHARGYCP5960	49.67925	6.44665	22	T	2	Chargy	Chargy Ok - Commune Grevenmacher - Quai			Grevenmacher		0
+LUCHARGYCP5972	49.83933	6.09836	22	T	25	Chargy	Chargy Ok - Fonds de compensation / Bâtiment Ettelbruck					0
+LUCHARGYCP5998	49.61884	6.14431	22	T	1	Chargy	Chargy Ok -1499_C_00_ ECCL- Administration Bâtiments Publics					0

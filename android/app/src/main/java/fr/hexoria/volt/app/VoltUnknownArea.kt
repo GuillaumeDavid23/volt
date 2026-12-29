@@ -5,6 +5,7 @@ import androidx.annotation.MainThread
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.downloader.MapManager
+import fr.hexoria.volt.ev.IrvePack
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.trip.UnknownArea
 import kotlin.math.roundToInt
@@ -14,7 +15,7 @@ import kotlin.math.roundToInt
  * once, in place of « no station », which would be false. Read again only when the route changes.
  */
 internal object VoltUnknownArea {
-    /** Countries of the charger pack (IRVE) and of the fuel price file. */
+    /** Countries whose chargers and fuel prices are all there. Not Luxembourg: one network only ([IrvePack.CHARGY]). */
     private val KNOWN = setOf("France")
 
     private var route: List<Double>? = null

@@ -3,6 +3,7 @@
 assets/volt/charge_points.tsv	text
 assets/volt/charge_tariffs.tsv	text
 assets/volt/charger_food.tsv	text
+assets/volt/chargers_lu.tsv	text
 assets/volt/irve_stations.pack	any
 assets/volt/osm_chargers.pack	any
 assets/volt/charger_reports.tsv	text

@@ -1,5 +1,6 @@
 # Subflow: the quick questions VoltNav asks before a long trip (VoltTripQuestions). The battery level proposed is
 # confirmed, the others are passed.
+# PASS_LEVEL=yes: the level is passed too, only what the app already knows counts.
 # EAT=yes: a restaurant is wanted on the way.
 appId: fr.hexoria.volt.debug
 env:
@@ -36,7 +37,7 @@ env:
           commands:
             - runFlow: start-level.yaml
             - tapOn:
-                id: volt_quick_ok
+                id: "${typeof PASS_LEVEL !== 'undefined' && PASS_LEVEL == 'yes' ? 'volt_quick_skip' : 'volt_quick_ok'}"
                 optional: true
       - runFlow:
           when:

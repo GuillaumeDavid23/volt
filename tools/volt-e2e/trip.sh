@@ -28,6 +28,8 @@
 #   twice: the level corrected upwards then downwards during the guidance.
 #   picked: a toll-free route chosen (VOLT_PICK=B), VOLT_TOWN added away from it, then the app killed.
 #   short: VOLT_TOWN added with VOLT_LEVEL %, not enough for the way through it: said within seconds.
+#   early: the level typed 20 minutes before leaving, the app started again in between.
+#   unanswered: « did you charge? » left without an answer for more than ten minutes of road.
 #   unreached: VOLT_TOWN added without a network nor its map: the route of now goes on.
 #   fewer: two charges left after one that ends full: the last one goes, the next one stays.
 #   unseen: positions good to 500 m only, then a charging stop gone by without a position.
@@ -338,6 +340,21 @@ if [ "${VOLT_STORY:-}" = picked ]; then
   for _ in $(seq 1 50); do [ "$(pid)" != "$killed" ] && break; sleep 0.2; done
   flow "the trip is resumed after the process was killed" interruptions/resume.yaml DEST="$DEST" || exit
   drive noted resumed && drive go 5
+  exit
+fi
+if [ "${VOLT_STORY:-}" = early ]; then
+  # The level is typed 20 minutes before leaving, the app is closed meanwhile: it still counts, and goes down.
+  drive levels
+  flow "the trip is ended" scenarios/trip-ended.yaml || exit
+  sleep 1200
+  adb shell am force-stop "$VOLT_PKG"; sleep 5; open_app
+  flow "the trip prepared again, without giving the level" trip/start.yaml DEST="$DEST" TYPED="${VOLT_TYPED:-}" PICK=A EAT="" START="" PASS_LEVEL=yes || exit
+  drive drain $((${VOLT_START:?} - 3)) 36
+  exit
+fi
+if [ "${VOLT_STORY:-}" = unanswered ]; then
+  drive levels
+  drive unanswered 3 330
   exit
 fi
 if [ "${VOLT_STORY:-}" = short ]; then

@@ -308,9 +308,9 @@ class TripKeeper(private val store: SnapshotStore, private val points: SavedRout
     /**
      * A route was built. In planning its points are written at once (a death before the next pause keeps it); a route
      * to another destination ends the previous trip; one to the same destination is the trip as it is now: its
-     * [stops] are written too, so that points and trip agree at the next start.
+     * [stops] and its [pick] are written too, so that points and trip agree at the next start.
      */
-    fun routeBuilt(state: RouteState, finish: Pair<Double, Double>?, stops: List<SavedStop>) {
+    fun routeBuilt(state: RouteState, finish: Pair<Double, Double>?, stops: List<SavedStop>, pick: RoutePick? = null) {
         if (!state.planning || state.navigating) return
         points.saveNow()
         val f = finish ?: return
@@ -319,7 +319,8 @@ class TripKeeper(private val store: SnapshotStore, private val points: SavedRout
             tripRoute = false
             store.clear()
         } else if (last.status != TripSnapshot.Status.FINISHED) {
-            store.write(last.copy(stops = stops, guiding = false).toJson())
+            val route = pick ?: last.routePick
+            store.write(last.copy(stops = stops, guiding = false, routePick = route).toJson())
         }
     }
 
@@ -334,7 +335,10 @@ class TripKeeper(private val store: SnapshotStore, private val points: SavedRout
     /** Any save of the trip as it is now (periodic, or after a change): its id and status flags are kept. */
     fun record(fresh: TripSnapshot, nowMs: Long): TripSnapshot {
         val previous = snapshot()
-        val s = fresh.copy(tripId = TripIds.idFor(previous, fresh.destination.lat, fresh.destination.lon, nowMs))
+        val id = TripIds.idFor(previous, fresh.destination.lat, fresh.destination.lon, nowMs)
+        // Saved while the route is being built: still on the kind of route it was on.
+        val route = fresh.routePick ?: previous?.takeIf { it.tripId == id }?.routePick
+        val s = fresh.copy(tripId = id, routePick = route)
         store.write(s.toJson())
         return s
     }

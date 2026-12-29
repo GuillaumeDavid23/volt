@@ -3301,6 +3301,214 @@ UNIT_TEST(RoutingManager_StopAddedKeepsTripVariants)
   TEST_EQUAL(variants, 2, ());
 }
 
+// VoltNav: the route the driver picked stays theirs whatever stop is added or removed, on its road or not, while
+// planning or driving. Here the shorter secondary road instead of the faster trunk one, with and without a toll on it.
+void TestPickedRouteSurvivesStopChanges(std::string const & osm)
+{
+  generator::tests_support::TestRawGenerator generator;
+  std::string const mwmName = "Switzerland_Zurich";
+  generator.BuildFB(GetPlatform().ReadPathForFile(osm), mwmName);
+  generator.BuildFeatures(mwmName);
+  generator.BuildRouting(mwmName, "Switzerland");
+  generator.BuildCrossMwm(mwmName, "Switzerland");
+
+  auto const onPicked = mercator::FromLatLon(47.35, 8.59);
+  auto const offPicked = mercator::FromLatLon(47.365, 8.57);
+  for (bool const driving : {false, true})
+  {
+    for (auto const & stop : {onPicked, offPicked})
+    {
+      AsyncBuildFixture fixture;
+      auto & framework = fixture.m_framework;
+      framework.DeregisterAllMaps();
+      auto const file = platform::LocalCountryFile::MakeTemporary(generator.GetMwmPath(mwmName));
+      TEST_EQUAL(framework.RegisterMap(file).second, MwmSet::RegResult::Success, ());
+      auto & manager = framework.GetRoutingManager();
+      auto const & session = manager.RoutingSession();
+      routing::RoutingOptionSetter carOptions(0);
+      manager.SetRouter(routing::RouterType::Vehicle);
+
+      size_t variants = 0;
+      manager.SetTripVariantsListener([&](uint64_t, size_t count) { variants = count; });
+      auto const build = [&]
+      {
+        fixture.m_buildCode.reset();
+        manager.BuildRoute();
+        fixture.WaitForBuildResult();
+      };
+      auto const waitVariants = [&]
+      { TEST(fixture.m_guiLoop.m_loop->PumpUntil([&] { return variants != 0; }, kAsyncBuildTimeout), ()); };
+      auto const addPoint = [&](RouteMarkType type, m2::PointD const & position, bool isMyPosition)
+      {
+        RouteMarkData point;
+        point.m_pointType = type;
+        point.m_position = position;
+        point.m_isMyPosition = isMyPosition;
+        TEST(manager.AddRoutePoint(std::move(point), false), ());
+      };
+      auto const drive = [&](double lon)
+      {
+        location::GpsInfo fix;
+        fix.m_source = location::EUser;
+        fix.m_latitude = 47.35;
+        fix.m_longitude = lon;
+        fix.m_horizontalAccuracy = 5.0;
+        UpdateGps(fixture, fix);
+        framework.GetBookmarkManager().MyPositionMark().SetUserPosition(mercator::FromLatLon(47.35, lon),
+                                                                        true /* hasPosition */);
+      };
+      auto const lengthM = [&] { return session.GetRoute()->GetTotalDistanceMeters(); };
+      auto const straightM = [](double from, double to)
+      { return mercator::DistanceOnEarth(mercator::FromLatLon(47.35, from), mercator::FromLatLon(47.35, to)); };
+
+      drive(8.52);
+      addPoint(RouteMarkType::Start, mercator::FromLatLon(47.35, 8.52), true /* isMyPosition */);
+      addPoint(RouteMarkType::Finish, mercator::FromLatLon(47.35, 8.62), false /* isMyPosition */);
+      build();
+      waitVariants();
+      TEST_EQUAL(variants, 2, ());
+      TEST_GREATER(lengthM(), straightM(8.52, 8.62) + 100.0, ("The fastest route is not the straight one"));
+      TEST(manager.SelectTripVariant(1), ());
+      TEST_ALMOST_EQUAL_ABS(lengthM(), straightM(8.52, 8.62), 30.0, ());
+      auto const pick = session.GetRoute()->GetVoltPick();
+      TEST(pick && *pick != routing::volt::RoutePick(), ());
+
+      double from = 8.52;
+      auto const follow = [&](double to)
+      {
+        if (!driving)
+          return;
+        manager.FollowRoute();
+        // Beyond the distance that makes another start another trip (300 m).
+        drive(to);
+        TEST(manager.IsRoutingFollowing(), ());
+        from = to;
+      };
+      follow(8.525);
+      addPoint(RouteMarkType::Intermediate, stop, false /* isMyPosition */);
+      build();
+      if (stop == onPicked)
+        TEST_ALMOST_EQUAL_ABS(lengthM(), straightM(from, 8.62), 30.0, (driving));
+      follow(8.5285);
+      manager.RemoveRoutePoint(RouteMarkType::Intermediate, 0);
+      variants = 0;
+      build();
+      TEST_ALMOST_EQUAL_ABS(lengthM(), straightM(from, 8.62), 30.0, (driving, stop));
+      if (driving)
+        waitVariants();
+      TEST_EQUAL(manager.GetTripVariants()->m_routes.size(), 2, ("The other route stays on offer", driving, stop));
+
+      // Closed by the driver: the next trip there is proposed afresh.
+      manager.CloseRouting(false /* removeRoutePoints */);
+      build();
+      TEST_GREATER(lengthM(), straightM(from, 8.62) + 100.0, (driving, stop));
+
+      // The app was closed on the picked route: taken up again it goes on, whatever start and map come after.
+      TEST(session.GetRoute()->GetVoltPick(), ());
+      TEST_EQUAL(*session.GetRoute()->GetVoltPick() == routing::volt::RoutePick(), true, ());
+      manager.CloseRouting(false /* removeRoutePoints */);
+      routing::volt::SetResumedRoutePick(mercator::FromLatLon(47.35, 8.62), pick);
+      build();
+      TEST_ALMOST_EQUAL_ABS(lengthM(), straightM(from, 8.62), 30.0, (driving, stop));
+      drive(8.515);
+      variants = 0;
+      build();
+      waitVariants();
+      TEST_ALMOST_EQUAL_ABS(lengthM(), straightM(8.515, 8.62), 30.0, (driving, stop));
+      TEST_EQUAL(variants, 2, ());
+      framework.OnCountryFileDownloaded(file.GetCountryName(), std::make_shared<platform::LocalCountryFile>(file));
+      fixture.WaitForBuildResult();
+      TEST_ALMOST_EQUAL_ABS(lengthM(), straightM(8.515, 8.62), 30.0, (driving, stop));
+
+      // Another destination has its own fastest route.
+      routing::volt::SetResumedRoutePick(mercator::FromLatLon(47.35, 8.6), pick);
+      manager.CloseRouting(false /* removeRoutePoints */);
+      build();
+      TEST_GREATER(lengthM(), straightM(8.515, 8.62) + 100.0, (driving, stop));
+    }
+  }
+}
+
+UNIT_TEST(RoutingManager_PickedRouteSurvivesStopChanges)
+{
+  TestPickedRouteSurvivesStopChanges("test_data/osm/saved_route_preferences.osm");
+}
+
+UNIT_TEST(RoutingManager_PickedTollFreeRouteSurvivesStopChanges)
+{
+  TestPickedRouteSurvivesStopChanges("test_data/osm/voltnav_toll_choice.osm");
+}
+
+// VoltNav: the app was closed on the second toll-free route: it comes back, not the first one, wherever the car is.
+UNIT_TEST(RoutingManager_SecondTollFreeRouteIsTakenUpAgain)
+{
+  generator::tests_support::TestRawGenerator generator;
+  std::string const mwmName = "Switzerland_Zurich";
+  generator.BuildFB(GetPlatform().ReadPathForFile("test_data/osm/voltnav_two_toll_free.osm"), mwmName);
+  generator.BuildFeatures(mwmName);
+  generator.BuildRouting(mwmName, "Switzerland");
+  generator.BuildCrossMwm(mwmName, "Switzerland");
+
+  AsyncBuildFixture fixture;
+  auto & framework = fixture.m_framework;
+  framework.DeregisterAllMaps();
+  auto const file = platform::LocalCountryFile::MakeTemporary(generator.GetMwmPath(mwmName));
+  TEST_EQUAL(framework.RegisterMap(file).second, MwmSet::RegResult::Success, ());
+  auto & manager = framework.GetRoutingManager();
+  auto const & session = manager.RoutingSession();
+  routing::RoutingOptionSetter carOptions(0);
+  manager.SetRouter(routing::RouterType::Vehicle);
+  size_t variants = 0;
+  manager.SetTripVariantsListener([&](uint64_t, size_t count) { variants = count; });
+  auto const plan = [&](ms::LatLon const & start)
+  {
+    manager.RemoveRoutePoints();
+    for (auto const type : {RouteMarkType::Start, RouteMarkType::Finish})
+    {
+      RouteMarkData point;
+      point.m_pointType = type;
+      point.m_position = mercator::FromLatLon(type == RouteMarkType::Start ? start : ms::LatLon(47.35, 8.62));
+      TEST(manager.AddRoutePoint(std::move(point), false), ());
+    }
+    fixture.m_buildCode.reset();
+    manager.BuildRoute();
+    fixture.WaitForBuildResult();
+  };
+  auto const goesBy = [&](ms::LatLon const & place)
+  {
+    auto const & points = session.GetRoute()->GetPoly().GetPoints();
+    return std::any_of(points.begin(), points.end(), [&](m2::PointD const & p)
+    { return mercator::DistanceOnEarth(p, mercator::FromLatLon(place)) < 50.0; });
+  };
+  ms::LatLon const onSecond(47.34, 8.57);
+  ms::LatLon const start(47.35, 8.52);
+
+  plan(start);
+  TEST(fixture.m_guiLoop.m_loop->PumpUntil([&] { return variants != 0; }, kAsyncBuildTimeout), ());
+  TEST_EQUAL(variants, 3, ());
+  TEST(manager.SelectTripVariant(2), ());
+  TEST(goesBy(onSecond), ());
+  auto const pick = session.GetRoute()->GetVoltPick();
+  TEST(pick && pick->m_avoidTolls && pick->m_secondFrom, ());
+
+  // Further on, on the second route itself: its rest must not look like the first route.
+  for (auto const & from : {start, ms::LatLon(47.3475, 8.54)})
+  {
+    manager.CloseRouting(true /* removeRoutePoints */);
+    routing::volt::SetResumedRoutePick(mercator::FromLatLon(47.35, 8.62), pick);
+    plan(from);
+    TEST(goesBy(onSecond), (from));
+    TEST_EQUAL(*session.GetRoute()->GetVoltPick() == *pick, true, (from));
+  }
+
+  // Without what tells it from the first one, the first one comes back.
+  manager.CloseRouting(true /* removeRoutePoints */);
+  routing::volt::SetResumedRoutePick(mercator::FromLatLon(47.35, 8.62),
+                                     routing::volt::RoutePick{true /* m_avoidTolls */, false, std::nullopt});
+  plan(start);
+  TEST(!goesBy(onSecond), ());
+}
+
 UNIT_TEST(RoutingManager_RecoveryOperationsCompleteBeforeReturning)
 {
   WithSavedRoute([](RoutingManager & manager, BookmarkManager &, TestGuiThread &)

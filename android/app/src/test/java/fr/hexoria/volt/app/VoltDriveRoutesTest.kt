@@ -9,6 +9,7 @@ import androidx.core.view.isVisible
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RouteMarkData
+import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingOptions
 import app.organicmaps.sdk.util.Config as AppConfig
@@ -64,19 +65,21 @@ class VoltDriveRoutesTest {
             .thenReturn(arrayOf(arrayOf("A 5", "A 31"), arrayOf("N 6", "D 905"), arrayOf("D 965")))
         VoltGarage.resetForTests()
         VoltDriveRoutes.resetForTests()
+        VoltPreferredRoute.forget()
     }
 
     @After
     fun tearDown() {
         mocks.reversed().forEach { it.close() }
         VoltDriveRoutes.resetForTests()
+        VoltPreferredRoute.forget()
         VoltGarage.resetForTests()
     }
 
     /** Minutes of each route with its tolled kilometres; the first one is shown. */
-    private fun routes(vararg routes: Pair<Int, Double>) {
+    private fun routes(vararg routes: Pair<Int, Double>, shown: Int = 0) {
         val flat = routes.flatMapIndexed { i, (min, tollKm) ->
-            listOf(if (i == 0) 1.0 else 0.0, 120_000.0 + i * 1_000, min * 60.0, tollKm * 1000, tollKm * 1000)
+            listOf(if (i == shown) 1.0 else 0.0, 120_000.0 + i * 1_000, min * 60.0, tollKm * 1000, tollKm * 1000)
         }
         framework.`when`<DoubleArray> { Framework.nativeGetRouteVariants() }.thenReturn(flat.toDoubleArray())
     }
@@ -101,6 +104,36 @@ class VoltDriveRoutesTest {
         // The driver takes the toll route back: never changed again for this trip.
         considered()
         framework.verify({ Framework.nativeSelectRouteVariant(1) }, times(1))
+    }
+
+    /** The route tapped on the map is the driver's: planned again from further on, no other one takes its place. */
+    @Test
+    fun theDriversRouteOutlivesAStop() {
+        fun points(startLat: Double) = framework.`when`<Array<RouteMarkData>> { Framework.nativeGetRoutePoints() }
+            .thenReturn(
+                arrayOf(
+                    RouteMarkData("", "", RouteMarkType.Start, 0, true, true, false, startLat, 5.0),
+                    RouteMarkData("", "", RouteMarkType.Finish, 0, true, false, false, 48.0, 5.0),
+                ),
+            )
+        points(47.0)
+        routes(79 to 80.0, 100 to 0.0)
+        considered()
+        routes(79 to 80.0, 100 to 0.0, shown = 1)
+        considered()
+        routes(79 to 80.0, 100 to 0.0)
+        considered()
+        // Back to the plan with a stop taken off on the way.
+        VoltTripPrep.forgetTrip(routeToo = false)
+        points(47.1)
+        routes(97 to 80.0, 100 to 0.0)
+        considered()
+        framework.verify({ Framework.nativeSelectRouteVariant(org.mockito.ArgumentMatchers.anyInt()) }, never())
+        // The planning closed: proposed afresh.
+        VoltPreferredRoute.forget()
+        points(47.2)
+        considered()
+        framework.verify { Framework.nativeSelectRouteVariant(1) }
     }
 
     /** The router shows its first route at once: the panel says that others are coming, then shows them. */
@@ -150,6 +183,7 @@ class VoltDriveRoutesTest {
         routes(79 to 80.0, 100 to 0.0)
         considered()
         VoltDriveRoutes.resetForTests()
+        VoltPreferredRoute.forget()
         routes(79 to 80.0)
         considered()
         framework.verify({ Framework.nativeSelectRouteVariant(org.mockito.ArgumentMatchers.anyInt()) }, never())

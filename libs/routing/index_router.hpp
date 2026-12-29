@@ -83,7 +83,7 @@ public:
   // IRouter overrides:
   std::string GetName() const override { return m_name; }
   void ClearState() override;
-  void RetireRoute() override;
+  void RetireRoute(bool driven) override;
 
   void SetGuides(GuidesTracks && guides) override;
   RouterResultCode CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
@@ -147,6 +147,7 @@ private:
   // VoltNav: road classes, turns and generic energy of a built car route, for volt::KeepSmootherRoute.
   volt::DetourSummary SummarizeRoute(Route const & route);
   volt::RouteCandidate MakeRouteCandidate(Route const & route);
+  std::unordered_set<uint64_t> GetVoltSegmentKeys(Route const & route);
 
   RouterResultCode DoCalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
                                     RouterDelegate const & delegate, Route & route);
@@ -337,21 +338,31 @@ private:
   // chosen one into the active slots (m_lastRoute, m_lastFakeEdges, m_activeStrategy, m_activeAvoidTolls), so
   // AdjustRoute and full rebuilds keep the route the user follows (issue #13205). A variant without a cache is
   // rebuilt in full.
+  // Roads made dearer to find the second toll-free route: those of the first one from |m_from|. Not known yet (empty)
+  // when the trip is taken up again on it.
+  struct Corridor
+  {
+    m2::PointD m_from;
+    std::unordered_set<uint64_t> m_segments;
+  };
   struct Variant
   {
     RoadRoutingStrategy m_strategy = RoadRoutingStrategy::Normal;
     bool m_avoidTolls = false;
     std::unique_ptr<SegmentedRoute> m_route;
     std::unique_ptr<FakeEdgesContainer> m_fakeEdges;
-    // Roads made dearer to find it (second toll-free route), kept for its rebuilds.
-    std::shared_ptr<std::unordered_set<uint64_t> const> m_penalized;
+    // Of the second toll-free route, kept for its rebuilds.
+    std::shared_ptr<Corridor const> m_penalized;
   };
   // Indexed like the routes of the last full build's RoutesResult; reset by ClearState.
   std::vector<Variant> m_variants;
   size_t m_activeVariant = 0;
   RoadRoutingStrategy m_activeStrategy = RoadRoutingStrategy::Normal;
   bool m_activeAvoidTolls = false;
-  std::shared_ptr<std::unordered_set<uint64_t> const> m_activePenalized;
+  std::shared_ptr<Corridor const> m_activePenalized;
+  static volt::RoutePick MakeRoutePick(RoadRoutingStrategy strategy, bool avoidTolls, Corridor const * penalized);
+  // The corridor of a trip taken up again on its second toll-free route.
+  void FindActiveCorridor(m2::PointD const & finish, RouterDelegate const & delegate);
 
   // The car trip m_variants belong to (see CalculateRoute).
   struct Trip
@@ -367,7 +378,11 @@ private:
     time_t m_departure = 0;
     /// Its variants were found, or are being looked for.
     bool m_searched = false;
+    /// Followed at least once, or taken up again: planned from further on, it keeps the route picked.
+    bool m_driven = false;
     bool SameAs(Trip const & other) const;
+    /// The same but for the start and the departure, which a driven trip has left behind.
+    bool SameRequest(Trip const & other) const;
   };
   std::optional<Trip> m_trip;
 

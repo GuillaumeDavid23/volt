@@ -350,6 +350,25 @@ class VoltEnergyCoherenceTest {
         assertEquals("Niveau inconnu", VoltNavTrip.panel(app, info(10.1))!!.trioDestLabel)
     }
 
+    /** A tunnel hides the first charger: seen again beyond it, it was gone by, not used. */
+    @Test
+    fun aChargerGoneByWithoutAPositionIsNoCharge() {
+        fun first(passed: Boolean) =
+            RouteMarkData("⚡ Borne", "", RouteMarkType.Intermediate, 0, true, false, passed, lat(10.0), 2.0)
+        val station = ChargingStation("b", "Borne B", lat(10.0), 2.0, 150.0, setOf(Connector.CCS), source = "test")
+        val charge = ChargeStop(StationOnRoute(station, 10.0, 0.0), 17.0, 80.0, 1200.0)
+        VoltAutoStops.put(lat(10.0), 2.0, VoltAutoStops.Entry("b", charge, 1))
+        battery.read(18.0, DataOrigin.ESTIMATED)
+        look(8.0, first(passed = false))
+
+        battery.read(16.0, DataOrigin.ESTIMATED)
+        val (screen, notification, _) = look(13.0, first(passed = true), afterMs = 160_000)
+        assertEquals("16", screen.now)
+        assertEquals(screen, notification)
+        assertEquals("not the plan's level after the charge", "0", screen.charger)
+        assertEquals("Recharge nécessaire avant l'arrivée", VoltNavTrip.panel(app, info(13.0))!!.trioDestLabel)
+    }
+
     /** Up to km 160, down to km 140, up again: three passes at the charger, 10 km apart. */
     private fun passingThreeTimes() = (0..ROUTE_KM.toInt()).flatMap {
         val north = if (it <= 160) it else maxOf(320 - it, 140) + maxOf(it - 180, 0)

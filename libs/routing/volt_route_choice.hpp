@@ -1,5 +1,7 @@
 #pragma once
 
+#include "geometry/point2d.hpp"
+
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -131,6 +133,25 @@ struct SwitchInput
 };
 
 SwitchDecision DecideSwitch(SwitchInput const & in, SwitchParams const & params = {});
+
+/// Which of the routes proposed a route is, apart from its geometry: enough to find it again from further on.
+struct RoutePick
+{
+  /// Toll-free though the driver did not exclude tolls.
+  bool m_avoidTolls = false;
+  /// The shorter roads (RoadRoutingStrategy::DistanceBiased).
+  bool m_shorter = false;
+  /// The second toll-free route: where the trip started, its roads are the ones left by the first one from there.
+  std::optional<m2::PointD> m_secondFrom;
+
+  friend bool operator==(RoutePick const & a, RoutePick const & b) = default;
+};
+
+/// The route a trip to |finish| was on before it was interrupted (app closed, maps replaced), nullopt to forget it. Any
+/// thread.
+void SetResumedRoutePick(m2::PointD const & finish, std::optional<RoutePick> const & pick);
+/// The same for the next car route, once: nullopt for another destination.
+std::optional<RoutePick> TakeResumedRoutePick(m2::PointD const & finish);
 
 /// The driver picked a toll-free variant: its routes are built with tolls avoided. When that finds no route (a stop
 /// on a toll motorway, the car already on one), build it again with tolls: the pick is a preference, unlike tolls

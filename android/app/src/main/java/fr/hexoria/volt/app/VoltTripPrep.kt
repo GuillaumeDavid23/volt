@@ -140,7 +140,8 @@ object VoltTripPrep {
                 VoltResumedStops.settled()
                 VoltDeparture.onStarted()
             } else {
-                forgetTrip()
+                // Back to the plan (a stop added or taken off on the way): the driver's route stays theirs.
+                forgetTrip(routeToo = !RoutingController.get().isPlanning)
             }
         }
         VoltTripStations.watch()
@@ -178,7 +179,7 @@ object VoltTripPrep {
     fun chooseAlternative(option: TripOption) {
         VoltGuidanceReturn.onRouteChosen()
         if (option.id.generation != options.generation || !stillAsked(prep.state.generation)) return
-        VoltPreferredRoute.driverChose(prep.key)
+        VoltPreferredRoute.driverChose()
         // Its outcome is told: the route planned and ready, or why it could not be (never a silent return).
         VoltRouteChoice.chose(option, finishKey(), prep.state.generation)
         select(option)
@@ -351,13 +352,13 @@ object VoltTripPrep {
     }
 
     /** The planning was closed or the guidance ended: the same trip asked again later is a new one. */
-    internal fun forgetTrip() {
+    internal fun forgetTrip(routeToo: Boolean = true) {
         assumeFullFor = null
         pendingVariant = null
         VoltResumedStops.settled()
         VoltDeparture.forget()
         VoltTripQuestions.forget()
-        VoltPreferredRoute.forget()
+        if (routeToo) VoltPreferredRoute.forget()
         VoltEconomyRoute.forget()
     }
 

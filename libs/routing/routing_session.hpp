@@ -221,6 +221,10 @@ private:
   bool IsVoltArrival(location::GpsInfo const & info, bool matched);
   /// VoltNav: the car follows another road, although close to the route.
   bool HasVoltLeftRoute(location::GpsInfo const & info);
+  /// VoltNav: without a position (tunnel, covered car park) the car went by a stop: found further on along the route,
+  /// it is guided on instead of back to the stop. |goesOn|: |info| goes on along the present leg. \returns true when
+  /// |info| is on a later leg, the stops before it passed.
+  bool PassVoltStopsGoneByUnseen(location::GpsInfo const & info, bool goesOn);
 
 private:
   std::unique_ptr<AsyncRouter> m_router;
@@ -243,6 +247,15 @@ private:
   volt::ArrivalDetector m_voltArrival;
   bool m_voltArrivalProbable = false;
   volt::DepartureDetector m_voltDeparture;
+  // The last precise fix, 0 for none, and what followed a long time without any.
+  struct VoltUnseen
+  {
+    double m_sec = 0.0;
+    double m_fromBeginM = 0.0;
+    int m_fixesFurtherOn = 0;
+  };
+  double m_voltLastFixSec = 0.0;
+  std::optional<VoltUnseen> m_voltUnseen;
   m2::PointD m_lastGoodPosition;
 
   m2::PointD m_userCurrentPosition;

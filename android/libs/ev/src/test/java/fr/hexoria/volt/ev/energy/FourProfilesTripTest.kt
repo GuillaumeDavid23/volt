@@ -60,7 +60,7 @@ class FourProfilesTripTest {
     private val typed = ManualVehicleDataProvider { now }
 
     private fun estimate(profile: VehicleProfile = e208) = SocEstimator(
-        { km, kmh -> estimator.segmentKwh(RouteSegment(km, kmh)) },
+        { estimator.segmentKwh(it) },
         { profile.usableCapacityKwh },
         { now },
         limits = { SocEstimator.Limits.of(profile) },

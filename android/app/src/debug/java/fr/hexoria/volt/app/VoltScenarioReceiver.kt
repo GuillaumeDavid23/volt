@@ -33,7 +33,7 @@ import org.json.JSONObject
  * battery: what the screens of the car say of a battery cannot be seen without them (tools/volt-e2e/car.sh).
  *
  * `--es at 49.894,2.296 [--ef kt 30]` puts the car there, in this app only, until `--es at off`
- * ([VoltSimulatedPosition]).
+ * ([VoltSimulatedPosition]); `--es at none` is a tunnel, no position at all until the next one.
  *
  * Without any of them, « slow repair »: the first charger planned after the
  * broadcast is put at sea, so the engine really refuses the route through it, and every planning after that takes
@@ -84,6 +84,7 @@ class VoltScenarioReceiver : BroadcastReceiver() {
             position.off()
             return "real"
         }
+        if (at == AT_NONE) return if (position.silence()) "silent" else "real"
         val place = VoltSimulatedPosition.place(at, knots)
         if (place == null || !position.put(place)) return "refused"
         Companion.position = position
@@ -181,6 +182,7 @@ class VoltScenarioReceiver : BroadcastReceiver() {
         const val NO_CAR = "none"
         const val EXTRA_AT = "at"
         const val AT_OFF = "off"
+        const val AT_NONE = "none"
         const val EXTRA_KNOTS = "kt"
         const val FULL = 100
         const val EXTRA_DELAY = "delay"

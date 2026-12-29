@@ -358,7 +358,7 @@ if [ "${VOLT_STORY:-}" = early ]; then
 fi
 if [ "${VOLT_STORY:-}" = carried ]; then
   # The app is closed on the way and the car drives on: what it used meanwhile is counted once the trip is resumed.
-  drive go 5 && drive levels || exit
+  VOLT_REAL=yes drive go 5 && drive levels || exit
   for km in 5 15; do
     drive carried "$km" || exit
     open_app

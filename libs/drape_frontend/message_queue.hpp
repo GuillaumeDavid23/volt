@@ -30,6 +30,7 @@ public:
   // Interrupts the current or the next PopMessage(true). A PopMessage(false) leaves it pending.
   void CancelWait();
   void Clear();
+  size_t GetCount(Message::Type type) const;
 
   using FilterMessageFn = std::function<bool(ref_ptr<Message>)>;
   void EnableMessageFiltering(FilterMessageFn && filter);

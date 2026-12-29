@@ -1,16 +1,17 @@
 #include "testing/testing.hpp"
 
+#include "drape_frontend/message_acceptor.hpp"
 #include "drape_frontend/message_queue.hpp"
 
 #ifdef DRAPE_QUEUE_TRACE
-#include "drape_frontend/message_acceptor.hpp"
-
 #include <limits>
 #endif
 
 #include <array>
 #include <chrono>
+#include <functional>
 #include <future>
+#include <vector>
 
 namespace message_queue_tests
 {
@@ -196,6 +197,66 @@ UNIT_TEST(MessageQueue_FilterMixedPriorities)
   for (int id = 1; id <= 12; ++id)
     TEST_EQUAL(destructionCounts[id], 1, (id));
 }
+
+class TestAcceptor : public df::MessageAcceptor
+{
+public:
+  using df::MessageAcceptor::PostMessage;
+  using df::MessageAcceptor::ProcessMessagesUpTo;
+  using df::MessageAcceptor::ProcessSingleMessage;
+
+  void Post(int id, df::Message::Type type)
+  {
+    PostMessage(make_unique_dp<TestMessage>(id, type), df::MessagePriority::Normal);
+  }
+
+  std::vector<int> m_accepted;
+  std::function<void(int)> m_onAccept;
+
+private:
+  void AcceptMessage(ref_ptr<df::Message> message) override
+  {
+    m_accepted.push_back(static_cast<TestMessage *>(message.get())->m_id);
+    if (m_onAccept)
+      m_onAccept(m_accepted.back());
+  }
+};
+
+// Volt: the order matters, a position after a new route belongs to this route.
+UNIT_TEST(MessageAcceptor_ProcessesUpToTheLastWaitingPosition)
+{
+  using Type = df::Message::Type;
+  TestAcceptor acceptor;
+  acceptor.Post(1, Type::FlushTile);
+  acceptor.Post(2, Type::GpsInfo);
+  acceptor.Post(3, Type::FollowRoute);
+  acceptor.Post(4, Type::GpsInfo);
+  acceptor.Post(5, Type::FlushTile);
+  // A position that comes meanwhile waits for the next call, or a slow renderer would never leave.
+  acceptor.m_onAccept = [&acceptor](int id)
+  {
+    if (id == 2)
+      acceptor.Post(6, Type::GpsInfo);
+  };
+
+  acceptor.ProcessMessagesUpTo(Type::GpsInfo);
+  TEST_EQUAL(acceptor.m_accepted, std::vector<int>({1, 2, 3, 4}), ());
+
+  acceptor.ProcessMessagesUpTo(Type::GpsInfo);
+  TEST_EQUAL(acceptor.m_accepted, std::vector<int>({1, 2, 3, 4, 5, 6}), ());
+}
+
+UNIT_TEST(MessageAcceptor_KeepsTheTilesWhenNoPositionWaits)
+{
+  using Type = df::Message::Type;
+  TestAcceptor acceptor;
+  acceptor.Post(1, Type::FlushTile);
+  acceptor.Post(2, Type::FlushTile);
+
+  acceptor.ProcessMessagesUpTo(Type::GpsInfo);
+  TEST(acceptor.m_accepted.empty(), ());
+}
+
 #ifdef DRAPE_QUEUE_TRACE
 UNIT_TEST(MessageQueue_TraceCountsAllRemovalAndRejectionPaths)
 {

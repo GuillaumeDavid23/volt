@@ -20,6 +20,20 @@ bool MessageAcceptor::ProcessSingleMessage(bool waitForMessage)
   return true;
 }
 
+void MessageAcceptor::ProcessMessagesUpTo(Message::Type type)
+{
+  for (size_t left = m_messageQueue.GetCount(type); left > 0;)
+  {
+    drape_ptr<Message> message = m_messageQueue.PopMessage(false /* waitForMessage */);
+    if (message == nullptr)
+      return;
+
+    if (message->GetType() == type)
+      --left;
+    AcceptMessage(make_ref(message));
+  }
+}
+
 void MessageAcceptor::EnableMessageFiltering(MessageQueue::FilterMessageFn && filter)
 {
   m_messageQueue.EnableMessageFiltering(std::move(filter));

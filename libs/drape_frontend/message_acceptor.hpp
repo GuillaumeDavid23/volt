@@ -33,6 +33,9 @@ protected:
   /// Must be called by subclass on message target thread
   bool ProcessSingleMessage(bool waitForMessage = true);
 
+  /// Volt: accepts the messages, in their order, up to the last one of this type that waits now.
+  void ProcessMessagesUpTo(Message::Type type);
+
   void CancelMessageWaiting();
 
   void CloseQueue();
@@ -41,6 +44,8 @@ protected:
   bool IsQueueEmpty() const;
   size_t GetQueueSize() const;
 #endif
+
+  void PostMessage(drape_ptr<Message> && message, MessagePriority priority);
 
   void EnableMessageFiltering(MessageQueue::FilterMessageFn && filter);
   void DisableMessageFiltering();
@@ -53,8 +58,6 @@ protected:
 
 private:
   friend class ThreadsCommutator;
-
-  void PostMessage(drape_ptr<Message> && message, MessagePriority priority);
 
   MessageQueue m_messageQueue;
 #ifdef DRAPE_QUEUE_TRACE

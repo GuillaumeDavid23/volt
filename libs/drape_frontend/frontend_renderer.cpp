@@ -62,6 +62,8 @@ double constexpr kVSyncIntervalMetalVulkan = 0.03;
 double constexpr kMinMessagesTime = 0.004;
 // Volt: of the time that the frame took.
 double constexpr kMinMessagesShare = 0.25;
+// Volt: seconds without reading a position while one waits in the queue.
+double constexpr kMaxPositionDelay = 0.5;
 
 std::string const kTransitBackgroundColor = "TransitBackground";
 
@@ -476,6 +478,7 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
 
   case Message::Type::GpsInfo:
   {
+    m_lastPositionTimer.Reset();
 #ifdef SCENARIO_ENABLE
     if (m_scenarioManager->IsRunning())
       break;
@@ -2180,6 +2183,10 @@ void FrontendRenderer::RenderFrame()
       availableTime = syncInverval - m_frameData.m_timer.ElapsedSeconds();
     }
     while (availableTime > 0.0);
+
+    // The share above is not enough when the tiles of a new route come faster than they are read.
+    if (m_lastPositionTimer.ElapsedSeconds() > kMaxPositionDelay)
+      ProcessMessagesUpTo(Message::Type::GpsInfo);
   }
 
 #ifndef DISABLE_SCREEN_PRESENTATION

@@ -325,7 +325,11 @@ if [ "${VOLT_STORY:-}" = picked ]; then
   # The toll-free route chosen stays toll-free with a town added away from it, then once the app was killed.
   drive axis && drive noted chosen && drive go 5 || exit
   flow "a town away from the route added" scenarios/town-added.yaml TOWN="${VOLT_TOWN:?}" || exit
-  sleep 15; drive via 1; drive noted town
+  # The guidance goes on while the way through the town is worked out.
+  drive onward 1 || exit
+  sleep 30; drive via 1; drive noted town
+  if grep -aq "Stop added while driving" "$VOLT_OUT/logcat.txt"; then say "PASS the town is added without leaving the guidance"
+  else say "FAIL the town is not added while driving"; fail=1; fi
   adb root > /dev/null 2>&1; adb wait-for-device
   sleep 40; killed=$(pid); adb shell kill -9 "$killed"
   for _ in $(seq 1 50); do [ "$(pid)" != "$killed" ] && break; sleep 0.2; done

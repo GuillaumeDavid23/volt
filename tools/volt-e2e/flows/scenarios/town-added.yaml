@@ -32,6 +32,7 @@ tags: [reroute]
 - extendedWaitUntil:
     visible:
       id: nav_bottom_frame
-    timeout: 60000
-- waitForAnimationToEnd
+    timeout: 15000
+- assertNotVisible:
+    id: start
 - takeScreenshot: town-added

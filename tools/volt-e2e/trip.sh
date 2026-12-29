@@ -18,7 +18,7 @@
 #   still come from our server. VOLT_FRESH=<map>: that map of the destination must have been downloaded by the app.
 #   VOLT_HURRY=yes: the route is asked for while the maps around the start still arrive.
 #   chargers: the state of the chargers, service cut, silent, then old (chargers-state.sh).
-#   live, swap: the states of our own server, with a fake one: how it fails, a charger that breaks down (live-chargers.sh).
+#   live, swap, refresh: the states of our own server, with a fake one: how it fails, a charger that breaks down (live-chargers.sh).
 #   arriving: the servers slowed down, so that maps around the start arrive during the guidance.
 #   screens: position refused at the first start, then every row of the settings opened (settings_open.py).
 #   reference: a reference trip and what goes wrong on every trip (reference.sh). VOLT_WHOLE=yes: to the arrival.
@@ -192,7 +192,7 @@ if [ -n "${VOLT_OLD_APK:-}" ] && [ "${VOLT_STORY:-}" != update ]; then update; o
 
 if [ "${VOLT_STORY:-}" = learned ]; then flow "the garage opens with its car after the update" scenarios/garage-open.yaml CAR=Kona || exit; fi
 if [ "${VOLT_STORY:-}" = chargers ]; then . "$DIR/chargers-state.sh"; exit; fi
-if [ "${VOLT_STORY:-}" = live ] || [ "${VOLT_STORY:-}" = swap ]; then . "$DIR/live-chargers.sh"; exit; fi
+case "${VOLT_STORY:-}" in live | swap | refresh) . "$DIR/live-chargers.sh"; exit ;; esac
 if [ "${VOLT_STORY:-}" = map ]; then . "$DIR/map-chargers.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = abroad ]; then flow "a trip abroad: $DEST" scenarios/abroad.yaml DEST="$DEST" AT="$VOLT_AT" START="${VOLT_START:-}"; exit; fi
 # What comes from the servers kept to a trickle: the speed of the emulator's own network setting changed nothing.

@@ -26,6 +26,10 @@ class ChargersMockTest(unittest.TestCase):
         self.assertEqual({"A": 4, "B": 4, "C": 0}, {name: row["out"] for name, row in rows.items()})
         self.assertEqual(2, rows["C"]["fast_free"])
 
+    def test_the_stations_of_the_place_are_taken_since(self):
+        _, rows = self.rows("busy 49.0 2.0")
+        self.assertEqual({"A": (4, 2), "B": (4, 2), "C": (2, 30)}, {n: (r["fast_occupied"], r["changed_min"]) for n, r in rows.items()})
+
     def test_old_and_contradictory_files(self):
         self.assertIn(f"produced_s={1_000_000 - 10800}", self.rows("stale")[0])
         self.assertEqual(4320, self.rows("unmoved")[1]["A"]["changed_min"])

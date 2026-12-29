@@ -7,6 +7,7 @@ MODE_FILE is read at each request. Its first line is one of:
 
     free      every station: 2 fast points free of 4, network heard a minute ago
     out LAT LON     as free, but the stations within 100 m of that place are out of service
+    busy LAT LON    as out, but the points there are occupied, for two minutes
     stale     as free, made three hours ago: the relay runs but nothing new reached it
     unmoved   free, unchanged for three days on a network that reports: proves nothing any more
     clash     free and out of service at once, more fast points than points, made an hour from now
@@ -28,7 +29,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 COLUMNS = ("station free occupied out unknown fast_free fast_occupied fast_out fast_unknown changed_min network_min "
            "fast_changed_min").split()
 NEAR_M = 100
-FREE, OUT = (2, 2, 0, 0, 2, 2, 0, 0), (0, 0, 4, 0, 0, 0, 4, 0)
+FREE = (2, 2, 0, 0, 2, 2, 0, 0)
+THERE = {"out": (0, 0, 4, 0, 0, 0, 4, 0), "busy": (0, 4, 0, 0, 0, 4, 0, 0)}
 
 
 def stations(pack):
@@ -50,14 +52,15 @@ def table(known, mode, now):
         made += 3600
     lines = [f"#volt-chargers-1\tproduced_s={made}", "\t".join(COLUMNS)]
     for name, lat, lon in known:
-        counts = FREE
+        counts, since = FREE, ages
         if kind == "clash":
             counts = (1, 0, 3, 0, 9, 0, 9, 0)
-        if kind == "out":
+        if kind in THERE:
             north = (lat - float(place[0])) * 111_320
             east = (lon - float(place[1])) * 111_320 * math.cos(math.radians(lat))
-            counts = OUT if math.hypot(north, east) <= NEAR_M else FREE
-        lines.append("\t".join(map(str, (name, *counts, *ages))))
+            if math.hypot(north, east) <= NEAR_M:
+                counts, since = THERE[kind], (2, 1, 2) if kind == "busy" else ages
+        lines.append("\t".join(map(str, (name, *counts, *since))))
     return "\n".join(lines) + "\n", made
 
 

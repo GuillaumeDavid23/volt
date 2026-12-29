@@ -28,6 +28,18 @@ data class Pruned(
 
     /** The stops to check when the route keeps all of [planned]. */
     fun onRouteOf(planned: List<ChargeStop>): List<ChargeStop> = if (changed) planned else kept
+
+    /**
+     * Nothing taken off [planned] after all: a stop the check gave nothing to do gets a charge worth stopping for, or
+     * the trip would show one of 0 minutes and lose what it announced on arriving.
+     */
+    fun sparing(planned: List<ChargeStop>): Pruned {
+        val gone = removed.map { it.stationOnRoute.station.id }.toSet()
+        val all = planned.map {
+            if (it.stationOnRoute.station.id in gone) it.copy(atLeastPoints = TopUpChoice.SAFETY_POINTS) else it
+        }
+        return copy(kept = all, removed = emptyList(), topUp = null)
+    }
 }
 
 /**

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Dialog
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.annotation.VisibleForTesting
@@ -154,7 +155,7 @@ object VoltChargeReplan {
                 wayBack,
                 meals,
             )
-            val result = checked(ChargeReplanner(EVRoutePlanner(profile, estimator)), trip)
+            val result = told(trip, checked(ChargeReplanner(EVRoutePlanner(profile, estimator)), trip))
             // The route stays as it is until the driver says otherwise: its levels are those of the new start.
             val kept = if (result is Replan.OnTrack) {
                 ChargeReplanner.Kept(result.stops, result.arrivalSocPercent)
@@ -169,6 +170,24 @@ object VoltChargeReplan {
                 deliver(check)
             }
         }
+    }
+
+    /** In the log, to compare with what the guidance says once the stops are on the route ([VoltEnRouteCharge]). */
+    private fun told(trip: ChargeReplanner.Trip, result: Replan): Replan {
+        val stops = when (result) {
+            is Replan.OnTrack -> result.stops
+            is Replan.FewerStops -> result.kept
+            is Replan.NewStops -> result.plan.stops
+            is Replan.Infeasible -> emptyList()
+        }
+        val levels = stops.joinToString {
+            "${it.arrivalSocPercent} to ${it.departureSocPercent} % at ${it.stationOnRoute.routeKm} km"
+        }
+        Log.i(
+            TAG,
+            "From ${trip.socPercent} % at ${trip.travelledKm} km: $levels, ${result.arrivalSocPercent} % at the end",
+        )
+        return result
     }
 
     /** The panel and the charging screen go on with [stops] and [arrivalPercent]. */
@@ -332,6 +351,7 @@ object VoltChargeReplan {
         return true
     }
 
+    private const val TAG = "VoltReplan"
     private const val M_PER_KM = 1000.0
     private const val MAX_ACCESS_CHECKS = 3
     private const val ROUNDING_POINTS = 1.0

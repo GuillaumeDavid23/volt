@@ -49,6 +49,10 @@ Toutes les valeurs sont **côté batterie** (énergie sortie de la batterie, per
 | A | ev-database.org, car 1168, « Real Range » | autoroute : 110 km/h constants ; doux : 23 °C sans clim ; froid : −10 °C avec chauffage | autoroute 189 doux / 244 froid ; ville 114 / 171 ; mixte 149 / 201 | **estimation** du modèle d'ev-database, pas une mesure. Côté batterie : 46,3 kWh ÷ 245 km = 189 |
 | B | Bjørn Nyland, e-208 GT, mai 2020 (rapporté par elektrowoz.pl et zerofy.net) | ≈ 15 °C (« kilkanaście stopni »), 90 et 120 km/h, autonomie complète | 154 (90 km/h, 292 km) ; 241 (120 km/h, 187 km) | **mesuré** ; Wh/km = 45 kWh utiles mesurés par Nyland ÷ distance (avec 46,3 kWh : 159 et 248) |
 | C | fdrive.cz, « Zaostřeno na spotřebu », e-208 GT, hiver 2020-2021 | ≈ −2 °C (2 à −5 °C), chaque vitesse dans les deux sens et moyennée, ordinateur de bord | 204 (90 km/h), 240 (110), 296 (130) ; ville 256 | **mesuré** (affichage de la voiture) ; chauffage non précisé |
+| D | Automobile Propre (bevolt.com), Supertest e-208 46 kWh, septembre 2022 | 22 °C, sans vent, vitesses constantes | 171 (110 km/h), 221 (130) ; route 144, voie rapide 181 | **mesuré** |
+| E | L'Argus, e-208 46,2 kWh, 2022 | entre 10 et 30 °C, vent jusqu'à 20 km/h | 233 (130 km/h) ; route 149 | **mesuré** |
+
+Non comparée : la e-208 GT 156 ch de 48,1 kWh (171 à 110 km/h et 222 à 130, 14 °C, Supertest 2024), autre moteur et autre batterie.
 
 ## 4. Modèle contre références
 
@@ -104,4 +108,6 @@ soit +12 %). La ville de fdrive (256 Wh/km à −2 °C) inclut la mise en tempé
   et zerofy.net : https://www.zerofy.net/vehicles/Peugeot-Peugeot_e208.html
 - fdrive.cz, essai d'hiver e-208 GT (publié le 26/06/2021) :
   https://fdrive.cz/clanky/test-otestovali-jsme-jaka-je-realna-zimni-spotreba-elektromobilu-peugeot-e-208-gt-zaostreno-na-spotrebu-7332
+- Automobile Propre, Supertest e-208 2022 : https://www.bevolt.com/fr-fr/automobile/essais-et-tests/supertests-electrique/155393-supertest-peugeot-e-208-2022-les-consommations-autonomies-et-performances-mesurees/
+- L'Argus, autonomies mesurées : https://www.largus.fr/actualite-automobile/autonomie-des-voitures-electriques-les-resultats-de-nos-tests-10283401.html
 - Courbe DC : essai Fastned rapporté par InsideEVs, voir `docs/volt/OBD2.md` et `VehicleProfile.kt`

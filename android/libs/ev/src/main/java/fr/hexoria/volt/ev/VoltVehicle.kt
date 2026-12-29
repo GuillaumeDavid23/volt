@@ -247,6 +247,32 @@ object VoltVehicle {
         return heat + if (raw) est.rawSegmentKwh(here) else est.segmentKwh(here)
     }
 
+    /**
+     * Energy of [ms] stopped in guidance at [at] (lights, queue, toll): the electronics and the climate control, which
+     * the route counts over its driving time only. 0 while charging, the charger pays; [SocEstimator] stops asking
+     * after a few minutes, when the car is probably switched off.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun standingKwh(
+        ms: Double,
+        at: SocEstimator.Position?,
+        raw: Boolean = false,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Double {
+        val est = estimator
+        val model = est.physics?.takeIf { navigating && charging?.invoke(nowMs) == null } ?: return 0.0
+        val here = RouteSegment(
+            0.0,
+            PhysicsEnergyModel.MIN_SPEED_KMH,
+            lat = at?.lat ?: Double.NaN,
+            lon = at?.lon ?: Double.NaN,
+        )
+        val c = est.environment.resolve(followedRoad.placed(here, est.environment, nowMs), TripConditions()).first
+        val kwh = (model.params.baseAuxKw + model.hvacKw(c.outsideTempC)) * ms / MS_PER_H
+        return if (raw) kwh else kwh * est.levelFactor(here)
+    }
+
     /** Departure time of a planned trip (forecast at the time of passage). */
     @JvmStatic
     fun setDeparture(departureMs: Long) = setEnvironment(environment.copy(departureMs = departureMs))
@@ -258,7 +284,7 @@ object VoltVehicle {
 
     private fun build(learned: LearnedConsumption?, factor: Double): EnergyConsumptionEstimator {
         val params = energyParams ?: return EnergyConsumptionEstimator(profile, factor)
-        val known = learned?.copy(prior = dashboardPrior)
+        val known = learned?.startingFrom(dashboardPrior)
         return EnergyConsumptionEstimator(profile, factor, PhysicsEnergyModel(params), environment, known)
     }
 
@@ -703,6 +729,7 @@ object VoltVehicle {
 
     private fun isUsable(value: Double) = value.isFinite() && value >= 0
 
+    private const val MS_PER_H = 3_600_000.0
     private const val PERCENT = 100.0
     private const val TYPED_TAG = "✎ "
 

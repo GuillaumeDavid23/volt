@@ -79,6 +79,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         { VoltVehicle.profile.usableCapacityKwh },
         clock,
         rawKwhFor = { VoltVehicle.followedKwh(it, raw = true, nowMs = clock()) },
+        standingKwh = { ms, at, raw -> VoltVehicle.standingKwh(ms, at, raw, clock()) },
         limits = { SocEstimator.Limits.of(VoltVehicle.profile) },
     )
     private val weather = PhoneWeather(File(folder, "volt_weather_cache.txt"), clock)

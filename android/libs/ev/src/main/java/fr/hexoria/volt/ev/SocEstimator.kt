@@ -1,5 +1,6 @@
 package fr.hexoria.volt.ev
 
+import fr.hexoria.volt.ev.energy.PhysicsEnergyModel
 import fr.hexoria.volt.ev.energy.TripEnergyOutlook
 import fr.hexoria.volt.ev.energy.headingDeg
 import fr.hexoria.volt.ev.range.EnergySegment
@@ -23,6 +24,7 @@ import fr.hexoria.volt.ev.range.EnergySegment
  * [BatteryCapacity] of the anchor reading (checked energy or validated SoH when it has them), the same one the range
  * and the arrival use; the estimate carries it ([BatteryState.capacity]) so its points keep their kWh value.
  * @param rawKwhFor the same energy without learned correction, reported to the learning ([EnergySegment]).
+ * @param standingKwh energy of a time in ms not driving at a place, raw or not ([VoltVehicle.standingKwh]).
  * @param limits how low the car lets its battery go and how unsure a level may be, for the current vehicle.
  */
 class SocEstimator(
@@ -30,6 +32,7 @@ class SocEstimator(
     private val capacityKwh: () -> Double,
     private val clock: () -> Long = System::currentTimeMillis,
     private val rawKwhFor: ((RouteSegment) -> Double)? = null,
+    private val standingKwh: (Double, Position?, Boolean) -> Double = { _, _, _ -> 0.0 },
     private val limits: () -> Limits = { Limits() },
 ) : BaseVehicleDataProvider() {
     private var anchorSoc = Double.NaN
@@ -246,7 +249,9 @@ class SocEstimator(
         if (last != null && timeMs > last) {
             val dt = timeMs - last
             if (dt <= MAX_FIX_GAP_MS) {
-                drove(speedMps * dt / MS_PER_S / M_PER_KM, dt, from, at)
+                val stepKm = speedMps * dt / MS_PER_S / M_PER_KM
+                drove(stepKm, dt, from, at)
+                stood(stepKm, dt, at)
             } else {
                 unknownMs += dt
                 if (from != null && at != null) unseen(from, at, dt)
@@ -278,11 +283,27 @@ class SocEstimator(
         driveS += dt / MS_PER_S
     }
 
+    /** The part of [dt] that [stepKm] does not explain, even at walking pace: heating and electronics go on. */
+    private fun stood(stepKm: Double, dt: Long, at: Position?) {
+        val stillMs = dt - stepKm / PhysicsEnergyModel.MIN_SPEED_KMH * MS_PER_HOUR
+        if (stillMs <= 0) {
+            standingMs = 0.0
+            return
+        }
+        standingMs += stillMs
+        if (standingMs > MAX_STANDING_MS) return
+        usedKwh += standingKwh(stillMs, at, false)
+        rawKwh += if (rawKwhFor != null) standingKwh(stillMs, at, true) else 0.0
+    }
+
     private fun heading(from: Position, to: Position) = headingDeg(from.lat, from.lon, to.lat, to.lon)
 
     private var lastPublished: BatteryState? = null
 
     private var lastPosition: Position? = null
+
+    /** Since the car last drove. */
+    private var standingMs = 0.0
 
     /** The new estimate, or null when nothing visible changed (refresh() runs on every read). */
     private fun update(now: Long): BatteryState? {
@@ -367,6 +388,9 @@ class SocEstimator(
         const val MAX_REPORTED_POINTS = 100.0
 
         const val MAX_FIX_GAP_MS = 30_000L
+
+        /** Stopped for longer, the car is probably switched off: a break, a charge nobody told of. */
+        const val MAX_STANDING_MS = 5 * 60_000.0
 
         /** Two positions of a parked car may be that far apart. */
         private const val POSITION_NOISE_KM = 0.2

@@ -21,4 +21,14 @@ tags: [reroute]
     checked: true
 - takeScreenshot: map-themes
 - back
+- waitForAnimationToEnd
+# Out of the two screens of settings, one at a time.
+- repeat:
+    while:
+      notVisible:
+        id: volt_home_search
+    times: 3
+    commands:
+      - back
+      - waitForAnimationToEnd
 - runFlow: ../sub/home.yaml

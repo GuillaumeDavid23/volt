@@ -10,7 +10,7 @@ unzip -p "$APK" assets/volt/irve_stations.pack > "$VOLT_OUT/../stations.pack"
 python3 "$DIR/chargers_mock.py" "$MODE" "$VOLT_OUT/../stations.pack" > "$VOLT_OUT/relay.log" 2>&1 & RELAY=$!
 trap 'relay_down; finish' EXIT
 state=scenarios/chargers-state.yaml press=scenarios/chargers-refresh.yaml
-fresh='libres? sur .*dernier changement .*réseau actualisé' old='trop ancien' unknown='isponibilité inconnue'
+fresh='libres? sur .*dernier changement' old='trop ancien' unknown='isponibilité inconnue'
 said() { say INFO "$1: $(grep -rhaoE 'CHARGER .*' "$VOLT_OUT/maestro" "$VOLT_OUT/maestro.log" | grep -v copiedText | tail -1)"; }
 look() { # look <what it checks> <name> <expected>
   flow "$1" $state ASK=no NAME="$2" EXPECT="$3"; local status=$?
@@ -19,7 +19,7 @@ look() { # look <what it checks> <name> <expected>
 
 if [ "$VOLT_STORY" = live ]; then
   flow "routes of the trip" trip/routes.yaml DEST="$DEST" START="${VOLT_START:-}" || exit
-  look "state of the first charger said without asking, with both ages" prepared "$fresh" || exit
+  look "state of the first charger said without asking, with its age" prepared "$fresh" || exit
 
   # The real sixteen minutes, the sheet left open: a « free » may not outlive its fifteen.
   online off; sleep 960

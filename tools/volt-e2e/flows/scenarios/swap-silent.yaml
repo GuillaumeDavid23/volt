@@ -4,7 +4,7 @@ name: No question about a charger out of service
 tags: [reroute]
 ---
 - repeat:
-    times: 24
+    times: 55
     commands:
       - extendedWaitUntil:
           visible: this text never comes

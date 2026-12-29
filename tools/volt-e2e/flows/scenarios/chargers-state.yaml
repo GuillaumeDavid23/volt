@@ -55,7 +55,7 @@ tags: [reroute]
 # From the top of the steps: the first stop found is then the next one, wherever the list was left.
 - scrollUntilVisible:
     element:
-      id: volt_trip_timeline_title
+      text: ^(Départ|Start|Departure) · .*
     direction: UP
     timeout: 20000
     optional: true

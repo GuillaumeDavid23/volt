@@ -119,6 +119,38 @@ double FollowedPolyline::GetDistanceToEndMeters() const
   return GetTotalDistanceMeters() - GetDistanceFromStartMeters();
 }
 
+m2::PointD FollowedPolyline::GetDirectionAround(double reachM) const
+{
+  ASSERT(IsValid(), ());
+
+  auto const advance = [&reachM](m2::PointD const & from, m2::PointD const & to, double & passedM)
+  {
+    double const length = mercator::DistanceOnEarth(from, to);
+    double const share = length > 0.0 ? std::min(1.0, (reachM - passedM) / length) : 1.0;
+    passedM += length;
+    return from + (to - from) * share;
+  };
+
+  m2::PointD before = m_current.m_pt;
+  double passedM = 0.0;
+  for (size_t i = m_current.m_ind;; --i)
+  {
+    before = advance(before, m_poly.GetPoint(i), passedM);
+    if (passedM >= reachM || i == 0 || IsFakeSegment(i - 1))
+      break;
+  }
+
+  m2::PointD after = m_current.m_pt;
+  passedM = 0.0;
+  for (size_t i = m_current.m_ind;; ++i)
+  {
+    after = advance(after, m_poly.GetPoint(i + 1), passedM);
+    if (passedM >= reachM || i + 2 >= m_poly.GetSize() || IsFakeSegment(i + 1))
+      break;
+  }
+  return after - before;
+}
+
 void FollowedPolyline::Swap(FollowedPolyline & rhs)
 {
   m_poly.Swap(rhs.m_poly);

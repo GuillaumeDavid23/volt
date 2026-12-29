@@ -218,6 +218,7 @@ Rapport : [`reviews/CARTE_ALPHA6.md`](reviews/CARTE_ALPHA6.md).
 - 🟡 Bâtiments lisibles la nuit dans les trois thèmes, aucun nom de rue ni de lieu sur la flèche de manœuvre (images de rendu PC et tests C++ ; à voir sur émulateur et téléphone)
 - 🟡 Bâtiments 3D : hauteur réelle si la carte la connaît, sinon estimée ; façades éclairées, ombre portée, apparition progressive
 - 🟡 Carte 6.1 : flèche de manœuvre dans le tracé, bordure plus contrastée, grands axes plus lisibles, nuit de Nature sans violet, bâtiments lisibles la nuit, villages nommés sur la vue d'un long trajet, numéros d'autoroute toujours sur leur fond, carte jamais vide au départ du guidage, façades en dégradé, brume à l'horizon, itinéraire en volume, boussole stable à pied, aucun nom sous l'attribution ni sous les boutons, nom de l'arrivée sous le drapeau, pas de côté du tracé aux sorties et aux fourches, `showWholeTrip()` pour « Voir tout le trajet » ([rapport](reviews/CARTE_61.md) ; tests C++ et JVM, images et mesures sur PC ; ni émulateur ni téléphone)
+- 🟡 Carte 6.2 : dans un virage ou un rond-point, la voiture tourne d'un mouvement continu et la carte la suit avec un léger retard (tests C++ et simulation sur PC ; ni émulateur, ni téléphone, ni voiture)
 - ⬜ Mesure des images de la carte sur téléphone (images par seconde, images manquées, chaleur)
 - ⬜ Relief et courbes de niveau sans serveur Organic Maps, avec le chantier Cartes
 

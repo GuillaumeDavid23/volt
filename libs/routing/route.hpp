@@ -596,6 +596,8 @@ private:
   friend std::string DebugPrint(Route const & r);
 
   double GetPolySegAngle(size_t ind) const;
+  /// Volt: bearing to show for a vehicle that drives along the route at its current position.
+  double GetDrivingBearing(double speedMps) const;
   void GetClosestTurnAfterIdx(size_t segIdx, turns::TurnItem & turn) const;
 
   /// \returns Estimated time from the beginning.

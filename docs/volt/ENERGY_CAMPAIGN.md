@@ -57,7 +57,18 @@ Entre les deux, la courbe est `a + b·v²` plus 500 W d'accessoires (hypothèse)
 
 Dans tous ces cas, l'**arrivée prudente**, celle qui déclenche les alertes et les recharges, reste au niveau de la réalité ou dessous ; le test l'exige. Le cas le plus serré est la e-208 de Nyland face au vent : elle y reste 1,3 point dessous quand l'arrivée affichée est 5,2 points trop haute.
 
-Choix fait en cours de route : la première référence prenait le milieu de deux essais et prolongeait le Supertest sous sa vitesse la plus basse (110 km/h) ; elle donnait −3,5 points à 90 km/h pour la e-208. Elle a été remplacée par la droite à travers tous les essais, qui ne prolonge rien.
+À −2 °C, où l'arrivée affichée peut être 2,9 points trop haute, l'arrivée prudente reste entre 2,9 et 7,5 points sous la réalité.
+
+**Référence changée après un premier résultat.** La première prenait le milieu de deux essais par voiture et prolongeait le Supertest sous sa vitesse la plus basse (110 km/h). Elle a été remplacée par la droite à travers tous les essais, dont les vitesses vont de 90 à 130 km/h. Les conditions et la limite n'ont pas bougé. Les deux résultats, niveau et arrivée :
+
+| Conditions normales | Première référence (milieu de deux essais) | Référence retenue (tous les essais) |
+|---|---|---|
+| e-208, route (90 km/h) | de −3,5 à −1,4 | de −1,6 à +0,6 |
+| e-208, autoroute (115 km/h) | de −1,2 à +1,2 | de −1,3 à +0,9 |
+| Kona 48, route (90 km/h) | de −2,2 à +0,5 | de −2,7 à −0,5 |
+| Kona 48, autoroute (115 km/h) | de −2,0 à +0,8 | de −1,8 à +0,4 |
+
+Avec les deux, le côté optimiste ne dépasse pas 1,2 point.
 
 ### Où 2 points restent impossibles
 

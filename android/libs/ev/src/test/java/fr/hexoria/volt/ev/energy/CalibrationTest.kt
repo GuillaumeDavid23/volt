@@ -92,6 +92,36 @@ class CalibrationTest {
         assertEquals(1.0, hungry.cleared().startingFrom(1.0).factorFor(100.0, 15.0, false), 1e-9)
     }
 
+    /** The previous engine took the rain for a greedy car: this one counts the rain, and must not count it twice. */
+    @Test
+    fun aRainyPastIsNotCountedOnTopOfTheRain() {
+        val rainy = learnedBefore(s(1.2, km = 150.0, wet = true), s(1.2, km = 150.0, wet = true))
+        assertEquals(1.0, rainy.startingFrom(1.0).factorFor(110.0, 15.0, true), 1e-9)
+        val both = learnedBefore(s(1.1, km = 50.0), s(1.1, km = 50.0), s(1.5, km = 90.0, wet = true))
+        assertEquals(1.05, both.startingFrom(1.0).factorFor(110.0, 15.0, true), 1e-9)
+    }
+
+    /** The other way round: a car as the road tests, driven in the rain with this engine, teaches nothing. */
+    @Test
+    fun aRainyTripLeavesTheConsumptionWhereItIs() {
+        val road = RouteSegment(60.0, 110.0)
+        val rain = SegmentConditions(15.0, precipitationMmH = PhysicsEnergyModel.HEAVY_RAIN_MM_H)
+        val model = PhysicsEnergyModel(EnergyParamsCatalog.forProfile(EnergyFixtures.E208))
+        val dryKwh = model.segment(road, SegmentConditions(15.0)).totalWh / 1000
+        val usedKwh = dryKwh + 0.040 * road.lengthKm
+        val ratio = usedKwh / (model.segment(road, rain).totalWh / 1000)
+        assertEquals(1.0, ratio, 0.03)
+        assertTrue(usedKwh / dryKwh > 1.15)
+        val learned = LearnedConsumption(
+            factor = EnergyCalibration.globalFactor(List(3) { s(ratio, km = 60.0, speed = 110.0, wet = true) }),
+            trips = 3,
+            km = 180.0,
+            engineVersion = EnergyEngine.VERSION,
+            samples = List(3) { s(ratio, km = 60.0, speed = 110.0, wet = true) },
+        )
+        assertEquals(1.0, learned.factorFor(110.0, 15.0, true), 0.04)
+    }
+
     /** The meter told the energy from the level: a cold battery stays known, whatever the engine. */
     @Test
     fun howTheLevelFallsWithAColdBatteryIsNotForgotten() {

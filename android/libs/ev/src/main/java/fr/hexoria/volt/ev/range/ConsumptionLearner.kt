@@ -82,10 +82,24 @@ data class LearnedConsumption(
     internal fun consumptionOf(of: List<CalibrationSample>): List<CalibrationSample> =
         EnergyCalibration.consumptionOnly(earlier + of).drop(earlier.size)
 
-    /** What [earlier] says of the consumption, above the model's only: 1.0 when it was found thrifty. */
+    /**
+     * What [earlier] says of the consumption, above the model's only: 1.0 when it was found thrifty. Without the rainy
+     * windows: that engine counted too little for the rain, this one counts it, and it would be there twice.
+     */
     val earlierFactor: Double by lazy {
-        val kept = EnergyCalibration.inliers(EnergyCalibration.consumptionOnly(earlier))
-        if (earlierActive) EnergyCalibration.globalFactor(kept).coerceIn(1.0, ConsumptionLearner.MAX_FACTOR) else 1.0
+        val dry = EnergyCalibration.consumptionOnly(earlier).filter { !it.wet }
+        val kept = EnergyCalibration.inliers(dry)
+        if (enough(
+                dry.size,
+                dry.sumOf {
+                    it.km
+                },
+            )
+        ) {
+            EnergyCalibration.globalFactor(kept).coerceIn(1.0, ConsumptionLearner.MAX_FACTOR)
+        } else {
+            1.0
+        }
     }
 
     /**

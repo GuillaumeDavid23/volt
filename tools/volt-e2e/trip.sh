@@ -211,7 +211,7 @@ if [ "${VOLT_STORY:-}" = arriving ]; then
   trickle -D
   drive go 5 || exit
   # Then at the speed of the road until one is there, 6 min at most.
-  for _ in 1 2 3; do [ "$(registered)" -gt "$before" ] && break; drive cruise 2 || exit; done
+  for _ in 1 2 3; do [ "$(registered)" -gt "$before" ] && break; drive go 3 || exit; sleep 60; done
   got=$(($(registered) - before))
   if [ "$got" -gt 0 ]; then say "PASS $got map(s) arrived during the guidance"
   else say "FAIL no map arrived during the guidance: nothing is proven"; fail=1; exit; fi

@@ -12,9 +12,11 @@ import app.organicmaps.sdk.routing.RouteMarkType
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.ask.DriverNotice
 import fr.hexoria.volt.ev.ask.DriverQuestions
+import fr.hexoria.volt.ev.trip.StopPlacement
 
 /**
- * Adds the stops the driver accepted, one after the other, without leaving the guidance: a charger or a fuel station.
+ * Adds the stops the driver accepted, one after the other, without leaving the guidance: a charger, a fuel station,
+ * a place of theirs ([VoltDriverStops]).
  * The present route goes on until the one through the stop is ready, and stays when there is none. Main thread.
  */
 internal object VoltStopAdder {
@@ -62,6 +64,12 @@ internal object VoltStopAdder {
         addNext(context)
     }
 
+    /** Another stop is asked for while one is still computed: told that the first one goes on. */
+    fun tellBusy(context: Context) {
+        Toast.makeText(context, R.string.volt_a6_stop_adding, Toast.LENGTH_LONG).show()
+        DriverQuestions.board.tell(DriverNotice.ADDING_STOP)
+    }
+
     fun cancel() {
         waiting = emptyList()
     }
@@ -79,8 +87,7 @@ internal object VoltStopAdder {
             // Still computed: a failure told now could be followed by the stop appearing on the route.
             STOP_BUILDING -> if (!saidLong && now - sinceMs > LONG_MS) {
                 saidLong = true
-                Toast.makeText(context, R.string.volt_a6_stop_adding, Toast.LENGTH_LONG).show()
-                DriverQuestions.board.tell(DriverNotice.ADDING_STOP)
+                tellBusy(context)
             }
 
             else -> done(context, waiting.first().id)
@@ -111,14 +118,23 @@ internal object VoltStopAdder {
         if (!asked) done(context, stop.id)
     }
 
-    /** Place of a new stop among the intermediate points still ahead, by distance along the present route. */
+    /**
+     * Place of a new stop among the intermediate points still ahead, by distance along the present route; for a place
+     * away from it, where it makes the trip the least longer.
+     */
     private fun place(lat: Double, lon: Double): Int {
         val route = Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) } ?: return 0
         val remaining = Framework.nativeGetRouteFollowingInfo()?.let(VoltNavBattery::remainingKm) ?: return 0
-        val km = route.kmAhead(lat, lon, remaining) ?: return 0
+        val km = route.kmAhead(lat, lon, remaining) ?: return placeAway(route, remaining, lat to lon)
         return Framework.nativeGetRoutePoints()
             .filter { it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed }
             .count { p -> route.kmAhead(p.mLat, p.mLon, remaining)?.let { it < km } == true }
+    }
+
+    private fun placeAway(route: RouteCorridor, remainingKm: Double, stop: Pair<Double, Double>): Int {
+        val car = route.segmentsAhead(remainingKm).firstOrNull()?.takeIf { it.lat.isFinite() } ?: return 0
+        val ahead = Framework.nativeGetRoutePoints().filter { it.mPointType != RouteMarkType.Start && !it.mIsPassed }
+        return StopPlacement.leastDetour(listOf(car.lat to car.lon) + ahead.map { it.mLat to it.mLon }, stop)
     }
 
     private fun done(context: Context, failedId: String?) {

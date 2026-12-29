@@ -3601,6 +3601,19 @@ UNIT_TEST(RoutingManager_StopReplacedWhileFollowing)
   TEST_EQUAL(stopsAhead(), std::vector<double>({8.58, 8.59}), ());
   TEST(manager.IsRoutingFollowing(), ());
   TEST_EQUAL(manager.RoutingSession().GetRoute()->GetSubrouteCount(), 3, ());
+
+  // A stop further on taken off (VoltGuidedStops.takeOff): its point leaves the list, the next stop replaces itself.
+  auto const next = mercator::FromLatLon(47.35, 8.58);
+  followed = manager.RoutingSession().GetRoute();
+  manager.RemoveRoutePoint(RouteMarkType::Intermediate, 1);
+  TEST(manager.IsRoutingFollowing(), ());
+  TEST_EQUAL(manager.RoutingSession().GetRoute(), followed, ("Until the new route is ready"));
+  UpdateGps(fixture, fix);
+  TEST(manager.ReplaceVoltStopWhileFollowing(point(RouteMarkType::Intermediate, 47.35, 8.58), next), ());
+  TEST(wait() == Status::Added, ());
+  TEST_EQUAL(stopsAhead(), std::vector<double>({8.58}), ());
+  TEST(manager.IsRoutingFollowing(), ());
+  TEST_EQUAL(manager.RoutingSession().GetRoute()->GetSubrouteCount(), 2, ());
 }
 
 UNIT_TEST(RoutingManager_RecoveryOperationsCompleteBeforeReturning)

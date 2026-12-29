@@ -26,6 +26,17 @@ trap cleanup EXIT
 adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1
 "$DIR/gps.sh" start 50.1054 1.8352 > /dev/null 2>&1 # Abbeville
 
+# read_screen <file>: Android sometimes answers « null root node » in place of the screen; that is no list of rows, so
+# the screen is read again, three times at most.
+read_screen() {
+  local i
+  for i in 1 2 3; do
+    adb exec-out uiautomator dump /dev/tty > "$1" 2> /dev/null
+    grep -q '<hierarchy' "$1" && return 0
+  done
+  log "WARN online: the screen could not be read ($(basename "$1"))"
+}
+
 # rows <name>: types the query from a fresh start, reads the list 3 s and 6 s later (local search over by then).
 rows() {
   if ! timeout --kill-after=15 240 "${MAESTRO[@]}" test --test-output-dir "$OUT/maestro-$1" -e QUERY="$QUERY" \
@@ -33,9 +44,9 @@ rows() {
     log "FAIL online $1: could not type the search (online/maestro.log)"; fail=1; return 1
   fi
   local t0; t0=$(date +%s.%N)
-  sleep 3; adb exec-out uiautomator dump /dev/tty > "$OUT/$1-3s.xml" 2> /dev/null
+  sleep 3; read_screen "$OUT/$1-3s.xml"
   sleep "$(python3 -c "import time; print(max(0, 6 - (time.time() - $t0)))")"
-  adb exec-out uiautomator dump /dev/tty > "$OUT/$1-6s.xml" 2> /dev/null
+  read_screen "$OUT/$1-6s.xml"
   adb exec-out screencap -p > "$OUT/$1.png" 2> /dev/null
   python3 "$DIR/online_rows.py" < "$OUT/$1-3s.xml" > "$OUT/$1-3s.txt"
   python3 "$DIR/online_rows.py" < "$OUT/$1-6s.xml" > "$OUT/$1-6s.txt"
@@ -46,7 +57,7 @@ rows() {
   local i prev="" cur seen
   for i in $(seq 1 25); do
     adb shell input swipe 540 2000 540 700 300 > /dev/null 2>&1; sleep 1
-    adb exec-out uiautomator dump /dev/tty > "$OUT/$1-end.xml" 2> /dev/null
+    read_screen "$OUT/$1-end.xml"
     cur=$(python3 "$DIR/online_rows.py" < "$OUT/$1-end.xml")
     printf '%s\n' "$cur" >> "$OUT/$1-end.txt"
     python3 "$DIR/online_rows.py" errors < "$OUT/$1-end.xml" >> "$OUT/$1-errors.txt"

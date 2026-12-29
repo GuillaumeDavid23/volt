@@ -26,7 +26,8 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
         VoltTripPrep.state(),
         VoltTripPrep.canStart(),
         VoltRouteChoice.notKept != null,
-    ).let { withUnknown(it, unknownChargers()) }.let { withArrival(it, VoltArrivalShift.text(context)) }
+    ).let { withUnknown(it, VoltAcceptedStops.inCar(context)) }
+        .let { withUnknown(it, unknownChargers()) }.let { withArrival(it, VoltArrivalShift.text(context)) }
         .let {
             if (VoltResumeStart.mayLeaveAnyway() ||
                 outOfReach()

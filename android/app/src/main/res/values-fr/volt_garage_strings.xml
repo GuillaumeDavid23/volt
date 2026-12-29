@@ -166,6 +166,8 @@
   <string name="volt_replan_applied">Itinéraire mis à jour. Appuyez sur Démarrer pour reprendre le guidage.</string>
   <string name="volt_replan_resuming">Arrêts mis à jour. Le guidage reprend tout seul dès que l\'itinéraire est prêt.</string>
   <string name="volt_replan_check_trip">Le guidage n\'a pas repris : vérifiez le trajet, puis appuyez sur Démarrer.</string>
+  <string name="volt_replan_swapped_battery">%2$s remplace %1$s : une fois le trajet calculé, il serait resté trop peu de batterie en arrivant à la borne acceptée.</string>
+  <string name="volt_replan_swapped_route">%2$s remplace %1$s : aucun itinéraire convenable ne mène à la borne acceptée.</string>
   <string name="volt_charge_measured_line">%1$d %% lu par l’adaptateur OBD2</string>
   <string name="volt_toll_class">Classe de péage (autoroute)</string>
   <string-array name="volt_toll_classes">

@@ -471,7 +471,7 @@ object VoltTripPrep {
     private fun plan(gen: Int, corridor: RouteCorridor, soc: Double, prefs: PlannerPreferences) {
         planCorridor = corridor
         val vehicle = profileOfPlan()
-        val estimator = VoltVehicle.planningEstimator()
+        val estimator = VoltAcceptedStops.estimator()
         val ctx = appContext ?: return
         val left = excluded.toSet()
         val refused = prep.refused
@@ -624,7 +624,7 @@ object VoltTripPrep {
             plan.stops,
             battery,
             profile,
-            VoltVehicle.planningEstimator(),
+            VoltAcceptedStops.estimator(),
             prep.prefs,
             isDriverStop,
         )
@@ -648,13 +648,13 @@ object VoltTripPrep {
             pruned.onRouteOf(plan.stops),
             battery,
             profile,
-            VoltVehicle.planningEstimator(),
+            VoltAcceptedStops.estimator(),
             prep.prefs,
         )
         lastCheck = result
         val other = TripPreparation.onOtherRoad(planCorridor?.lengthKm, plan, corridor.lengthKm)
         if (prep.checked(gen, result, other, VoltResumedStops.checking)) {
-            Log.i(TAG, "Route check short by ${result.shortfallPercent} points (other road: $other), planning again")
+            VoltAcceptedStops.refused(result, other)
             plan(gen, planCorridor.takeUnless { other } ?: corridor, battery, prep.prefs)
         } else {
             trace.ready(plan, result)
@@ -674,7 +674,7 @@ object VoltTripPrep {
             emptyList(),
             battery,
             profileOfPlan(),
-            VoltVehicle.planningEstimator(),
+            VoltAcceptedStops.estimator(),
             prep.prefs,
         )
         lastCheck = check

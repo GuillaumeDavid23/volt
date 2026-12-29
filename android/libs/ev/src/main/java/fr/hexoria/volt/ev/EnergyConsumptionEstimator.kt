@@ -56,6 +56,12 @@ class EnergyConsumptionEstimator(
     fun withEnvironment(env: EnergyEnvironment) =
         EnergyConsumptionEstimator(profile, correctionFactor, physics, env, learned, tripRatio)
 
+    /**
+     * The same for a car driven or charged a moment ago, that goes on at [nowMs]: the forecasts are those of its times
+     * from now, not from when the trip began, and the cabin is not warmed again.
+     */
+    fun goingOnAt(nowMs: Long) = withEnvironment(environment.copy(departureMs = nowMs, cabinCold = false))
+
     /** The same with what the current trip showed so far ([fr.hexoria.volt.ev.energy.InTripEnergy]) on top. */
     fun withTripRatio(ratio: Double) =
         EnergyConsumptionEstimator(profile, correctionFactor, physics, environment, learned, ratio)

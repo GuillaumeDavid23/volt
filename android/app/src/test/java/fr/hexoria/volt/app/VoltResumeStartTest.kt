@@ -230,6 +230,13 @@ class VoltResumeStartTest {
         assertTrue("none kept", short.isNotEmpty())
     }
 
+    /** Hours later or the next day: the car is cold, whatever was accepted before VoltNav closed. */
+    @Test
+    fun aTripTakenUpLaterWarmsTheCabinAgain() {
+        resumedTwice(40.0)
+        assertTrue(VoltAcceptedStops.estimator().environment.cabinCold)
+    }
+
     @Test
     fun aChargeNoLongerNeededAtAllIsTakenOff() = assertEquals(listOf(0, 0), resumedTwice(80.0))
 

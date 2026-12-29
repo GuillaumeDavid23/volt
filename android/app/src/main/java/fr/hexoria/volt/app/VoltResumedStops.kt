@@ -57,6 +57,7 @@ internal object VoltResumedStops {
     /** The guidance started, or the planning was closed. */
     fun settled() {
         checked = null
+        VoltAcceptedStops.forget()
     }
 
     fun forget() {

@@ -130,7 +130,7 @@ object VoltChargeReplan {
             ChargeReplanner.RouteStop(it.mLat, it.mLon, VoltAutoStops.chargeEntry(it)?.stationId)
         }
         val profile = VoltVehicle.planningProfile()
-        val estimator = VoltVehicle.planningEstimator()
+        val estimator = estimator(controller.isNavigating)
         val prefs = VoltChargeTariffs.plannerPrefs(activity)
         val wished = VoltDestinationCharge.onRoute(prefs)
         val usual = VoltDestinationCharge.whileDriving(prefs)
@@ -171,6 +171,10 @@ object VoltChargeReplan {
             }
         }
     }
+
+    /** In guidance, the car was driving or charging: as the check of the new stops will count it. */
+    private fun estimator(guided: Boolean) =
+        VoltVehicle.planningEstimator().let { if (guided) it.goingOnAt(System.currentTimeMillis()) else it }
 
     /** In the log, to compare with what the guidance says once the stops are on the route ([VoltEnRouteCharge]). */
     private fun told(trip: ChargeReplanner.Trip, result: Replan): Replan {
@@ -317,7 +321,10 @@ object VoltChargeReplan {
         val guided = RoutingController.get().isNavigating
         val added = add.map { it to VoltStopObjects.of(activity, it) }
         if (!apply(remove, added, context.corridor)) return
-        if (guided) VoltGuidanceReturn.whenReady(activity.applicationContext)
+        if (guided) {
+            VoltGuidanceReturn.whenReady(activity.applicationContext)
+            VoltAcceptedStops.accept(add.map { it.stationOnRoute.station })
+        }
         val told = if (guided) R.string.volt_replan_resuming else R.string.volt_replan_applied
         Toast.makeText(activity, told, Toast.LENGTH_LONG).show()
     }

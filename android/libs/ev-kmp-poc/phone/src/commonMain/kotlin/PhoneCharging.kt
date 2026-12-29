@@ -332,7 +332,7 @@ class PhoneCharging internal constructor(
             .map { ChargeReplanner.RouteStop(it.latitude, it.longitude, auto(it)?.id) }
         val now = clock()
         val profile = VoltVehicle.planningProfile(now)
-        val estimator = VoltVehicle.planningEstimator(now)
+        val estimator = VoltVehicle.planningEstimator(now).goingOnAt(now)
         val prefs = priced(PlannerPreferences.of(vehicle.chargeChoice))
         val wished = stay?.onRoute(prefs) ?: prefs
         val usual = whileDriving(prefs)

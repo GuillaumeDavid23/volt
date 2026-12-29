@@ -51,6 +51,7 @@ internal object VoltStopChecks {
         bad.forEach { choices.exclude(plan.stops[it].stationOnRoute.station.id) }
         trip.appContext?.let { VoltDriverChoices.changed(it) }
         if (!hasLevel()) return false
+        VoltAcceptedStops.refused(tooLow = false)
         Log.i(TAG, "Leaving out ${bad.size} chargers with a long road detour, planning again")
         trip.prep.replanning(gen)
         trip.notifyChanged()
@@ -73,6 +74,7 @@ internal object VoltStopChecks {
         val ids = plan.stops.map { it.stationOnRoute.station.id }
         // One of them was already left out while the stops were put on the route (two points at one place).
         val id = ids.firstOrNull { it in choices.excluded } ?: ids[i]
+        VoltAcceptedStops.refused(tooLow = false)
         Log.w(TAG, "Route through the chargers not built: leaving out $id and planning again")
         choices.exclude(id)
         trip.appContext?.let { VoltDriverChoices.changed(it) }

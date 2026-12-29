@@ -18,6 +18,7 @@ import app.organicmaps.sdk.routing.RoutingInfo
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.VoltAcceptedStops
 import fr.hexoria.volt.app.VoltAutoStops
 import fr.hexoria.volt.app.VoltBatteryUi
 import fr.hexoria.volt.app.VoltChargeAvailability
@@ -356,7 +357,8 @@ object VoltTripPanel {
             else -> Triple(null, false, false)
         }
         // The route the driver chose and the preparation could not validate: told until another choice or trip.
-        val notice = VoltRouteChoice.notKept?.let { notKept(ctx, it) }
+        // Also a charger accepted a moment ago that another one had to replace.
+        val notice = VoltRouteChoice.notKept?.let { notKept(ctx, it) } ?: VoltAcceptedStops.text(ctx)
         val shown = listOfNotNull(notice, message).joinToString("\n").ifEmpty { null }
         text.text = shown
         progress.isVisible = busy

@@ -67,6 +67,7 @@ internal object VoltSpareCharge {
 
     fun reset() {
         watch.reset()
+        VoltLiveAdvice.reset()
         lookedMs = null
         withdraw()
     }

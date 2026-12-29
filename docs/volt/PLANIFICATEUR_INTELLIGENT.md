@@ -1,0 +1,83 @@
+# Planificateur intelligent (6.3)
+
+Question posée : « Quel est le meilleur trajet pour moi, avec ma voiture, mon budget, mon autonomie et mes préférences ? » Demandes et état : [CAHIER_DES_CHARGES_6.3.md](CAHIER_DES_CHARGES_6.3.md). Mesures : [BENCHMARK_PLANIFICATEUR.md](BENCHMARK_PLANIFICATEUR.md). Preuves : [VALIDATION_6.3.md](VALIDATION_6.3.md).
+
+## Ce qui existait, et ce qui en est repris
+
+| Moteur de la 6.2 | Repris tel quel | Ce que la 6.3 ajoute |
+|---|---|---|
+| Itinéraires, profils et alternatives (C++, `volt_route_choice`) | oui | Au-delà de 300 km à vol d'oiseau, la route sans péage est cherchée jusqu'à 500 km |
+| Planificateur de recharges, contrôle tronçon par tronçon, réserves, fiabilité des bornes | oui | D'autres souhaits donnés au même planificateur |
+| Consommation électrique et thermique, météo, relief | oui | Rejouée à 110 et 120 km/h |
+| Péages, tarifs de recharge, énergie déjà payée (`EnergyLots`, premier entré premier sorti) | oui | Un seul coût par trajet, chaque euro à une seule place |
+| `EconomyChoice`, choix économique de la 6.1 | ses protections | Il ne comptait que l'énergie : un péage évité n'était pas une économie |
+| Choix du conducteur (`VoltPreferredRoute`), questions en roulant (`DriverQuestions`) | oui | Refus et silence entre deux questions mémorisés |
+
+Pourquoi le mode économique de la 6.2 ne recommandait jamais rien de moins cher : [reviews/ITINERAIRE_ECONOMIQUE_6CAS.md](reviews/ITINERAIRE_ECONOMIQUE_6CAS.md).
+
+## Où est le code
+
+- `android/libs/ev`, paquet `fr.hexoria.volt.ev.smart` : tout le raisonnement, en Kotlin pur, sans Android (réutilisable sur iPhone).
+- `libs/routing/volt_route_choice.*` : budget des recherches d'alternatives.
+- `android/app`, paquet `fr.hexoria.volt.app.smart` : lecture des moteurs, écrans, mémoire des préférences. Aucun calcul de coût ni de classement.
+
+| Classe | Rôle |
+|---|---|
+| `RouteFigures`, `RoadFigures`, `TripMoney` | Chiffres d'un itinéraire : durée, distance, énergie, coût, types de routes. L'identifiant suit l'itinéraire partout |
+| `TripStyle`, `TripLimits` | Ce que veut le conducteur, et ce qu'il refuse |
+| `TripAdvisor` | Doublons et routes dominées retirés, classement, trois cartes au plus |
+| `Headline` | Le gain, sous forme de fait ; `VoltSmartText` en fait une phrase |
+| `ElectricStudy`, `FuelStudy` | Un itinéraire étudié avec une voiture |
+| `ChargeStrategies` | Autres façons de recharger sur le même itinéraire |
+| `SpeedStudy` | Le même itinéraire à 110 ou 120 km/h sur autoroute |
+| `DepartureStudy`, `ArriveBy` | Heures de départ, « Arriver avant » |
+| `LiveAdvice` | Quand une proposition peut déranger le conducteur |
+
+## Classement
+
+Chaque itinéraire est ramené à des secondes : sa durée, son coût multiplié par ce que le conducteur donnerait pour économiser un euro, et ce que son style n'aime pas. Ce total sert au classement et n'est jamais affiché.
+
+| Style | Temps donné pour un euro | Plus long que le plus rapide, au plus | N'aime pas |
+|---|---|---|---|
+| Rapide | 30 s | 5 min ou 5 %, plafond 15 min | |
+| Intelligent (par défaut) | 2 min | 10 min ou 25 %, plafond 45 min | un peu les petites routes et les arrêts |
+| Économique | 10 min | 10 min ou 75 %, plafond 90 min | un peu les petites routes |
+| Confort | 1 min | 10 min ou 20 %, plafond 45 min | petites routes, virages, arrêts |
+
+Protections, pour tous les styles, par rapport à l'itinéraire que le moteur met en tête : pas plus de demi-tours, pas plus de 25 % de distance en plus, pas plus de 500 m de petites routes en plus, sauf si elles achètent une économie sûre (500 m par euro, 5 km au plus).
+
+« Sans péage » et les limites personnelles (temps, péages, coût total, recharges, petites routes) sont des contraintes. Un prix inconnu ne respecte pas un budget. Si aucun itinéraire ne les respecte toutes, l'écran le dit. Le trajet avec péage n'est alors cité à part que s'il gagne au moins 15 minutes et 15 %.
+
+La carte « Le moins cher » n'existe que si le prix de chaque itinéraire est connu. À moins de 1 € d'écart, deux prix sont considérés comme égaux et le trajet le plus agréable l'emporte.
+
+## Finance
+
+- **Énergie consommée** : la valeur de l'énergie que le trajet use. C'est ce chiffre, avec les péages, qui compare les itinéraires.
+- **À payer en route** : recharges, frais de session, pertes et péages. L'énergie achetée et encore dans la batterie à l'arrivée n'est pas comptée comme perdue.
+- **Total** : énergie et péages. Inconnu dès qu'une partie l'est, jamais une somme partielle.
+- Un tarif estimé reste annoncé « environ ». Une économie n'est dite que si elle dépasse son propre doute : si le prix de l'énergie est estimé, seule la différence compte, avec la même erreur des deux côtés.
+- Thermique : litres du moteur de consommation, prix au litre du conducteur ou prix officiels. Le moment du plein n'est pas connu, donc « à payer en route » n'est pas affiché.
+
+## Recharge
+
+Mêmes bornes, mêmes réserves et même contrôle que le plan affiché. Une façon de recharger n'est proposée que si elle tient sa promesse : moins chère sur l'ensemble du trajet et moins à payer en route ; au moins 3 minutes gagnées ; un arrêt de moins. Une borne en panne ou inconnue garde les règles de la 6.2. Aucune disponibilité future n'est promise.
+
+## Vitesse
+
+Seules les portions d'autoroute sont ralenties. Le moteur compte déjà 93 % de la limite ; la même part s'applique à la vitesse choisie. Durée, consommation, recharges, coût et arrivée sont tous recalculés. Rien n'est affiché si la vitesse n'apporte rien.
+
+## Heure de départ
+
+« Arriver avant » cherche un départ avec 10 minutes d'avance, refait le trajet pour cette heure (météo, horaires des bornes, rues fermées) et corrige au plus trois fois. Si c'est trop tard, l'heure réelle d'arrivée est dite. Le trafic du moment n'est jamais prolongé vers une autre heure.
+
+## En roulant
+
+`LiveAdvice` ne change jamais le trajet : il autorise ou non une question. Un gain doit durer 90 secondes (30 pour une recharge devenue inutile), valoir 5 minutes ou 3 €, et laisser 10 minutes de silence après la question précédente. Un refus tient jusqu'à la fin du trajet, sauf offre deux fois meilleure après 20 minutes. Une borne en panne ou une recharge nécessaire ne passe jamais par ce filtre.
+
+## Interrupteur
+
+« Détails », « Mes préférences », « Planification intelligente ». Éteint, la préparation, le choix automatique et les recherches du moteur sont ceux de la 6.2.
+
+## Version installée à côté de la 6.2
+
+`./gradlew assembleGoogleDebug -Parm64 -Pvolt.mapsBaseUrl=https://volt.hexoria.fr/ -Pvolt.beside=6.3` donne « VoltNav 6.3 », identifiant `fr.hexoria.volt.v63`, avec ses propres données et sans mise à jour automatique. Elle ne remplace pas la 6.2.

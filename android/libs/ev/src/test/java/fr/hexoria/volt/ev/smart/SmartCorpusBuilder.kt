@@ -20,7 +20,7 @@ import org.junit.Test
 /**
  * Writes [SmartCorpus] from the dumps of `volt_routing_bench --variants_dir`. Run by hand only:
  *
- *     export VOLT_SMART_DUMPS=<dir with planner.tsv and var/>
+ *     export VOLT_SMART_DUMPS=<dir with planner.tsv, var/ and var2/>
  *     ./gradlew :libs:ev:testDebugUnitTest --tests '*SmartCorpusBuilder'
  */
 class SmartCorpusBuilder {
@@ -49,8 +49,10 @@ class SmartCorpusBuilder {
                     "comfort_$id",
                     "intelligent_$id",
                 )) {
+                    // var2: the long trips again, with the toll-free route the 6.3 asks for.
+                    val dumps = if (File(folder, "var2/${name}_0.tsv").exists()) "var2" else "var"
                     for (n in 0..MAX_ROUTES) {
-                        val file = File(folder, "var/${name}_$n.tsv").takeIf { it.exists() } ?: continue
+                        val file = File(folder, "$dumps/${name}_$n.tsv").takeIf { it.exists() } ?: continue
                         val dump = read(file)
                         val key = "%.0f %.0f".format(
                             Locale.ROOT,

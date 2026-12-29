@@ -21,6 +21,7 @@ import fr.hexoria.volt.app.VoltDeparture
 import fr.hexoria.volt.app.VoltDriveRoutes
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltPreferredRoute
+import fr.hexoria.volt.app.VoltTripResume
 import fr.hexoria.volt.ev.smart.LiveProposal
 import fr.hexoria.volt.ev.smart.LiveTopic
 import fr.hexoria.volt.ev.smart.TripLimits
@@ -91,6 +92,8 @@ class VoltSmartPlannerTest {
         VoltDriveRoutes.resetForTests()
         VoltPreferredRoute.forget()
         VoltDeparture.forget()
+        VoltLiveAdvice.tripId = VoltTripResume::liveTripId
+        VoltLiveAdvice.reset()
     }
 
     private fun to(lat: Double) = framework.`when`<Array<RouteMarkData>> { Framework.nativeGetRoutePoints() }
@@ -218,17 +221,19 @@ class VoltSmartPlannerTest {
     @Test
     fun aRefusalOutlivesTheApp() {
         val p = LiveProposal(LiveTopic.CHARGE_USELESS, "station")
-        assertFalse(VoltLiveAdvice.mayAsk(app, p, 0))
+        var trip = "one"
+        VoltLiveAdvice.tripId = { trip }
         assertTrue(VoltLiveAdvice.mayAsk(app, p, 2 * MIN_MS))
         // On screen, it stays there.
         assertTrue(VoltLiveAdvice.mayAsk(app, p, 2 * MIN_MS + 10_000))
         VoltLiveAdvice.refused(app, p, 3 * MIN_MS)
-        // Another trip in between: this one is read again from the disk.
-        to(46.0)
+        // The app was killed: read from the disk.
+        VoltLiveAdvice.reset()
         assertFalse(VoltLiveAdvice.mayAsk(app, p, 4 * MIN_MS))
-        to(47.0)
-        assertFalse(VoltLiveAdvice.mayAsk(app, p, 40 * MIN_MS))
         assertFalse(VoltLiveAdvice.mayAsk(app, p, 60 * MIN_MS))
+        // Another trip asks again.
+        trip = "two"
+        assertTrue(VoltLiveAdvice.mayAsk(app, p, 61 * MIN_MS))
     }
 
     private companion object {

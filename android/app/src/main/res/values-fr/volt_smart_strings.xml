@@ -18,7 +18,7 @@
   <string name="volt_smart_saves_time_same">Gagnez %1$s pour le même prix.</string>
   <string name="volt_smart_saves_time_unknown">Gagnez %1$s. La différence de prix n\'est pas connue.</string>
   <plurals name="volt_smart_fewer_stops">
-    <item quantity="one">Même durée avec une recharge de moins.</item>
+    <item quantity="one">Même durée avec %1$d recharge de moins.</item>
     <item quantity="many">Même durée avec %1$d recharges de moins.</item>
     <item quantity="other">Même durée avec %1$d recharges de moins.</item>
   </plurals>

@@ -184,7 +184,15 @@ android {
       buildConfigField 'String', 'VOLT_TELEMETRY_DEFAULT_URL',
           testPort ? "\"http://10.0.2.2:${testPort + 1}\"" : '"https://volt.hexoria.fr/telemetrie"'
       buildConfigField 'boolean', 'VOLT_DEV_TOOLS', 'true'
-      buildConfigField 'boolean', 'VOLT_UPDATES_ALLOWED', 'true'
+      // -Pvolt.beside=6.3: a test build installed beside the usual one (docs/volt/PLANIFICATEUR_INTELLIGENT.md), with its
+      // own name and data. It never updates itself: the update would be the usual app.
+      def beside = findProperty('volt.beside')?.toString()
+      if (beside) {
+        applicationIdSuffix ".v${beside.replaceAll('[^0-9]', '')}"
+        versionNameSuffix "-${beside}"
+        resValue 'string', 'app_name', "VoltNav ${beside}"
+      }
+      buildConfigField 'boolean', 'VOLT_UPDATES_ALLOWED', beside ? 'false' : 'true'
       buildConfigField 'boolean', 'VOLT_TESTERS_ALLOWED', 'true'
     }
 

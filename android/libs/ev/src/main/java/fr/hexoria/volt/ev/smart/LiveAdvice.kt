@@ -3,11 +3,13 @@ package fr.hexoria.volt.ev.smart
 import kotlin.math.max
 
 /** What VoltNav may propose during a trip. The order is the one of importance. */
-enum class LiveTopic(val urgent: Boolean = false) {
+enum class LiveTopic(val urgent: Boolean = false, internal val holdMs: Long = LiveAdvice.HOLD_MS) {
     /** The next charger is out of service, or the battery no longer reaches it. */
     CHARGER_DOWN(urgent = true),
     CHARGE_NEEDED(urgent = true),
-    CHARGE_USELESS,
+
+    /** [fr.hexoria.volt.ev.charge.SpareChargeWatch] already waited: the exit may be a few kilometres ahead. */
+    CHARGE_USELESS(holdMs = 0),
     BETTER_CHARGER,
     FASTER_ROUTE,
     CHEAPER_ROUTE,
@@ -58,7 +60,7 @@ class LiveAdvice(saved: String? = null) {
         refused[key]?.let { if (!muchBetter(p, it, nowMs)) return false }
         if (p.topic.urgent) return true
         val quiet = lastAskedMs?.let { nowMs - it >= QUIET_MS } ?: true
-        val held = nowMs - (since[key] ?: nowMs) >= HOLD_MS
+        val held = nowMs - (since[key] ?: nowMs) >= p.topic.holdMs
         return quiet && held && worth(p)
     }
 

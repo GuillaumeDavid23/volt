@@ -21,6 +21,8 @@ final class VoltCarPlanningCamera implements MapViewListener
   /// Index of the number of routes in nativeGetRouteRect().
   private static final int ROUTES = 4;
   private static final double BASELINE_DPI = 160;
+  /// The speed at the bottom right of the free part, with its margins (car_layout.xml): the trip often starts there.
+  private static final int SPEED_DP = 78;
 
   @NonNull
   private final Renderer mRenderer;
@@ -80,9 +82,11 @@ final class VoltCarPlanningCamera implements MapViewListener
     mWidth = width;
     mHeight = height;
     mCamera.onNewView();
-    show(mCamera.onArea(new RouteOverview.Area(width, height,
-                                               new RouteOverview.Box(free.left, free.top, free.right, free.bottom),
-                                               List.of(), List.of(), dpi / BASELINE_DPI)));
+    final double density = dpi / BASELINE_DPI;
+    final int speed = (int) (SPEED_DP * density);
+    show(mCamera.onArea(new RouteOverview.Area(
+        width, height, new RouteOverview.Box(free.left, free.top, free.right, free.bottom), List.of(),
+        List.of(new RouteOverview.Box(free.right - speed, free.bottom - speed, free.right, free.bottom)), density)));
   }
 
   @Override

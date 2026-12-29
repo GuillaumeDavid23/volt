@@ -89,6 +89,19 @@ public class VoltCarPlanningCameraTest
     assertTrue(box[0] < LINE[0] && box[2] > LINE[2]);
   }
 
+  /// The departure was under the speed in the simulated car.
+  @Test
+  public void theSpeedDoesNotHideTheDeparture()
+  {
+    look(WITH_BUTTONS);
+    mCamera.onRoute();
+    final double[] box = Core.sShown.get(0);
+    final double right = (LINE[3] - box[1]) / (box[3] - box[1]) * WIDTH;
+    final double bottom = (box[2] - LINE[0]) / (box[2] - box[0]) * HEIGHT;
+    final double speed = 74 * DPI / 160.0;
+    assertTrue(right < WITH_BUTTONS.right - speed || bottom < WITH_BUTTONS.bottom - speed);
+  }
+
   @Test
   public void aTripBuiltBeforeTheScreenOrTheMapIsShownOnceTheMapIsThere()
   {

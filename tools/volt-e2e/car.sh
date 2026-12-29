@@ -138,15 +138,19 @@ touch_map() { local w h; IFS=x read -r w h _ <<< "$VOLT_SCREEN"; adb shell input
 # They stay 10 s, which a slow emulator may need to read them, and a touch may also hide those that a new screen has
 # just shown: touched again then.
 battery_button() { local i; for i in 1 2 3; do touch_map; sleep 1; at 4 '62.?.?%$' && return 0; done; return 1; }
-touched() { battery_button > /dev/null; }
-battery_page() { local p; p=$(battery_button) && adb shell input tap $p && at 10 '^Batter(ie|y)' > /dev/null; }
+touched() { battery_button > /dev/null || { touch_map; sleep 1; guided; }; }
+# Where the captures show it when they are gone before a slow emulator has read them.
+battery_page() {
+  local p; p=$(battery_button) || { touch_map; sleep 1; p="$((${VOLT_SCREEN%%x*} - 286)) 124"; }
+  adb shell input tap $p && at 10 '^Batter(ie|y)' > /dev/null
+}
 corrected() { tap 5 '^\+5' && sleep 5 && guided; }
 # By VoltNav's settings, the last button of the host: its own cross has no text, and one of its two looks has none.
 end_guidance() {
   local w; w=${VOLT_SCREEN%%x*}
   touch_map; sleep 1; at 3 '%$' > /dev/null || { touch_map; sleep 1; }
   adb shell input tap $((w - 50)) 124
-  tap 10 '^Arrêter le guidage$' && tap 10 '^Terminer$' && home 20
+  tap 10 '^(Arrêter le guidage|Stop guidance)$' && tap 10 '^(Terminer|End|Finish|Stop)$' && home 20
 }
 # The time left of an alert is a moving bar in one of the two looks of the host: `uiautomator` waits for a still screen
 # and reads nothing until it is gone. The first button is then pressed where the captures show it.
@@ -154,7 +158,7 @@ add_stop() {
   local y=260
   sleep 40; adb exec-out screencap -p -d "$DISPLAY_ID" > "$VOLT_OUT/08-charge-offered.png" 2> /dev/null
   tap 1 '^Ajouter' && return 0
-  [ "${VOLT_SCREEN%%x*}" -gt 1100 ] || y=292
+  [ "${VOLT_SCREEN%%x*}" -gt 1100 ] || y=276
   adb shell input tap 172 $y
 }
 # Offered once per trip, and the levels above have used it up: a new trip has its own. The car is parked, so only a
@@ -166,11 +170,12 @@ prepared_touched() { touch_map; sleep 5; at 5 '^Abbeville' > /dev/null && at 5 "
 host_back() {
   adb shell am force-stop --user "$CAR_USER" com.google.android.apps.automotive.templates.host; sleep 5
   adb shell am start --user "$CAR_USER" -n "$VOLT_PKG/androidx.car.app.activity.CarAppActivity" > /dev/null
-  at 90 ' • ' > /dev/null && guided
+  at 90 'min.[•·].' > /dev/null && guided
 }
 # A trip that needs a charge before it starts, then given up: the map comes back to the car.
 route_with_charge() { end_guidance && scenario "--ei level 27" && search && route; }
-given_up() { tap 5 '^Image$' && home 20 && sleep 20; }
+# The arrow back of the host has a text in one of its two looks only.
+given_up() { { tap 5 '^Image$' || adb shell input tap 56 132; } && home 20 && sleep 20; }
 
 step 01-home open_car
 step 01-electric-car electric 62

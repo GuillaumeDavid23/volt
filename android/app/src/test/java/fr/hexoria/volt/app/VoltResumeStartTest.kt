@@ -2,6 +2,8 @@ package fr.hexoria.volt.app
 
 import android.content.Context
 import android.os.Looper
+import androidx.core.content.edit
+import androidx.preference.PreferenceManager
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RouteMarkData
@@ -138,7 +140,11 @@ class VoltResumeStartTest {
         VoltTripPrep.forgetTrip()
         VoltTripResume.useContextForTests(app)
         VoltTripResume.saveRoutePointsNow = {}
-        VoltVehicle.use(VoltSetup.manual)
+        // Neither the car and energy model another test class left, nor today's forecast at these places.
+        PreferenceManager.getDefaultSharedPreferences(app).edit { putBoolean(VoltWeather.KEY_ONLINE, false) }
+        VoltWeather.awaitIdle()
+        VoltVehicle.useLegacyEnergyModel()
+        VoltVehicle.use(VoltSetup.manual, VehicleProfile.PEUGEOT_E208_2020)
         set(VoltTripPrep, "appContext", null)
         VoltTripPrep.init(app as Context)
         val listener = ArgumentCaptor.forClass(RoutingController.RouteBuiltListener::class.java)

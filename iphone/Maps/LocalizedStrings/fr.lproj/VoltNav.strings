@@ -904,7 +904,7 @@
 "volt_charge_left_line" = "La voiture semble être partie à %1$@ : la recharge est comptée jusque-là. Vérifiez le niveau sur le tableau de bord.";
 "volt_charge_level_needed" = "Indiquez le niveau au branchement pour voir la durée de recharge.";
 "volt_charge_maybe_left" = "VoltNav ne sait pas si la voiture est encore à la borne : la position n’est pas assez précise. Si vous êtes parti, terminez la recharge avec le bouton du bas.";
-"volt_charge_offer" = "Recharge à %1$@ ? Suivez la recharge et confirmez le niveau avant de repartir.";
+"volt_charge_offer" = "Suivre la recharge à %1$@ ?";
 "volt_charge_power_ac" = "%1$@ kW, lente (AC)";
 "volt_charge_power_dc" = "%1$@ kW, rapide (DC)";
 "volt_charge_resumed_line" = "Entre %1$ld %% et %2$ld %% : VoltNav était fermé et la recharge a pu s'arrêter. Vérifiez sur le tableau de bord.";

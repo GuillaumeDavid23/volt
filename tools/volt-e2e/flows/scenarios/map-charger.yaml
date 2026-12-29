@@ -1,4 +1,4 @@
-# On the capture « map-fast »: the grey charger says that it is to be confirmed, the bright one gives its power.
+# On the capture « map-fast »: the slow charger then the fast one give their power.
 appId: fr.hexoria.volt.debug
 name: Two chargers touched on the map
 tags: [reroute]
@@ -6,9 +6,9 @@ tags: [reroute]
 - tapOn:
     point: 43%,51%
 - extendedWaitUntil:
-    visible: (?s).*(à confirmer|to be confirmed).*
+    visible: (?s).*[0-9]+.kW.*
     timeout: 15000
-- takeScreenshot: charger-to-confirm
+- takeScreenshot: charger-slow
 - tapOn:
     point: 78%,56%
 - extendedWaitUntil:

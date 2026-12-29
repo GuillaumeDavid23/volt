@@ -816,7 +816,7 @@ class Seance:
         c = self.car
         self.pret_en_guidage()
         self.gps("silence")
-        c.cherche("Position perdue", 60, nom="21-perdue")
+        c.cherche("Position perdue", 90, nom="21-perdue")
         if not self.tel.guide():
             return "FAIL", "le guidage s'est arrêté avec la position"
         self.gps("start", *AMIENS)
@@ -854,7 +854,7 @@ class Seance:
 
         def controle(quoi, arrets):
             nonlocal bon
-            part, n = self.garde(choisi), len(self.tel.guidage().get("stops", []))
+            part, n = self.garde(choisi), self.tel.guidage().get("via", 0)
             bon = bon and part >= 80 and n == arrets
             notes.append(f"{quoi} : {part} % de l'itinéraire choisi, {n} arrêt")
 

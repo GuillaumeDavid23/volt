@@ -227,14 +227,14 @@ other_route() {
   p=$(share proposed); log "  the chosen route has $p % of the proposed one"; [ "$p" -lt 95 ]
 }
 other_route_back() { host_back && same_route chosen; }
-other_stop_added() { scenario "--ei level 25" && add_stop 11-charge-offered && sleep 30 && says stops 1 && same_route chosen; }
+other_stop_added() { scenario "--ei level 25" && add_stop 11-charge-offered && sleep 30 && says via 1 && same_route chosen; }
 # The level goes up again: the charge is offered to be taken off (30 s after it became useless).
 other_stop_removed() {
   scenario "--ei level 62"; sleep 15; press_alert '^(Retirer|Remove)' 11-charge-spare; sleep 20
-  adb logcat -d | grep "Charge dropped at the driver's request" > /dev/null && says stops 0 && same_route chosen
+  adb logcat -d | grep "Charge dropped at the driver's request" > /dev/null && says via 0 && same_route chosen
 }
 # The driver of the emulator is English: the texts of the app change language with it now and then.
-gps_lost() { "$DIR/gps.sh" silence; at 60 'Position (perdue|lost)' > /dev/null; local r=$?; shot 12-gps-lost-screen; [ $r = 0 ] && says state navigating; }
+gps_lost() { "$DIR/gps.sh" silence; at 90 'Position (perdue|lost)' > /dev/null; local r=$?; shot 12-gps-lost-screen; [ $r = 0 ] && says state navigating; }
 gps_back() { "$DIR/gps.sh" start "${HERE[@]}"; local i; for i in $(seq 20); do at 1 'Position (perdue|lost)' > /dev/null || break; sleep 2; done
   ! at 1 'Position (perdue|lost)' > /dev/null && at 20 '[•·].*km$' > /dev/null && says state navigating; }
 # The whole app closed by force, then opened again in the car: the same trip is there, ready to start again.

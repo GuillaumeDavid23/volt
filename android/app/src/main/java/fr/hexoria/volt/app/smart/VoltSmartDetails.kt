@@ -9,10 +9,12 @@ import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import app.organicmaps.R
+import fr.hexoria.volt.app.ui.VoltDepartureSheet
 import fr.hexoria.volt.app.ui.VoltTripSheetView
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.smart.ChargeOption
 import fr.hexoria.volt.ev.smart.ChargeWay
+import fr.hexoria.volt.ev.smart.DepartureOption
 import fr.hexoria.volt.ev.smart.Headline
 import fr.hexoria.volt.ev.smart.Proposal
 import fr.hexoria.volt.ev.smart.RouteFigures
@@ -27,6 +29,8 @@ object VoltSmartDetails {
         fun choose(option: TripOption) = Unit
 
         fun charge(option: ChargeOption) = Unit
+
+        fun leave(departMs: Long) = Unit
 
         fun prices() = Unit
 
@@ -56,6 +60,8 @@ object VoltSmartDetails {
         input.found?.let {
             charges(list, it.charges, actions)
             speeds(list, it.speeds)
+            // An arrival was asked for: the departure already follows it.
+            if (VoltArriveBy.targetMs == null) departures(list, it.departures, actions)
         }
     }
 
@@ -155,6 +161,22 @@ object VoltSmartDetails {
         } else {
             VoltSmartText.sentence(ctx, requireNotNull(o.headline))
         }
+    }
+
+    /** The hours that change something, or one line that says that none does. */
+    private fun departures(list: ViewGroup, options: List<DepartureOption>, actions: Actions) {
+        val last = options.lastOrNull() ?: return
+        val ctx = list.context
+        title(list, R.string.volt_smart_departure_title)
+        val told = options.filter { it.matters }
+        told.forEach { o ->
+            val time = VoltTripSheetView.duration(ctx, o.figures.totalS)
+            val sentence = VoltSmartText.sentence(ctx, o.headline, o.figures.money.total is Money.Known)
+            row(list, VoltDepartureSheet.text(ctx, o.departMs), sentence, time) { actions.leave(o.departMs) }
+        }
+        val note = ctx.getString(R.string.volt_smart_departure_note)
+        val same = ctx.getString(R.string.volt_smart_departure_same, VoltDepartureSheet.text(ctx, last.departMs))
+        row(list, null, if (told.isEmpty()) "$same $note" else note, null)
     }
 
     private fun title(list: ViewGroup, @StringRes text: Int) {

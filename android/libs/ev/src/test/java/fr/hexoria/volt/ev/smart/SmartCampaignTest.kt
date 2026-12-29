@@ -8,6 +8,7 @@ import fr.hexoria.volt.ev.toll.TollEstimate
 import fr.hexoria.volt.ev.trip.EnergyStatus
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -255,17 +256,26 @@ class SmartCampaignTest {
     }
 
     @Test
-    fun aLateDepartureArrivesInTime() {
+    fun aColdNightCostsMoreThanAMildDay() {
         val road = SmartCorpus.trip("paris-lille").offered.first().road
         val study = SmartCars.electricStudy(SmartCars.E208, 80.0)
-        val departures = DepartureStudy({ setOf(DepartureBasis.WEATHER) }) { study.study(road).figures }
         val now = Sky.DEPART_MS
-        val by = now + 6 * Sky.HOUR_MS
-        val option = departures.toArriveBy(by, now)!!
-        assertTrue(option.arriveMs <= by - 10 * 60_000L)
-        assertTrue(option.arriveMs > by - 15 * 60_000L)
-        assertEquals(null, departures.toArriveBy(now + Sky.HOUR_MS, now))
-        assertTrue(DepartureBasis.TRAFFIC !in option.basis)
-        assertEquals(null, departures.better(departures.compare(listOf(now, now + Sky.HOUR_MS))))
+        val usual = study.study(road).figures
+        // Freezing at the second time only.
+        val cold = now + 2 * Sky.HOUR_MS
+        val departures = DepartureStudy { at ->
+            (if (at == cold) study.at(at, Sky(-15.0).environment().weather) else study.at(at)).study(road).figures
+        }
+        val (same, dearer) = departures.compare(usual, listOf(now, cold))!!
+        assertFalse("${same.headline}", same.matters)
+        assertTrue("${dearer.headline}", dearer.matters)
+        assertTrue(dearer.figures.totalS > usual.totalS)
+        assertEquals(null, departures.compare(usual, listOf(now)) { false })
+    }
+
+    @Test
+    fun noDepartureIsComparedWithoutItsForecast() {
+        val road = SmartCorpus.trip("paris-lille").offered.first().road
+        assertEquals(emptyList<Long>(), DepartureStudy.times(0L, road.segments, 3600.0, null))
     }
 }

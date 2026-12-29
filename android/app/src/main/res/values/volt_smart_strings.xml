@@ -67,6 +67,10 @@
     <item quantity="other">At %1$d km/h, you avoid %2$d charges and arrive %3$d min earlier.</item>
   </plurals>
 
+  <string name="volt_smart_departure_title">Leaving later</string>
+  <string name="volt_smart_departure_same">Leaving later, until %1$s, changes almost nothing for this trip.</string>
+  <string name="volt_smart_departure_note">Worked out with the forecast, the declared hours of the chargers and the same battery level. The traffic to come is not known.</string>
+
   <string name="volt_smart_others_title">Other routes</string>
 
   <string name="volt_smart_prefs">My preferences: %1$s</string>

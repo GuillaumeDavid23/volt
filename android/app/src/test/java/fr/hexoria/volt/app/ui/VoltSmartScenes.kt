@@ -17,6 +17,7 @@ import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.routing.TollInfo
 import fr.hexoria.volt.ev.smart.ChargeOption
 import fr.hexoria.volt.ev.smart.ChargeWay
+import fr.hexoria.volt.ev.smart.DepartureOption
 import fr.hexoria.volt.ev.smart.Headline
 import fr.hexoria.volt.ev.smart.RoadFigures
 import fr.hexoria.volt.ev.smart.RouteFigures
@@ -50,6 +51,7 @@ object VoltSmartScenes {
     )
 
     private const val M = 60.0
+    private val LATER_MS = System.currentTimeMillis() + 3_600_000L
 
     @Suppress("LongParameterList")
     private fun route(n: Int, min: Int, km: Double, eur: Double, soc: Double, toll: TollEstimate): TripOption {
@@ -117,6 +119,10 @@ object VoltSmartScenes {
             ),
             charges,
             speeds,
+            listOf(
+                DepartureOption(LATER_MS, slow, Headline.Equivalent),
+                DepartureOption(LATER_MS + 3_600_000L, slow, Headline.CostsMore(14, 2.1)),
+            ),
         )
     }
 

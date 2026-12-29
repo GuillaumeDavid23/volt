@@ -1,77 +1,48 @@
 package fr.hexoria.volt.ev.smart
 
-import fr.hexoria.volt.ev.cost.Money
+import fr.hexoria.volt.ev.RouteSegment
+import fr.hexoria.volt.ev.energy.WeatherField
 
-/** What a departure time was worked out with. Whatever is missing here is said, never guessed. */
-enum class DepartureBasis {
-    /** Forecast of the hours of the trip. */
-    WEATHER,
-
-    /** Declared opening hours of the chargers, when passing. */
-    CHARGER_HOURS,
-
-    /** Charging prices and tolls that change with the hour. */
-    PRICES,
-
-    /** The traffic known now, for a departure now only: nobody knows the one of tomorrow. */
-    TRAFFIC,
-}
-
-/** One departure time and the trip it gives. */
-data class DepartureOption(val departMs: Long, val figures: RouteFigures, val basis: Set<DepartureBasis>) {
-    val arriveMs: Long get() = figures.option.arrivalMs(departMs)
+/** The same road left at another time, against the departure asked for. */
+data class DepartureOption(val departMs: Long, val figures: RouteFigures, val headline: Headline) {
+    /** Leaving then changes something the driver would notice, for better or worse. */
+    val matters: Boolean get() = headline != Headline.Equivalent
 }
 
 /**
- * Compares departure times. [work] plans the trip for one of them with what is known for that time (weather, hours and
- * prices); the live traffic is never stretched to another hour.
+ * Compares departure times. [work] plans the trip for one of them with what is known for that time: the forecast and
+ * the declared hours of the chargers. The live traffic is never stretched to another hour.
  */
-class DepartureStudy(private val basis: (Long) -> Set<DepartureBasis>, private val work: (Long) -> RouteFigures) {
-    fun at(departMs: Long) = DepartureOption(departMs, work(departMs), basis(departMs))
-
-    /** Every time in [departures] whose trip keeps the reserves, in the order given; at most [MAX_TIMES]. */
-    fun compare(departures: List<Long>): List<DepartureOption> =
-        departures.take(MAX_TIMES).map(::at).filter { it.figures.feasible }
-
+class DepartureStudy(private val work: (Long) -> RouteFigures) {
     /**
-     * The latest departure that arrives by [arriveByMs], [marginS] kept for what nobody can foresee; null when that is
-     * before [nowMs], or when the trip cannot be made. The trip changes with the hour: worked out again until it
-     * holds.
+     * Every time of [departures] against [usual], the trip as asked; null when one of them cannot be driven, since
+     * nothing true can then be said of them all, or when [wanted] turns false.
      */
-    fun toArriveBy(arriveByMs: Long, nowMs: Long, marginS: Double = MARGIN_S): DepartureOption? {
-        val limit = arriveByMs - (marginS * MS).toLong()
-        var depart = limit - (work(nowMs).also { if (!it.feasible) return null }.totalS * MS).toLong()
-        repeat(MAX_PASSES) {
-            if (depart < nowMs) return at(nowMs).takeIf { it.figures.feasible && it.arriveMs <= limit }
-            val option = at(depart)
-            if (!option.figures.feasible) return null
-            if (option.arriveMs <= limit) return option
-            depart -= (option.arriveMs - limit)
+    fun compare(usual: RouteFigures, departures: List<Long>, wanted: () -> Boolean = { true }): List<DepartureOption>? =
+        departures.map { at ->
+            val figures = if (wanted()) work(at) else return null
+            if (!figures.feasible) return null
+            DepartureOption(at, figures, Headline.of(figures, usual))
         }
-        return null
-    }
-
-    /**
-     * The time worth telling among [options], against the first one: better by [Headline.WORTH_MINUTES] or by a real
-     * saving, and not dearer for the minutes it gains. Null when waiting brings nothing.
-     */
-    fun better(options: List<DepartureOption>): Pair<DepartureOption, Headline>? {
-        val first = options.firstOrNull() ?: return null
-        return options.drop(1).map { it to Headline.of(it.figures, first.figures) }
-            .filter { (_, h) ->
-                h is Headline.SavesBoth || (h is Headline.SavesMoney && h.moreMinutes == 0) || freeTime(h)
-            }
-            .minByOrNull { (o, _) -> o.figures.totalS + eur(o.figures) * TripStyle.SMART.secondsPerEuro }
-    }
-
-    private fun freeTime(h: Headline) = h is Headline.SavesTime && h.moreEur == 0.0
-
-    private fun eur(f: RouteFigures) = (f.money.total as? Money.Known)?.eur ?: 0.0
 
     companion object {
-        const val MAX_TIMES = 8
+        /** Kept before an arrival asked for, for what nobody can foresee. */
         const val MARGIN_S = 10 * 60.0
-        private const val MAX_PASSES = 4
-        private const val MS = 1000.0
+
+        private const val HOUR_MS = 3_600_000L
+        private const val ROUND_MS = HOUR_MS / 2
+        private val LATER_H = listOf(1, 2, 4, 8)
+
+        /** Later departures on the half hour, as long as [weather] tells of both ends of the road at those hours. */
+        fun times(fromMs: Long, segments: List<RouteSegment>, totalS: Double, weather: WeatherField?): List<Long> {
+            val start = segments.firstOrNull { it.lat.isFinite() } ?: return emptyList()
+            val end = segments.last { it.lat.isFinite() }
+            return LATER_H.map { (fromMs + it * HOUR_MS + ROUND_MS - 1) / ROUND_MS * ROUND_MS }.takeWhile {
+                weather?.at(start.lat, start.lon, it) != null &&
+                    weather.at(end.lat, end.lon, it + (totalS * MS).toLong()) != null
+            }
+        }
+
+        private const val MS = 1000
     }
 }

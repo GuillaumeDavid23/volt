@@ -15,7 +15,9 @@ import fr.hexoria.volt.ev.cost.RouteVariant
 import fr.hexoria.volt.ev.cost.TripCostEngine
 import fr.hexoria.volt.ev.energy.TripEnergyOutlook
 import fr.hexoria.volt.ev.energy.TripEnergyPlanner
+import fr.hexoria.volt.ev.energy.WeatherField
 import fr.hexoria.volt.ev.garage.Sourced
+import fr.hexoria.volt.ev.refuel.LocalTime
 import fr.hexoria.volt.ev.routing.TollInfo
 import fr.hexoria.volt.ev.toll.TollEstimate
 import fr.hexoria.volt.ev.trip.EnergyStatus
@@ -66,6 +68,16 @@ class ElectricStudy(
 ) {
     private val planner = EVRoutePlanner(vehicle, estimator)
     private val pricing = prefs.pricing ?: ChargePricing(fallback = tariffs)
+
+    /** The same car leaving at [departMs], [clock] at the chargers, with the forecast of those hours. */
+    fun at(departMs: Long, weather: WeatherField? = estimator.environment.weather, clock: LocalTime? = null) =
+        ElectricStudy(
+            vehicle,
+            estimator.withEnvironment(estimator.environment.copy(departureMs = departMs, weather = weather)),
+            startPercent,
+            prefs.leavingAt(clock),
+            tariffs,
+        )
 
     /**
      * @param with preferences of a charging strategy, those of the driver otherwise.

@@ -31,11 +31,11 @@ La 6.2 continue sa stabilisation de son côté. Ses branches ne sont jamais modi
 | Essence, diesel, hybrides | Fait | Ordinateur | Téléphone |
 | Simulation 110 et 120 km/h | Fait | Ordinateur | Mesure réelle |
 | Partir maintenant, à une heure choisie, arriver avant une heure | Fait | Ordinateur, image | Téléphone |
-| Comparer plusieurs heures de départ | Règle écrite et testée, **pas d'écran** | Ordinateur | Écran, et calcul en tâche de fond |
+| Comparer plusieurs heures de départ | Fait pour une voiture électrique : 1, 2, 4 et 8 h plus tard, dans « Détails » | Ordinateur | Voitures à carburant ; téléphone |
 | Écran de préparation : cartes, geste latéral, détails, jour, nuit, petit écran, grandes lettres | Fait | Image | Fluidité et geste sur téléphone |
 | Choisir un itinéraire sur la carte | Repris de la 6.2 | | Lettres de la carte à accorder avec les cartes |
 | Android Auto : au plus trois itinéraires, même choix que le téléphone | Fait | Ordinateur | Émulateur Android Auto, DHU, voiture |
-| Recommandations en roulant : silence, durée, refus mémorisés | Fait pour « recharge inutile » | Ordinateur | Trajet plus rapide ou moins cher en roulant : non branché |
+| Recommandations en roulant : silence, durée, refus mémorisés | Fait pour « recharge inutile » | Ordinateur | Trajet plus rapide ou moins cher en roulant : non branché. Sans trafic en direct, éteint par défaut, rien ne change en route et la question n'aurait pas de raison d'être ; à reprendre avec le trafic |
 | Interrupteur vers la préparation de la 6.2 | Fait | Ordinateur | |
 | Version installée à côté de la 6.2 | Voir [VALIDATION_6.3.md](VALIDATION_6.3.md) | | Installation sur téléphone |
 

@@ -14,7 +14,8 @@ Niveaux : **ordinateur** (tests automatiques), **image** (écran dessiné sur or
 | Stratégies de recharge | Codées | `ada350465`, `3d54d99c6` | `SmartCampaignTest`, `VoltSmartPlannerTest` | Réussis, 1,6 s au pire sur ordinateur | Temps sur téléphone |
 | Vitesse 110 et 120 km/h | Codée | `ada350465` | `SmartCampaignTest` | Réussis | Aucune mesure réelle |
 | Écran de préparation | Codé | `3d54d99c6` | `VoltSmartScenes` : jour, nuit, petit écran, grandes lettres, paysage | Images relues | Geste et fluidité sur téléphone ; lettres de la carte à accorder |
-| « Arriver avant » | Codé | `3d54d99c6` | `ArriveByTest` | Réussis | Comparer plusieurs heures : pas d'écran |
+| « Arriver avant » | Codé | `3d54d99c6` | `ArriveByTest` | Réussis | Téléphone |
+| Comparer plusieurs heures de départ | Codé, électrique seulement | après `51487e1cb` | `SmartCampaignTest`, `VoltSmartDeparturesTest` | Réussis | Seules la météo et les heures des bornes comptent |
 | Android Auto | Codé | `3d54d99c6` | `VoltSmartPlannerTest` | Réussis sur ordinateur | Émulateur Automotive, DHU et voiture non essayés |
 | Recommandations en roulant | « Recharge inutile » seulement | `f6dda66a3` | `LiveAdviceTest`, `VoltEnergyCoherenceTest` | Réussis | Trajet plus rapide ou moins cher : non branché |
 | Version à côté de la 6.2 | Compilée | `f6dda66a3` | Compilation, manifeste relu | Réussis | Installation sur téléphone |
@@ -25,11 +26,13 @@ Niveaux : **ordinateur** (tests automatiques), **image** (écran dessiné sur or
 
 ## Suites complètes
 
-- `:libs:ev` : 2118 tests, aucun échec. `:libs:car` : 181 tests, aucun échec.
-- Application : 1085 tests, un seul échec (`VoltEnergyCoherenceTest.aChargeNoLongerNeededIsOfferedToGo`), corrigé ensuite et rejoué seul avec succès.
+Sur le code réuni avec la 6.2 figée :
+
+- `:libs:ev` : 2129 tests, aucun échec. `:libs:car` : 181 tests, aucun échec.
+- `:app` : 1085 tests, un échec (`PublicBuildSeparationTest`, écriture de l'option de compilation), corrigé et rejoué seul avec succès.
 - Contrôles de style et d'analyse de `:app` et `:libs:ev` : réussis.
 - Contrôle Lint complet : échoue sur une vingtaine d'erreurs déjà présentes dans la 6.2 ; la seule due à la 6.3 est corrigée, Lint pas relancé.
-- GitHub : voir la PR.
+- GitHub : [PR 413](https://github.com/GuillaumeDavid23/volt/pull/413), brouillon vers `claude/voltnav-63-intelligence`.
 
 ## Protocole d'essai sur téléphone
 

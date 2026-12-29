@@ -6,6 +6,7 @@ import android.os.Looper
 import android.util.Log
 import fr.hexoria.volt.app.VoltChargeAvailability
 import fr.hexoria.volt.app.VoltChargeTariffs
+import fr.hexoria.volt.app.VoltDeparture
 import fr.hexoria.volt.app.VoltFuel
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltRouteAlternatives
@@ -20,6 +21,8 @@ import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.cost.TariffDefaults
 import fr.hexoria.volt.ev.smart.ChargeOption
 import fr.hexoria.volt.ev.smart.ChargeStrategies
+import fr.hexoria.volt.ev.smart.DepartureOption
+import fr.hexoria.volt.ev.smart.DepartureStudy
 import fr.hexoria.volt.ev.smart.ElectricStudy
 import fr.hexoria.volt.ev.smart.RoadChoice
 import fr.hexoria.volt.ev.smart.RouteFigures
@@ -47,6 +50,7 @@ object VoltSmartStudies {
         val planned: RouteFigures?,
         val charges: List<ChargeOption> = emptyList(),
         val speeds: List<SpeedOption> = emptyList(),
+        val departures: List<DepartureOption> = emptyList(),
     )
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -87,6 +91,7 @@ object VoltSmartStudies {
         val roads = VoltRouteAlternatives.roads(shown)
         val profile = VoltRouteAlternatives.profile(shown)
         val kinds = VoltRouteAlternatives.kinds(shown)
+        val departMs = VoltDeparture.atMs()
         worker.execute {
             val t0 = System.nanoTime()
             val used = plan.stops.map { it.stationOnRoute.station.id }.toSet()
@@ -105,11 +110,19 @@ object VoltSmartStudies {
             val speeds = SpeedStudy { segments, s -> study.study(road, segments = segments, etaS = s).figures }
                 .compare(corridor.segments, motorway, eta, planned.figures)
             Log.i(TAG, "studies in ${(System.nanoTime() - t0) / NS_PER_MS} ms: ${charges.map { it.way }}")
-            main.post {
+            fun publish(value: Found) = main.post {
                 if (latest.get() != request || !VoltTripPrep.stillAsked(generation)) return@post
-                found = plan to Found(planned.figures, charges, speeds)
+                found = plan to value
                 VoltTripPrep.notifyChanged()
             }
+            publish(Found(planned.figures, charges, speeds))
+            // Last: the longest one, and the least often useful.
+            val weather = study.estimator.environment.weather
+            val times = DepartureStudy.times(departMs, corridor.segments, planned.figures.totalS, weather)
+            val departures = DepartureStudy { study.at(it, weather, VoltChargeTariffs.clock(it)).study(road).figures }
+                .compare(study.study(road).figures, times) { latest.get() == request }
+            Log.i(TAG, "studies and departures in ${(System.nanoTime() - t0) / NS_PER_MS} ms")
+            if (!departures.isNullOrEmpty()) publish(Found(planned.figures, charges, speeds, departures))
         }
     }
 

@@ -89,10 +89,11 @@ tags: [reroute]
       - takeScreenshot: charge-departures
       - tapOn:
           id: volt_charge_tune
-      - extendedWaitUntil:
-          visible:
+      - scrollUntilVisible:
+          element:
             id: volt_charge_target
-          timeout: 10000
+          direction: DOWN
+          timeout: 30000
       - takeScreenshot: charge-sliders
 - back
 - extendedWaitUntil:

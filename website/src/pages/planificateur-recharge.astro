@@ -6,7 +6,7 @@ import release from '../content/data/release.json';
 
 const cur = release.current;
 const faq = [
-  { q: 'Les bornes proposées seront-elles libres ?', a: 'Ce n’est jamais garanti. La liste vient de la base nationale des bornes publiques. L’état en temps réel, récupéré quand vous le demandez, vient des données publiées par les opérateurs : il peut être faux ou dépassé. Prévoyez une solution de repli.' },
+  { q: 'Les bornes proposées seront-elles libres ?', a: 'Ce n’est jamais garanti. La liste vient de la base nationale des bornes publiques. L’état en temps réel, lu quand vous préparez ou suivez un trajet avec recharge, vient des données publiées par les opérateurs : il peut être faux ou dépassé. Prévoyez une solution de repli.' },
   { q: 'Le planificateur fonctionne-t-il sans réseau ?', a: 'Oui. La base des bornes est dans l’application et le calcul se fait dans le téléphone. Sans connexion, VoltNav prend la dernière prévision météo gardée ou une normale de saison, et le signale. L’état des bornes demande Internet.' },
   { q: 'Puis-je choisir mes réseaux de recharge ?', a: 'Oui. Vous pouvez préférer ou éviter des réseaux, indiquer vos abonnements et choisir une stratégie rapide, équilibrée ou économique. Une borne proposée se remplace ou se retire, et le trajet est recalculé.' },
   { q: 'Le planificateur couvre-t-il l’étranger ?', a: 'Non. La base contient les bornes publiques françaises et les cartes couvrent la France métropolitaine. La Belgique et le Luxembourg sont prévus, pas publiés.' },
@@ -26,7 +26,7 @@ const faq = [
     label: `Dans l’${cur.name}, vu sur émulateur`,
     text: [
       'Le planificateur a été vu sur émulateur, avec des trajets rejoués. Aucun long trajet réel ne l’a encore validé.',
-      'La disponibilité des bornes en temps réel reste inconnue tant que vous ne la demandez pas, et l’application l’annonce comme telle.',
+      'L’état des bornes en temps réel n’est jamais une promesse : trop ancien ou absent, l’application le dit inconnu.',
     ],
   }}
   faq={faq}
@@ -63,7 +63,7 @@ const faq = [
   <p>Arrivé sur un arrêt prévu, VoltNav propose de suivre la recharge. Avant de repartir, vous confirmez le niveau atteint et la suite du trajet est recalculée avec ce niveau. Sans confirmation, l’application ne suppose rien.</p>
 
   <h2>Ce que le planificateur ne garantit pas</h2>
-  <p>Une borne annoncée libre peut être occupée ou en panne à votre arrivée. L’état publié par les opérateurs se télécharge à votre demande, jamais en arrière-plan : environ 7 Mo de données QualiCharge. VoltNav ne s’en sert que s’il est récent et dit quand il ne l’utilise pas.</p>
+  <p>Une borne annoncée libre peut être occupée ou en panne à votre arrivée. L’état publié par les opérateurs est lu pendant la préparation et le trajet, au plus toutes les 5 minutes, jamais en dehors : un fichier d’environ 300 Ko, le même pour tous. VoltNav ne s’en sert que s’il est récent et dit quand il ne l’utilise pas.</p>
   <p>Les prix sont indicatifs et changent sans préavis. Les péages sont chiffrés sur les autoroutes APRR et AREA ; ailleurs, l’application écrit « prix inconnu », jamais « gratuit ».</p>
   <p>Les bouchons ne sont pas pris en compte. Un ralentissement long change la consommation et l’heure d’arrivée à la borne.</p>
 </Guide>

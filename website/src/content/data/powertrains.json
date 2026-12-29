@@ -13,7 +13,7 @@
         { "text": "Batterie estimée à l’arrivée, avec une marge de prudence", "feature": "estimation-arrivee" },
         { "text": "Arrêts de recharge ajoutés au trajet, avec le niveau à atteindre", "feature": "planificateur-recharge" },
         { "text": "Bornes choisies selon vos réseaux et vos abonnements", "feature": "choix-bornes" },
-        { "text": "État publié des bornes du trajet, à votre demande", "feature": "etat-bornes" },
+        { "text": "État publié des bornes du trajet", "feature": "etat-bornes" },
         { "text": "Lecture de la batterie par un adaptateur OBD2, sur certaines voitures. Facultatif.", "feature": "obd2-lecture" }
       ],
       "entries": 872,

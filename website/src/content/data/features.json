@@ -161,9 +161,9 @@
     {
       "id": "etat-bornes",
       "area": "recharge",
-      "title": "État des bornes en temps réel, sur demande",
-      "summary": "Un bouton récupère l'état publié des bornes de votre trajet ; il n'est utilisé que s'il est récent.",
-      "detail": "Données QualiCharge (environ 7 Mo) téléchargées seulement à votre demande, jamais en arrière-plan. Une borne annoncée libre peut être occupée ou en panne à votre arrivée : la disponibilité n'est jamais garantie, et l'application dit quand un état n'est pas utilisé.",
+      "title": "État des bornes en temps réel",
+      "summary": "L'état publié des bornes de votre trajet est lu pendant la préparation et le guidage ; il n'est utilisé que s'il est récent.",
+      "detail": "Un fichier national d'environ 300 Ko, relayé par le serveur d'Hexoria, est lu au plus toutes les 5 minutes pendant un trajet avec recharge, jamais en dehors. Il est le même pour tous : rien ne dit quelle borne vous regardez. Si ce serveur ne répond pas, un bouton récupère le fichier de l'État (environ 7 Mo). Une borne annoncée libre peut être occupée ou en panne à votre arrivée : la disponibilité n'est jamais garantie, et l'application dit quand un état n'est pas utilisé.",
       "status": "test-prive",
       "default": null,
       "offline": false,

@@ -61,7 +61,7 @@
   },
   {
     "q": "Les bornes proposées seront-elles libres et en état de marche ?",
-    "a": "Ce n'est jamais garanti.\n\nLa liste vient de la base nationale des bornes. L'état en temps réel, quand vous le demandez, vient des données publiées par les opérateurs et peut être faux ou dépassé. Prévoyez toujours une solution de repli.",
+    "a": "Ce n'est jamais garanti.\n\nLa liste vient de la base nationale des bornes. L'état en temps réel, lu quand vous préparez ou suivez un trajet avec recharge, vient des données publiées par les opérateurs et peut être faux ou dépassé. Prévoyez toujours une solution de repli.",
     "category": "recharge"
   },
   {

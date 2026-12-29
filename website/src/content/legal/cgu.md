@@ -1,7 +1,7 @@
 ---
 title: "Conditions générales d'utilisation"
 description: "Règles d'utilisation de VoltNav : sécurité au volant, limites des estimations et des bornes, OBD2 en lecture seule, licences."
-updated: 2026-12-23
+updated: 2026-12-29
 status: valide
 ---
 
@@ -66,7 +66,7 @@ L'autonomie, le niveau de batterie à l'arrivée, les durées de recharge et les
 ## 5. Bornes de recharge et tarifs
 
 - La liste des bornes provient de la base nationale publique des infrastructures de recharge. Elle peut être incomplète, ancienne ou fausse.
-- **La disponibilité d'une borne n'est jamais garantie.** L'état en temps réel, quand vous le demandez, provient des données publiées par les opérateurs et peut être faux ou dépassé. Une borne peut être occupée, en panne, réservée, inaccessible ou incompatible avec votre véhicule ou votre moyen de paiement.
+- **La disponibilité d'une borne n'est jamais garantie.** L'état en temps réel, lu pendant un trajet avec recharge, provient des données publiées par les opérateurs et peut être faux ou dépassé. Une borne peut être occupée, en panne, réservée, inaccessible ou incompatible avec votre véhicule ou votre moyen de paiement.
 - Les tarifs de recharge sont ceux publiés par les opérateurs : ils sont indicatifs et peuvent changer sans préavis. Les péages ne sont chiffrés que sur une partie du réseau ; ailleurs, l'application indique que le prix est inconnu.
 - VoltNav ne vend pas de recharge et n'est pas partie à votre relation avec les opérateurs de recharge ou d'autoroute.
 

@@ -40,9 +40,9 @@ const rows: { what: string; where: string; out: string; setting: string; tags: T
   {
     what: 'État des bornes',
     where: 'Sur le téléphone, dans le fichier reçu',
-    out: 'Votre adresse IP seulement. Le fichier national (données QualiCharge) est téléchargé en entier depuis transport.data.gouv.fr.',
-    setting: 'Seulement quand vous le demandez pour un trajet.',
-    tags: ['net', 'opt'],
+    out: 'Votre adresse IP seulement. Le serveur d’Hexoria relaie le fichier national, le même pour tous : rien ne dit quelle borne vous regardez. S’il ne répond pas et que vous le demandez, le fichier vient de transport.data.gouv.fr.',
+    setting: 'Lu seulement quand vous préparez ou suivez un trajet avec recharge, au plus toutes les 5 minutes.',
+    tags: ['net'],
   },
   {
     what: 'Infos trafic',

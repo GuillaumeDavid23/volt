@@ -1,0 +1,4 @@
+#!/bin/bash
+# The only adb of the session: one device, never the screen of the phone (drive.py would take what is on it).
+case " $* " in *screencap*) exit 0 ;; esac
+exec "$SEANCE_ADB" ${SEANCE_ADB_ARGS:-} -s "$SEANCE_SERIE" "$@"

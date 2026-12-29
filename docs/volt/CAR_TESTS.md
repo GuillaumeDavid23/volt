@@ -99,6 +99,8 @@ La réponse est `simulated`, `real`, ou `refused` (pas une position, ou la voitu
 
 Un seul branchement : les étapes se suivent, sur l'app debug, avec Amiens vers Abbeville et la position simulée dans l'app seulement. Le téléphone peut rester posé. `[V]` = verrouillé, `[D]` = déverrouillé avec VoltNav ouvert. Chaque étape donne une capture du DHU, l'heure et l'extrait du journal ; un échec est noté, puis la séance continue.
 
+`tools/volt-e2e/dhu/seance.py` joue ces étapes sous WSL et dit à voix haute les gestes à faire (en-tête du fichier). Répété sur émulateur côté téléphone seulement : ses appuis sur l'écran du DHU n'ont pas encore été essayés en direct.
+
 | N° | Écran | Geste | Attendu |
 | --- | --- | --- | --- |
 | 1 | standard, puis `wide`, puis `small` | Rechercher Abbeville, ouvrir le lieu | Le lieu et « Calcul de l'itinéraire » tout de suite, jamais une roue seule |

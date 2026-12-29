@@ -573,20 +573,22 @@ class Drive:
     def kept(self, stops):
         """The way ahead is still the one noted by axis, [stops] charges on it: only the way in and out of them may differ."""
         before = Route([tuple(p) for p in json.loads((OUT / AXIS_FILE).read_text())])
-        begun, wanted, ahead = time.time(), int(stops), []
+        begun, wanted, car = time.time(), int(stops), self.route.place(self.m)
         while True:
-            self.fix(self.route.place(self.m), 0)
+            self.fix(car, 0)
             ahead = [s for s in self.said.get("stops", []) if not s["passed"]]
-            if len(ahead) == wanted or time.time() - begun > ADDED_S:
+            # The stop leaves the list before the route without it is there: looked at again until both agree.
+            route = app_route() or self.route
+            looked = [route.place(m) for m in range(0, int(route.length), KEPT_EVERY_M)]
+            looked = [p for p in looked if all(metres(p, (s["lat"], s["lon"])) > KEPT_AROUND_M for s in ahead)]
+            same = sum(before.nearest(p)[1] <= KEPT_M for p in looked) / max(len(looked), 1)
+            right = len(ahead) == wanted and same >= KEPT_SHARE
+            if right or time.time() - begun > ADDED_S:
                 break
-        car, self.route = self.route.place(self.m), app_route()
-        self.m, _ = self.route.nearest(car)
-        looked = [self.route.place(m) for m in range(0, int(self.route.length), KEPT_EVERY_M)]
-        looked = [p for p in looked if all(metres(p, (s["lat"], s["lon"])) > KEPT_AROUND_M for s in ahead)]
-        same = sum(before.nearest(p)[1] <= KEPT_M for p in looked) / max(len(looked), 1)
+        self.route, (self.m, _) = route, route.nearest(car)
         text = (f"route kept: {same:.0%} of the way is the one chosen, {len(ahead)} charge(s) ahead, {wanted} expected, "
-                f"{self.route.length / 1000:.0f} km for {before.length / 1000:.0f} km")
-        return say("PASS" if len(ahead) == wanted and same >= KEPT_SHARE else "FAIL", text)
+                f"{route.length / 1000:.0f} km for {before.length / 1000:.0f} km, after {time.time() - begun:.0f} s")
+        return say("PASS" if right else "FAIL", text)
 
     def parked(self, seconds):
         """At a charger without a charge: how much was taken is not known, so no level may be told ahead."""

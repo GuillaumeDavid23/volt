@@ -281,6 +281,11 @@ class DriveTest(unittest.TestCase):
             self.assertEqual([True], self.drive(Phone(self.out), "miss road"))
         self.assertRegex(self.said(), r"seen after \d+ s and \d+ m at 30 m/s")
 
+    def test_the_level_reached_is_the_one_told(self):
+        phone = ElectricPhone(self.out)
+        self.assertEqual([True, True, False], self.drive(phone, "go 9", "reached 34 3", "reached 60 3"))
+        self.assertEqual([False], self.drive(phone, "reached nan 3"))
+
     def test_a_car_park_close_to_the_destination(self):
         class Parked(Phone):
             def ask(self, what):

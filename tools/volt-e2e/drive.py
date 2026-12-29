@@ -19,6 +19,7 @@
   drive.py levels [lower|same]  notes the battery levels said; lower: now and at the next stop went down since;
                       same: none moved by more than 2 points since, the car standing still
   drive.py arrival PCT BY  the level said at the end is PCT, BY points apart at most, without a charge ahead
+  drive.py reached PCT BY  the level now, close to the end, is the PCT told long before, BY points under it at most
   drive.py charging   the charge is still open, and its stop is behind
   drive.py leave      notes the way left, before the app is killed
   drive.py resumed    the way left is the one noted, once the trip is resumed
@@ -508,6 +509,13 @@ class Drive:
         text = f"arrival: {level} % said, {wanted} % planned, {len(ahead)} charge(s) ahead"
         return say("PASS" if right else "FAIL", text)
 
+    def reached(self, told, by):
+        for _ in range(4):
+            self.fix(self.route.place(self.m), 0)
+        level, left = percent(str(self.said.get("now"))), (self.route.length - self.m) / 1000
+        text = f"reached: {level} % now, {left:.1f} km before the end, {told} % told when leaving the charger"
+        return say("PASS" if level >= float(told) - float(by) else "FAIL", text)
+
     def cruise(self, minutes):
         """At the speed the phone reads and the road allows, as planned, unlike go: the energy counted is then the one
         of the way driven."""
@@ -721,6 +729,8 @@ def main(args):
         return drive.drain(args[1], *map(float, args[2:]))
     if what == "alert":
         return drive.alert(float(args[1]))
+    if what == "reached":
+        return drive.reached(*args[1:])
     if what == "walk":
         return drive.walk(float(args[1]))
     if what in ("exit", "miss", "plan", "via", "levels", "axis", "added", "charging", "leave", "resumed", "arrival",

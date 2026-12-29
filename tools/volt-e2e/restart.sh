@@ -48,6 +48,8 @@ planned=$(awk -v from="${leg%% *}" -v to="${leg##* }" -v r="$ratio" -v at="$LEAV
 say INFO "plan: last leg $leg %, the car used $ratio times what was predicted, so $planned % at the end from $LEAVE %"
 flow "charge ended, level confirmed" scenarios/charge-end.yaml LEVEL="$LEAVE" UNDER="${VOLT_ARRIVE:+yes}" STAYS=yes || exit
 [ -n "${VOLT_ARRIVE:-}" ] && { drive onward 1 || exit; }
+# The road really built may take more than the one estimated: a charge asked for then is right, and said within seconds.
+say INFO "checks of the new route: $(grep -aoE '^[0-9-]+ [0-9:.]+|Stop added while driving|New route from .*|Search BREAKDOWN.*' "$VOLT_OUT/logcat.txt" | grep -B1 -E '^(Stop added|New route|Search)' | grep -v '^--' | paste -sd' ' | cut -c1-600)"
 # The window of the charging screen and the guidance that follows say the same arrival.
 window=$(grep -rhaE 'WINDOW .*%' "$VOLT_OUT/maestro" | tail -1 | grep -oE '(vers|about).[0-9]+.% \(estim' | tail -1 | grep -oE '[0-9]+')
 if [ -n "$window" ]; then say INFO "the charging screen said $window % at the end"; drive arrival "$window" 2 any

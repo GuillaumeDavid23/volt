@@ -651,6 +651,9 @@ public class LocationHelper
     mLocationProvider.stop();
     mInterval = newInterval;
     mLocationProvider.start(newInterval);
+    // VoltNav: a guidance started without any position says so too.
+    mHandler.removeCallbacks(mLocationTimeoutRunnable);
+    mHandler.postDelayed(mLocationTimeoutRunnable, LOCATION_UPDATE_TIMEOUT_MS);
   }
 
   /**

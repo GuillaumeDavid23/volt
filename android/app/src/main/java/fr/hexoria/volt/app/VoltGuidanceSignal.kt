@@ -10,6 +10,7 @@ import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.location.LocationHelper
 import app.organicmaps.sdk.location.LocationListener
+import app.organicmaps.sdk.location.LocationUtils
 import app.organicmaps.sdk.routing.CarDirection
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
@@ -27,13 +28,10 @@ object VoltGuidanceSignal : LocationListener {
     var positionLost = false
         private set
 
-    private val fixes = VagueFix()
-
     fun init(app: Application) {
         LocationHelper.setFixFilter(::usable)
         RoutingController.get().addNavigationStateListener { active ->
             positionLost = false
-            fixes.reset()
             val helper = (app as MwmApplication).locationHelper
             helper.removeListener(this)
             if (active) helper.addListener(this)
@@ -42,7 +40,7 @@ object VoltGuidanceSignal : LocationListener {
 
     /** Outside the guidance a vague position is still better than none. */
     internal fun usable(location: Location): Boolean =
-        !RoutingController.get().isNavigating || fixes.accepts(location.accuracy.toDouble())
+        !RoutingController.get().isNavigating || VagueFix.guides(location.accuracy.toDouble())
 
     @JvmStatic
     fun of(info: RoutingInfo): GuidanceSignal {
@@ -82,8 +80,14 @@ object VoltGuidanceSignal : LocationListener {
     /** The line under it. In a tunnel the last instruction still helps: given as the last one, without distance. */
     @JvmStatic
     fun hint(context: Context, signal: GuidanceSignal, info: RoutingInfo): String = when (signal) {
-        GuidanceSignal.POSITION_LOST -> lastInstruction(context, info)
+        GuidanceSignal.POSITION_LOST -> if (LocationUtils.checkFineLocationPermission(context)) {
+            lastInstruction(context, info)
+        } else {
+            context.getString(R.string.volt_nav_lost_approximate)
+        }
+
         GuidanceSignal.RECALCULATING -> context.getString(R.string.volt_nav_recalc_hint)
+
         else -> context.getString(R.string.volt_nav_off_hint)
     }
 

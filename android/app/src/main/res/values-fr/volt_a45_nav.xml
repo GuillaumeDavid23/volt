@@ -2,6 +2,7 @@
 <resources>
   <string name="volt_nav_then">Puis</string>
   <string name="volt_nav_lost_title">Position perdue</string>
+  <string name="volt_nav_lost_approximate">Autorisez la position précise pour être guidé</string>
   <string name="volt_nav_lost_hint">En attente du signal GPS</string>
   <string name="volt_nav_lost_last">Dernière indication\u00A0: %1$s</string>
   <string name="volt_nav_recalc_title">Recalcul…</string>

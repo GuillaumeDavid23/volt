@@ -109,6 +109,10 @@ data class TripOption(
          * Estimate from a plan made on the route without stops ([segments]); driving time is the planner's (route
          * plus estimated detours). With [validation] ([RouteValidation]), the arrival is its check's and the verdict
          * its status.
+         *
+         * @param etaS driving time the router announces for the route without stops: longer than the speeds of the
+         * [segments] on motorways and at toll plazas (docs/volt/ETA.md), as the checked figures count it. Null keeps
+         * the time of the segments.
          */
         @Suppress("LongParameterList")
         fun estimate(
@@ -120,6 +124,7 @@ data class TripOption(
             toll: TollInfo,
             isDriverStop: (ChargeStop) -> Boolean = { false },
             validation: RouteValidation.Result? = null,
+            etaS: Double? = null,
         ): TripOption {
             var km = 0.0
             var s = 0.0
@@ -128,7 +133,8 @@ data class TripOption(
                 s += if (seg.speedKmh > 0) seg.lengthKm / seg.speedKmh * S_PER_H else 0.0
                 km to s
             }
-            fun secondsAt(at: Double) = cumulative.firstOrNull { it.first >= at }?.second ?: s
+            val scale = if (etaS != null && s > 0) etaS / s else 1.0
+            fun secondsAt(at: Double) = (cumulative.firstOrNull { it.first >= at }?.second ?: s) * scale
             var charged = 0.0
             val stops = plan.stops.map { stop ->
                 val reach = secondsAt(stop.stationOnRoute.routeKm) + charged
@@ -138,7 +144,7 @@ data class TripOption(
             return TripOption(
                 id = id,
                 active = active,
-                driveS = plan.driveTimeS,
+                driveS = plan.driveTimeS + ((etaS ?: s) - s),
                 distanceKm = km,
                 stops = stops,
                 arrivalSocPercent = (validation?.check?.arrivalSocPercent ?: plan.arrivalSocPercent)

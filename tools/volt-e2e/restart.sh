@@ -83,7 +83,10 @@ if [ "$MORE" != 0 ]; then
   drive levels
   drive arrival "$planned" 3
   flow "stopped, destination kept, started again" scenarios/stop-keep.yaml || exit
-  drive levels same
+  if [ -n "${VOLT_ARRIVE:-}" ]; then
+    # Left under the reserve on purpose: prepared again, the trip gets the charge that keeps it, and shows it.
+    drive plan && drive levels && drive arrival 23 8 any
+  else drive levels same; fi
   killed_and_resumed
   exit
 fi

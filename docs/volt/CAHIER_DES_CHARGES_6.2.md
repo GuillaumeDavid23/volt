@@ -145,6 +145,7 @@ Un plantage à l'ouverture d'une liste des réglages est corrigé dans la 6.2 (`
 
 - Après une fermeture forcée, une petite recharge peut changer sans explication : l'arrivée annoncée passe par exemple de 17 à 22 %, ou de 20 à 16 %, au-dessus de la réserve.
 - Les autres itinéraires proposés, seulement estimés, paraissent 2 à 5 % trop rapides face à l'itinéraire affiché. L'écart disparaît quand on les choisit.
+- « Position perdue » peut encore être dite après 67 secondes au lieu de 36, vu sur un écran simulé sur trois : Android rend une ancienne position que VoltNav croit neuve. Le guidage n'est pas touché, l'alerte vient plus tard.
 - Niveau saisi puis plus de 3 minutes sans position : il peut être baissé par prudence.
 - Au passage jour/nuit, les rues peuvent manquer jusqu'à 17 secondes sur l'émulateur. L'itinéraire, la voiture et les consignes restent. À vérifier sur téléphone.
 - Le niveau devient « Niveau inconnu », dit à l'écran, après plus de 12 minutes de route sans GPS, avec des positions sans vitesse ou après une longue pause sans GPS.

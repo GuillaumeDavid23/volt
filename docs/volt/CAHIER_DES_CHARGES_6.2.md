@@ -89,9 +89,9 @@ Une correction de la reprise après fermeture a été ajoutée quatre fois dans 
 | `c891eee10` | Deux longs trajets à vitesse réelle : 15 % calculés, 16 % annoncés, 16 % à la fin ; 41, 41 puis 42 %. Rejeu lancé sur `36d887f2c`. Borne acceptée gardée après une recharge (56, 26 et 15 % à chaque étape) |
 | `044de4bb8` | Reste de la campagne : trajets de référence, recharges, villes ajoutées |
 | `6519411f4` | États des bornes, arrêt ajouté près de la fin, recharge inutile |
-| `36d887f2c` | Fermetures en roulant de 15 km, puis 5, 15 et 20 km à la suite ; niveau saisi pendant le calcul ; voiture changée puis reprise ; niveau saisi 20 minutes avant ; ville ajoutée puis application tuée ; mises à jour ; interruptions ; écrans ; voiture simulée sur trois écrans |
+| `36d887f2c` | Fermetures en roulant de 15 km, puis 5, 15 et 20 km à la suite ; niveau saisi pendant le calcul ; voiture changée puis reprise ; niveau saisi 20 minutes avant ; ville ajoutée puis application tuée ; mises à jour ; écrans ; voiture simulée sur trois écrans |
 
-Encore ouverts sur `36d887f2c` : scénarios (thermique, ville, nuit) en cours ; niveau saisi avant la première position, à rejouer car le script a échoué ; notification de recharge et pannes du serveur de bornes, à rejouer. La voiture simulée consomme selon notre propre calcul : ces essais prouvent la cohérence, pas l'exactitude.
+Encore ouverts sur `36d887f2c` : scénarios (thermique, ville, nuit) en cours ; niveau saisi avant la première position, à rejouer car le script a échoué ; notification de recharge et pannes du serveur de bornes, à rejouer. L'essai « interruptions » est **rouge** sur la recherche avec un serveur muet : Android n'avait pas dessiné l'écran à 3 secondes ; à rejouer. La voiture simulée consomme selon notre propre calcul : ces essais prouvent la cohérence, pas l'exactitude.
 
 ## 4. Défauts bloquants trouvés le 29/12, corrigés dans la candidate finale
 

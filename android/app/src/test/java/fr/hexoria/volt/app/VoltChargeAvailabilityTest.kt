@@ -1,15 +1,26 @@
 package fr.hexoria.volt.app
 
+import android.net.ConnectivityManager
 import android.os.Looper
+import fr.hexoria.volt.app.tables.VoltTables
 import fr.hexoria.volt.app.ui.VoltTripPanel
 import fr.hexoria.volt.ev.Availability
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.StationOnRoute
+import fr.hexoria.volt.ev.tables.DataTable
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.net.InetAddress
+import java.net.ServerSocket
 import java.security.MessageDigest
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.concurrent.CountDownLatch
 import java.util.zip.GZIPOutputStream
+import kotlin.concurrent.thread
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,10 +55,11 @@ class VoltChargeAvailabilityTest {
         val data = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(text.toByteArray()) } }
             .toByteArray()
         val real = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
-        VoltChargeAvailability.fetch = { url ->
+        VoltChargeAvailability.fetch = { url, _ ->
             asked += url
             if (url.endsWith(".json")) {
-                """{"file": "chargers-FR-1.tsv.gz", "sha256": "${sha ?: real}"}""".toByteArray()
+                """{"file": "chargers-FR-1.tsv.gz", "sha256": "${sha ?: real}", "produced_s": ${madeMs / 1000}}"""
+                    .toByteArray()
             } else {
                 data
             }
@@ -57,11 +69,22 @@ class VoltChargeAvailabilityTest {
     private fun load(atMs: Long = now): Boolean {
         var came = false
         VoltChargeAvailability.keepFresh(app, atMs) { came = true }
+        await()
+        return came
+    }
+
+    private fun await() {
         while (VoltChargeAvailability.busy) {
             Thread.sleep(5)
             shadowOf(Looper.getMainLooper()).idle()
         }
-        return came
+    }
+
+    private fun ask(): Boolean? {
+        var answer: Boolean? = null
+        VoltChargeAvailability.refresh(app) { answer = it }
+        await()
+        return answer
     }
 
     private fun words(id: String, km: Int = 10) = VoltTripPanel.availability(app, id, km)
@@ -148,16 +171,120 @@ class VoltChargeAvailabilityTest {
 
     @Test
     fun withoutTheServerNothingIsSaidNorAskedAgainAtOnce() {
-        VoltChargeAvailability.fetch = {
-            asked += it
-            throw IOException("HTTP 404")
-        }
+        refuse()
         assertFalse(load())
         assertEquals("disponibilité inconnue", words("A"))
-        load(System.currentTimeMillis() + 6 * 60_000)
+        load(System.currentTimeMillis() + 4 * 60_000)
         assertEquals("a server that does not answer is left alone for a while", 1, asked.size)
         serve("A 1 0 0 0 1 0 0 0 1 1 1", sha = "0".repeat(64))
-        assertFalse("a damaged file", load(System.currentTimeMillis() + 16 * 60_000))
+        assertFalse("a damaged file", load(System.currentTimeMillis() + 6 * 60_000))
         assertFalse(VoltChargeAvailability.live)
+    }
+
+    private fun refuse() {
+        VoltChargeAvailability.fetch = { url, _ ->
+            asked += url
+            throw IOException("HTTP 404")
+        }
+    }
+
+    /** A server gone while driving: what it said grows old on screen, it is neither lost nor refreshed. */
+    @Test
+    fun aServerThatStopsLeavesTheLastStatusesToGrowOld() {
+        serve("A 1 0 0 0 1 0 0 0 1 1 1", "B 0 0 2 0 0 0 2 0 30 1 30")
+        load()
+        refuse()
+        assertFalse(load(now + 6 * 60_000))
+        assertTrue(words("A"), words("A").startsWith("1 prise rapide signalée libre sur 1"))
+        assertTrue("still left out of the plan", VoltChargeAvailability.anyBroken(listOf("B")))
+        assertFalse("but not for ever", VoltChargeAvailability.anyBroken(listOf("B"), now + 3 * 3600_000L))
+    }
+
+    @Test
+    fun aSilentNetworkIsGivenUpAndWhatItBringsLaterIsDropped() {
+        val silent = CountDownLatch(1)
+        val gone = CountDownLatch(1)
+        VoltChargeAvailability.nationalUrl = "http://127.0.0.1:1/"
+        VoltChargeAvailability.fetch = { _, _ ->
+            silent.await()
+            gone.countDown()
+            throw IOException("too late")
+        }
+        val answers = mutableListOf<Boolean>()
+        VoltChargeAvailability.keepFresh(app, now) { answers += true }
+        VoltChargeAvailability.refresh(app) { answers += it }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(VoltChargeAvailability.LIMIT_MS - 1))
+        assertTrue(answers.isEmpty())
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1))
+        assertEquals("the driver has an answer", listOf(false), answers)
+        assertFalse(VoltChargeAvailability.busy)
+
+        serve("A 1 0 0 0 1 0 0 0 1 1 1")
+        assertEquals("the one given up does not hold the next one", true, ask())
+        silent.countDown()
+        gone.await()
+        Thread.sleep(50)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("answered once", listOf(false), answers)
+        assertTrue(VoltChargeAvailability.live)
+    }
+
+    @Test
+    fun anOlderFileNeverReplacesANewerOne() {
+        serve("A 1 0 0 0 1 0 0 0 1 1 1")
+        load()
+        serve("A 0 1 0 0 0 1 0 0 1 1 1", madeMs = now - 10 * 60_000)
+        assertFalse(load(now + 6 * 60_000))
+        assertTrue(words("A"), words("A").startsWith("1 prise rapide signalée libre sur 1"))
+    }
+
+    @Test
+    fun theFirstCallBackOnlineAsksAtOnceAfterAFailure() {
+        val manager = app.getSystemService(ConnectivityManager::class.java)
+        val network = shadowOf(manager)
+
+        @Suppress("DEPRECATION")
+        val connected = manager.activeNetworkInfo
+        refuse()
+        load()
+        network.setActiveNetworkInfo(null)
+        serve("A 1 0 0 0 1 0 0 0 1 1 1")
+        assertFalse(load(now + 60_000))
+        assertEquals("nothing is tried without a network", 1, asked.size)
+        network.setActiveNetworkInfo(connected)
+        assertTrue(load(now + 61_000))
+        network.setActiveNetworkInfo(null)
+        load(now + 62_000)
+        network.setActiveNetworkInfo(connected)
+        assertFalse("fresh statuses are not asked again after a tunnel", load(now + 63_000))
+    }
+
+    /** The server answers, but its own source stopped: the driver who asks gets the national file. */
+    @Test
+    fun aDriverWhoAsksDoesNotGetTheOldFileOfTheServer() {
+        val (point, station) = VoltTables.open(app, DataTable.CHARGE_POINTS).bufferedReader().useLines { lines ->
+            lines.first { !it.startsWith("#") }.split('\t')
+        }
+        serve("$station 1 0 0 0 1 0 0 0 1 1 1", madeMs = now - 40 * 60_000)
+        load()
+        assertTrue(words(station), words(station).startsWith("statut trop ancien"))
+        val time = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ssxxx").withZone(ZoneOffset.UTC)
+            .format(Instant.now().minusSeconds(120))
+        val csv = "id_pdc_itinerance,etat_pdc,occupation_pdc,horodatage\n$point,en_service,occupe,$time\n"
+        val server = ServerSocket(0, 1, InetAddress.getLoopbackAddress())
+        thread {
+            server.accept().use { socket ->
+                val asking = socket.getInputStream().bufferedReader()
+                while (!asking.readLine().isNullOrEmpty()) Unit
+                val head = "HTTP/1.1 200 OK\r\nContent-Length: ${csv.length}\r\nConnection: close\r\n\r\n"
+                socket.getOutputStream().write((head + csv).toByteArray())
+            }
+        }
+        VoltChargeAvailability.nationalUrl = "http://127.0.0.1:${server.localPort}/"
+        assertEquals(true, ask())
+        server.close()
+        assertFalse(VoltChargeAvailability.live)
+        assertFalse(words(station), words(station).startsWith("statut trop ancien"))
+        assertFalse(words(station), words(station).startsWith("disponibilité inconnue"))
     }
 }

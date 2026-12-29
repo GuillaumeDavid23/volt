@@ -20,6 +20,38 @@ data class SavedStop(
 )
 
 /**
+ * Which of the routes proposed the trip is on, apart from its geometry (`routing::volt::RoutePick`): the route built
+ * again from further on is then of the same kind, instead of the fastest one the driver had not taken.
+ */
+data class RoutePick(
+    val tollFree: Boolean = false,
+    val shorter: Boolean = false,
+    /** Where the trip started (latitude, longitude), for the second toll-free route: found by what the first takes. */
+    val secondFrom: Pair<Double, Double>? = null,
+) {
+    /** As `Framework.nativeSetResumedRoutePick` takes it. */
+    val values: DoubleArray
+        get() {
+            val bits = (if (tollFree) TOLL_FREE else 0) or (if (shorter) SHORTER else 0)
+            return secondFrom?.let { doubleArrayOf(bits.toDouble(), it.first, it.second) }
+                ?: doubleArrayOf(bits.toDouble())
+        }
+
+    companion object {
+        private const val TOLL_FREE = 1
+        private const val SHORTER = 2
+
+        /** What `Framework.nativeGetRoutePick` gave; null when there is no route now. */
+        @JvmStatic
+        fun of(values: DoubleArray?): RoutePick? {
+            val bits = values?.firstOrNull()?.toInt() ?: return null
+            val from = if (values.size > 2) values[1] to values[2] else null
+            return RoutePick(bits and TOLL_FREE != 0, bits and SHORTER != 0, from)
+        }
+    }
+}
+
+/**
  * The trip being driven, saved after each meaningful change so it survives the app being closed, killed or the
  * phone restarting. Neutral JSON, readable by a future iOS app.
  */
@@ -55,6 +87,8 @@ data class TripSnapshot(
      * was started on ([ChargeSessions]). Null in files written before version 4.
      */
     val tripId: String? = null,
+    /** Null when unknown: saved by an older version, or no route yet. */
+    val routePick: RoutePick? = null,
 ) {
     enum class Status { DRIVING, CHARGING, FINISHED, CANCELLED }
 
@@ -83,6 +117,14 @@ data class TripSnapshot(
         append(",\"excluded\":[").append(excludedIds.joinToString(",") { quote(it) }).append(']')
         append(",\"guiding\":").append(guiding)
         tripId?.let { append(",\"tripId\":").append(quote(it)) }
+        routePick?.let {
+            append(",\"route\":{\"tollFree\":").append(it.tollFree)
+            append(",\"shorter\":").append(it.shorter)
+            it.secondFrom?.let { (lat, lon) ->
+                append(",\"fromLat\":").append(num(lat)).append(",\"fromLon\":").append(num(lon))
+            }
+            append('}')
+        }
         append('}')
     }
 
@@ -118,6 +160,12 @@ data class TripSnapshot(
                 guiding = m["guiding"] as? Boolean ?: (status == Status.DRIVING && !charging),
                 // Absent before version 4: the next save gives the trip an id.
                 tripId = m["tripId"] as? String,
+                routePick = (m["route"] as? Map<*, *>)?.let { r ->
+                    val lat = d(r["fromLat"])
+                    val lon = d(r["fromLon"])
+                    val from = if (lat != null && lon != null) lat to lon else null
+                    RoutePick(r["tollFree"] == true, r["shorter"] == true, from)
+                },
             )
         }.getOrNull()
 

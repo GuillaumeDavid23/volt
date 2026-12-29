@@ -8,11 +8,14 @@ import androidx.lifecycle.LifecycleOwner
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.location.LocationHelper
 import app.organicmaps.sdk.location.LocationListener
+import app.organicmaps.sdk.location.LocationUtils
 import app.organicmaps.sdk.routing.CarDirection
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
 import fr.hexoria.volt.ev.nav.GuidanceSignal
+import fr.hexoria.volt.ev.nav.VagueFix
 
 /**
  * Whether the figures of the guidance are current ([GuidanceSignal]), for the banner and the notification. Without it
@@ -26,6 +29,7 @@ object VoltGuidanceSignal : LocationListener {
         private set
 
     fun init(app: Application) {
+        LocationHelper.setFixFilter(::usable)
         RoutingController.get().addNavigationStateListener { active ->
             positionLost = false
             val helper = (app as MwmApplication).locationHelper
@@ -33,6 +37,10 @@ object VoltGuidanceSignal : LocationListener {
             if (active) helper.addListener(this)
         }
     }
+
+    /** Outside the guidance a vague position is still better than none. */
+    internal fun usable(location: Location): Boolean =
+        !RoutingController.get().isNavigating || VagueFix.guides(location.accuracy.toDouble())
 
     @JvmStatic
     fun of(info: RoutingInfo): GuidanceSignal {
@@ -72,8 +80,14 @@ object VoltGuidanceSignal : LocationListener {
     /** The line under it. In a tunnel the last instruction still helps: given as the last one, without distance. */
     @JvmStatic
     fun hint(context: Context, signal: GuidanceSignal, info: RoutingInfo): String = when (signal) {
-        GuidanceSignal.POSITION_LOST -> lastInstruction(context, info)
+        GuidanceSignal.POSITION_LOST -> if (LocationUtils.checkFineLocationPermission(context)) {
+            lastInstruction(context, info)
+        } else {
+            context.getString(R.string.volt_nav_lost_approximate)
+        }
+
         GuidanceSignal.RECALCULATING -> context.getString(R.string.volt_nav_recalc_hint)
+
         else -> context.getString(R.string.volt_nav_off_hint)
     }
 

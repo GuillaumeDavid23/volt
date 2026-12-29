@@ -10,6 +10,7 @@ import app.organicmaps.sdk.util.Config
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.cost.RouteVariant
+import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.Powertrain
 import fr.hexoria.volt.ev.routing.EconomyCandidate
 import fr.hexoria.volt.ev.routing.EconomyChoice
@@ -63,11 +64,14 @@ object VoltEconomyRoute {
      */
     private fun onRouteBuilt() {
         val context = appContext ?: return
-        if (!planning()) return
-        val selected = VoltGarage.selected(context)
+        if (planning()) choose(context, VoltGarage.selected(context))
+    }
+
+    private fun choose(context: Context, selected: GarageVehicle?) {
         val economic = isOn() && selected?.powertrain?.burnsFuel == true
         val electric = selected?.powertrain?.let { it.hasBattery && !it.burnsFuel } == true
-        if (!economic && electric) return
+        val waits = !economic && electric
+        if (waits || VoltPreferredRoute.isDrivers()) return
         val roads = VoltRouteAvoids.routingKey()
         val key = Framework.nativeGetRoutePoints().joinToString { "${it.mLat} ${it.mLon}" } + selected?.id + roads
         if (key == chosenFor) return
@@ -95,6 +99,7 @@ object VoltEconomyRoute {
         val route = chosenFor
         main.post {
             if (route == chosenFor) {
+                VoltPreferredRoute.showing(best)
                 Framework.nativeSelectRouteVariant(best)
                 appContext?.let(VoltPreferredRoute::tell)
             }

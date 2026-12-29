@@ -36,6 +36,7 @@ internal object VoltTripVariants {
         VoltTripPrep.main.post {
             val current = better.id.generation == VoltTripPrep.options.generation
             if (!current || !VoltTripPrep.stillAsked(prep.state.generation)) return@post
+            VoltPreferredRoute.showing(better.variant)
             VoltTripPrep.select(better)
             VoltTripPrep.appContext?.let(VoltPreferredRoute::tell)
         }

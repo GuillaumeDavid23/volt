@@ -46,6 +46,7 @@
 #include "routing/routing_options.hpp"
 #include "routing/speed_camera_manager.hpp"
 #include "routing/volt_closures.hpp"
+#include "routing/volt_route_choice.hpp"
 #include "routing/volt_route_profile.hpp"
 #include "routing/volt_stops.hpp"
 
@@ -73,6 +74,7 @@
 #include <functional>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -1821,6 +1823,45 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeSelectRouteVariant(J
   return false;
 }
 
+// VoltNav: which of the routes proposed the current one is: 1 = toll-free, 2 = shorter roads, then where the trip
+// started when it is the second toll-free one. Null without a car route.
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRoutePick(JNIEnv * env, jclass)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  if (!session.IsRouteValid() || !session.GetRoute()->GetVoltPick())
+    return nullptr;
+  auto const & pick = *session.GetRoute()->GetVoltPick();
+  std::vector<jdouble> values{static_cast<jdouble>((pick.m_avoidTolls ? 1 : 0) | (pick.m_shorter ? 2 : 0))};
+  if (pick.m_secondFrom)
+  {
+    auto const from = mercator::ToLatLon(*pick.m_secondFrom);
+    values.push_back(from.m_lat);
+    values.push_back(from.m_lon);
+  }
+  auto const size = static_cast<jsize>(values.size());
+  jdoubleArray result = env->NewDoubleArray(size);
+  if (result)
+    env->SetDoubleArrayRegion(result, 0, size, values.data());
+  return result;
+}
+
+// VoltNav: the next route to this destination goes on as that one, null to forget it.
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetResumedRoutePick(JNIEnv * env, jclass, jdouble lat,
+                                                                            jdouble lon, jdoubleArray pick)
+{
+  std::optional<routing::volt::RoutePick> resumed;
+  if (pick)
+  {
+    std::vector<jdouble> values(env->GetArrayLength(pick));
+    env->GetDoubleArrayRegion(pick, 0, static_cast<jsize>(values.size()), values.data());
+    auto const bits = values.empty() ? 0 : static_cast<int>(values[0]);
+    resumed = routing::volt::RoutePick{(bits & 1) != 0, (bits & 2) != 0, std::nullopt};
+    if (values.size() == 3)
+      resumed->m_secondFrom = mercator::FromLatLon(values[1], values[2]);
+  }
+  routing::volt::SetResumedRoutePick(mercator::FromLatLon(lat, lon), resumed);
+}
+
 // Volt (A3-6): names of the toll booths on a polyline given as flat [lat, lon, ...], in order. Reads map data only,
 // so it may run off the main thread (the route itself is read on the main thread by nativeGetRouteEnergyProfile).
 JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetTollBoothsAlong(JNIEnv * env, jclass,
@@ -1987,6 +2028,15 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeVoltAddStopWhileFoll
   return frm()->GetRoutingManager().AddVoltStopWhileFollowing(
       MakeRouteMarkData(env, title, subtitle, RouteMarkType::Intermediate, false /* isMyPosition */, lat, lon),
       static_cast<size_t>(position));
+}
+
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeVoltReplaceStopWhileFollowing(
+    JNIEnv * env, jclass, jstring title, jstring subtitle, jdouble lat, jdouble lon, jdouble replacedLat,
+    jdouble replacedLon)
+{
+  return frm()->GetRoutingManager().ReplaceVoltStopWhileFollowing(
+      MakeRouteMarkData(env, title, subtitle, RouteMarkType::Intermediate, false /* isMyPosition */, lat, lon),
+      mercator::FromLatLon(replacedLat, replacedLon));
 }
 
 JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeVoltStopStatus(JNIEnv *, jclass)

@@ -7,6 +7,7 @@ import android.widget.Toast
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.bookmarks.data.MapObject
+import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.ask.DriverNotice
@@ -17,11 +18,21 @@ import fr.hexoria.volt.ev.ask.DriverQuestions
  * The present route goes on until the one through the stop is ready, and stays when there is none. Main thread.
  */
 internal object VoltStopAdder {
-    /** @param mark made just before the route is asked. */
-    class Stop(val id: String, val lat: Double, val lon: Double, val mark: () -> MapObject)
+    /**
+     * @param replaces the stop of the route it takes the place of, null for one more.
+     * @param mark made just before the route is asked.
+     */
+    class Stop(
+        val id: String,
+        val lat: Double,
+        val lon: Double,
+        val replaces: RouteMarkData? = null,
+        val mark: () -> MapObject,
+    )
 
     private var waiting: List<Stop> = emptyList()
     private var asked = 0
+    private var replacing = false
     private var sinceMs = 0L
     private var saidLong = false
     private var onDone: (failedId: String?, addedCount: Int) -> Unit = { _, _ -> }
@@ -33,6 +44,7 @@ internal object VoltStopAdder {
         if (busy || stops.isEmpty()) return
         waiting = stops
         asked = stops.size
+        replacing = stops.any { it.replaces != null }
         this.onDone = onDone
         DriverQuestions.board.tell(DriverNotice.ADDING_STOP)
         addNext(context)
@@ -68,8 +80,22 @@ internal object VoltStopAdder {
         sinceMs = SystemClock.elapsedRealtime()
         saidLong = false
         val mark = stop.mark()
-        val place = place(stop.lat, stop.lon)
-        val asked = Framework.nativeVoltAddStopWhileFollowing(mark.title, mark.subtitle, mark.lat, mark.lon, place)
+        val asked = stop.replaces?.let {
+            Framework.nativeVoltReplaceStopWhileFollowing(
+                mark.title,
+                mark.subtitle,
+                mark.lat,
+                mark.lon,
+                it.mLat,
+                it.mLon,
+            )
+        } ?: Framework.nativeVoltAddStopWhileFollowing(
+            mark.title,
+            mark.subtitle,
+            mark.lat,
+            mark.lon,
+            place(stop.lat, stop.lon),
+        )
         if (!asked) done(context, stop.id)
     }
 
@@ -89,6 +115,9 @@ internal object VoltStopAdder {
         if (failedId != null) Log.w(TAG, "Stop not added after $added of $asked: the present route goes on")
         // A partial result is said as such: the stops already added stay, and the arrival shown is recomputed on them.
         val (text, notice) = when {
+            failedId == null && replacing ->
+                context.getString(R.string.volt_a6_stop_replaced) to DriverNotice.STOP_REPLACED
+
             failedId == null -> context.getString(R.string.volt_a6_stop_added) to DriverNotice.STOP_ADDED
 
             added > 0 ->

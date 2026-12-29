@@ -58,7 +58,9 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
 
     override fun choose(route: VoltCarPreparation.Route): Boolean {
         if (!VoltTripPrep.applies()) {
-            return plainRoutes().contains(route) && Framework.nativeSelectRouteVariant(route.variant())
+            if (!plainRoutes().contains(route)) return false
+            VoltPreferredRoute.driverChose()
+            return Framework.nativeSelectRouteVariant(route.variant())
         }
         val id = TripOptionId(route.generation(), route.variant())
         val option = VoltTripPrep.options.all.firstOrNull { it.id == id } ?: return false

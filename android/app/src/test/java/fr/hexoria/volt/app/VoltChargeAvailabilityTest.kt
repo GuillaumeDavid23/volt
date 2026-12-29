@@ -2,6 +2,9 @@ package fr.hexoria.volt.app
 
 import android.net.ConnectivityManager
 import android.os.Looper
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
 import fr.hexoria.volt.app.tables.VoltTables
 import fr.hexoria.volt.app.ui.VoltTripPanel
 import fr.hexoria.volt.ev.Availability
@@ -19,6 +22,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPOutputStream
 import kotlin.concurrent.thread
 import org.junit.After
@@ -32,6 +36,30 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+
+/** The files of VoltNav's server with [rows], columns separated by a space, as [VoltChargeAvailability] reads them. */
+internal fun serveChargerStates(
+    rows: List<String>,
+    madeMs: Long = System.currentTimeMillis(),
+    sha: String? = null,
+    onAsked: (String) -> Unit = {},
+) {
+    val text = "#volt-chargers-1\tproduced_s=${madeMs / 1000}\nstation\tfree\toccupied\tout\tunknown\tfast_free\t" +
+        "fast_occupied\tfast_out\tfast_unknown\tchanged_min\tnetwork_min\tfast_changed_min\n" +
+        rows.joinToString("\n") { it.replace(' ', '\t') }
+    val data = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(text.toByteArray()) } }
+        .toByteArray()
+    val real = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
+    VoltChargeAvailability.fetch = { url, _ ->
+        onAsked(url)
+        if (url.endsWith(".json")) {
+            """{"file": "chargers-FR-1.tsv.gz", "sha256": "${sha ?: real}", "produced_s": ${madeMs / 1000}}"""
+                .toByteArray()
+        } else {
+            data
+        }
+    }
+}
 
 /** The statuses made by VoltNav's server, from the download to the words shown. */
 @RunWith(RobolectricTestRunner::class)
@@ -48,23 +76,8 @@ class VoltChargeAvailabilityTest {
         VoltChargeAvailability.forgetForTests()
     }
 
-    private fun serve(vararg rows: String, sha: String? = null, madeMs: Long = now) {
-        val text = "#volt-chargers-1\tproduced_s=${madeMs / 1000}\nstation\tfree\toccupied\tout\tunknown\tfast_free\t" +
-            "fast_occupied\tfast_out\tfast_unknown\tchanged_min\tnetwork_min\tfast_changed_min\n" +
-            rows.joinToString("\n") { it.replace(' ', '\t') }
-        val data = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(text.toByteArray()) } }
-            .toByteArray()
-        val real = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
-        VoltChargeAvailability.fetch = { url, _ ->
-            asked += url
-            if (url.endsWith(".json")) {
-                """{"file": "chargers-FR-1.tsv.gz", "sha256": "${sha ?: real}", "produced_s": ${madeMs / 1000}}"""
-                    .toByteArray()
-            } else {
-                data
-            }
-        }
-    }
+    private fun serve(vararg rows: String, sha: String? = null, madeMs: Long = now) =
+        serveChargerStates(rows.toList(), madeMs, sha) { asked += it }
 
     private fun load(atMs: Long = now): Boolean {
         var came = false
@@ -202,10 +215,12 @@ class VoltChargeAvailabilityTest {
 
     @Test
     fun aSilentNetworkIsGivenUpAndWhatItBringsLaterIsDropped() {
+        val started = CountDownLatch(1)
         val silent = CountDownLatch(1)
         val gone = CountDownLatch(1)
         VoltChargeAvailability.nationalUrl = "http://127.0.0.1:1/"
         VoltChargeAvailability.fetch = { _, _ ->
+            started.countDown()
             silent.await()
             gone.countDown()
             throw IOException("too late")
@@ -213,6 +228,7 @@ class VoltChargeAvailabilityTest {
         val answers = mutableListOf<Boolean>()
         VoltChargeAvailability.keepFresh(app, now) { answers += true }
         VoltChargeAvailability.refresh(app) { answers += it }
+        assertTrue(started.await(WAIT_S, TimeUnit.SECONDS))
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(VoltChargeAvailability.LIMIT_MS - 1))
         assertTrue(answers.isEmpty())
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1))
@@ -222,11 +238,43 @@ class VoltChargeAvailabilityTest {
         serve("A 1 0 0 0 1 0 0 0 1 1 1")
         assertEquals("the one given up does not hold the next one", true, ask())
         silent.countDown()
-        gone.await()
+        assertTrue(gone.await(WAIT_S, TimeUnit.SECONDS))
         Thread.sleep(50)
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals("answered once", listOf(false), answers)
         assertTrue(VoltChargeAvailability.live)
+    }
+
+    /** Emulator campaign, 29/12: nothing wrote the line again on a sheet left open without a network. */
+    @Test
+    fun aSheetLeftOpenIsWrittenAgainAsTimeGoesBy() {
+        serve("A 1 0 0 0 1 0 0 0 1 1 1")
+        load()
+        var written = 0
+        val listener = {
+            written++
+            Unit
+        }
+        VoltTripPrep.addListener(listener)
+        val owner = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry(this)
+        }
+        val screen = owner.lifecycle
+        screen.currentState = Lifecycle.State.CREATED
+        try {
+            VoltChargeAvailability.growOldOnScreen(owner)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(2))
+            assertEquals("not on screen", 0, written)
+            screen.currentState = Lifecycle.State.STARTED
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(16))
+            assertTrue("$written", written in 32..34)
+            screen.currentState = Lifecycle.State.CREATED
+            val before = written
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(5))
+            assertEquals("no more once hidden", before, written)
+        } finally {
+            VoltTripPrep.removeListener(listener)
+        }
     }
 
     @Test
@@ -286,5 +334,9 @@ class VoltChargeAvailabilityTest {
         assertFalse(VoltChargeAvailability.live)
         assertFalse(words(station), words(station).startsWith("statut trop ancien"))
         assertFalse(words(station), words(station).startsWith("disponibilité inconnue"))
+    }
+
+    private companion object {
+        const val WAIT_S = 30L
     }
 }

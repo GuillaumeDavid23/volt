@@ -1,8 +1,10 @@
 package fr.hexoria.volt.ev.energy
 
+import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.EVRoutePlanner
+import fr.hexoria.volt.ev.EnergyConsumptionEstimator
 import fr.hexoria.volt.ev.Geo
 import fr.hexoria.volt.ev.GridStationIndex
 import fr.hexoria.volt.ev.IrvePack
@@ -16,6 +18,7 @@ import fr.hexoria.volt.ev.energy.EnergyFixtures.E208
 import fr.hexoria.volt.ev.trip.PlanCheck
 import fr.hexoria.volt.ev.trip.StopPruning
 import java.io.File
+import kotlin.math.ceil
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -75,10 +78,45 @@ class PlanningWithPhysicsTest {
         assertFalse(kept.changed) // the driver's own stop stays
     }
 
-    private fun spread(road: List<RouteSegment>): Double {
-        val estimator = EnergyFixtures.at(5.0)
-        return road.sumOf { estimator.planningMarginKwh(it) } / E208.usableCapacityKwh * 100
+    /**
+     * Taken up after VoltNav was closed: each leg holds without charging, the whole way in one go does not, for the
+     * doubt grows with the distance. The stop stayed with 0 minutes, and 26 % on arriving became 16 %.
+     */
+    @Test
+    fun aStopTooDoubtfulToRemoveChargesSomething() {
+        val estimator = EnergyFixtures.physics(env = EnergyEnvironment(departureMs = 0L, cabinCold = false))
+        val road = (1..162).map { RouteSegment(1.0, 100.0) }
+        val stopKm = listOf(53.0)
+        fun arrival(from: Int) = prefs.reservePercent(prefs.arrivalMinSocPercent, spread(road.drop(from), estimator))
+        assertTrue("the doubt decides", arrival(0) > arrival(53) + 1)
+        fun percent(legs: List<RouteSegment>) = legs.sumOf { estimator.segmentKwh(it) } / E208.usableCapacityKwh * 100
+        val soc = percent(road.take(53)) + ceil(percent(road.drop(53)) + arrival(53))
+        val stop = ChargeStop(
+            StationOnRoute(
+                ChargingStation("mid", "Mid", 0.0, 0.0, 150.0, setOf(Connector.CCS), source = "t"),
+                53.0,
+                0.5,
+            ),
+            65.0,
+            77.0,
+            660.0,
+        )
+        fun check(kept: List<ChargeStop>) = PlanCheck.run(road, stopKm, kept, soc, E208, estimator, prefs)
+        assertEquals("nothing needed there", 0.0, check(listOf(stop)).legs.first().chargedPoints, 1e-6)
+        val pruned = StopPruning.prune(road, stopKm, listOf(stop), soc, E208, estimator, prefs, { false })
+        assertFalse(pruned.changed)
+        val after = check(pruned.onRouteOf(listOf(stop)))
+        assertEquals(TopUpChoice.SAFETY_POINTS, after.legs.first().chargedPoints, 1e-6)
+        assertTrue(after.chargeTimeS > 0)
+        // Where the driver stops for a reason of their own, nothing is added.
+        val own = StopPruning.prune(road, stopKm, listOf(stop), soc, E208, estimator, prefs, { true })
+        assertEquals(0.0, check(own.kept).legs.first().chargedPoints, 1e-6)
     }
+
+    private fun spread(
+        road: List<RouteSegment>,
+        estimator: EnergyConsumptionEstimator = EnergyFixtures.at(5.0),
+    ): Double = road.sumOf { estimator.planningMarginKwh(it) } / E208.usableCapacityKwh * 100
 
     private val royan = listOf(
         Triple(50.250, 2.040, 0.0),

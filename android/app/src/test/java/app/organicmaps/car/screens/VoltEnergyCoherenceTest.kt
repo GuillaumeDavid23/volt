@@ -17,6 +17,7 @@ import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.VoltAutoStops
 import fr.hexoria.volt.app.VoltCarTripPlan
 import fr.hexoria.volt.app.VoltCarVehicleSource
+import fr.hexoria.volt.app.VoltChargeAvailability
 import fr.hexoria.volt.app.VoltChargeOffer
 import fr.hexoria.volt.app.VoltEnRouteCharge
 import fr.hexoria.volt.app.VoltGarage
@@ -47,6 +48,7 @@ import fr.hexoria.volt.ev.refuel.LocalTime
 import fr.hexoria.volt.ev.trip.Meal
 import fr.hexoria.volt.ev.trip.MealPause
 import fr.hexoria.volt.ev.trip.MealStop
+import java.io.IOException
 import java.time.Duration
 import kotlin.math.roundToInt
 import org.junit.After
@@ -117,6 +119,7 @@ class VoltEnergyCoherenceTest {
         VoltCarTripSource.set(VoltCarTripPlan(app))
         VoltCarVehicle.set(VoltCarVehicleSource(app))
         VoltEnRouteCharge.onRouteBuilt()
+        VoltChargeAvailability.fetch = { _, _ -> throw IOException("no network in the tests") }
         val station =
             ChargingStation("a", "Borne A", lat(CHARGER_KM), 2.0, 150.0, setOf(Connector.CCS), source = "test")
         val planned = ChargeStop(StationOnRoute(station, CHARGER_KM, 0.0), 40.0, 80.0, 1200.0)
@@ -129,6 +132,7 @@ class VoltEnergyCoherenceTest {
         VoltCarVehicle.set(null)
         VoltAutoStops.clear()
         VoltEnRouteCharge.reset()
+        VoltChargeAvailability.forgetForTests()
         VoltChargeOffer.passStop = { Framework.nativeVoltPassStop() }
         `when`(phone.savedLocation).thenReturn(null)
         VoltVehicle.setNavigating(false)
@@ -348,6 +352,25 @@ class VoltEnergyCoherenceTest {
         val nothingAhead = Said("18", null, null)
         assertEquals(Triple(nothingAhead, nothingAhead, nothingAhead), standing)
         assertEquals("Niveau inconnu", VoltNavTrip.panel(app, info(10.1))!!.trioDestLabel)
+    }
+
+    /** A tunnel hides the first charger: seen again beyond it, it was gone by, not used. */
+    @Test
+    fun aChargerGoneByWithoutAPositionIsNoCharge() {
+        fun first(passed: Boolean) =
+            RouteMarkData("⚡ Borne", "", RouteMarkType.Intermediate, 0, true, false, passed, lat(10.0), 2.0)
+        val station = ChargingStation("b", "Borne B", lat(10.0), 2.0, 150.0, setOf(Connector.CCS), source = "test")
+        val charge = ChargeStop(StationOnRoute(station, 10.0, 0.0), 17.0, 80.0, 1200.0)
+        VoltAutoStops.put(lat(10.0), 2.0, VoltAutoStops.Entry("b", charge, 1))
+        battery.read(18.0, DataOrigin.ESTIMATED)
+        look(8.0, first(passed = false))
+
+        battery.read(16.0, DataOrigin.ESTIMATED)
+        val (screen, notification, _) = look(13.0, first(passed = true), afterMs = 160_000)
+        assertEquals("16", screen.now)
+        assertEquals(screen, notification)
+        assertEquals("not the plan's level after the charge", "0", screen.charger)
+        assertEquals("Recharge nécessaire avant l'arrivée", VoltNavTrip.panel(app, info(13.0))!!.trioDestLabel)
     }
 
     /** Up to km 160, down to km 140, up again: three passes at the charger, 10 km apart. */

@@ -38,6 +38,7 @@ import fr.hexoria.volt.ev.trip.ResumeLevelHold
 import fr.hexoria.volt.ev.trip.ResumeOrigin
 import fr.hexoria.volt.ev.trip.ResumePlan
 import fr.hexoria.volt.ev.trip.ResumePolicy
+import fr.hexoria.volt.ev.trip.RoutePick
 import fr.hexoria.volt.ev.trip.RouteState
 import fr.hexoria.volt.ev.trip.SavedRoutePoints
 import fr.hexoria.volt.ev.trip.SavedStop
@@ -118,6 +119,14 @@ object VoltTripResume {
 
     /** `Framework.nativeGetRoutePoints`, replaced by JVM tests. */
     internal var routePoints: () -> Array<RouteMarkData> = { Framework.nativeGetRoutePoints() }
+
+    /** `Framework.nativeGetRoutePick`, replaced by JVM tests. */
+    internal var routePick: () -> DoubleArray? = { Framework.nativeGetRoutePick() }
+
+    /** `Framework.nativeSetResumedRoutePick`, replaced by JVM tests. */
+    internal var setRoutePick: (Double, Double, DoubleArray?) -> Unit = { lat, lon, pick ->
+        Framework.nativeSetResumedRoutePick(lat, lon, pick)
+    }
 
     /** `Framework.nativeGetRouteFollowingInfo`, replaced by JVM tests. */
     internal var guidance: () -> RoutingInfo? = { runCatching { Framework.nativeGetRouteFollowingInfo() }.getOrNull() }
@@ -223,7 +232,7 @@ object VoltTripResume {
     /** A built planning is written at once; a route planned to another destination replaces the interrupted trip. */
     private fun onRouteBuilt() {
         VoltRouteFailure.onRouteBuilt()
-        keeper.routeBuilt(routeState(), routeFinish(), savedStops())
+        keeper.routeBuilt(routeState(), routeFinish(), savedStops(), RoutePick.of(routePick()))
     }
 
     /** « Réessayer »: from the present position when it is known, else from the same start. */
@@ -433,6 +442,7 @@ object VoltTripResume {
             pinnedIds = pinned,
             excludedIds = excluded,
             guiding = status == TripSnapshot.Status.DRIVING && RoutingController.get().isNavigating,
+            routePick = RoutePick.of(routePick()),
         )
         return if (started) keeper.guidanceStarted(snapshot, now()) else keeper.record(snapshot, now())
     }
@@ -478,7 +488,12 @@ object VoltTripResume {
         val here = VoltCarPosition.last(context)
         val at = here?.takeIf { fixOf(it).isFresh && it.hasAccuracy() && it.accuracy <= ResumeOrigin.PRECISE_M }
             ?.let { it.latitude to it.longitude }
-        when (val action = keeper.startup(now(), controller.isNavigating, at) { rebuildFrom(context, it) }) {
+        // Before its route is built again, if it is; the card's « Reprendre » does it later.
+        val shown = controller.isNavigating || controller.isPlanning
+        val action = keepingRoute(keeper.snapshot().takeUnless { shown }) {
+            keeper.startup(now(), controller.isNavigating, at) { rebuildFrom(context, it) }
+        }
+        when (action) {
             // Organic Maps' own fallback, unchanged when there is nothing saved.
             StartupAction.Nothing -> controller.restoreRoute()
 
@@ -494,6 +509,23 @@ object VoltTripResume {
             // The keeper deleted the trip and Organic Maps' points.
             is StartupAction.Forget -> Unit
         }
+    }
+
+    /** The next route of this trip is of the kind it was on, and no automatic choice takes its place. */
+    private fun stayOnRoute(s: TripSnapshot) {
+        val pick = s.routePick ?: return
+        setRoutePick(s.destination.lat, s.destination.lon, pick.values)
+        VoltPreferredRoute.driverChose(TripKey.place(s.destination.lat, s.destination.lon))
+    }
+
+    private fun keepingRoute(last: TripSnapshot?, startup: () -> StartupAction): StartupAction {
+        last?.let(::stayOnRoute)
+        val action = startup()
+        if (action !is StartupAction.RestorePlanning && last?.routePick != null) {
+            setRoutePick(last.destination.lat, last.destination.lon, null)
+            VoltPreferredRoute.forget()
+        }
+        return action
     }
 
     /** A kept route is back in planning, or will be at the first position; another trip's route is left alone. */
@@ -565,6 +597,7 @@ object VoltTripResume {
         VoltTripPrep.resumeFrom(s)
         if (plan.vehicleGone) Toast.makeText(context, R.string.volt_resume_vehicle_gone, Toast.LENGTH_LONG).show()
         // Organic Maps' points (or the snapshot when they are gone), written again at once; the snapshot stays (N2).
+        stayOnRoute(s)
         val trip = keeper.resume(s, now()) { rebuildFrom(context, it) }
         resumed = true
         VoltResumeStart.begin()

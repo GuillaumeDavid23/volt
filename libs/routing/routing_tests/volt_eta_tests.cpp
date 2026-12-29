@@ -86,4 +86,33 @@ UNIT_TEST(VoltEta_ExtraCarriesToTheFollowingSegments)
   TEST_ALMOST_EQUAL_ABS(segs[1].GetTimeFromBeginningSec(), 420 + extra, 1e-6, ());
   TEST_ALMOST_EQUAL_ABS(segs[1].GetVoltEtaExtraSec(), extra, 1e-6, ());
 }
+
+UNIT_TEST(VoltEta_TollPlazaAtEachEntryAndExit)
+{
+  auto constexpr kToll = RoutingOptions::Road::Motorway | RoutingOptions::Road::Toll;
+  std::vector<RouteSegment> segs;
+  Add(segs, 2000, 120, RoutingOptions::Road::Usual, 50);
+  Add(segs, 30000, 1000, kToll, 0);                            // Entry plaza (index 1).
+  Add(segs, 400, 20, kToll & ~RoutingOptions::Road::Toll, 0);  // A short gap in the tag: no plaza.
+  Add(segs, 20000, 700, kToll, 0);
+  Add(segs, 3000, 180, RoutingOptions::Road::Usual, 50);  // Exit plaza (index 4).
+  TEST_EQUAL(volt::TollPlazaPassages(segs), std::vector<size_t>({1, 4}), ());
+
+  volt::ApplyMeasuredMotorwaySpeeds(segs, kTime);
+  TEST_EQUAL(segs[0].GetVoltEtaExtraSec(), 0.0, ());
+  TEST_EQUAL(segs[1].GetVoltEtaExtraSec(), volt::kTollPlazaS, ());
+  TEST_EQUAL(segs[4].GetVoltEtaExtraSec(), 2 * volt::kTollPlazaS, ());
+  TEST_ALMOST_EQUAL_ABS(segs[4].GetTimeFromBeginningSec(), 2020 + 2 * volt::kTollPlazaS, 1e-6, ());
+}
+
+UNIT_TEST(VoltEta_NoTollPlazaAtTheStartOrTheFinish)
+{
+  auto constexpr kToll = RoutingOptions::Road::Motorway | RoutingOptions::Road::Toll;
+  std::vector<RouteSegment> segs;
+  Add(segs, 10000, 300, kToll, 0);  // The route starts on the motorway, past its plaza.
+  Add(segs, 2000, 120, RoutingOptions::Road::Usual, 50);
+  Add(segs, 1500, 90, RoutingOptions::Road::Usual, 50);  // A gap of more than 1 km: the plaza after is real.
+  Add(segs, 10000, 300, kToll, 0);
+  TEST_EQUAL(volt::TollPlazaPassages(segs), std::vector<size_t>({1, 3}), ());
+}
 }  // namespace volt_eta_tests

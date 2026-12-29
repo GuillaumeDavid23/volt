@@ -355,7 +355,15 @@ public class Framework
   public static native boolean nativeVoltAddStopWhileFollowing(@NonNull String title, @NonNull String subtitle,
                                                                double lat, double lon, int position);
 
-  /** Outcome of the last {@link #nativeVoltAddStopWhileFollowing}: 0 none, 1 building, 2 added, 3 failed. */
+  /**
+   * Volt: like {@link #nativeVoltAddStopWhileFollowing}, the stop taking the place of the intermediate stop at
+   * [replacedLat, replacedLon], which stays on the route until the new one is ready. Main thread.
+   */
+  public static native boolean nativeVoltReplaceStopWhileFollowing(@NonNull String title, @NonNull String subtitle,
+                                                                   double lat, double lon, double replacedLat,
+                                                                   double replacedLon);
+
+  /** Outcome of the last stop added or replaced while driving: 0 none, 1 building, 2 added, 3 failed. */
   public static native int nativeVoltStopStatus();
 
   /**
@@ -431,6 +439,16 @@ public class Framework
 
   // Volt: makes the ordinal-th variant listed by nativeGetRouteVariants the active route.
   public static native boolean nativeSelectRouteVariant(int ordinal);
+
+  /**
+   * VoltNav: which of the routes proposed the current one is: [1 toll-free, 2 shorter roads, added], followed by the
+   * latitude and longitude the trip started from when it is the second toll-free one. Null without a car route.
+   */
+  @Nullable
+  public static native double[] nativeGetRoutePick();
+
+  /** VoltNav: the next car route to this destination goes on as {@link #nativeGetRoutePick} said, null to forget it. */
+  public static native void nativeSetResumedRoutePick(double lat, double lon, @Nullable double[] pick);
 
   /** Volt: toll booth names on a polyline given as flat [lat, lon, ...], in order; empty name = unnamed booth. */
   @NonNull

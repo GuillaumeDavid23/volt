@@ -96,7 +96,12 @@ object StopPruning {
         val without = last?.takeIf { onlyForReserve(it, current.legs.last().km, prefs) }
             ?.let { check(kept.dropLast(1), keptKm.dropLast(1)) }
             ?.takeIf { arrivesWithMargin(it, current, prefs) }
-            ?: return Pruned(worthStopping(kept, last, prefs), keptKm, removed, current)
+            ?: return Pruned(
+                neverForNothing(worthStopping(kept, last, prefs), current, isKept),
+                keptKm,
+                removed,
+                current,
+            )
         return Pruned(
             kept.dropLast(1),
             keptKm.dropLast(1),
@@ -114,6 +119,16 @@ object StopPruning {
         if (stop.atLeastPoints > 0 || last.chargedPoints !in EPSILON..<TopUpChoice.MAX_POINTS) return kept
         return kept.dropLast(1) + stop.copy(atLeastPoints = TopUpChoice.SAFETY_POINTS)
     }
+
+    /**
+     * A stop that charges nothing and still cannot go: the two legs hold by themselves, but the estimate is too
+     * uncertain for the way in one go. The charge that makes it sure is worth more than 0 minutes there.
+     */
+    private fun neverForNothing(kept: List<ChargeStop>, check: PlanCheckResult, isKept: (ChargeStop) -> Boolean) =
+        kept.mapIndexed { i, stop ->
+            val nothing = check.legs[i].chargedPoints < EPSILON && stop.atLeastPoints <= 0 && !isKept(stop)
+            if (nothing) stop.copy(atLeastPoints = TopUpChoice.SAFETY_POINTS) else stop
+        }
 
     private fun onlyForReserve(last: Leg, kmBeforeArrival: Double, prefs: PlannerPreferences): Boolean =
         TopUpChoice.skipped(last.chargedPoints, kmBeforeArrival) && !prefs.strictArrivalReserve &&

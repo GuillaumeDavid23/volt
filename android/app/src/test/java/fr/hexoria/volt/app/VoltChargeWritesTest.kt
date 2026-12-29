@@ -106,6 +106,7 @@ class VoltChargeWritesTest {
 
     private fun finishAt(lat: Double, lon: Double) {
         val finish = RouteMarkData("Arrivée", null, RouteMarkType.Finish, 0, true, false, false, lat, lon)
+        VoltTripResume.routePick = { null }
         VoltTripResume.routePoints = { arrayOf(finish) }
     }
 

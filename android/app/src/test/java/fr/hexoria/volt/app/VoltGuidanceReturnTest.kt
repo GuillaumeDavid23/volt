@@ -63,6 +63,7 @@ class VoltGuidanceReturnTest {
 
     private fun stops(vararg lats: Double) {
         val points = lats.map { point(RouteMarkType.Intermediate, it) } + point(RouteMarkType.Finish, 49.0)
+        VoltTripResume.routePick = { null }
         VoltTripResume.routePoints = { points.toTypedArray() }
     }
 

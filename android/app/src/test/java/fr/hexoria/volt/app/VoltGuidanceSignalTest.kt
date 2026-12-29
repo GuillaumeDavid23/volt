@@ -104,6 +104,7 @@ class VoltGuidanceSignalTest {
         val lost = VoltGuidanceSignal.of(live)
         assertEquals(GuidanceSignal.POSITION_LOST, lost)
         assertEquals("Position perdue", VoltGuidanceSignal.title(app, lost))
+        shadowOf(app as Application).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
         // The distance is the one of the last fix: never repeated as current.
         assertEquals(
             "Dernière indication\u00a0: Tournez à droite, Rue Neuve",
@@ -159,6 +160,26 @@ class VoltGuidanceSignalTest {
         assertTrue(VoltGuidanceSignal.positionLost)
         listener.value.onNavigationStateChanged(false)
         assertFalse(VoltGuidanceSignal.positionLost)
+    }
+
+    /** In a tunnel the phone gives the network's position: not the car's, and « Position perdue » is said. */
+    @Test
+    fun onlyTheGuidanceRefusesAVaguePosition() {
+        fun at(accuracyM: Float) = Location("test").apply { accuracy = accuracyM }
+        assertTrue(VoltGuidanceSignal.usable(at(5f)))
+        assertFalse(VoltGuidanceSignal.usable(at(800f)))
+        `when`(routing.isNavigating).thenReturn(false)
+        assertTrue(VoltGuidanceSignal.usable(at(800f)))
+    }
+
+    /** Only the approximate position is allowed: no precise one will come, and the driver is told what to do. */
+    @Test
+    fun theApproximatePositionAloneIsToldWithWhatToDo() {
+        shadowOf(app as Application).denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        assertEquals(
+            "Autorisez la position précise pour être guidé",
+            VoltGuidanceSignal.hint(app, GuidanceSignal.POSITION_LOST, info(300.0)),
+        )
     }
 
     companion object {

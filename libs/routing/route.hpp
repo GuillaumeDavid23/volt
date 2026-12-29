@@ -7,6 +7,7 @@
 #include "routing/track_matcher.hpp"
 #include "routing/transit_info.hpp"
 #include "routing/turns.hpp"
+#include "routing/volt_route_choice.hpp"
 
 #include "routing/base/followed_polyline.hpp"
 
@@ -317,6 +318,10 @@ public:
   void SetRoadRoutingPreferences(RoadRoutingPreferences const & preferences) { m_roadRoutingPreferences = preferences; }
   std::optional<RoadRoutingPreferences> const & GetRoadRoutingPreferences() const { return m_roadRoutingPreferences; }
 
+  /// VoltNav: car routes only.
+  void SetVoltPick(volt::RoutePick const & pick) { m_voltPick = pick; }
+  std::optional<volt::RoutePick> const & GetVoltPick() const { return m_voltPick; }
+
   std::vector<RouteSegment> & GetRouteSegments() { return m_routeSegments; }
   std::vector<RouteSegment> const & GetRouteSegments() const { return m_routeSegments; }
 
@@ -449,6 +454,7 @@ protected:
   bool m_haveSegmentAltitudes = false;
   std::optional<double> m_trackStartDistanceM;
   std::optional<RoadRoutingPreferences> m_roadRoutingPreferences;
+  std::optional<volt::RoutePick> m_voltPick;
 
   // Subroute
   size_t m_currentSubrouteIdx = 0;

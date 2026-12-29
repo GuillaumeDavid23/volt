@@ -10,7 +10,16 @@ tags: [reroute]
     commands:
       - tapOn:
           id: volt_nav_charge_follow
-# Under « Quand repartir ? ».
+# Under « Quand repartir ? », folded under « Régler autrement » while the departures are shown.
+- scrollUntilVisible:
+    element:
+      id: volt_charge_tune
+    direction: DOWN
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: volt_charge_tune
+    optional: true
 - scrollUntilVisible:
     element: ^(Batterie à l.arrivée|Battery on arrival|Batterie à la prochaine recharge|Battery at the next charge).*
     direction: DOWN
@@ -18,3 +27,9 @@ tags: [reroute]
 - waitForAnimationToEnd
 - takeScreenshot: charge-not-ahead
 - assertNotVisible: ^(Batterie à la prochaine recharge|Battery at the next charge).*
+# As it was found: the state of the charge is at the top.
+- scrollUntilVisible:
+    element:
+      id: volt_charge_state
+    direction: UP
+    timeout: 60000

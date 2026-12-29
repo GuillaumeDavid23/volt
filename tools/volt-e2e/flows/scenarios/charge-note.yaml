@@ -10,11 +10,10 @@ tags: [reroute]
     when:
       notVisible: ^\+ ?${MINUTES} min$
     commands:
-      - swipe:
-          from:
-            text: ^(Recharge|Charging|Charge) ?:.*%.*
-          direction: DOWN
-          duration: 600
+      - tapOn:
+          id: android:id/expand_button
+          rightOf: ^(Recharge|Charging|Charge) ?:.*%.*
+          retryTapIfNoChange: false
       - waitForAnimationToEnd:
           timeout: 3000
 - takeScreenshot: note-open-${MINUTES}

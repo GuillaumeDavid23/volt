@@ -6,8 +6,11 @@
 The screen is captured while the command drives, then while the car stands still. PASS when the map never stayed the same
 for more than <still s> on the way, and stopped moving at most <late s> after the car: what it was still catching up with
 is how late it was. Results in $VOLT_OUT/summary.txt, the times in map-moves.tsv, the last screen in map-moves.png.
+Once the car stands still, one screen out of four is kept (map-late-*.raw.gz, as screencap writes it): the car catching
+up, or only its map being completed, is told by looking at them.
 """
 
+import gzip
 import os
 import subprocess
 import sys
@@ -58,13 +61,19 @@ def main(args):
     still_s, late_s, command = float(args[0]), float(args[1]), args[args.index("--") + 1:]
     out = Path(os.environ.get("VOLT_OUT", "."))
     capture = lambda: subprocess.run(["adb", "exec-out", "screencap"], capture_output=True, check=True).stdout
-    begun, looks, before, ended, quiet = time.time(), [], None, None, 0
+    begun, looks, before, ended, quiet, late = time.time(), [], None, None, 0, 0
     driving = subprocess.Popen(command)
     while True:
         done = driving.poll() is not None
-        at, now = time.time() - begun, look(capture())
+        at, raw = time.time() - begun, capture()
+        now = look(raw)
         if done and ended is None:
             ended = at
+        if ended is not None:
+            if late % 4 == 0:
+                name = f"map-late-{int(begun)}-{at - ended:03.0f}.raw.gz"
+                (out / name).write_bytes(gzip.compress(raw, 1))
+            late += 1
         changed = before is not None and moved(before, now)
         looks.append((at, changed))
         before, quiet = now, 0 if changed or ended is None else quiet + 1

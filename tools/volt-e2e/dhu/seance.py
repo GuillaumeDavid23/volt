@@ -792,7 +792,7 @@ class Seance:
         c = self.car
         motif = (r"^\+ ?5 ?%" if signe == "+" else r"^[-−–—] ?5 ?%") + f"|^{attendu}$"
         c.touche(motif, 10)
-        self.attend(lambda: round(float(self.tel.guidage().get("now") or 0)) == attendu, 20, f"batterie à {attendu} %")
+        self.attend(lambda: re.sub(r"\D", "", str(self.tel.guidage().get("now"))) == str(attendu), 20, f"batterie à {attendu} %")
 
     def garde(self, trace):
         """Part de l'itinéraire choisi qui est encore là, en %."""

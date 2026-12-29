@@ -142,7 +142,7 @@ print(len(value) if isinstance(value, list) else value)' "$1"
 }
 says() { local v; for _ in 1 2 3 4 5 6; do v=$(said "$1"); [[ "$v" =~ ^$2$ ]] && return 0; sleep 3; done
   log "  $1 is '$v', not $2"; return 1; }
-now_is() { says now "$1(\\..*)?"; }
+now_is() { says now "$1 ?%"; }
 # The points of the route, and how much of the route kept as <name> is still in the one of now (percent).
 keep_route() {
   adb shell "am broadcast --user $CAR_USER -n $VOLT_PKG/fr.hexoria.volt.app.VoltScenarioReceiver --es ask route" < /dev/null > /dev/null
@@ -206,9 +206,18 @@ route_with_charge() { end_guidance && scenario "--ei level 27" && search && rout
 # The arrow back of the host has a text in one of its two looks only.
 given_up() { { tap 5 '^Image$' || adb shell input tap 56 132; } && home 20 && sleep 20; }
 # Another route than the proposed one, chosen in the list of the trip, is the one that guides, and it stays.
-header_button() { local p; p=$(dump | python3 "$DIR/car_ui.py" button "$1") && adb shell input tap $p; }
+# The button of the routes cannot be pressed before the other routes are there: the third button is then the second.
+routes_list() {
+  local d p
+  for _ in $(seq 40); do
+    d=$(dump); python3 "$DIR/car_ui.py" button 2 <<< "$d" > /dev/null && p=$(python3 "$DIR/car_ui.py" button 1 <<< "$d") &&
+      { adb shell input tap $p; return; }
+    sleep 1
+  done
+  return 1
+}
 other_route() {
-  local p; scenario "--ei level 62" && search && route && sleep 5 && keep_route proposed && header_button 1 || return 1
+  local p; scenario "--ei level 62" && search && route && sleep 5 && keep_route proposed && routes_list || return 1
   at 15 '^Itinéraires$' > /dev/null || return 1
   sleep 2; shot 11-routes
   p=$(dump | python3 "$DIR/car_ui.py" nth 1 ' km$') || { log "  no second route"; return 1; }

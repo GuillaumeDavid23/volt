@@ -615,6 +615,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { name: the app closed while the car drives on, report: carried, story: carried, start: 90, dest: Le Havre }
           - { name: a car that arrives under its reserve, report: under, story: restart, start: 100, clock: 1850, more: 8, arrive: 12 }
           - { name: charge ended with less than at the start, report: less, story: restart, start: 100 }
           - { name: a car that uses more and changes its stops, report: thirsty, story: thirsty, start: 100 }
@@ -624,7 +625,6 @@ jobs:
           - { name: a town the battery does not cover, report: short, story: short, start: 100, pick: B, level: 86, town: Gournay-en-Bray, dest: Le Havre }
           - { name: a town no map leads to, report: unreached, story: unreached, start: 100, pick: B, town: Rennes, dest: Le Havre }
           - { name: the level typed 20 minutes before leaving, report: early, story: early, start: 60, dest: Le Havre }
-          - { name: the app closed while the car drives on, report: carried, story: carried, start: 90, dest: Le Havre }
           - { name: a charge nobody confirms, report: unanswered, story: unanswered, start: 20 }
     env:
       CAR: electric

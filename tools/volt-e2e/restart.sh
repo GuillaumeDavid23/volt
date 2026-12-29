@@ -94,7 +94,8 @@ if [ -n "${VOLT_ARRIVE:-}" ]; then
   adb exec-out uiautomator dump /dev/tty 2> /dev/null | grep -aoE '(text|content-desc)="[^"]+"' > "$VOLT_OUT/left-under-reserve.txt"
 fi
 if [ "$MORE" != 0 ]; then
-  if [ -n "$window" ] && [ "$(legs | wc -l)" -gt "$before" ]; then
+  # A stop added without leaving the guidance writes no new plan in the log.
+  if [ -n "$window" ] && { [ "$(legs | wc -l)" -gt "$before" ] || grep -aq 'Stop added while driving' "$VOLT_OUT/logcat.txt"; }; then
     # Not enough for this car even so: the stops were changed, and the arrival is the one of the new plan.
     say INFO "stops changed when leaving: $window % expected at the end, no longer $planned %"
     planned=$window

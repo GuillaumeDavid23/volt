@@ -1,4 +1,4 @@
-# Sourced by trip.sh, VOLT_STORY=chargers: the state of the chargers before it is asked for, without a network, with a
+# Sourced by trip.sh, VOLT_STORY=chargers: the state of the chargers without a network, with a
 # service that never answers, for real, then hours later without a network. An old « free » is never said again.
 unknown='isponibilité inconnue|vailability unknown'
 said() { say INFO "$1: $(grep -rhaoE 'CHARGER .*' "$VOLT_OUT/maestro" "$VOLT_OUT/maestro.log" | grep -v copiedText | tail -1)"; }
@@ -7,9 +7,10 @@ state=scenarios/chargers-state.yaml
 
 # On the app about to be delivered: a list of the settings closed it (6.1.1).
 flow "a list of the settings opens" scenarios/themes.yaml
-flow "routes of the trip" trip/routes.yaml DEST="$DEST" START="${VOLT_START:-}" || exit
-flow "state of the chargers unknown until asked for" $state ASK=no NAME=before EXPECT="$unknown" || exit
+# With a network the states come by themselves (6.2, live-chargers.sh): none has come yet.
 online off
+flow "routes of the trip" trip/routes.yaml DEST="$DEST" START="${VOLT_START:-}" || exit
+flow "state of the chargers unknown without a network" $state ASK=no NAME=before EXPECT="$unknown" || exit
 flow "asked without a network: unknown" $state NAME=offline EXPECT="$unknown" || exit
 online on
 silent -I

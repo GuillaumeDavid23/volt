@@ -213,7 +213,8 @@ def received_speed():
 
 
 def received_ways():
-    return sorted(set(re.findall(r"bear=[\d.]+", adb("shell", "dumpsys", "location").decode(errors="replace"))))
+    """The whole of each position kept, with its provider and age: an old one of another provider is not the last fix."""
+    return sorted(set(re.findall(r"Location\[[^\]]*\]", adb("shell", "dumpsys", "location").decode(errors="replace"))))
 
 
 def adb(*args, **kwargs):

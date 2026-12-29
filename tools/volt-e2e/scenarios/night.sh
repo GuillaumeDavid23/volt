@@ -24,10 +24,16 @@ turn() { # turn <yes|no> <what>: captures one after the other while the colours 
     sleep 1
   done
   say "INFO $NAME: $2, the streets ahead of the car are back $(($(date +%s) - begun)) s after the change at most"
+  adb exec-out screencap -p > "$VOLT_OUT/$NAME/night-$1-after.png"
   if [ "$blank" = 0 ]; then say "PASS $NAME: $2, the map never blank"
   else say "FAIL $NAME: $2, the map blank on $blank captures out of 12"; fail=1; fi
 }
-turn yes "to the night"
-turn no "back to the day"
+# The car drives: the reads of the streets it comes to are on their way when the colours change. Whether its battery
+# falls as planned is not looked at here.
+VOLT_OUT="$VOLT_OUT/$NAME" python3 "$DIR/drive.py" cruise 6 > "$VOLT_OUT/$NAME/cruise.txt" 2>&1 & driver=$!
+sleep 15
+turn yes "to the night, driving"
+turn no "back to the day, driving"
+kill "$driver" 2> /dev/null; wait "$driver"
 "$DIR/guidance_look.sh" || fail=1
 flow "end of the trip" nav-stop.yaml

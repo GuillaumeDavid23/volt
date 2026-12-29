@@ -18,7 +18,7 @@
 #   still come from our server. VOLT_FRESH=<map>: that map of the destination must have been downloaded by the app.
 #   VOLT_HURRY=yes: the route is asked for while the maps around the start still arrive.
 #   chargers: the state of the chargers, service cut, silent, then old (chargers-state.sh).
-#   arriving: a slow network, so that maps around the start arrive during the guidance.
+#   arriving: the servers slowed down, so that maps around the start arrive during the guidance.
 #   screens: position refused at the first start, then every row of the settings opened (settings_open.py).
 #   reference: a reference trip and what goes wrong on every trip (reference.sh). VOLT_WHOLE=yes: to the arrival.
 #   abroad: what the app says of a trip to a country it has no charger for.
@@ -152,7 +152,20 @@ if [ -n "${VOLT_OLD_APK:-}" ] && [ "${VOLT_STORY:-}" != update ]; then update; o
 if [ "${VOLT_STORY:-}" = chargers ]; then . "$DIR/chargers-state.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = map ]; then . "$DIR/map-chargers.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = abroad ]; then flow "a trip abroad: $DEST" scenarios/abroad.yaml DEST="$DEST" START="${VOLT_START:-}"; exit; fi
-[ "${VOLT_STORY:-}" = arriving ] && adb emu network speed 2000:2000 > /dev/null
+# What comes from the servers kept to a trickle: the speed of the emulator's own network setting changed nothing.
+trickle() { # trickle <-I|-D>
+  local t
+  for t in iptables ip6tables; do
+    adb shell "$t" "$1" INPUT -p tcp --sport 443 -j DROP
+    adb shell "$t" "$1" INPUT -p tcp --sport 443 -m limit --limit 30/second --limit-burst 30 -j ACCEPT
+  done
+}
+if [ "${VOLT_STORY:-}" = arriving ]; then
+  # The map of the start first: without it there is no route to ask for.
+  for _ in $(seq 1 100); do grep -aq "Registering downloaded file: France_Picardy_Somme Map ; success: 1" "$VOLT_OUT/logcat.txt" && break; sleep 1; done
+  trickle -I
+  if ! adb shell iptables -S INPUT | grep -q -- "--sport 443 -j DROP"; then say "FAIL the network could not be slowed down"; fail=1; exit; fi
+fi
 if [ "${VOLT_STORY:-}" = toll ]; then . "$DIR/toll.sh"; exit; fi
 EAT=""
 if [ "${VOLT_STORY:-}" = meal ]; then
@@ -195,7 +208,7 @@ memory guidance
 if [ "${VOLT_STORY:-}" = arriving ]; then
   registered() { grep -ac "Registering downloaded file: .* Map ; success: 1" "$VOLT_OUT/logcat.txt"; }
   before=$(registered)
-  adb emu network speed full > /dev/null
+  trickle -D
   drive go 5 || exit
   # Then at the speed of the road until one is there, 6 min at most.
   for _ in 1 2 3; do [ "$(registered)" -gt "$before" ] && break; drive cruise 2 || exit; done

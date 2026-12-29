@@ -42,6 +42,13 @@ tags: [reroute]
       notVisible: ^(Itinéraire|Route)$
     commands:
       - openLink: geo:${AT}?z=12
+      # Android asks which app opens it.
+      - tapOn:
+          text: ^VoltNav.*
+          optional: true
+      - tapOn:
+          text: ^(Just once|Une seule fois|Une fois)$
+          optional: true
 - waitForAnimationToEnd
 - takeScreenshot: abroad-place
 - extendedWaitUntil:

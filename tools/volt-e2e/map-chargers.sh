@@ -17,12 +17,12 @@ look() { # look <lat,lon> <zoom> <capture> [seconds]
 all=$(drawn false)
 if [ "${all%% *}" -gt 40000 ] 2> /dev/null; then say "PASS $all"
 else say "FAIL the chargers of the map are not drawn: ${all:-nothing in the log}"; fail=1; exit; fi
-CENTRE=49.8925,2.3002 # a charger only OpenStreetMap knows
+CENTRE=49.8925,2.3002
 for z in 12 14; do look $CENTRE $z "map-zoom-$z"; done
 look $CENTRE 16 map-zoom-16 60
 # A site of 175 kW, two chargers of 22 kW and one of 11 kW around: what a driver looks for must be there.
-look 49.87100,2.30300 16 map-fast 60
-flow "a charger to confirm says so" scenarios/map-charger.yaml
+look 49.87100,2.30300 16 map-fast 100
+flow "chargers touched on the map: to confirm, then its power" scenarios/map-charger.yaml
 flow "chargers under 22 kW hidden from the garage" scenarios/hide-slow.yaml || exit
 fast=$(drawn true)
 if [ "${fast%% *}" -lt "${all%% *}" ] 2> /dev/null; then say "PASS $fast"

@@ -1,6 +1,7 @@
 """Tests of the online search check's helpers. Run: python3 -m unittest online_test"""
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import threading
@@ -24,6 +25,12 @@ DUMP = """UI hierchary dumped to: /dev/tty<?xml version='1.0' encoding='UTF-8' s
 class RowsTest(unittest.TestCase):
     def test_titles_in_order(self):
         self.assertEqual(["Gare d'Abbeville", "Témoin en ligne"], online_rows.titles(DUMP))
+
+    def test_nothing_printed_without_a_line(self):
+        empty = DUMP.replace("Erreur de connexion", "Connecté")
+        out = subprocess.run([sys.executable, online_rows.__file__, "errors"], input=empty, capture_output=True,
+                             text=True, check=True).stdout
+        self.assertEqual("", out)
 
     def test_error_texts(self):
         self.assertEqual(["Erreur de connexion"], online_rows.errors(DUMP))

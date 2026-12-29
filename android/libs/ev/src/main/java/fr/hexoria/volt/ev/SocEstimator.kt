@@ -221,6 +221,7 @@ class SocEstimator(
         anchorCapacity = BatteryCapacity.of(capacityKwh(), reading)
         anchorSoc = reading.socPercent
         openedWay = null
+        resumed = false
         chargeDoubt = false
         takenUp = null
         anchorFollowed = 0.0
@@ -268,11 +269,15 @@ class SocEstimator(
 
     private var takenUp: TakenUp? = null
 
+    /** The level comes from before VoltNav was closed ([resume]), not from a reading given since. */
+    private var resumed = false
+
     private fun takeUp(estimate: BatteryState, error: Double, seenAt: Seen?, now: Long) {
         anchorReading = null
         anchorCapacity = estimate.capacity
         anchorSoc = estimate.socPercent
         openedWay = null
+        resumed = true
         chargeDoubt = estimate.toConfirm
         anchorUncertainty = (estimate.unseenPoints ?: error).coerceIn(0.0, error)
         anchorFollowed = error - anchorUncertainty
@@ -293,19 +298,28 @@ class SocEstimator(
     /**
      * Just opened again, a phone may first give the position it had before VoltNav was closed, with its old time or as
      * if it was new. No car drives from there to [at] in that time: the first true position is this one, and the way
-     * is counted again from where the car was last seen.
+     * is counted again from where the car was last seen. A level given since opening is that of the true position:
+     * nothing is taken off it.
      */
     private fun openedElsewhere(at: Position?, timeMs: Long) {
-        val start = takenUp ?: return
         val now = clock()
-        if (now - start.atMs > WAY_AWAITED_MS) takenUp = null
-        val from = seen?.at?.takeIf { takenUp != null } ?: return
-        val last = lastFixMs
-        if (at == null || last == null) return
+        val start = takenUp?.takeIf { now - it.atMs <= WAY_AWAITED_MS }
+        takenUp = start
+        val from = seen?.at ?: return
+        val last = lastFixMs ?: return
+        if (at == null || near(from, at)) return
         val km = Geo.distanceKm(from.lat, from.lon, at.lat, at.lon)
+        fun drivenIn(ms: Long) = ms > 0 && km / (ms / MS_PER_HOUR) <= MAX_CAR_KMH
         val dt = timeMs - last
-        val driven = dt in 1..MAX_FIX_GAP_MS && km / (dt / MS_PER_HOUR) <= MAX_CAR_KMH
-        if (km > FOUND_WITHIN_KM && !driven) takeUp(start.estimate, start.error, start.seenAt, now)
+        if (start != null) {
+            if (dt > MAX_FIX_GAP_MS || !drivenIn(dt)) takeUp(start.estimate, start.error, start.seenAt, now)
+            return
+        }
+        val typedJustNow = !resumed && now - unseenSinceMs <= WAY_AWAITED_MS
+        if (typedJustNow && !drivenIn(now - (lastFixAtMs ?: now))) {
+            lastFixMs = null
+            seen = null
+        }
     }
 
     private fun fixLocked(speedMps: Double, timeMs: Long, at: Position?, stood: Stood?): BatteryState? {
@@ -352,7 +366,7 @@ class SocEstimator(
         val before = usedKwh
         val wayKm = unseen(start.at, at, clock() - start.atMs, ROAD_FACTOR)
         if (wayKm > MAX_GUESSED_KM) {
-            openedWay = OpenedWay(wayKm, usedKwh - before, chargeDoubt, clock())
+            if (resumed) openedWay = OpenedWay(wayKm, usedKwh - before, chargeDoubt, clock())
             // It drove all that time, without a stop long enough to charge: nothing else is unseen.
             val tookMs = clock() - start.atMs
             if (wayKm * ROAD_FACTOR >= tookMs / MS_PER_HOUR * ON_THE_ROAD_KMH) unknownMs = maxOf(0L, unknownMs - tookMs)

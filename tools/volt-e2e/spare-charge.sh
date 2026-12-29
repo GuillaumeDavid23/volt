@@ -19,7 +19,7 @@ km=$(python3 -c 'import json, math, sys
 (a, b), (c, d) = map(float, sys.argv[2:]), json.load(open(sys.argv[1]))[0]
 print(int(111 * math.hypot(a - c, (b - d) * math.cos(math.radians(a)))))' "$VOLT_OUT/stops-before.json" "$lat" "$lon")
 [ "${km:-0}" -ge 5 ] || { say "FAIL the plan of the moment stops too near for this trial: ${km:-?} km"; fail=1; exit; }
-flow "level corrected to 78 %" scenarios/level.yaml LEVEL=78 || exit
+flow "level corrected to 70 %" scenarios/level.yaml LEVEL=70 || exit
 never_asked "a charge still needed is not offered to be removed" || exit
 drive plan kept || exit
 flow "level corrected to 97 %" scenarios/level.yaml LEVEL=97 || exit

@@ -77,8 +77,13 @@ online() { # online <on|off>: waits until the phone really has a network, or non
   done
   say "WARN the network is not $1 after 30 s"
 }
+# The weather and the wind the app counted on, by public places of the trip: apart from them a level cannot be explained.
+weather() { # weather <name>
+  adb exec-out "find /data/data/$VOLT_PKG -name volt_weather_cache.txt -exec cat {} +" > "$VOLT_OUT/weather-$1.txt" 2> /dev/null
+}
 finish() {
   "$DIR/gps.sh" stop
+  weather end
   adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1
   adb logcat -d -b crash > "$VOLT_OUT/crash.txt"
   if grep -q "$VOLT_PKG" "$VOLT_OUT/crash.txt"; then say "FAIL crash during the trip (crash.txt)"; fail=1; else say "PASS no crash"; fi

@@ -5,6 +5,7 @@
 drive plan || exit
 drive levels
 drive charge "${VOLT_PARK_M:-0}" || exit
+weather charger
 flow "charge started, followed and corrected" scenarios/charge-begin.yaml || exit
 # The last leg of the plan costs what it costs, whatever the level at its start.
 leg=$(grep -aoE 'VoltTrip *: leg [0-9]+: .*, [0-9]+ -> [0-9]+ %' "$VOLT_OUT/logcat.txt" | tail -1 | grep -oE '[0-9]+ -> [0-9]+')

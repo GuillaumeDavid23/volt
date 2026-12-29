@@ -858,7 +858,7 @@ class Seance:
 
         self.coupures(1)
         controle("après une coupure", 0)
-        self.tel.voiture(niveau=27)
+        self.tel.voiture(niveau=19)
         c.touche("Ajouter l.arr", 90, panneau=False)
         time.sleep(20)
         c.capture("22-ajoute")

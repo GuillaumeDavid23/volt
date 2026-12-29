@@ -142,7 +142,7 @@ print(len(value) if isinstance(value, list) else value)' "$1"
 }
 says() { local v; for _ in 1 2 3 4 5 6; do v=$(said "$1"); [[ "$v" =~ ^$2$ ]] && return 0; sleep 3; done
   log "  $1 is '$v', not $2"; return 1; }
-now_is() { says now "$1 ?%"; }
+now_is() { says now "$1[^0-9]*%"; }
 # The points of the route, and how much of the route kept as <name> is still in the one of now (percent).
 keep_route() {
   adb shell "am broadcast --user $CAR_USER -n $VOLT_PKG/fr.hexoria.volt.app.VoltScenarioReceiver --es ask route" < /dev/null > /dev/null
@@ -225,7 +225,8 @@ other_route() {
   p=$(share proposed); log "  the chosen route has $p % of the proposed one"; [ "$p" -lt 95 ]
 }
 other_route_back() { host_back && same_route chosen; }
-other_stop_added() { scenario "--ei level 27" && add_stop 11-charge-offered && sleep 30 && says stops 1 && same_route chosen; }
+# This route is lighter on the battery than the proposed one: 27 % would arrive, and a parked car is then asked nothing.
+other_stop_added() { scenario "--ei level 19" && add_stop 11-charge-offered && sleep 30 && says stops 1 && same_route chosen; }
 # The level goes up again: the charge is offered to be taken off (30 s after it became useless).
 other_stop_removed() {
   scenario "--ei level 62"; sleep 15; press_alert '^Retirer' 11-charge-spare; sleep 20

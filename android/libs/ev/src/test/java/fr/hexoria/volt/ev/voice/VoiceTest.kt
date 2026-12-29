@@ -33,6 +33,15 @@ class VoiceTest {
     }
 
     @Test
+    fun eachVoiceHasItsOwnRespellings() {
+        val natural = SpeechNormalizer("fr", Phonemizer.POCKET_TTS)
+        assertEquals("Sortie vers Yveto.", natural.normalize("Sortie vers Yvetot"))
+        assertEquals("Direction Metz.", natural.normalize("Direction Metz"))
+        assertEquals("Sortie vers Yvetot.", system.normalize("Sortie vers Yvetot"))
+        assertEquals("Sortie vers Yvetot.", espeak.normalize("Sortie vers Yvetot"))
+    }
+
+    @Test
     fun roadSignsAreSaidAsAFrenchSpeakerReadsThem() {
         assertEquals(
             "Dans un kilomètre Prenez la sortie 5, A 39, direction Dole, Lyon.",

@@ -38,6 +38,12 @@ internal class VoltSimulatedPosition(private val helper: LocationHelper, private
         return true
     }
 
+    /** A tunnel: no position at all, the real one neither, until the next [put]. False when it was not simulated. */
+    fun silence(): Boolean {
+        handler.removeCallbacks(repeat)
+        return fix != null
+    }
+
     /** Gives the real position back; false when it was not simulated. */
     fun off(): Boolean {
         if (fix == null) return false

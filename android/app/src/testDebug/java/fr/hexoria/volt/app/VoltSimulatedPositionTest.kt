@@ -136,6 +136,19 @@ class VoltSimulatedPositionTest {
         assertTrue("one a second", Engine.heard.size >= 6)
     }
 
+    @Test
+    fun aTunnelHasNoPositionAtAll() {
+        assertFalse("nothing to silence", position.silence())
+        position.put(Place(49.0, 2.0, 0f))
+        assertTrue(position.silence())
+        Engine.heard.clear()
+        realFix()
+        idle(5000)
+        assertEquals(emptyList<Double>(), latitudes())
+        position.put(Place(49.1, 2.0, 0f))
+        assertEquals(listOf(49.1), latitudes())
+    }
+
     /** Sent before the app is open: nothing reaches the engine, nor the real position, until it is there. */
     @Test
     fun itWaitsForTheEngine() {

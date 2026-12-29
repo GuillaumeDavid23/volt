@@ -52,7 +52,7 @@ case "${1:-}" in
     ! in_app || { sleep 2; adb shell "$send --es at off" > /dev/null; }
     ;;
   silence)
-    ! in_app || { echo "silence: emulator only" >&2; exit 2; }
+    if in_app; then still; sleep 2; adb shell "$send --es at none"; exit; fi
     "$0" stop
     # A test provider takes the place of the real one, and says nothing.
     adb shell appops set 2000 android:mock_location allow

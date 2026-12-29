@@ -10,6 +10,7 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -272,6 +273,41 @@ public class LocationHelperTest
     assertTrue(mNativeProviders.isEmpty());
     assertTrue(provider.mStarted);
     assertSame(first, mHelper.getSavedLocation());
+  }
+
+  /** VoltNav: the change to the native provider does not start the wait for a position again. */
+  @Test
+  public void aLostPositionIsToldAtTheFirstDeadlineAfterTheFallback()
+  {
+    final LocationListener listener = mock(LocationListener.class);
+    mHelper.addListener(listener);
+    final Provider google = startFused(BaseLocationProvider.StartupPhase.REGISTERED);
+    advance(1000);
+    // A position is always received a little after it was taken: the fallback comes before the timeout.
+    google.emit(location(SystemClock.elapsedRealtime() - 500, 5));
+    advance(LocationHelper.LOCATION_UPDATE_TIMEOUT_MS - 100);
+    assertEquals(1, mNativeProviders.size());
+    verify(listener, never()).onLocationUpdateTimeout();
+    advance(101);
+    verify(listener).onLocationUpdateTimeout();
+
+    // Back on the native one, then lost again.
+    mNativeProviders.get(0).emit(freshLocation(5));
+    advance(LocationHelper.LOCATION_UPDATE_TIMEOUT_MS + 1);
+    verify(listener, times(2)).onLocationUpdateTimeout();
+  }
+
+  @Test
+  public void theNativeProviderHasItsFullTimeWhenGoogleNeverGaveAPosition()
+  {
+    final LocationListener listener = mock(LocationListener.class);
+    mHelper.addListener(listener);
+    startFused(BaseLocationProvider.StartupPhase.CHECKING_SETTINGS);
+    advance(LocationHelper.FUSED_TASK_TIMEOUT_MS + 1);
+    advance(LocationHelper.LOCATION_UPDATE_TIMEOUT_MS - 1000);
+    verify(listener, never()).onLocationUpdateTimeout();
+    advance(1000);
+    verify(listener).onLocationUpdateTimeout();
   }
 
   @Test

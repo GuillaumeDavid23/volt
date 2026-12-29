@@ -145,6 +145,7 @@ internal object VoltStopAdder {
         }
         Toast.makeText(context, text, Toast.LENGTH_LONG).show()
         DriverQuestions.board.tell(notice)
+        if (added > 0) VoltEnRouteCharge.onOtherRoute(building = false)
         onDone(failedId, added)
     }
 

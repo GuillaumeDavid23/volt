@@ -64,6 +64,7 @@ internal object VoltGuidedStops {
         val all = (1..count).all { VoltChargeOffer.passStop() }
         Log.i(TAG, "The next $count stops taken off in guidance: $all")
         if (all) onChanged()
+        VoltEnRouteCharge.onOtherRoute(building = true)
         val (text, notice) = if (all) {
             R.string.volt_replan_stops_changed to DriverNotice.STOPS_CHANGED
         } else {

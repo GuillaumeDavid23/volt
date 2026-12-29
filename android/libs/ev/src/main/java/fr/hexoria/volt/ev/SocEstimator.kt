@@ -176,6 +176,8 @@ class SocEstimator(
     fun clear() {
         synchronized(this) {
             anchorSoc = Double.NaN
+            openedWay = null
+            seen = null
             chargeDoubt = false
             takenUp = null
             anchorReading = null
@@ -218,6 +220,7 @@ class SocEstimator(
         anchorReading = reading
         anchorCapacity = BatteryCapacity.of(capacityKwh(), reading)
         anchorSoc = reading.socPercent
+        openedWay = null
         chargeDoubt = false
         takenUp = null
         anchorFollowed = 0.0
@@ -269,6 +272,7 @@ class SocEstimator(
         anchorReading = null
         anchorCapacity = estimate.capacity
         anchorSoc = estimate.socPercent
+        openedWay = null
         chargeDoubt = estimate.toConfirm
         anchorUncertainty = (estimate.unseenPoints ?: error).coerceIn(0.0, error)
         anchorFollowed = error - anchorUncertainty
@@ -386,7 +390,7 @@ class SocEstimator(
     fun wayDriven(km: Double) = emit(
         synchronized(this) {
             val way = openedWay ?: return
-            if (km < way.straightKm || km > way.straightKm * MAX_ROAD_FACTOR) return
+            if (!km.isFinite() || km < way.straightKm || km > way.straightKm * MAX_ROAD_FACTOR) return
             openedWay = null
             takenUp = null
             val more = km / (way.straightKm * ROAD_FACTOR) - 1

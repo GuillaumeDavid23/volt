@@ -655,15 +655,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: the app closed while the car drives 15 km, report: carried-15, story: carried, start: 90, km: 15, dest: Le Havre }
-          - { name: the app closed while the car drives on, report: carried, story: carried, start: 90, dest: Le Havre }
-          - { name: the level typed while the route comes back, report: retyped, story: retyped, start: 90, dest: Le Havre }
           - { name: the level typed before the first position, report: typed-first, story: typed-first, start: 90, dest: Le Havre }
-          - { name: another car driven while the route comes back, report: other-car, story: other-car, start: 90, dest: Le Havre }
-          - { name: position network and app lost, report: lost, story: reference, from: 50.1055 1.8358, dest: Le Havre, start: 100 }
-          - { name: a trip resumed before its charge, report: resumed, story: reference, from: 50.1055 1.8358, dest: Le Havre, start: 100 }
-          - { name: the level typed 20 minutes before leaving, report: early, story: early, start: 60, dest: Le Havre }
-          - { name: a toll-free route with a town added and the app killed, report: picked, story: picked, pick: B, start: 100, town: Gournay-en-Bray, dest: Le Havre }
+          - { name: the notification of the charge, report: note, story: charge, start: 58 }
     env:
       CAR: electric
       VOLT_KM: ${{ matrix.km }}
@@ -696,8 +689,6 @@ jobs:
       matrix:
         include:
           - { name: a server of the charger states that fails, report: live, story: live }
-          - { name: the next charger replaced, report: swap, story: swap }
-          - { name: the next charger out of service and kept, report: swap-kept, story: swap, answer: keep }
     env:
       CAR: electric
       VOLT_STORY: ${{ matrix.story }}

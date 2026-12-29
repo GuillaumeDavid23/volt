@@ -9,8 +9,21 @@ tags: [reroute]
       id: volt_nav_charge_prompt
     timeout: 30000
 - takeScreenshot: charge-offer
+# The panel grows and shrinks with the levels it shows: a tap aimed at the button before that opens the panel instead.
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: volt_nav_charge_follow
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: volt_nav_charge_follow
+    commands:
+      - takeScreenshot: charge-tap-missed
+      - tapOn:
+          id: volt_nav_charge_follow
 - extendedWaitUntil:
     visible:
       id: volt_charge_main

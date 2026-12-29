@@ -28,6 +28,8 @@ PLAY = "fr.hexoria.volt"
 RECEPTEUR = f"{PKG}/fr.hexoria.volt.app.VoltScenarioReceiver"
 CARTE = "France_Picardy_Somme"
 AMIENS = (49.8941, 2.2958)
+# Pour l'étape 22 : « Retirer l'arrêt » n'est proposé qu'à 3 km ou plus de la borne, et Amiens en a une à 2 km.
+VILLERS = (49.8677, 2.5170)
 ABBEVILLE = "50.1061,1.8340"
 CORBIE = "49.9086,2.5106"
 E208 = "openev:peugeot/e_208/2024/e_208"
@@ -829,7 +831,7 @@ class Seance:
         c = self.car
         self.accueil()
         self.tel.voiture(E208, 62)
-        self.gps("set", *AMIENS)
+        self.gps("set", *VILLERS)
         time.sleep(3)
         self.lieu("abbeville", "Abbeville", f"{self.n}-prep")
         time.sleep(12)
@@ -858,7 +860,7 @@ class Seance:
 
         self.coupures(1)
         controle("après une coupure", 0)
-        self.tel.voiture(niveau=19)
+        self.tel.voiture(niveau=25)
         c.touche("Ajouter l.arr", 90, panneau=False)
         time.sleep(20)
         c.capture("22-ajoute")
@@ -877,7 +879,7 @@ class Seance:
         choisi = self.autre_itineraire()
         self.tel.sh(f"am force-stop {PKG}")
         # Avant tout écran : une app tuée oublie la position simulée.
-        if self.tel.scenario(f"--es at '{AMIENS[0]},{AMIENS[1]}'") != "simulated":
+        if self.tel.scenario(f"--es at '{VILLERS[0]},{VILLERS[1]}'") != "simulated":
             raise Absent("position simulée refusée après la fermeture")
         seul = c.montre("trajet pr.par|Démarrer$|Partir quand", 25, nom="23-seul")
         if not seul:

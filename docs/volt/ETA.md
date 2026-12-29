@@ -46,8 +46,25 @@ Limites :
 - Une entrée sans gare (section ouverte qui commence à un échangeur) l'est.
 - Les traces mêlent télépéage, carte et ticket, sans heure de pointe identifiable.
 
+Contrôle sur les mêmes lieux : à 4 gares de péage situées sur les routes du banc, on compare le temps des traces au temps du moteur sur le même kilomètre et deux cents mètres (300 m avant et après la gare, plus la zone d'approche de chaque côté). Sur 25 passages, les traces sont plus lentes de 24,9 s en médiane, ce qui confirme les 25 s.
+
+## Ronds-points, feux, traversées de communes : rien à ajouter (6.2)
+Même source et même contrôle : temps des traces contre temps du moteur sur les mêmes 1 200 m, autour de points des routes du banc (cartes 261226, Somme, Pas-de-Calais, Haute-Normandie).
+
+| Lieu | Passages | Lieux | Traces moins moteur, médiane | Quartiles |
+|---|---|---|---|---|
+| Rond-point | 287 | 111 | +2,2 s | −7,9 à +11,2 s |
+| Feux | 37 | 21 | 0,0 s | −8,7 à +8,4 s |
+| Traversée de village (sans carrefour à moins de 350 m) | 18 | 3 | −8,6 s | −12,9 à −3,9 s |
+| Témoin : route principale sans carrefour à moins de 700 m | 327 | 63 | −3,3 s | −5,1 à +2,3 s |
+
+Lecture :
+- Le moteur ne compte aucun freinage avant un rond-point ni aucune attente à un feu. Mais il roule moins vite que les voitures réelles entre les carrefours : 8 % plus lent sur les tronçons témoins, ce que confirment aussi les vitesses de nuit des stations de l'État. Les deux écarts se compensent à quelques secondes près, en moyenne sur un carrefour.
+- Ajouter du temps aux ronds-points ou aux feux rendrait donc l'heure d'arrivée trop pessimiste. Il faudrait d'abord accélérer les routes entre les carrefours, ce qui toucherait aussi le profil de vitesse lu par le modèle d'énergie. Ce n'est pas fait.
+- Les feux et les villages ne sont pas prouvés : les échantillons sont petits. De plus, les traces dont l'enregistreur s'arrête plus de 12 s sont écartées, ce qui peut retirer des attentes au rouge.
+
 ## Reste à mesurer sur de vrais trajets
-- Le temps perdu aux ronds-points et aux feux. Aucune valeur n'est ajoutée sans mesure.
+- Les feux et les traversées de villages, avec plus de passages.
 - L'écart restant sur les longs trajets d'autoroute. L'objectif est une erreur médiane sous 5 % sur des trajets réels.
 
 Les trajets réels sont rejoués en privé. Le dépôt ne contient ni lieu, ni date, ni heure d'un vrai trajet.

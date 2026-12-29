@@ -249,6 +249,14 @@ if [ "${VOLT_STORY:-}" = restart ] || [ "${VOLT_STORY:-}" = thirsty ]; then . "$
 if [ "${VOLT_STORY:-}" = reference ]; then . "$DIR/reference.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = spare ]; then . "$DIR/spare-charge.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = guidance ]; then
+  # The shaders of a pull request run here in Vulkan, on a software one: a pack that does not match the code stops the app.
+  if grep -aq "Api = Vulkan" "$VOLT_OUT/logcat.txt"; then say "PASS the map is drawn with Vulkan"
+  else say "FAIL the map is not drawn with Vulkan: nothing is proven"; fail=1; fi
+  drive go 5 || exit
+  adb exec-out screencap -p > "$VOLT_OUT/car-day.png"
+  adb shell cmd uimode night yes; sleep 5
+  drive go 5 && adb exec-out screencap -p > "$VOLT_OUT/car-night.png"
+  adb shell cmd uimode night no; sleep 5
   drive miss road
   drive near && flow "back to the map after the arrival" trip/after.yaml
   exit

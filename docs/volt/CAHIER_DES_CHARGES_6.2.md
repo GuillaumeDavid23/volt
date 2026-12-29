@@ -1,6 +1,6 @@
 # VoltNav : cahier des charges 6.2
 
-Dernière mise à jour : 29/12/2026, 17 h 35 (Paris). **À lire en premier pour connaître l'état du projet.** La 6.1 reste décrite dans [CAHIER_DES_CHARGES_6.1.md](CAHIER_DES_CHARGES_6.1.md).
+Dernière mise à jour : 29/12/2026, 18 h 20 (Paris). **À lire en premier pour connaître l'état du projet.** La 6.1 reste décrite dans [CAHIER_DES_CHARGES_6.1.md](CAHIER_DES_CHARGES_6.1.md).
 
 **La 6.2 n'est pas livrée. Rien de la 6.2 n'a été validé sur un téléphone, en voiture ou sur le vrai Android Auto.** Les preuves citées viennent d'essais automatiques, de bancs sur ordinateur et de l'émulateur.
 
@@ -8,7 +8,7 @@ Dernière mise à jour : 29/12/2026, 17 h 35 (Paris). **À lire en premier pour 
 
 | Quoi | Branche | Commit |
 |---|---|---|
-| Candidate 6.2, en cours de stabilisation | `claude/voltnav-62-candidate` | `bd20dc0b6`, avant l'entrée des PR 393 à 396 |
+| Candidate 6.2, en cours de stabilisation | `claude/voltnav-62-candidate` | `bd20dc0b6`, avant l'entrée des PR 393 à 397, 399 et 400 |
 | Même code, copie de la campagne du 29/12 | `claude/voltnav-62-gel` | `bd20dc0b6` |
 | Première 6.2, version personnelle d'essai de Guillaume (30521417) | `claude/voltnav-62-ref-30521417` | `a8d1ab1e0` |
 | Version des testeurs, en test interne (30520596) | corrective de la 6.1.1 | `562bed20` |
@@ -78,15 +78,20 @@ APK ARM64 personnelle et AAB pour les tests internes : **pas construits**. Ils l
 
 Ils entrent ensemble, en une seule réouverture, puis toute la campagne est rejouée.
 
-| Défaut | Correction | État au 29/12, 17 h 35 |
+| Défaut | Correction | État au 29/12, 18 h 20 |
 |---|---|---|
-| Après une recharge, une borne acceptée par le conducteur était remplacée par une autre sans l'expliquer. Cause principale : préchauffage de l'habitacle compté deux fois. La borne choisie était plus prudente | PR 394 | Contrôles GitHub verts. Le cas d'origine n'est **pas encore rejoué** sur émulateur. Reste un cas voisin : application tuée puis reprise, borne remplacée pour 0,21 point |
+| Après une recharge, une borne acceptée par le conducteur était remplacée par une autre sans l'expliquer. Cause principale : préchauffage de l'habitacle compté deux fois. La borne choisie était plus prudente | PR 394 | Contrôles GitHub verts. Le cas d'origine n'est **pas encore rejoué** sur émulateur. Un cas voisin (application tuée puis reprise, borne remplacée pour 0,21 point) est corrigé dans la PR 396, sur ordinateur |
 | Le guidage s'interrompait pendant le changement d'arrêts au départ de la borne | PR 394 | Émulateur : guidage continu dans tous les essais ciblés |
 | Ajouter une ville en roulant arrêtait le guidage et demandait l'heure de départ | PR 395 | Émulateur : ville ajoutée en roulant, puis réseau coupé ; guidage gardé |
 | Niveau saisi avant le départ, puis application relancée : niveau perdu peu après le départ | PR 396 | Ordinateur |
 | Question « avez-vous rechargé ? » sans réponse : plus de niveau jusqu'à l'arrivée | PR 396 | Ordinateur. Le niveau continue comme sans recharge, « à confirmer » |
-| Application tuée en roulant, puis rouverte plus loin : les kilomètres faits entre-temps n'étaient pas retirés, donc niveau trop haut | Complément de la PR 396 | Corrigé sur ordinateur (5, 20 et 60 km), pas encore publié |
-| Après environ 5 km lents, l'arrivée annoncée à 200 km est passée de 11 à 34 % et l'alerte de recharge a disparu. La simulation avançait moins vite que la vitesse envoyée : les chiffres ne valent pas mesure, mais un bouchon au départ y ressemble | À trouver | Cause en cours d'analyse. Bloquant si l'optimisme est confirmé |
+| Application tuée en roulant, puis rouverte plus loin : les kilomètres faits entre-temps n'étaient pas retirés, donc niveau trop haut | PR 396 | Ordinateur. Kilomètres comptés sur l'itinéraire enregistré, sinon à vol d'oiseau × 1,3. « À confirmer » au-delà de 3 km ; « Niveau inconnu » au-delà d'environ 16 minutes fermée en roulant |
+| Après environ 5 km lents, l'arrivée annoncée à 200 km passait de 11 à 34 % et l'alerte de recharge disparaissait. Cause : après un changement de route, la distance restante oscillait des kilomètres déjà faits, comptés comme roulés sans énergie | PR 396 | Ordinateur : essais « bouchon au départ » et « ville puis autoroute » |
+| L'incertitude du niveau n'était pas comptée dans le plancher de 5 % : 6 % prévus à 2 points près peuvent donner 4 % (signalé par la contre-expertise, PR 398) | PR 396 | Ordinateur. Même règle à la préparation, à la recherche en route et au contrôle, jusqu'à la première recharge. Coût sur 1 782 trajets simulés : 28 gagnent un arrêt, 146 une recharge plus longue de plus de 2 minutes, 346 une autre borne |
+| Chauffage oublié après une longue pause | PR 396 | Ordinateur |
+| Après un arrêt ajouté, « Retirer » pouvait enlever un autre arrêt ou quitter le guidage | PR 400 | Ordinateur |
+| Itinéraire choisi perdu à la reprise si la carte du départ n'est plus là | PR 400 | Ordinateur, avec le vrai moteur. Pas d'avertissement si une carte est remplacée en roulant |
+| Sans notre serveur, une prise libre ancienne passait pour récente quand une autre venait de changer | PR 399 | Ordinateur |
 
 Corrigés pendant la campagne :
 
@@ -175,7 +180,9 @@ Toutes intégrées, aucune vue sur téléphone.
 
 ## 11. Points utiles à contre-expertiser
 
-1. Dernier défaut du §4 : comment la consommation observée sur quelques kilomètres lents doit-elle peser sur un long trajet ?
+Suite donnée à la PR 398 (contre-expertise, gardée en brouillon) : ses constats sont repris dans les PR 396, 399 et 400, sauf deux. Le rapport de consommation bloqué à 1,0 pour un niveau estimé n'est pas repris : la cause de la remontée était la distance restante, et rouler moins vite doit pouvoir remonter l'arrivée. La règle « toutes les pannes de moins de 2 h » non plus : l'heure publiée est celle du dernier changement, une vieille panne est donc une panne longue.
+
+1. PR 396 : la distance restante est-elle juste après chaque changement de route, y compris une déviation ou une reprise ?
 2. PR 394 : le même habitacle est pris pour la proposition et le contrôle, 10 minutes au plus après l'accord. Peut-on obtenir un niveau trop optimiste ?
 3. PR 394 : le contrôle de la nouvelle route utilise un plancher de 5 %, toutes incertitudes comptées. Est-ce suffisant ?
 4. PR 396 : le niveau « à confirmer » peut-il repartir sans rester prudent ?

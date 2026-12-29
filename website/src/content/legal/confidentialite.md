@@ -262,4 +262,4 @@ VoltNav est une application d'aide à la conduite automobile, destinée aux cond
 
 Cette politique sera mise à jour quand l'application ou ses services changent. La date de mise à jour figure en haut de la page. En cas de changement important, une information sera donnée dans l'application ou sur ce site.
 
-Dernière mise à jour : brouillon du 22 décembre 2026, non publié.
+Dernière mise à jour : 29 décembre 2026.

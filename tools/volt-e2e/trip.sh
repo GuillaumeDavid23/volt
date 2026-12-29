@@ -99,6 +99,8 @@ finish() {
   # More than a second without a frame. The CI emulator has no graphics card: a figure to compare, not a verdict.
   late=$(grep -oE 'Choreographer: Skipped [0-9]+ frames' "$VOLT_OUT/logcat.txt" | awk '$3 >= 60 { n++; if ($3 > top) top = $3 } END { printf "%d, the longest %.1f s", n, top / 60 }')
   say "INFO freezes over 1 s: $late"
+  # The device allows 4096: they once piled up until the app closed, after an hour of guidance.
+  say "INFO $(grep -aoE 'Vulkan memory blocks: [0-9]+ of [0-9]+' "$VOLT_OUT/logcat.txt" | sort -u -t: -k2 | paste -sd';' | sed 's/^$/no new level of Vulkan memory blocks/')"
   say "INFO memory: $(awk 'NR > 1 { printf "%s %s MB, ", $1, $2 }' "$VOLT_OUT/memory.tsv" | sed 's/, $//')"
   ! grep -q "^FAIL" "$VOLT_OUT/summary.txt" || fail=1
   say "TRIP $CAR RESULT $([ "$fail" = 0 ] && echo PASS || echo FAIL)"
@@ -291,6 +293,11 @@ if [ "${VOLT_STORY:-}" = kept ]; then
   moves go 5
   flow "level corrected to 40 %" scenarios/level.yaml LEVEL=40 || exit
   flow "charge proposed on the way, added" scenarios/stop-added.yaml || exit
+  # Left just after its route changed: the drawing starts again with the new one.
+  adb shell input keyevent KEYCODE_HOME; sleep 20
+  open_app
+  flow "guidance back on the screen" interruptions/position-back.yaml
+  "$DIR/guidance_look.sh" || fail=1
   drive kept 1
   moves go 4
   flow "level corrected to 97 %" scenarios/level.yaml LEVEL=97 || exit

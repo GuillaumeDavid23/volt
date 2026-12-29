@@ -1,7 +1,10 @@
 # Sourced by trip.sh, VOLT_STORY=chargers: the state of the chargers without a network, with a
 # service that never answers, for real, then hours later without a network. An old « free » is never said again.
 unknown='isponibilité inconnue|vailability unknown'
-said() { say INFO "$1: $(grep -rhaoE 'CHARGER .*' "$VOLT_OUT/maestro" "$VOLT_OUT/maestro.log" | grep -v copiedText | tail -1)"; }
+said() { # the last look only
+  local dir; dir=$(ls -d "$VOLT_OUT"/maestro/*/ | tail -1)
+  say INFO "$1: $(grep -rhaoE 'CHARGER [A-Z][^$]*' "$dir" | head -1 | sed 's/\], insight.*//')"
+}
 silent() { local t; for t in iptables ip6tables; do adb shell "$t" "$1" OUTPUT -p tcp --dport 443 -j DROP; done; }
 state=scenarios/chargers-state.yaml
 
@@ -17,8 +20,13 @@ silent -I
 if adb shell iptables -S OUTPUT | grep -q "dport 443 -j DROP"; then
   flow "asked to a service that never answers: unknown" $state NAME=silent EXPECT="$unknown"
 else say "FAIL the service could not be silenced"; fail=1; fi
+# The app answers after 45 s; the connection it gave up says its failure later.
+for _ in $(seq 1 12); do
+  failures=$(grep -c "Availability not downloaded" "$VOLT_OUT/logcat.txt")
+  [ "$failures" -ge 2 ] && break
+  sleep 5
+done
 silent -D
-failures=$(grep -c "Availability not downloaded" "$VOLT_OUT/logcat.txt")
 if [ "$failures" -ge 2 ]; then say "PASS both failures seen by the app"
 else say "FAIL $failures failure(s) in the log, 2 expected: nothing is proven"; fail=1; fi
 flow "asked for real" $state NAME=real EXPECT=. || exit

@@ -653,9 +653,43 @@ std::string StopCheckJson(Bench & bench, Scenario const & sc)
                           true, delegate, again);
     RoutesResult none("", 103);
     router.CalculateAlternatives(delegate, none);
+    auto const v1 = Analyze(bench, trip.m_routes[1], sc);
     o << ",\"picked\":" << (picked ? "true" : "false")
       << ",\"picked_stop_toll_m\":" << (again.IsValid() ? Analyze(bench, again.GetActive(), sc).m_tollM : -1)
-      << ",\"recomputed_variants\":" << none.m_routes.size();
+      << ",\"recomputed_variants\":" << none.m_routes.size() << ",\"v1_distance_m\":" << v1.m_distanceM;
+    // The driver removes the stop: the direct route of the same trip must follow the picked variant again.
+    RoutesResult removed("", 104);
+    router.CalculateRoute(Checkpoints(a, b), m2::PointD::Zero(), false, true, delegate, removed);
+    RoutesResult removedAlt("", 104);
+    router.CalculateAlternatives(delegate, removedAlt);
+    if (removed.IsValid())
+    {
+      auto const st = Analyze(bench, removed.GetActive(), sc);
+      o << ",\"removed_toll_m\":" << st.m_tollM << ",\"removed_distance_m\":" << st.m_distanceM
+        << ",\"removed_overlap_v1\":" << Overlap(st, v1);
+    }
+    // A stop off the picked variant: the middle of the active route of the trip (variant 0, other roads).
+    RoutesResult off("", 105);
+    auto const offCode = router.CalculateRoute(Checkpoints(CheckpointsGeometry{a, midOf(trip.m_routes[0]), b}), m2::PointD::Zero(), false,
+                          true, delegate, off);
+    RoutesResult offAlt("", 105);
+    router.CalculateAlternatives(delegate, offAlt);
+    o << ",\"off_stop_code\":\"" << DebugPrint(offCode) << "\"";
+    if (off.IsValid())
+    {
+      auto const st = Analyze(bench, off.GetActive(), sc);
+      o << ",\"off_stop_toll_m\":" << st.m_tollM << ",\"off_stop_distance_m\":" << st.m_distanceM;
+    }
+    // Then removed again: still the picked variant.
+    RoutesResult back("", 106);
+    router.CalculateRoute(Checkpoints(a, b), m2::PointD::Zero(), false, true, delegate, back);
+    RoutesResult backAlt("", 106);
+    router.CalculateAlternatives(delegate, backAlt);
+    if (back.IsValid())
+    {
+      auto const st = Analyze(bench, back.GetActive(), sc);
+      o << ",\"back_toll_m\":" << st.m_tollM << ",\"back_overlap_v1\":" << Overlap(st, v1);
+    }
   }
   o << "}";
   router.ClearState();

@@ -175,7 +175,7 @@ jobs:
           app=android/app/src/main/java/fr/hexoria/volt/app/VoltChargeAvailability.kt
           net=android/app/src/main/res/xml/network_security_config.xml
           sed -i "s|https://volt.hexoria.fr/bornes/|$RELAY|" $app
-          sed -i 's|</network-security-config>|<domain-config cleartextTrafficPermitted="true"><domain>10.0.2.2</domain></domain-config>&|' $net
+          sed -i 's|</network-security-config>|<domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="false">10.0.2.2</domain></domain-config>&|' $net
           grep -q "LIVE_URL = \"$RELAY\"" $app && grep -q 10.0.2.2 $net
 
       - name: Build

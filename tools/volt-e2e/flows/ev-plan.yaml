@@ -96,11 +96,14 @@ tags: [e2e, maps]
     timeout: 60000
 - assertVisible:
     id: volt_prep_strip
-- assertVisible:
-    id: volt_prep_first
-# Battery on arrival at and departure from the first charge.
-- assertVisible:
-    id: volt_prep_first_range
-    text: \d+ → \d+.%
+# Battery on arrival at and departure from the first charge; several routes to choose from take its place.
+- runFlow:
+    when:
+      notVisible:
+        id: volt_smart_cards
+    commands:
+      - assertVisible:
+          id: volt_prep_first_range
+          text: \d+ → \d+.%
 - takeScreenshot: ev-plan-charging-stop
 - runFlow: sub/home.yaml

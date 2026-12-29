@@ -21,7 +21,7 @@ appId: fr.hexoria.volt.debug
     timeout: 90000
 # The other routes may change the one shown.
 - extendedWaitUntil:
-    visible: ^(Compare the|No other).*
+    notVisible: ^Looking for other routes.*
     timeout: 60000
 - runFlow: ../sub/questions.yaml
 - waitForAnimationToEnd

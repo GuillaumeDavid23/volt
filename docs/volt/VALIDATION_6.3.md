@@ -15,14 +15,14 @@ Niveaux : **ordinateur** (tests automatiques), **image** (écran dessiné sur or
 | Vitesse 110 et 120 km/h | Codée | `ada350465` | `SmartCampaignTest` | Réussis | Aucune mesure réelle |
 | Écran de préparation | Codé | `3d54d99c6` | `VoltSmartScenes` : jour, nuit, petit écran, grandes lettres, paysage | Images relues | Geste et fluidité sur téléphone ; lettres de la carte à accorder |
 | « Arriver avant » | Codé | `3d54d99c6` | `ArriveByTest` | Réussis | Téléphone |
-| Comparer plusieurs heures de départ | Codé, électrique seulement | après `51487e1cb` | `SmartCampaignTest`, `VoltSmartDeparturesTest` | Réussis | Seules la météo et les heures des bornes comptent |
+| Comparer plusieurs heures de départ | Codé, électrique seulement | `93dc702e1` | `SmartCampaignTest`, `VoltSmartDeparturesTest` | Réussis | Seules la météo et les heures des bornes comptent |
 | Android Auto | Codé | `3d54d99c6` | `VoltSmartPlannerTest` | Réussis sur ordinateur | Émulateur Automotive, DHU et voiture non essayés |
 | Recommandations en roulant | « Recharge inutile » seulement | `f6dda66a3` | `LiveAdviceTest`, `VoltEnergyCoherenceTest` | Réussis | Trajet plus rapide ou moins cher : non branché |
 | Version à côté de la 6.2 | Compilée | `f6dda66a3` | Compilation, manifeste relu | Réussis | Installation sur téléphone |
 
 ## Version d'essai
 
-`VoltNav-6.3-essai.apk`, arm64, version 30522658, identifiant `fr.hexoria.volt.v63`, nom « VoltNav 6.3 », SHA-256 `6823f6cd73f7c069a5569a0d8138e3b26b0803ac17b0db91862f22a17d4c2930`. Elle a ses propres réglages et ses propres cartes, et ne se met jamais à jour seule. Signée avec la clé d'essai : elle ne va pas sur Google Play. Jamais installée à ce jour.
+`VoltNav-6.3-essai-2.apk`, arm64, version 30522705, identifiant `fr.hexoria.volt.v63`, nom « VoltNav 6.3 », SHA-256 `d29f26464595fa66fe7a4a9c111b8c21b39fbfd25fa46042353e0bb1b31b3008`. Elle a ses propres réglages et ses propres cartes, et ne se met jamais à jour seule. Signée avec la clé d'essai : elle ne va pas sur Google Play. Faite sur `93dc702e1`, avec la 6.2 figée. Jamais installée à ce jour.
 
 ## Suites complètes
 
@@ -33,6 +33,10 @@ Sur le code réuni avec la 6.2 figée :
 - Contrôles de style et d'analyse de `:app` et `:libs:ev` : réussis.
 - Contrôle Lint complet : échoue sur une vingtaine d'erreurs déjà présentes dans la 6.2 ; la seule due à la 6.3 est corrigée, Lint pas relancé.
 - GitHub : [PR 413](https://github.com/GuillaumeDavid23/volt/pull/413), brouillon vers `claude/voltnav-63-intelligence`.
+
+## Émulateur
+
+Parcours `tools/volt-e2e/flows/smart.yaml` écrit, pas encore joué. Les parcours existants qui attendaient l'ancien choix d'itinéraire sont adaptés. `PICK=B` de `trip/start.yaml` et `scenarios/toll.yaml` cherchent encore l'ancienne liste : à reprendre.
 
 ## Protocole d'essai sur téléphone
 

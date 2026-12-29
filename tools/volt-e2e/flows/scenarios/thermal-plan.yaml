@@ -9,9 +9,14 @@ tags: [reroute]
 # 50 km at 6.5 l/100 km, give or take the speed and a cold engine.
 - assertTrue: ${output.usual > 2 && output.usual < 6}
 # No price is on this phone, which has no network: said as unknown, never as a figure.
-- assertVisible:
-    id: volt_route_cost_text
-    text: (.|\n)*Energy cost unknown(.|\n)*
+- scrollUntilVisible:
+    element:
+      id: volt_smart_row_value
+      text: ^unknown$
+    direction: UP
+- scrollUntilVisible:
+    element:
+      id: volt_route_cost_hint
 - assertVisible:
     id: volt_route_cost_hint
     text: Tap to enter your prices

@@ -82,6 +82,6 @@ appId: fr.hexoria.volt.debug
 # The other routes come after the first one. Their result is waited for, not the end of « Recherche… »: a screen read
 # while it changes shows neither, and the choice below was skipped without a word.
 - extendedWaitUntil:
-    visible: ^(Comparer les|Compare the|Pas d.autre itinéraire|No other).*
+    visible: ^(Comparer les|Compare the|Pas d.autre itinéraire|No other|Comparé à l|Compared with|Le seul itinéraire|The only route|Le plus rapide et|The fastest and).*
     timeout: 180000
 - takeScreenshot: 13-routes-found

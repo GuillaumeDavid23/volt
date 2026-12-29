@@ -27,12 +27,16 @@ tags: [reroute]
     text: ${TOWN}.*
     index: 0
 - waitForAnimationToEnd
+# The sheet of the place still grows once the map has come: a tap aimed too early shares the place instead.
+- extendedWaitUntil:
+    visible: this text never comes
+    timeout: 15000
+    optional: true
 - takeScreenshot: town-place
-- runFlow:
-    when:
-      visible: ^(Ajouter un arrêt|Add (a )?stop)$
-    commands:
-      - tapOn: ^(Ajouter un arrêt|Add (a )?stop)$
+- tapOn:
+    id: fr\.hexoria\.volt.*:id/title
+    text: ^(Ajouter un arrêt|Add (a )?stop)$
+    retryTapIfNoChange: false
 - extendedWaitUntil:
     visible:
       id: nav_bottom_frame

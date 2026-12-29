@@ -87,8 +87,9 @@ tags: [reroute]
       visible: ^(Quand repartir|When to leave).*
       true: ${typeof SLIDERS !== 'undefined' && SLIDERS == 'yes'}
     commands:
+      # Its row: a slider is not found by its own id.
       - assertNotVisible:
-          id: volt_charge_target
+          id: volt_charge_target_row
       - scrollUntilVisible:
           element:
             id: volt_charge_tune
@@ -100,10 +101,9 @@ tags: [reroute]
           id: volt_charge_tune
       - scrollUntilVisible:
           element:
-            id: volt_charge_target
+            id: volt_charge_target_row
           direction: DOWN
           timeout: 30000
-          visibilityPercentage: 20
       - takeScreenshot: charge-sliders
 - back
 - extendedWaitUntil:

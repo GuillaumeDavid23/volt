@@ -3390,6 +3390,19 @@ void TestPickedRouteSurvivesStopChanges(std::string const & osm)
       if (stop == onPicked)
         TEST_ALMOST_EQUAL_ABS(lengthM(), straightM(from, 8.62), 30.0, (driving));
       follow(8.5285);
+      if (driving)
+      {
+        // Its charger broken, the stop is replaced by one on the picked road.
+        RouteMarkData other;
+        other.m_position = mercator::FromLatLon(47.35, 8.6);
+        TEST(manager.ReplaceVoltStopWhileFollowing(std::move(other), stop), ());
+        TEST(fixture.m_guiLoop.m_loop->PumpUntil([&]
+        { return manager.GetVoltStopStatus() != RoutingManager::VoltStopStatus::Building; }, kAsyncBuildTimeout),
+             ());
+        TEST(manager.GetVoltStopStatus() == RoutingManager::VoltStopStatus::Added, ());
+        TEST_ALMOST_EQUAL_ABS(lengthM(), straightM(from, 8.62), 30.0, (stop));
+        TEST(session.GetRoute()->GetVoltPick() == pick, ());
+      }
       manager.RemoveRoutePoint(RouteMarkType::Intermediate, 0);
       variants = 0;
       build();

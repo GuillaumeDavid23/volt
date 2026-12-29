@@ -1,5 +1,5 @@
 # Sourced by trip.sh, VOLT_STORY=spare: a charge is planned, then the driver reads more on the car. Three points more
-# change nothing; 85 % makes the charge useless: VoltNav offers to remove it, and the route changes only with a yes.
+# change nothing; 97 % makes the charge useless: VoltNav offers to remove it, and the route changes only with a yes.
 # VOLT_ANSWER=keep: the driver keeps it, and is not asked again.
 SPARE='Recharge plus nécessaire|Charge no longer needed'
 spare_level() { # the level at the end told by the question, empty without a question
@@ -19,10 +19,10 @@ km=$(python3 -c 'import json, math, sys
 (a, b), (c, d) = map(float, sys.argv[2:]), json.load(open(sys.argv[1]))[0]
 print(int(111 * math.hypot(a - c, (b - d) * math.cos(math.radians(a)))))' "$VOLT_OUT/stops-before.json" "$lat" "$lon")
 [ "${km:-0}" -ge 5 ] || { say "FAIL the plan of the moment stops too near for this trial: ${km:-?} km"; fail=1; exit; }
-flow "level corrected to 67 %" scenarios/level.yaml LEVEL=67 || exit
+flow "level corrected to 78 %" scenarios/level.yaml LEVEL=78 || exit
 never_asked "a charge still needed is not offered to be removed" || exit
 drive plan kept || exit
-flow "level corrected to 85 %" scenarios/level.yaml LEVEL=85 || exit
+flow "level corrected to 97 %" scenarios/level.yaml LEVEL=97 || exit
 flow "the charge is told useless within a minute" scenarios/spare-asked.yaml || exit
 told=$(spare_level)
 say INFO "level at the end told by the question: ${told:-not read} %"

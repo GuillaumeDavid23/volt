@@ -476,8 +476,8 @@ jobs:
         include:
           - { name: Lille to Brussels, report: ref-bruxelles, story: abroad, from: 50.6366 3.0635, dest: Bruxelles, at: '50.8467,4.3525', start: 100, fresh: Belgium }
           - { name: Metz to Luxembourg, report: ref-luxembourg, story: abroad, from: 49.1193 6.1757, dest: Luxembourg, at: '49.6113,6.1294', start: 40, fresh: Luxembourg }
-          - { name: a charge the corrected level makes useless and removed, report: spare, story: spare, dest: Rouen, start: 64 }
-          - { name: a charge the corrected level makes useless and kept, report: spare-kept, story: spare, dest: Rouen, start: 64, answer: keep }
+          - { name: a charge the corrected level makes useless and removed, report: spare, story: spare, dest: Yvetot, start: 75 }
+          - { name: a charge the corrected level makes useless and kept, report: spare-kept, story: spare, dest: Yvetot, start: 75, answer: keep }
           - { name: a charge added on the way, report: added, story: added, dest: Le Havre, start: 100 }
     env:
       CAR: electric

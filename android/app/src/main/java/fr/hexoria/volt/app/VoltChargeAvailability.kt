@@ -5,6 +5,8 @@ import android.net.ConnectivityManager
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import fr.hexoria.volt.app.tables.VoltTables
 import fr.hexoria.volt.ev.Availability
 import fr.hexoria.volt.ev.Connector
@@ -52,6 +54,8 @@ object VoltChargeAvailability {
 
     /** The server makes a file every three minutes. */
     private const val LIVE_EVERY_MS = 5 * 60_000L
+
+    private const val LOOK_MS = 30_000L
 
     /** Ten times the size of today: anything larger is not this file. */
     private const val LIVE_MAX_BYTES = 3_000_000
@@ -115,6 +119,29 @@ object VoltChargeAvailability {
                 }
             }
         }
+    }
+
+    /**
+     * While the prepared trip is on screen ([owner]), its lines are written again as time goes by: nothing else happens
+     * on a sheet left open, a « free » would outlive its 15 minutes, and a network that is back would not be asked.
+     */
+    @JvmStatic
+    fun growOldOnScreen(owner: LifecycleOwner) {
+        val look = object : Runnable {
+            override fun run() {
+                if (fetchedAtMs != null || chargers().isNotEmpty()) VoltTripPrep.notifyChanged()
+                main.postDelayed(this, LOOK_MS)
+            }
+        }
+        owner.lifecycle.addObserver(
+            object : DefaultLifecycleObserver {
+                override fun onStart(owner: LifecycleOwner) {
+                    main.post(look)
+                }
+
+                override fun onStop(owner: LifecycleOwner) = main.removeCallbacks(look)
+            },
+        )
     }
 
     private fun chargers(): List<String> = (VoltTripPrep.prep.state as? PrepState.Ready)?.plan

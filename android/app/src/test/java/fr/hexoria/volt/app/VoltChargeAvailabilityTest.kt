@@ -2,6 +2,9 @@ package fr.hexoria.volt.app
 
 import android.net.ConnectivityManager
 import android.os.Looper
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
 import fr.hexoria.volt.app.tables.VoltTables
 import fr.hexoria.volt.app.ui.VoltTripPanel
 import fr.hexoria.volt.ev.Availability
@@ -240,6 +243,38 @@ class VoltChargeAvailabilityTest {
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals("answered once", listOf(false), answers)
         assertTrue(VoltChargeAvailability.live)
+    }
+
+    /** Emulator campaign, 29/12: nothing wrote the line again on a sheet left open without a network. */
+    @Test
+    fun aSheetLeftOpenIsWrittenAgainAsTimeGoesBy() {
+        serve("A 1 0 0 0 1 0 0 0 1 1 1")
+        load()
+        var written = 0
+        val listener = {
+            written++
+            Unit
+        }
+        VoltTripPrep.addListener(listener)
+        val owner = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry(this)
+        }
+        val screen = owner.lifecycle
+        screen.currentState = Lifecycle.State.CREATED
+        try {
+            VoltChargeAvailability.growOldOnScreen(owner)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(2))
+            assertEquals("not on screen", 0, written)
+            screen.currentState = Lifecycle.State.STARTED
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(16))
+            assertTrue("$written", written in 32..34)
+            screen.currentState = Lifecycle.State.CREATED
+            val before = written
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(5))
+            assertEquals("no more once hidden", before, written)
+        } finally {
+            VoltTripPrep.removeListener(listener)
+        }
     }
 
     @Test

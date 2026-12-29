@@ -346,7 +346,14 @@ object VoltSetup {
         val now = System.currentTimeMillis()
         val back = ManualLevels.decode(prefs.getString(KEY_MANUAL_LEVELS, null))
             .estimateAfterRestart(id, manual.lastBattery, now) ?: return
-        estimate.resume(back)
+        val trip = VoltTripResume.drivingSnapshot(app, id, back.timestampMs)
+        val lat = trip?.lastLat
+        val lon = trip?.lastLon
+        if (trip != null && lat != null && lon != null) {
+            estimate.resumeDriving(back, SocEstimator.Position(lat, lon), trip.lastActivityMs)
+        } else {
+            estimate.resume(back)
+        }
         obdLog.event("restart: estimate restored, ${back.socPercent.toInt()} %")
     }
 

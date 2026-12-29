@@ -32,6 +32,25 @@ class SocEstimatorTest {
     }
 
     @Test
+    fun firstFixAfterRestartCountsTheGapOnceEvenWithANewUptimeClock() {
+        for (km in listOf(5, 20, 60)) {
+            val before = estimator()
+            before.anchor(obd(80.0))
+            val saved = before.lastBattery!!
+            now += km * 40_000L
+            val after = estimator()
+            after.resumeDriving(saved, SocEstimator.Position(0.0, 0.0), saved.timestampMs)
+            val here = SocEstimator.Position(0.0, km / 111.2)
+            after.onFix(25.0, 1000L, here)
+            after.onFix(0.0, 2000L, here)
+            val level = after.lastBattery!!
+            assertEquals(80.0 - km * 0.15 / 46 * 100, level.socPercent, 0.05)
+            assertTrue(level.toConfirm)
+            if (km == 60) assertFalse(level.usableAt(now))
+        }
+    }
+
+    @Test
     fun carriesTheLevelForwardWithDistanceAndIsNeverAMeasure() {
         val e = estimator()
         assertNull(e.lastBattery)

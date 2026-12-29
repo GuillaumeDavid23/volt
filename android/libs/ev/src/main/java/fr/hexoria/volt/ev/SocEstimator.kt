@@ -232,7 +232,12 @@ class SocEstimator(
      * uncertainty, same time, still tagged as an estimate, its uncertainty growing from there. Not a reliable reading:
      * no learning segment ends on it, and any reliable reading replaces it.
      */
-    fun resume(estimate: BatteryState) {
+    fun resume(estimate: BatteryState) = resumeFrom(estimate, null, estimate.timestampMs)
+
+    /** Last known position of this vehicle while guiding, on the wall clock, never the GPS uptime clock. */
+    fun resumeDriving(estimate: BatteryState, from: Position, atMs: Long) = resumeFrom(estimate, from, atMs)
+
+    private fun resumeFrom(estimate: BatteryState, from: Position?, atMs: Long) {
         val published = synchronized(this) {
             val now = clock()
             val error = estimate.uncertaintyPoints
@@ -254,13 +259,16 @@ class SocEstimator(
             unknownMs = now - estimate.timestampMs
             unseenSinceMs = now
             lastFixMs = null
-            lastPosition = null
+            lastPosition = from
             lastFixAtMs = null
+            resumedAtMs = atMs
             lastPublished = null
             update(now)
         }
         emit(published)
     }
+
+    private var resumedAtMs = 0L
 
     private fun fixLocked(speedMps: Double, timeMs: Long, at: Position?, stood: Stood?): BatteryState? {
         if (!anchorSoc.isFinite() || !speedMps.isFinite() || speedMps < 0) return null
@@ -271,7 +279,11 @@ class SocEstimator(
         lastPosition = at
         lastFixAtMs = clock()
         if (last == null) {
-            if (at != null && stood != null) foundAgain(stood, at, unseenFromMs, first = true)
+            if (at != null && from != null) {
+                resumedDrive(from, at)
+            } else if (at != null && stood != null) {
+                foundAgain(stood, at, unseenFromMs, first = true)
+            }
         } else if (timeMs > last) {
             val dt = timeMs - last
             if (dt <= MAX_FIX_GAP_MS) {
@@ -302,6 +314,24 @@ class SocEstimator(
         val unseenPoints = sinceLevelMs / MS_PER_MIN * UNKNOWN_POINTS_PER_MIN
         anchorUncertainty = minOf(anchorUncertainty, TYPED_POINTS + unseenPoints)
         if (stoodMs > 0) unseen(stood.at, at, stoodMs)
+    }
+
+    private fun resumedDrive(from: Position, at: Position) {
+        val now = clock()
+        val elapsed = now - resumedAtMs
+        if (elapsed <= 0 || now <= anchorMs) return
+        // Prorate when the trip snapshot predates the saved level.
+        val missing = minOf(now - anchorMs, elapsed)
+        val distance = Geo.distanceKm(from.lat, from.lon, at.lat, at.lon)
+        val km = distance * missing / elapsed
+        if (km <= POSITION_NOISE_KM) return
+        chargeDoubt = true
+        if (km / (missing / MS_PER_HOUR) <= MAX_CAR_KMH) {
+            drove(km, missing, from, at)
+        } else {
+            // An inconsistent snapshot cannot justify carrying the old level forward.
+            anchorUncertainty = MAX_REPORTED_POINTS
+        }
     }
 
     private fun unseen(from: Position, to: Position, dt: Long) {

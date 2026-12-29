@@ -635,9 +635,6 @@ object VoltVehicle {
         /** The estimator with the outside temperature of this reading, when reliable and recent. */
         private fun estimatorFor(battery: BatteryState) = withOutside(estimator, battery, nowMs)
 
-        private fun readingErrorPoints(battery: BatteryState): Double =
-            battery.uncertaintyPoints ?: if (battery.origin == DataOrigin.MANUAL) MANUAL_ERROR_POINTS else 0.0
-
         fun arrival(
             battery: BatteryState,
             remainingKm: Double,
@@ -737,6 +734,9 @@ object VoltVehicle {
     private const val S_PER_H = 3600.0
 
     /** A typed level is read on a rounded gauge: about 2 points either way. */
+    fun readingErrorPoints(battery: BatteryState): Double =
+        battery.uncertaintyPoints ?: if (battery.origin == DataOrigin.MANUAL) MANUAL_ERROR_POINTS else 0.0
+
     private const val MANUAL_ERROR_POINTS = 2.0
 
     /** No route ahead (flat average-speed estimate, no climbs): the margin is widened. */

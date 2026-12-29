@@ -35,12 +35,20 @@ class BuiltRouteCheck(
      * @param charges ahead on it, [fr.hexoria.volt.ev.StationOnRoute.routeKm] from the car.
      * @param told the driver is being told: it takes a little more than the floor to be fine again.
      */
-    fun run(rest: List<RouteSegment>, charges: List<ChargeStop>, socPercent: Double, told: Boolean = false): Result {
+    fun run(
+        rest: List<RouteSegment>,
+        charges: List<ChargeStop>,
+        socPercent: Double,
+        told: Boolean = false,
+        readingError: Double = 0.0,
+    ): Result {
         val kms = charges.map { it.stationOnRoute.routeKm }
         val floor = PlanCheck.HARD_FLOOR_PERCENT + if (told) ChargeWatch.BACK_TO_FINE else 0.0
         val legs = PlanCheck.run(rest, kms, charges, socPercent, profile, estimator, prefs).legs
-        val short = legs.indexOfFirst { it.prudentArrival < floor }
-        val gap = legs.getOrNull(short)?.let { Gap(it.endKm, it.socArrival, it.prudentArrival, next = short == 0) }
+        // A charge to a target starts the following leg with a new level.
+        fun prudent(i: Int) = legs[i].prudentArrival - if (i == 0) readingError else 0.0
+        val short = legs.indices.firstOrNull { prudent(it) < floor }
+        val gap = short?.let { Gap(legs[it].endKm, legs[it].socArrival, prudent(it), next = it == 0) }
         val stops = legs.mapNotNull { leg ->
             leg.stop?.copy(
                 arrivalSocPercent = leg.socArrival,

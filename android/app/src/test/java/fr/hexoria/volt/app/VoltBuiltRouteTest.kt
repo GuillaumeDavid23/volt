@@ -77,13 +77,14 @@ class VoltBuiltRouteTest {
 
         override fun stop() = Unit
 
-        fun read(soc: Double) {
+        fun read(soc: Double, error: Double? = null) {
             val state = BatteryState(
                 soc,
                 System.currentTimeMillis(),
                 DataOrigin.ESTIMATED,
                 source = TelemetrySource.ESTIMATE,
                 trust = DataTrust.ESTIMATED,
+                uncertaintyPoints = error,
             )
             publish(ConnectionState.CONNECTED, state)
         }
@@ -190,6 +191,13 @@ class VoltBuiltRouteTest {
     }
 
     private fun kms() = core.points.drop(1).dropLast(1).map { Math.round((it.lat - 45.0) / 0.009).toInt() }
+
+    @Test
+    fun aReadingErrorCanPutTheFirstLegUnderTheFloor() {
+        car.read(levelFor(6.0), error = 2.0)
+        accepted(stop(ACCEPTED, 80.0), stop(150, 60.0))
+        assertNotNull(secondsToTheQuestion())
+    }
 
     @Test
     fun justUnderTheFloorIsAskedInAFewSeconds() {

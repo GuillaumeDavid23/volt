@@ -54,6 +54,14 @@ class ChargeAvailabilityTest {
     }
 
     @Test
+    fun aRecentOccupiedSocketDoesNotRefreshAnOldFreeOne() {
+        val mixed = csv.replace("09:50:00.123000", "06:50:00.123000").replace("09:40:00", "09:59:00")
+        val station = ChargeAvailability.parse(mixed.reader().buffered()) { stations[it] }.getValue("A")
+        assertEquals(Availability.OCCUPIED, AvailabilityPolicy.shown(station, now, 0.0))
+        assertEquals(Availability.UNKNOWN, AvailabilityPolicy.shown(station, now + 15 * 60_000L, 0.0))
+    }
+
+    @Test
     fun anOldReportIsUnknown() {
         assertEquals(Availability.UNKNOWN, AvailabilityPolicy.shown(status.getValue("C"), now, 0.0))
         assertFalse(AvailabilityPolicy.outOfService(status.getValue("C"), now))

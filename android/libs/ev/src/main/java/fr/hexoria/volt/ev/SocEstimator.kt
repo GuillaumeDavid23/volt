@@ -190,7 +190,8 @@ class SocEstimator(
      * closed is about to be told by the route ([wayDriven]); it is not a charge to ask about.
      */
     fun carriesOn(level: BatteryState): Boolean {
-        if (synchronized(this) { openedWay?.doubtBefore == false }) return level.usableAt(clock())
+        val told = synchronized(this) { awaitsPosition(clock()) || openedWay?.doubtBefore == false }
+        if (told) return level.usableAt(clock())
         if (level.toConfirm) return false
         if (level.origin != DataOrigin.MANUAL && level.origin != DataOrigin.ESTIMATED) return true
         val next = lastBattery?.takeIf { it.usableAt(clock()) }?.unseenPoints ?: return false
@@ -364,7 +365,9 @@ class SocEstimator(
     /** The doubt on the level is only that of a way the route may tell in a moment: nothing to ask the driver yet. */
     val awaitsWay: Boolean
         get() = synchronized(this) {
-            openedWay?.let { !it.doubtBefore && clock() - it.openedAtMs < WAY_AWAITED_MS } ?: false
+            val way = openedWay
+            val told = way != null && !way.doubtBefore && clock() - way.openedAtMs < WAY_AWAITED_MS
+            told || awaitsPosition(clock())
         }
 
     private var openedWay: OpenedWay? = null
@@ -430,7 +433,8 @@ class SocEstimator(
         val unfollowed = unfollowedPoints(now)
         // Never more than the whole battery: beyond it the figure means nothing (and is stale long before).
         val uncertainty = (unfollowed + anchorFollowed + usedPoints * MODEL_ERROR).coerceAtMost(MAX_REPORTED_POINTS)
-        val lost = unfollowed > limit.maxUncertaintyPoints
+        val unsure = unfollowed > limit.maxUncertaintyPoints
+        val lost = unsure && !awaitsPosition(now)
         val soc = (anchorSoc - usedPoints).coerceIn(0.0, 100.0)
         val reading = BatteryState(
             socPercent = soc,
@@ -442,7 +446,7 @@ class SocEstimator(
             trust = DataTrust.ESTIMATED,
             uncertaintyPoints = uncertainty,
             unseenPoints = unfollowed,
-            toConfirm = chargeDoubt,
+            toConfirm = chargeDoubt || (unsure && notFoundYet),
             capacity = carried,
             sourceAtMs = anchorSourceMs,
         )
@@ -450,6 +454,15 @@ class SocEstimator(
         if (previous != null && sameAs(previous, reading)) return null
         lastPublished = reading
         return reading
+    }
+
+    /** Opened again, the car not found yet. */
+    private val notFoundYet: Boolean get() = lastFixMs == null && seen != null
+
+    /** The first position will say in a moment whether the time closed was driven ([opened]) or parked. */
+    private fun awaitsPosition(now: Long): Boolean {
+        val from = seen?.takeIf { notFoundYet && !chargeDoubt } ?: return false
+        return now - unseenSinceMs < WAY_AWAITED_MS && now - from.atMs <= BatteryState.MANUAL_MAX_AGE_MS
     }
 
     private fun unfollowedPoints(now: Long): Double {

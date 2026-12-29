@@ -271,9 +271,9 @@ class DriveTest(unittest.TestCase):
             (self.out / "pos").write_text("49.0 2.0\n")
             change = lambda said: said | {"stops": [s | {"passed": forgets and phone.route.nearest(phone.places[-1])[0] > 4000}
                                                     for s in said["stops"]]}
-            with mock.patch.object(drive, "gps"), mock.patch.object(drive, "adb", return_value=b"vel=28.0 bear=90.0"):
+            with mock.patch.object(drive, "gps"), mock.patch.object(drive, "adb", return_value=b"Location[gps vel=28.0 bear=90.0]"):
                 self.assertEqual(result, self.timed(phone, "beyond", change), self.said())
-            self.assertIn("90 degrees from the north, the phone received ['bear=90.0']", self.said())
+            self.assertIn("90 degrees from the north, the phone received ['Location[gps vel=28.0 bear=90.0]']", self.said())
             self.assertRegex((self.out / "pos").read_text(), r" 54 90$")
 
     def test_vague_positions_followed_are_a_failure(self):

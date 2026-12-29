@@ -14,6 +14,7 @@ name: VoltNav delivered app
 # "delivered-asked", what the 6.2 must show before its delivery; "delivered-fixes", the last corrections: the trips at real speed, the route kept, the garage, the chargers;
 # "delivered-picked", a toll-free route and lost positions; "delivered-kept", its chosen route and a car that has learned;
 # "delivered-live", the states of the chargers with a fake server;
+# "delivered-batch", the corrections about to enter the candidate, each by its own trial;
 # "delivered-replay", only the trials whose script was repaired after a frozen candidate;
 # "delivered-freeze", a candidate frozen before its delivery: the battery, the charges, a new phone, the update.
 # Not covered: arm64, the bundle split by Google Play, its signature.
@@ -74,6 +75,7 @@ jobs:
       || contains(github.event.pull_request.labels.*.name, 'delivered-picked')
       || contains(github.event.pull_request.labels.*.name, 'delivered-live')
       || contains(github.event.pull_request.labels.*.name, 'delivered-replay')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-batch')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -593,14 +595,52 @@ jobs:
         include:
           - { name: a toll-free route with a town added and the app killed, report: picked, story: picked, pick: B, start: 100, town: Gournay-en-Bray }
           - { name: vague positions and a stop gone by unseen, report: unseen, story: unseen, start: 60 }
+          - { name: a town the battery does not cover, report: short, story: short, start: 100, pick: B, level: 86, town: Gournay-en-Bray, dest: Le Havre }
+          - { name: a town no map leads to, report: unreached, story: unreached, start: 100, pick: B, town: Rennes, dest: Le Havre }
           - { name: the notification of the charge, report: note, story: charge }
     env:
       CAR: electric
       VOLT_STORY: ${{ matrix.story }}
       VOLT_PICK: ${{ matrix.pick }}
       VOLT_TOWN: ${{ matrix.town }}
+      VOLT_LEVEL: ${{ matrix.level }}
       VOLT_START: ${{ matrix.start }}
       VOLT_DEST: Le Havre
+      REPORT: ${{ matrix.report }}
+    steps: *drive
+
+  # The last corrections, before they enter the candidate: the stops that change without ever stopping the guidance.
+  batch:
+    name: Delivered app, ${{ matrix.name }}
+    needs: new
+    if: contains(github.event.pull_request.labels.*.name, 'delivered-batch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: a car that arrives under its reserve, report: under, story: restart, start: 100, clock: 1850, more: 8, arrive: 12 }
+          - { name: charge ended with less than at the start, report: less, story: restart, start: 100 }
+          - { name: a charge added on the way, report: added, story: added, start: 100, dest: Le Havre }
+          - { name: a charge taken off among several, report: fewer, story: fewer, from: 49.8941 2.2957, dest: La Fl.che, typed: La Fleche, start: 50, fresh: France_Pays de la Loire_Sarthe }
+          - { name: a toll-free route with a town added and the app killed, report: picked, story: picked, pick: B, start: 100, town: Gournay-en-Bray, dest: Le Havre }
+          - { name: a town the battery does not cover, report: short, story: short, start: 100, pick: B, level: 86, town: Gournay-en-Bray, dest: Le Havre }
+          - { name: a town no map leads to, report: unreached, story: unreached, start: 100, pick: B, town: Rennes, dest: Le Havre }
+    env:
+      CAR: electric
+      VOLT_STORY: ${{ matrix.story }}
+      VOLT_FROM: ${{ matrix.from }}
+      VOLT_TYPED: ${{ matrix.typed }}
+      VOLT_FRESH: ${{ matrix.fresh }}
+      VOLT_START: ${{ matrix.start }}
+      VOLT_DEST: ${{ matrix.dest || 'Caen' }}
+      VOLT_PICK: ${{ matrix.pick }}
+      VOLT_TOWN: ${{ matrix.town }}
+      VOLT_LEVEL: ${{ matrix.level }}
+      VOLT_MORE: ${{ matrix.more }}
+      VOLT_ARRIVE: ${{ matrix.arrive }}
+      VOLT_CLOCK: ${{ matrix.clock }}
       REPORT: ${{ matrix.report }}
     steps: *drive
 

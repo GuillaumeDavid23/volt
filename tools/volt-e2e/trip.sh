@@ -27,6 +27,9 @@
 #   kept: the second route chosen, a charge added on the way then removed: the same route, and a map that keeps up.
 #   twice: the level corrected upwards then downwards during the guidance.
 #   picked: a toll-free route chosen (VOLT_PICK=B), VOLT_TOWN added away from it, then the app killed.
+#   short: VOLT_TOWN added with VOLT_LEVEL %, not enough for the way through it: said within seconds.
+#   unreached: VOLT_TOWN added without a network nor its map: the route of now goes on.
+#   fewer: two charges left after one that ends full: the last one goes, the next one stays.
 #   unseen: positions good to 500 m only, then a charging stop gone by without a position.
 #   learned: VOLT_OLD_APK has a car that learned, then the update: the garage opens and the car keeps it all.
 #   guidance: an exit missed at 108 km/h along the real motorway, then parked close to the destination, not at it.
@@ -335,6 +338,30 @@ if [ "${VOLT_STORY:-}" = picked ]; then
   for _ in $(seq 1 50); do [ "$(pid)" != "$killed" ] && break; sleep 0.2; done
   flow "the trip is resumed after the process was killed" interruptions/resume.yaml DEST="$DEST" || exit
   drive noted resumed && drive go 5
+  exit
+fi
+if [ "${VOLT_STORY:-}" = short ]; then
+  # Just enough for the trip, then a town that asks for more: the new route is checked at once, not minutes later.
+  drive go 5 || exit
+  flow "level corrected to ${VOLT_LEVEL:?} %" scenarios/level.yaml LEVEL="$VOLT_LEVEL" || exit
+  drive levels
+  flow "a town away from the route added" scenarios/town-added.yaml TOWN="${VOLT_TOWN:?}" || exit
+  drive onward 1 || exit
+  flow "a battery too short is said on the new route" scenarios/gap-said.yaml || fail=1
+  python3 "$DIR/gap_log.py" "$VOLT_OUT/logcat.txt" 15 | tee -a "$VOLT_OUT/summary.txt" | grep -q '^PASS' || fail=1
+  drive levels
+  exit
+fi
+if [ "${VOLT_STORY:-}" = unreached ]; then
+  # Without a network, a town on a map the phone does not have: no way through it, and the guidance never stops.
+  drive go 5 && drive axis || exit
+  online off || { say "FAIL the network is still there"; fail=1; exit; }
+  flow "a town no map leads to added" scenarios/town-added.yaml TOWN="${VOLT_TOWN:?}" || exit
+  drive onward 2 || exit
+  if grep -aq "Stop not added after 0 of 1" "$VOLT_OUT/logcat.txt"; then say "PASS the stop that no route reaches is refused"
+  else say "FAIL nothing says that the stop is not added"; fail=1; fi
+  drive kept 0 && drive go 5
+  online on
   exit
 fi
 if [ "${VOLT_STORY:-}" = unseen ]; then

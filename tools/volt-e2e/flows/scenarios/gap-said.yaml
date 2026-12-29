@@ -1,0 +1,11 @@
+# The way through the stop just added asks for more than the battery holds: a charge is proposed at once.
+appId: fr.hexoria.volt.debug
+name: A battery too short for the new way is said at once
+tags: [reroute]
+---
+- extendedWaitUntil:
+    visible: ^(Add stop|Ajouter l.arrêt)$
+    timeout: 30000
+- takeScreenshot: gap-said
+- assertVisible:
+    id: nav_bottom_frame

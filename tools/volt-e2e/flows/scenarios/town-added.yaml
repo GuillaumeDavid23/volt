@@ -1,17 +1,13 @@
-# In the guidance, « Add a stop »: TOWN is searched for and added on the way.
+# In the guidance, TOWN is searched for and added on the way.
 appId: fr.hexoria.volt.debug
 name: A town added as a stop during the guidance
 tags: [reroute]
 ---
-- runFlow:
-    when:
-      notVisible: ^(Ajouter un arrêt|Add (a )?stop)$
-    commands:
-      - tapOn:
-          id: volt_nav_more
-      - waitForAnimationToEnd
-- tapOn: ^(Ajouter un arrêt|Add (a )?stop)$
+- tapOn:
+    id: btn_search
 - waitForAnimationToEnd
+- tapOn:
+    id: query
 - takeScreenshot: town-search
 - inputText: ${TOWN}
 - pressKey: Enter
@@ -22,33 +18,17 @@ tags: [reroute]
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: town-found
-- tapOn:
+# From the list itself. The sheet of the place closes 20 s after the map has left the car, as in Organic Maps: on this
+# slow machine a tap on its button comes too late.
+- longPressOn:
     id: fr\.hexoria\.volt.*:id/title
     text: ${TOWN}.*
     index: 0
-# Within 20 s: the map then goes back to the car and the sheet of the place closes. The sheet still grows once the map
-# has come, a tap aimed too early shares the place instead: then again.
 - extendedWaitUntil:
-    visible:
-      id: fr\.hexoria\.volt.*:id/title
-      text: ^(Ajouter un arrêt|Add (a )?stop)$
+    visible: ^(Ajouter comme étape|Add as a stop)$
     timeout: 15000
-- waitForAnimationToEnd:
-    timeout: 3000
-- takeScreenshot: town-place
-- tapOn:
-    id: fr\.hexoria\.volt.*:id/title
-    text: ^(Ajouter un arrêt|Add (a )?stop)$
-    retryTapIfNoChange: false
-- runFlow:
-    when:
-      visible: ^(Sharing text|Partage de texte|Partager.*texte)$
-    commands:
-      - pressKey: Back
-      - tapOn:
-          id: fr\.hexoria\.volt.*:id/title
-          text: ^(Ajouter un arrêt|Add (a )?stop)$
-          retryTapIfNoChange: false
+- takeScreenshot: town-menu
+- tapOn: ^(Ajouter comme étape|Add as a stop)$
 - extendedWaitUntil:
     visible:
       id: nav_bottom_frame

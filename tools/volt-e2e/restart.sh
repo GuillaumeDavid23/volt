@@ -78,10 +78,16 @@ if [ "$VOLT_STORY" = thirsty ]; then
 fi
 drive levels
 if [ "$MORE" != 0 ]; then
-  drive arrival "$planned" 2
+  if [ -n "$window" ] && [ "$(legs | wc -l)" -gt "$before" ]; then
+    # Not enough for this car even so: the stops were changed, and the arrival is the one of the new plan.
+    say INFO "stops changed when leaving: $window % expected at the end, no longer $planned %"
+    planned=$window
+    stops=any
+  fi
+  drive arrival "$planned" 2 ${stops:-none}
   drive cruise 5
   drive levels
-  drive arrival "$planned" 3
+  drive arrival "$planned" 3 ${stops:-none}
   flow "stopped, destination kept, started again" scenarios/stop-keep.yaml || exit
   if [ -n "${VOLT_ARRIVE:-}" ]; then
     # Left under the reserve on purpose: prepared again, the trip gets the charge that keeps it, and shows it.

@@ -112,9 +112,11 @@ en ville, en campagne, sur autoroute et à l'arrivée :
 - **Brume à l'horizon** (`horizon_haze.*`) : en vue inclinée seulement, le haut de l'écran tire vers le ciel. Elle suit
   l'inclinaison, sans saut, et passe sous l'itinéraire, les noms et les icônes.
 - **Itinéraire** : plus clair dans son axe, il a du volume.
-- **Jour et nuit** : la carte se vidait au changement (environ 2 s sur émulateur). La carte de jour reste maintenant dessinée
-  jusqu'à ce que toutes les tuiles de nuit soient prêtes, 3 s au plus, puis tout change d'un coup, et inversement. Filmé
-  image par image sur PC : aucune image vide. L'itinéraire prend sa couleur de nuit un peu avant le fond.
+- **Jour et nuit** : la carte se vidait au changement (environ 2 s sur émulateur). La carte de jour reste maintenant
+  dessinée jusqu'à ce que toutes les tuiles de nuit soient prêtes, 10 s au plus (3 s jusqu'à la 6.2), puis tout change
+  d'un coup, et inversement. Filmé image par image sur PC : aucune image vide, carte à l'arrêt. En roulant, la fin de
+  lecture des anciennes tuiles comptait pour les nouvelles et la carte se vidait quand même : corrigé dans la 6.2
+  (`IsObsoleteAfterStyleSwitch`). L'itinéraire prend sa couleur de nuit un peu avant le fond.
 - **À pied** : la carte tournait avec chaque tremblement de la main (boussole brute). Un petit écart est presque ignoré, un
   vrai virage est suivi en une demi-seconde environ (`SmoothCompass`). Testé en C++ seulement.
 

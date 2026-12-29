@@ -163,7 +163,7 @@ private:
 };
 #endif
 
-double constexpr kMaxPaletteSwitchSec = 3.0;
+double constexpr kMaxPaletteSwitchSec = 10.0;
 double constexpr kPaletteSwitchMessagesTime = 0.05;
 
 ScenePalette GetCurrentPalette()
@@ -1224,8 +1224,9 @@ void FrontendRenderer::UpdateAll(bool keepGeometry)
     blocker.Wait();
   }
 
-  // Delete all messages which can contain render states (and textures references inside).
-  auto f = [this]() { InstantMessageFilter([](ref_ptr<Message> msg) { return msg->ContainsRenderState(); }); };
+  // Delete all messages which can contain render states (and textures references inside), and the ends of the old
+  // reads.
+  auto f = [this]() { InstantMessageFilter([](ref_ptr<Message> msg) { return IsObsoleteAfterStyleSwitch(*msg); }); };
 
   // Notify backend renderer and wait for completion.
   {

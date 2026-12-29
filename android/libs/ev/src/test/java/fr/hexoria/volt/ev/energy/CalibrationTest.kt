@@ -70,6 +70,39 @@ class CalibrationTest {
         assertNull(LearnedConsumption().forEngine(EnergyEngine.VERSION).legacyFactor)
     }
 
+    private fun learnedBefore(vararg samples: CalibrationSample) = LearnedConsumption(
+        factor = 1.1,
+        trips = samples.size,
+        km = samples.sumOf { it.km },
+        measured = true,
+        engineVersion = EnergyEngine.PREVIOUS_VERSION,
+        samples = samples.toList(),
+    ).forEngine(EnergyEngine.VERSION)
+
+    /** Compared with a flat calm road, a thrifty past may have been the wind behind: only a hungry one is believed. */
+    @Test
+    fun whatThePreviousEngineLearnedStartsTheLearningOnTheCautiousSideOnly() {
+        val hungry = learnedBefore(s(1.3, km = 150.0), s(1.3, km = 150.0))
+        assertEquals(1.225, hungry.startingFrom(1.0).factorFor(100.0, 15.0, false), 1e-9)
+        assertEquals(1.4, hungry.startingFrom(1.4).factorFor(100.0, 15.0, false), 1e-9)
+        val thrifty = learnedBefore(s(0.8, km = 150.0), s(0.8, km = 150.0))
+        assertEquals(1.0, thrifty.startingFrom(1.0).factorFor(100.0, 15.0, false), 1e-9)
+        assertEquals(0.95, thrifty.startingFrom(0.95).factorFor(100.0, 15.0, false), 1e-9)
+        assertEquals(1.0, learnedBefore(s(1.5, km = 25.0)).startingFrom(1.0).factorFor(100.0, 15.0, false), 1e-9)
+        assertEquals(1.0, hungry.cleared().startingFrom(1.0).factorFor(100.0, 15.0, false), 1e-9)
+    }
+
+    /** The meter told the energy from the level: a cold battery stays known, whatever the engine. */
+    @Test
+    fun howTheLevelFallsWithAColdBatteryIsNotForgotten() {
+        val cold = s(1.2, km = 60.0).copy(energyRatio = 1.0, packTempC = 4.0)
+        val now = learnedBefore(cold, cold)
+        assertEquals(EnergyCalibration.levelFactor(listOf(cold, cold), 4.0), now.levelFactorFor(4.0), 1e-9)
+        assertTrue(now.levelFactorFor(4.0) > 1.15)
+        // A new window with typed levels: the cold part of it is not learned a second time as consumption.
+        assertTrue(now.consumptionOf(listOf(s(1.2).copy(packTempC = 4.0))).single().ratio < 1.05)
+    }
+
     @Test
     fun theEstimatorAppliesTheLearnedBandsOnlyForItsEngine() {
         val learned = LearnedConsumption(
@@ -115,6 +148,7 @@ class CalibrationTest {
                 s(1.05, speed = Double.NaN, temp = null, wet = true),
             ),
             legacyFactor = 1.4,
+            earlier = listOf(s(1.2)),
         )
         val vehicle = GarageVehicle.fromProfile(EnergyFixtures.E208).copy(learned = learned)
         val back = GarageFile.parse(GarageFile.toJson(Garage(listOf(vehicle), vehicle.id))).vehicle(vehicle.id)!!

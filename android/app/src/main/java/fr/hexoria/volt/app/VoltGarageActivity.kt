@@ -342,7 +342,7 @@ class VoltGarageFragment : Fragment() {
         }
         VoltForm.note(form, getString(R.string.volt_garage_learning_title))
         VoltForm.note(form, state)
-        if (l.trips == 0) return
+        if (l.trips == 0 && l.earlier.isEmpty()) return
         form.addView(
             Button(ctx, null, android.R.attr.borderlessButtonStyle).apply {
                 text = getString(R.string.volt_garage_learning_reset)

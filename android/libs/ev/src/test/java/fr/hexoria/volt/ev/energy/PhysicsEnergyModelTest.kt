@@ -96,6 +96,16 @@ class PhysicsEnergyModelTest {
         assertTrue(snow.weatherWh > wet.weatherWh)
     }
 
+    /** bevolt.com: 39 to 41 Wh/km more in a heavy rain at 110 km/h, on three cars heavier than this one. */
+    @Test
+    fun aHeavyRainCostsWhatTheRoadTestsMeasured() {
+        fun rain(mm: Double) =
+            model.segment(RouteSegment(1.0, 110.0), SegmentConditions(15.0, precipitationMmH = mm)).weatherWh
+        assertEquals(40.0, rain(8.0), 6.0)
+        assertEquals(rain(8.0), rain(30.0), 1e-9)
+        assertTrue(rain(0.0) == 0.0 && rain(0.5) > 0 && rain(0.5) < rain(3.0) && rain(3.0) < rain(8.0))
+    }
+
     @Test
     fun aColdBatteryLosesMoreAndRegeneratesLess() {
         val warm = model.segment(RouteSegment(5.0, 70.0, -60.0), SegmentConditions(5.0, batteryTempC = 25.0))

@@ -15,11 +15,22 @@ data class CalibrationState(
     val globalFactor: Double,
     /** A factor learned against an older engine, kept for reference and not applied. */
     val legacyFactor: Double?,
+    /** What the previous engine's windows start the learning from, 1.0 when they ask for nothing more. */
+    val startFactor: Double = 1.0,
 ) {
     companion object {
         @JvmStatic
         fun of(learned: LearnedConsumption?): CalibrationState = learned?.let {
-            CalibrationState(it.engineVersion, it.active, it.trips, it.km, it.measured, it.factor, it.legacyFactor)
+            CalibrationState(
+                it.engineVersion,
+                it.active,
+                it.trips,
+                it.km,
+                it.measured,
+                it.factor,
+                it.legacyFactor,
+                it.earlierFactor,
+            )
         } ?: CalibrationState(EnergyEngine.VERSION, false, 0, 0.0, false, 1.0, null)
     }
 }

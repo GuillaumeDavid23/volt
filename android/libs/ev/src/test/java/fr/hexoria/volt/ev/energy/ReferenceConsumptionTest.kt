@@ -33,7 +33,7 @@ class ReferenceConsumptionTest {
     private val kona = VehicleProfile.HYUNDAI_KONA_SX2_48
     private val konaParams = EnergyParamsCatalog.forProfile(kona)
 
-    /** Kona 65 kWh (same body, ev-database car 1830: 1773 kg): the only measured constant-speed test found. */
+    /** Kona 65 kWh (same body, ev-database car 1830: 1773 kg): measured from 90 to 130 km/h. */
     private val kona65Params = konaParams.copy(massKg = KONA_65_MASS_KG)
 
     private val references = listOf(
@@ -43,6 +43,11 @@ class ReferenceConsumptionTest {
         // Bjørn Nyland, e-208 GT, May 2020, about 15 °C: 45 kWh used over 292 km (90 km/h) and 187 km (120 km/h).
         Reference("e-208 Nyland 90 km/h", e208, e208Params, 15.0, 90.0, 154.0, measured = true),
         Reference("e-208 Nyland 120 km/h", e208, e208Params, 15.0, 120.0, 241.0, measured = true),
+        // bevolt.com (Automobile Propre), Supertest of the e-208 46 kWh, September 2022, 22 °C, no wind.
+        Reference("e-208 Supertest 110 km/h", e208, e208Params, 22.0, 110.0, 171.0, measured = true),
+        Reference("e-208 Supertest 130 km/h", e208, e208Params, 22.0, 130.0, 221.0, measured = true),
+        // largus.fr, e-208 46.2 kWh, 2022, between 10 and 30 °C.
+        Reference("e-208 L'Argus 130 km/h", e208, e208Params, 20.0, 130.0, 233.0, measured = true),
         // fdrive.cz, e-208 GT, winter 2020-21, about −2 °C, both directions averaged, trip computer.
         Reference("e-208 fdrive 90 km/h −2 °C", e208, e208Params, -2.0, 90.0, 204.0, measured = true),
         Reference("e-208 fdrive 110 km/h −2 °C", e208, e208Params, -2.0, 110.0, 240.0, measured = true),
@@ -50,6 +55,9 @@ class ReferenceConsumptionTest {
         // ev-database car 1829 (Kona 48 kWh MY24-25): modelled, same conditions as for the e-208.
         Reference("Kona 48 ev-database highway mild", kona, konaParams, 23.0, 110.0, 179.0, measured = false),
         Reference("Kona 48 ev-database highway cold", kona, konaParams, -10.0, 110.0, 236.0, measured = false),
+        // caradisiac.com, Kona 48 kWh 2023, 16 °C, hardly any wind: the only road test found of this very version.
+        Reference("Kona 48 Caradisiac 120 km/h", kona, konaParams, 16.0, 120.0, 210.0, measured = true),
+        Reference("Kona 48 Caradisiac 130 km/h", kona, konaParams, 16.0, 130.0, 230.0, measured = true),
         // fdrive.cz, Kona 65 kWh 2023, 19-inch wheels, about 12 °C, both directions averaged, trip computer.
         // KNOWN GAP at 90 km/h: the model is +14 % (cautious side), documented in KONA_SX2_48.md §4.
         Reference(

@@ -161,8 +161,10 @@ class SlowStartTest {
         val truth =
             100 - VoltVehicle.estimator.routeKwh(listOf(RouteSegment(180.0, 110.0))) / car.usableCapacityKwh * 100
         val early = drive(5.0, 110.0).last()
-        val later = drive(85.0, 110.0).last()
+        val half = drive(40.0, 110.0).last()
+        val later = drive(45.0, 110.0).last()
         assertTrue("$first then $early", early < first + 2.0)
-        assertTrue("$first then $later, really $truth", later > (first + truth) / 2 && later < truth + 1)
+        assertTrue("$first then $half, really $truth", half > (first + truth) / 2)
+        assertTrue("$first then $later, really $truth", later > truth - 2.0 && later < truth + 1)
     }
 }

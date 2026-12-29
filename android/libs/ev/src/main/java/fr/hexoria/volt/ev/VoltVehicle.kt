@@ -281,7 +281,7 @@ object VoltVehicle {
         )
         val c = est.environment.resolve(followedRoad.placed(here, est.environment, nowMs), TripConditions()).first
         val kwh = (model.params.baseAuxKw + model.hvacKw(c.outsideTempC)) * ms / MS_PER_H
-        return if (raw) kwh else kwh * est.levelFactor(here)
+        return if (raw) kwh else (kwh * est.levelFactor(here)).also(tripEnergy::stood)
     }
 
     /** Departure time of a planned trip (forecast at the time of passage). */
@@ -602,7 +602,9 @@ object VoltVehicle {
             val flat = RouteSegment(remainingKm, remainingKm / (remainingS / S_PER_H))
             val next = ahead?.firstOrNull() ?: flat
             lookAt(ahead, next, remainingKm)
-            val kwh = est.routeKwh(ahead ?: listOf(flat)) + warmUpLeftKwh(est, next)
+            val heat = warmUpLeftKwh(est, next)
+            tripEnergy.heatAhead(heat)
+            val kwh = est.routeKwh(ahead ?: listOf(flat)) + heat
             val capacity = BatteryCapacity.of(profile.usableCapacityKwh, battery).effectiveKwh
             val central = (battery.socPercent - kwh / capacity * PERCENT).takeIf { it.isFinite() } ?: return null
             if (est.physics == null) return central to central

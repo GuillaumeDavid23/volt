@@ -236,4 +236,54 @@ class TripTakenUpTest {
         val input = hold.input(late, late.usableAt(now), now) ?: BatteryInput.choose(late, late.usableAt(now), false)
         assertTrue("$late", !late.usableAt(now) && input is BatteryInput.Ask)
     }
+
+    private fun waitingForDistance(): SocEstimator {
+        val saved = BatteryState(80.0, now, DataOrigin.ESTIMATED, uncertaintyPoints = 2.0)
+        val seen = SocEstimator.Seen(home, now)
+        now += 9 * 60_000L
+        return estimator().apply {
+            resume(saved, seen)
+            onFix(25.0, now, SocEstimator.Position(home.lat + 15.0 / 111.195, home.lon))
+            assertTrue(awaitsWay)
+        }
+    }
+
+    @Test
+    fun aLateDistanceCannotChangeANewerReading() {
+        val e = waitingForDistance()
+        now += 1000L
+        e.anchor(ManualVehicleDataProvider { now }.apply { enter(65.0) }.lastBattery!!)
+        assertFalse(e.awaitsWay)
+        e.wayDriven(16.5)
+        assertEquals(65.0, e.lastBattery!!.socPercent, 0.001)
+    }
+
+    @Test
+    fun anotherVehicleDoesNotInheritThePendingDistance() {
+        val e = waitingForDistance()
+        e.resume(BatteryState(55.0, now, DataOrigin.ESTIMATED, uncertaintyPoints = 2.0))
+        assertFalse(e.awaitsWay)
+        e.wayDriven(16.5)
+        assertEquals(55.0, e.lastBattery!!.socPercent, 0.001)
+    }
+
+    @Test
+    fun clearingTheVehicleForgetsItsPositionAndDistance() {
+        val e = waitingForDistance()
+        e.clear()
+        assertFalse(e.awaitsWay)
+        assertTrue(e.lastSeen == null)
+    }
+
+    @Test
+    fun anInvalidDistanceLeavesTheRealOnePending() {
+        val e = waitingForDistance()
+        val before = e.lastBattery!!.socPercent
+        e.wayDriven(Double.NaN)
+        assertTrue(e.awaitsWay)
+        assertEquals(before, e.lastBattery!!.socPercent, 0.001)
+        e.wayDriven(16.5)
+        assertFalse(e.awaitsWay)
+        assertFalse(e.lastBattery!!.toConfirm)
+    }
 }

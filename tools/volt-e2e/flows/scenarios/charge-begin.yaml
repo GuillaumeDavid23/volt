@@ -73,6 +73,27 @@ tags: [reroute]
     id: volt_charge_state
     text: ^(Recharge en cours|Charging).*
 - takeScreenshot: charge-corrected
+# The departures first, the sliders only when asked for.
+- runFlow:
+    when:
+      visible: ^(Quand repartir|When to leave).*
+    commands:
+      - assertNotVisible:
+          id: volt_charge_target
+      - scrollUntilVisible:
+          element:
+            id: volt_charge_tune
+          direction: DOWN
+          timeout: 30000
+          centerElement: true
+      - takeScreenshot: charge-departures
+      - tapOn:
+          id: volt_charge_tune
+      - extendedWaitUntil:
+          visible:
+            id: volt_charge_target
+          timeout: 10000
+      - takeScreenshot: charge-sliders
 - back
 - extendedWaitUntil:
     visible:

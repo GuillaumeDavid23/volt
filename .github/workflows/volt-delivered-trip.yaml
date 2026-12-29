@@ -38,7 +38,7 @@ env:
   VOLT_PKG: fr.hexoria.volt
   # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
-  FIX: a8d1ab1e0d2345d08a75d44bddcfdf795e87d80d 4438a10b42cb759ce59a48efa62825893a1ee4f0
+  FIX: d9799c958798b0021257ed9f868e743ebecd3c86 e69f9b2ea13cd3c0d444bef05280d8707c383bad
   # Maps of the destinations, with their search packs: on the phone from the start, kept from one run to the next
   # (tools/volt-e2e/phone_data.py), but for the jobs with VOLT_FRESH, where the app downloads them all from our server.
   PHONE_MAPS: France_Upper Normandy,France_Lower Normandy_Calvados
@@ -550,10 +550,12 @@ jobs:
         include:
           - { name: the state of the chargers cut or old, report: chargers, story: chargers, start: 20 }
           - { name: the chargers drawn on the map, report: map, story: map }
+          - { name: the charging screen, report: charge-screen, story: charge, dest: Le Havre, park: 0 }
     env:
       CAR: electric
       VOLT_STORY: ${{ matrix.story }}
-      VOLT_DEST: Caen
+      VOLT_DEST: ${{ matrix.dest || 'Caen' }}
+      VOLT_PARK_M: ${{ matrix.park }}
       VOLT_START: ${{ matrix.start }}
       VOLT_HURRY: ${{ matrix.hurry }}
       REPORT: ${{ matrix.report }}

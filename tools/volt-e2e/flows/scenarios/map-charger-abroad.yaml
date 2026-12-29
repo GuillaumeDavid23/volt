@@ -1,0 +1,28 @@
+# On the capture « map-luxembourg »: a charger known from the open file of its network, with its power and its source, and
+# never a free place: nobody tells it there.
+appId: fr.hexoria.volt.debug
+name: A charger of Luxembourg touched on the map
+tags: [reroute]
+---
+- tapOn:
+    point: 78%,56%
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible: (?s).*Hosingen.*
+    commands:
+      - tapOn:
+          point: 78%,45%
+- extendedWaitUntil:
+    visible: (?s).*350.kW.*
+    timeout: 15000
+- takeScreenshot: charger-abroad
+- swipe:
+    start: 50%,80%
+    end: 50%,20%
+- scrollUntilVisible:
+    element: (?s).*data.public.lu.*
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: charger-abroad-source
+- assertNotVisible: (?s).*[0-9]+.*(libres?|disponibles?|free|available).*

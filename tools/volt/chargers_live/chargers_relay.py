@@ -56,6 +56,9 @@ OCCUPIED_FAST_MAX_S = 6 * 3600
 NETWORK_MAX_S = DAY_S
 # Clocks differ a little; further in the future, a time is wrong.
 FUTURE_S = 120
+# With tens of thousands of points, one changes every minute, at night too: an older newest report is a frozen source.
+SOURCE_WARN_S = 1800
+SOURCE_FAIL_S = 3600
 # Half of the points gone at once is a broken file, not a change.
 MIN_SHARE = 0.5
 
@@ -103,8 +106,11 @@ def read_dynamic(lines, now):
         at, feed = min(t[0], now), (point[:OPERATOR], t[1])
         feeds[feed] = max(feeds.get(feed, 0), at)
         old = points.get(point)
+        state = state_of(row.get("etat_pdc"), row.get("occupation_pdc"))
         if old is None or at > old.at:
-            points[point] = Report(at, state_of(row.get("etat_pdc"), row.get("occupation_pdc")), feed)
+            points[point] = Report(at, state, feed)
+        elif at == old.at and state != old.state:  # two sources contradict each other: neither is believed
+            points[point] = old._replace(state=UNKNOWN)
     return points, feeds
 
 
@@ -159,7 +165,7 @@ def stations_of(points, feeds, static, now):
             for station, row in rows.items() if now - row[9] <= NETWORK_MAX_S}
 
 
-def write(out, rows, now):
+def write(out, rows, now, newest):
     """Immutable data file, then the index last, so a reader never sees an index naming a missing file."""
     os.makedirs(out, exist_ok=True)
     body = io.StringIO()
@@ -171,7 +177,7 @@ def write(out, rows, now):
     name = "chargers-FR-%d.tsv.gz" % now
     replace(os.path.join(out, name), data)
     index = {"format": FORMAT, "file": name, "size": len(data), "sha256": hashlib.sha256(data).hexdigest(),
-             "produced_s": now, "stations": len(rows), "attribution": ATTRIBUTION}
+             "produced_s": now, "newest_s": newest, "stations": len(rows), "attribution": ATTRIBUTION}
     replace(os.path.join(out, "chargers-FR.json"), json.dumps(index, ensure_ascii=False, sort_keys=True).encode())
     files = sorted((int(f[12:-7]), f) for f in os.listdir(out)
                    if f.startswith("chargers-FR-") and f.endswith(".tsv.gz") and f[12:-7].isdigit())
@@ -253,7 +259,7 @@ class Relay:
         if not rows or len(rows) < MIN_SHARE * self.known:
             raise ValueError("only %d stations" % len(rows))
         self.known = len(rows)
-        return write(self.out, rows, now)
+        return write(self.out, rows, now, max(feeds.values()))
 
 
 def run(relay, clock=time.time, sleep=time.sleep, once=False):
@@ -332,7 +338,12 @@ def check(out, now):
     age = now - index["produced_s"]
     if age > 5 * POLL_S:
         return 2, "FAIL produced %d s ago" % age
-    return (1, "WARN age %d s" % age) if age > 2 * POLL_S else (0, "OK %d stations, age %d s" % (index["stations"], age))
+    source = now - index.get("newest_s", now)
+    if source > SOURCE_FAIL_S:
+        return 2, "FAIL newest report of the source %d s ago" % source
+    if age > 2 * POLL_S or source > SOURCE_WARN_S:
+        return 1, "WARN age %d s, newest report %d s ago" % (age, source)
+    return 0, "OK %d stations, age %d s" % (index["stations"], age)
 
 
 def main(argv=None):
@@ -353,7 +364,8 @@ def main(argv=None):
         if len(args.files) != 2:
             ap.error("build needs the dynamic and the static file")
         points, feeds = read_file(args.files[0], read_dynamic, now)
-        print(json.dumps(write(args.out, stations_of(points, feeds, read_file(args.files[1], read_static), now), now)))
+        rows = stations_of(points, feeds, read_file(args.files[1], read_static), now)
+        print(json.dumps(write(args.out, rows, now, max(feeds.values(), default=0))))
         return 0
     if not args.state:
         ap.error("--state is needed")

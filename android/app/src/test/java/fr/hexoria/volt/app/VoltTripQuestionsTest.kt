@@ -12,6 +12,7 @@ import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
+import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ChargerFood
@@ -157,12 +158,12 @@ class VoltTripQuestionsTest {
     @Test
     fun aChargeMovedByTheAnswersIsSaid() {
         trip = trip.copy(departureKnown = true, afterAsked = true)
-        VoltTripQuestions.chargers = { mapOf("a" to "Borne A") }
+        VoltTripQuestions.chargers = { listOf(charger("a", "Borne A")) }
         prepared()
         trip = trip.copy(working = true)
         tap("Rouler sur place, puis rentrer")
         assertEquals("Préparation de votre trajet…", question())
-        VoltTripQuestions.chargers = { mapOf("b" to "Borne B") }
+        VoltTripQuestions.chargers = { listOf(charger("b", "Borne B")) }
         trip = trip.copy(working = false)
         prepared()
         assertEquals("La recharge prévue change", question())
@@ -172,10 +173,28 @@ class VoltTripQuestionsTest {
         assertNull(question())
     }
 
+    /** Many rows of the public file name a charger by its code. */
+    @Test
+    fun aCodeIsNeverSaidForAName() {
+        trip = trip.copy(departureKnown = true, afterAsked = true)
+        VoltTripQuestions.chargers = { listOf(charger("a", "LFR3570EVCP04", "Lidl France", "TROARN")) }
+        prepared()
+        trip = trip.copy(working = true)
+        tap("Rouler sur place, puis rentrer")
+        VoltTripQuestions.chargers = { listOf(charger("b", "LFR3108EVCP02")) }
+        trip = trip.copy(working = false)
+        prepared()
+        val said = ShadowDialog.getLatestDialog().findViewById<TextView>(R.id.volt_quick_hint).text.toString()
+        assertEquals("Avec vos réponses, VoltNav prévoit : Borne de recharge.\nAvant : Lidl — Troarn.", said)
+    }
+
+    private fun charger(id: String, name: String, network: String? = null, town: String? = null) =
+        ChargingStation(id, name, 47.0, 5.0, 150.0, emptySet(), network = network, town = town, source = "test")
+
     @Test
     fun theSameChargeIsNotSaidAgain() {
         trip = trip.copy(departureKnown = true, afterAsked = true)
-        VoltTripQuestions.chargers = { mapOf("a" to "Borne A") }
+        VoltTripQuestions.chargers = { listOf(charger("a", "Borne A")) }
         prepared()
         tap("La laisser garée, puis rentrer")
         assertNull(question())

@@ -3,6 +3,7 @@ package fr.hexoria.volt.ev.trip
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.Geo
+import fr.hexoria.volt.ev.SocEstimator
 import java.util.Locale
 
 /**
@@ -45,6 +46,11 @@ class LevelWatch {
 
     /** Since when the car stands still, null while it drives. */
     val stoppedSinceMs: Long? get() = stop?.sinceMs
+
+    /** The same stop, for the level: known before the fix that ends it. */
+    val stood: SocEstimator.Stood? get() = stop?.let {
+        SocEstimator.Stood(SocEstimator.Position(it.lat, it.lon), it.sinceMs)
+    }
 
     /**
      * One GPS fix. Returns a question at the moment the driver is back: the car leaves, or the app sees it again
@@ -96,7 +102,7 @@ class LevelWatch {
     }
 
     private fun doubtful(level: BatteryState, nowMs: Long) =
-        (level.uncertaintyPoints ?: 0.0) >= DOUBT_POINTS || !level.usableAt(nowMs)
+        (level.uncertaintyPoints ?: 0.0) >= DOUBT_POINTS || level.toConfirm || !level.usableAt(nowMs)
 
     private fun chargeMs(place: Place): Long = when (place) {
         Place.PLANNED_CHARGE -> SHORTEST_CHARGE_MS

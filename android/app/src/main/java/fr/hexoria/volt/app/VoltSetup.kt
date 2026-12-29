@@ -293,6 +293,7 @@ object VoltSetup {
         }
         // The router's display distance is rounded to the km: the estimates take the precise one from this length.
         VoltVehicle.routeLengthKm = { routeCache.lengthKm(routeGeneration) }
+        VoltVehicle.routeDrivenKm = VoltRoadAhead::drivenKm
         // The energy lab shows the engine's report of the same route as the arrival estimate.
         EnergyLabRecorder.reportSource = EnergyReportSource {
             val (segments, elevationKnown) = reportSegments() ?: return@EnergyReportSource null
@@ -344,9 +345,9 @@ object VoltSetup {
         val id = VoltGarage.selected(app)?.id ?: return
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
         val now = System.currentTimeMillis()
-        val back = ManualLevels.decode(prefs.getString(KEY_MANUAL_LEVELS, null))
-            .estimateAfterRestart(id, manual.lastBattery, now) ?: return
-        estimate.resume(back)
+        val levels = ManualLevels.decode(prefs.getString(KEY_MANUAL_LEVELS, null))
+        val back = levels.estimateAfterRestart(id, manual.lastBattery, now) ?: return
+        estimate.resume(back, levels.seenAt(id))
         obdLog.event("restart: estimate restored, ${back.socPercent.toInt()} %")
     }
 
@@ -360,7 +361,8 @@ object VoltSetup {
         val id = VoltGarage.selected(app)?.id ?: return
         estimateSavedAtMs = now
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
-        val levels = ManualLevels.decode(prefs.getString(KEY_MANUAL_LEVELS, null)).leave(id, battery)
+        val levels = ManualLevels.decode(prefs.getString(KEY_MANUAL_LEVELS, null))
+            .leave(id, battery, estimate.lastSeen)
         prefs.edit { putString(KEY_MANUAL_LEVELS, levels.encode(now)) }
     }
 
@@ -392,7 +394,7 @@ object VoltSetup {
 
     /** Records a battery level read on the dashboard. Shown as "manual" with its age, stale after 30 min. */
     fun enterManual(context: Context, socPercent: Double) {
-        if (VoltChargeStore.active(context) != null || VoltLevelQuestions.awaitingCharge) {
+        if (VoltChargeStore.active(context) != null || VoltLevelQuestions.chargeInDoubt) {
             estimate.charged()
             VoltVehicle.tripEnergy.afterCharge()
         }
@@ -597,7 +599,7 @@ object VoltSetup {
                 // Monotonic time: a clock change cannot create or erase distance.
                 val t = location.elapsedRealtimeNanos / NANOS_PER_MS
                 val at = SocEstimator.Position(location.latitude, location.longitude)
-                estimate.onFix(location.speed.toDouble(), t, at)
+                estimate.onFix(location.speed.toDouble(), t, at, VoltLevelQuestions.stood(app))
                 VoltFuel.onFix(app, location.speed.toDouble(), t)
                 if (motion.onFix(location.speed.toDouble(), t)) updateDriving(app)
             }

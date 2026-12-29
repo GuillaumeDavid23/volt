@@ -160,7 +160,10 @@ data class ResumeLevelHold(val level: ResumeLevel, val decidedAtMs: Long) {
         if (nowMs < decidedAtMs || nowMs - decidedAtMs > HOLD_MS) return null
         val newer = battery != null && usable && battery.origin != DataOrigin.ESTIMATED &&
             battery.timestampMs > decidedAtMs
-        if (newer) return null
+        // Driven since, with VoltNav closed: the level decided then is better than the one left.
+        val used = battery != null && level is ResumeLevel.Used && battery.origin == DataOrigin.ESTIMATED &&
+            (battery.toConfirm || level.socPercent - battery.socPercent > USED_SINCE_POINTS)
+        if (newer || used) return null
         return when (level) {
             is ResumeLevel.Used -> BatteryInput.Use(level.socPercent, level.origin)
             is ResumeLevel.Asked -> BatteryInput.Ask(level.lastSocPercent, battery?.origin)
@@ -169,6 +172,9 @@ data class ResumeLevelHold(val level: ResumeLevel, val decidedAtMs: Long) {
 
     companion object {
         const val HOLD_MS = 10 * 60_000L
+
+        /** What rounding and a minute of driving explain. */
+        private const val USED_SINCE_POINTS = 1.0
 
         /** The card's decision at [nowMs], from the reading the card shows. */
         @JvmStatic

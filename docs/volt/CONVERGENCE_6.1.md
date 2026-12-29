@@ -12,7 +12,7 @@
 
 | Chantier | Sections | Demandes | Vu fonctionner | Tests seuls | Compilé seulement | Code à finir ou à brancher | Suite : code | Suite : émulateur | Suite : téléphone ou voiture | Suite : Guillaume ou extérieur |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Navigation et itinéraires | 1, 2, 3, 18, 19, 20 | 83 | 44 | 26 | 9 | 2 | 4 | 16 | 56 | 5 |
+| Navigation et itinéraires | 1, 2, 3, 18, 19, 20 | 83 | 44 | 26 | 9 | 2 | 4 | 17 | 56 | 4 |
 | Énergie et véhicules | 4, 5, 9, 10, 11 | 68 | 29 | 34 | 4 | 0 | 0 | 22 | 44 | 0 |
 | OBD2 | 6 | 16 | 4 | 9 | 3 | 0 | 0 | 0 | 16 | 0 |
 | Recherche et lieux | 12, 13 | 51 | 32 | 16 | 0 | 3 | 3 | 5 | 38 | 3 |
@@ -24,7 +24,7 @@
 | Serveurs, cartes et site | 14, 29, 30 | 60 | 47 | 6 | 0 | 6 | 6 | 5 | 12 | 8 |
 | Tests et qualité | 32 | 38 | 21 | 1 | 4 | 4 | 3 | 7 | 8 | 2 |
 | iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 10 | 0 | 2 | 2 | 7 | 0 | 3 |
-| **Total** |  | 540 | 291 | 152 | 43 | 24 | 19 | 92 | 302 | 41 |
+| **Total** |  | 540 | 291 | 152 | 43 | 24 | 19 | 93 | 302 | 40 |
 
 <!-- /cahier:chantiers -->
 
@@ -116,7 +116,6 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 
 <!-- cahier:exterieur -->
 
-- **2.6** Comparer le coût énergétique et les éventuels péages. Péages chiffrés seulement pour APRR et AREA, « prix inconnu » ailleurs.
 - **3.1** Intégrer les données de trafic disponibles. Aucune vitesse de circulation dans la source ; éteint par défaut.
 - **3.7** Adapter les itinéraires en fonction des conditions réelles. Aucune source libre de vitesses de circulation.
 - **3.9** Ne pas proposer un détour inutile pour un gain insignifiant. Sans effet tant que le trafic n'agit pas sur la route.

@@ -332,7 +332,7 @@ class PhoneCharging internal constructor(
             .map { ChargeReplanner.RouteStop(it.latitude, it.longitude, auto(it)?.id) }
         val now = clock()
         val profile = VoltVehicle.planningProfile(now)
-        val estimator = VoltVehicle.planningEstimator(now)
+        val estimator = VoltVehicle.planningEstimator(now).goingOnAt(now)
         val prefs = priced(PlannerPreferences.of(vehicle.chargeChoice))
         val wished = stay?.onRoute(prefs) ?: prefs
         val usual = whileDriving(prefs)
@@ -450,7 +450,7 @@ class PhoneCharging internal constructor(
                         autos = plan.stops.map { Auto(it.stationOnRoute.station.lat, it.stationOnRoute.station.lon, it) }
                         lastPlan = plan
                         lastCheck = null
-                        if (prep.planned(gen, plan)) check(gen, corridor, accepted = true)
+                        if (prep.planned(gen, plan, accepted = true)) check(gen, corridor, accepted = true)
                     }
                     changed()
                 }
@@ -709,6 +709,7 @@ class PhoneCharging internal constructor(
             routes.forget()
             if (assumeFullFor != asked.finish) assumeFullFor = null
         }
+        resuming?.remainingKm?.let { phone.wayDriven(it - corridor.lengthKm) }
         val battery = battery(asked.finish)
         val use = battery as? BatteryInput.Use
         if (use != null) stay?.prepare(corridor, use.socPercent)
@@ -717,7 +718,8 @@ class PhoneCharging internal constructor(
             VoltVehicle.profile.usableCapacityKwh, use?.socPercent?.roundToInt(), use?.origin, asked.routing, 0,
             PlannerPreferences.of(vehicle.chargeChoice)
                 .copy(keepLastTopUp = topUpAnswer?.takeIf { it.first == asked.finish }?.second)
-                .let { stay?.applied(it, asked.finish) ?: it },
+                .let { stay?.applied(it, asked.finish) ?: it }
+                .startingFrom(VoltVehicle.freshBattery(clock()).takeUnless { use == null || use.assumedFull }),
             "${chargers?.date}/${chargers?.tariffs?.generated}/${reports?.readAtMs}",
         )
         if (key == prep.key && isSettled(corridor, hasOwnStops)) return

@@ -392,7 +392,7 @@ object VoltTripPrep {
             VoltRouteChoice.clear()
             if (assumeFullFor != finish) assumeFullFor = null
         }
-        val battery = batteryInput(finish)
+        val battery = VoltResumedStops.onRoute(corridor) { batteryInput(finish) }
         val key = VoltTripInputs.keyFor(ctx, asked, battery, corridor)
         val current = prep.state
         val settled = settledOn(current, corridor, hasAutoStops)
@@ -462,7 +462,7 @@ object VoltTripPrep {
                 Log.i(TAG, "Resumed trip: checking its ${plan.stops.size} stops from here")
                 lastPlan = plan
                 lastCheck = null
-                if (prep.planned(gen, plan)) check(gen, corridor)
+                if (prep.planned(gen, plan, accepted = true)) check(gen, corridor)
                 notifyListeners()
             }
         }

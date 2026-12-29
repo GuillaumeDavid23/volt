@@ -48,6 +48,15 @@ object VoltLevelQuestions {
     /** The driver was asked for the level after a probable charge, not long ago, and has not answered yet. */
     internal val awaitingCharge: Boolean get() = asked is LevelWatch.Ask.AfterCharge && !doubted
 
+    /** The same, however long ago it was asked: the level the driver gives now may be the one of a charge. */
+    internal val chargeInDoubt: Boolean get() = asked is LevelWatch.Ask.AfterCharge
+
+    /** Where the car stood last, before the position that comes now. */
+    internal fun stood(context: Context): SocEstimator.Stood? = watch(context).stood
+
+    private fun watch(context: Context): LevelWatch =
+        watch ?: LevelWatch.decode(prefs(context).getString(KEY, null)).also { watch = it }
+
     internal fun onFix(context: Context, location: Location, now: Long = System.currentTimeMillis()) {
         val vehicle = VoltGarage.selected(context)
         if (vehicle?.toEnergyProfile() == null) return
@@ -58,9 +67,10 @@ object VoltLevelQuestions {
         motion.onFix(speed, now)
         // Before anything is asked: a level is typed at a real stop, never on the move nor at a red light.
         DriverQuestions.board.standing = !motion.driving && speed < CREEPING_MPS
-        val watch = watch ?: LevelWatch.decode(prefs(context).getString(KEY, null)).also { watch = it }
+        val watch = watch(context)
         val fix = LevelWatch.Fix(now, location.latitude, location.longitude, speed)
         val ask = watch.onFix(fix, level) { place(context, location) }
+        if (ask == null) askAgain(context, level, now)
         // Written when a stop begins or ends, not at every fix.
         if (watch.stoppedSinceMs != savedStop || ask != null) {
             savedStop = watch.stoppedSinceMs
@@ -256,12 +266,20 @@ object VoltLevelQuestions {
 
             is LevelWatch.Ask.AfterCharge -> {
                 val question = DriverQuestion.LevelAfterCharge(ask.beforePercent.roundToInt())
-                DriverQuestions.board.ask(question) {
+                DriverQuestions.board.ask(question) { answer ->
                     asked = null
+                    if (answer == DriverAnswer.No) VoltSetup.estimate.notCharged()
                     VoltTripPrep.onInputsChanged()
                 }
             }
         }
+    }
+
+    /** VoltNav was closed, or the vehicle changed, before the driver said whether it charged. */
+    private fun askAgain(context: Context, level: BatteryState?, now: Long) {
+        if (asked != null || level?.toConfirm != true) return
+        ask(context, LevelWatch.Ask.AfterCharge(level.socPercent), now)
+        doubted = true
     }
 
     private fun askConfirm(context: Context, percent: Int) =
@@ -278,7 +296,7 @@ object VoltLevelQuestions {
         // It waits for a stop while the battery goes down: a « yes » must be about the level of that moment.
         if (ask is LevelWatch.Ask.Confirm) level?.let { askConfirm(context, it.socPercent.roundToInt()) }
         if (doubted || now - askedAtMs < ANSWER_MS) return
-        // Nobody said whether it charged: the level before is no longer worth a range nor an alert.
+        // Nobody said whether it charged: the level goes on as if it had not, to be confirmed.
         doubted = true
         if (ask is LevelWatch.Ask.AfterCharge) VoltSetup.estimate.doubt()
     }
@@ -326,7 +344,7 @@ object VoltLevelQuestions {
     /** Published positions are often those of the car park, tens of metres from the plug. */
     private const val AT_STATION_KM = 0.08
 
-    /** The driver left without answering: the question waits for the next stop, the old level counts no longer. */
+    /** The driver left without answering: the question waits for the next stop, the level is said to be to confirm. */
     private const val ANSWER_MS = 10 * 60_000L
 
     /** Below [DrivingDetector.MOVING_MPS] the car may still creep in a car park. */

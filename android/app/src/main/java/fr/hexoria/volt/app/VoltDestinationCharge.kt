@@ -8,6 +8,7 @@ import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.ui.home.VoltPlaceStore
+import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.VoltVehicle
@@ -52,7 +53,7 @@ object VoltDestinationCharge {
     )
 
     /** The public charger nearest to the destination that suits the car. */
-    class PublicCharger(val name: String, val km: Double)
+    class PublicCharger(val name: String?, val km: Double)
 
     var shown: Shown? = null
         private set
@@ -275,7 +276,7 @@ object VoltDestinationCharge {
         val connectors = VoltVehicle.planningProfile().connectors
         return VoltRouteCharging.stationsNear(end.mLat, end.mLon, PUBLIC_RADIUS_KM)
             .filter { it.maxPowerKw >= PUBLIC_MIN_KW && it.connectors.any { c -> c in connectors } }
-            .map { PublicCharger(it.name, straightKm(end, it.lat, it.lon)) }
+            .map { PublicCharger(ChargerNames.readable(it), straightKm(end, it.lat, it.lon)) }
             .minByOrNull { it.km }
     }
 

@@ -52,7 +52,7 @@ class StandingHeatTest {
 
     private fun weather(tempC: Double) = VoltVehicle.setWeather(
         WeatherField(
-            listOf(0, 1, 2).map {
+            (0..5).map {
                 WeatherPoint(49.0, 2.0, now + it * 3_600_000L, tempC, 0.0, 0.0, 0.0, now)
             },
             now,
@@ -115,6 +115,34 @@ class StandingHeatTest {
         }
         val lost = level - estimate.lastBattery!!.socPercent
         assertTrue("$lost", lost > 0.5)
-        assertEquals(before - lost, arrival(30.25), 1.0)
+        assertEquals(before - lost, arrival(30.25), 0.3)
+    }
+
+    /** A long meal in the cold: the cabin is warmed again when leaving, in the arrival and in the level followed. */
+    @Test
+    fun theCabinIsWarmedAgainAfterALongPause() {
+        val route = listOf(RouteSegment(200.0, 100.0, lat = 49.0, lon = 2.0))
+        VoltVehicle.routeAhead = RouteAheadSource { left -> ChargeReplanner.remaining(route, 200 - left) }
+        var toGo = 200.0
+        fun left() = VoltVehicle.arrivalRange(toGo, toGo * 36, now)!!.centralSocPercent
+        fun tenKm(): Double {
+            val before = estimate.lastBattery!!.socPercent
+            repeat(10) {
+                go(36, 100.0)
+                toGo -= 1
+                left()
+            }
+            return before - estimate.lastBattery!!.socPercent
+        }
+        repeat(3) { tenKm() }
+        val warm = tenKm()
+        go(15 * 60, 0.0)
+        assertEquals("still warm", 0.0, tenKm() - warm, 0.2)
+        go(29 * 60, 0.0)
+        val before = left()
+        go(60 * 60, 0.0)
+        val heat = tenKm() - warm
+        assertTrue("the level on the way: $heat", heat in 0.3..1.0)
+        assertTrue("and the arrival, all of it, once: $before then ${left()}", before - left() in heat..1.5)
     }
 }

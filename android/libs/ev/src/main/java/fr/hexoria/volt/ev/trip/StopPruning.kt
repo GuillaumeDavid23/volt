@@ -137,8 +137,9 @@ object StopPruning {
     /** Going on directly still keeps the margin of a charger, and falls no shorter at the stops before. */
     private fun arrivesWithMargin(after: PlanCheckResult, before: PlanCheckResult, prefs: PlannerPreferences): Boolean {
         val leg = after.legs.last()
+        val reserve = prefs.legReservePercent(prefs.stationMinSocPercent, leg.spreadPercent, after.legs.size == 1)
         return after.feasible && after.shortfalls.stopPercent <= before.shortfalls.stopPercent + EPSILON &&
-            leg.socArrival >= prefs.reservePercent(prefs.stationMinSocPercent, leg.spreadPercent)
+            leg.socArrival >= reserve
     }
 
     private fun choice(

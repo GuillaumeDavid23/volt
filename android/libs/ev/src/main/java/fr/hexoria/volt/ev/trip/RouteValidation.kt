@@ -101,7 +101,7 @@ object RouteValidation {
                 i == 0 -> configured.firstLegMinSocPercent ?: configured.stationMinSocPercent
                 else -> configured.stationMinSocPercent
             }
-            val reserve = configured.reservePercent(base, leg.spreadPercent)
+            val reserve = configured.legReservePercent(base, leg.spreadPercent, first = i == 0)
             // A rounding shortfall the preparation keeps ([TripPreparation.holds]) is not « under the reserve ».
             val short = reserve - leg.socArrival
             if (short > gap && short > TripPreparation.SHORTFALL_TOLERANCE_PERCENT) {

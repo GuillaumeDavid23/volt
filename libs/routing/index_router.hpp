@@ -343,6 +343,8 @@ private:
   struct Corridor
   {
     m2::PointD m_from;
+    // Only the second route goes by it (volt::RoutePick::m_secondBy).
+    std::optional<m2::PointD> m_by;
     std::unordered_set<uint64_t> m_segments;
   };
   struct Variant
@@ -362,7 +364,7 @@ private:
   std::shared_ptr<Corridor const> m_activePenalized;
   static volt::RoutePick MakeRoutePick(RoadRoutingStrategy strategy, bool avoidTolls, Corridor const * penalized);
   // The corridor of a trip taken up again on its second toll-free route.
-  void FindActiveCorridor(m2::PointD const & finish, RouterDelegate const & delegate);
+  void FindActiveCorridor(m2::PointD const & start, m2::PointD const & finish, RouterDelegate const & delegate);
 
   // The car trip m_variants belong to (see CalculateRoute).
   struct Trip

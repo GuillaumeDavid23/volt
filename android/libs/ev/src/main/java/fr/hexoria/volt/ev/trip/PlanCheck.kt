@@ -193,7 +193,7 @@ object PlanCheck {
             val stop = stops.getOrNull(i)
             val base = baseReserve(prefs, toStop = stop != null, firstLeg = i == 0)
             val spread = spreadPercent(marks[i], marks[i + 1])
-            val reserve = prefs.reservePercent(base, spread)
+            val reserve = prefs.legReservePercent(base, spread, first = i == 0)
             // The prudent arrival (central minus spread) must stay above the floor.
             if (arrival - spread < HARD_FLOOR_PERCENT) feasible = false
             shortfall = max(shortfall, reserve - arrival)

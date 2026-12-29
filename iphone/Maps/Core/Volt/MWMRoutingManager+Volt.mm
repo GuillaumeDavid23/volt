@@ -208,7 +208,10 @@ NSArray<NSString *> * ToStrings(std::vector<std::string> const & values)
   if (!info.IsValid())
     return {};
   auto const km = info.m_distToTarget.To(platform::Distance::Units::Kilometers).GetDistance();
-  return {km, static_cast<double>(info.m_time), info.m_completionPercent};
+  // Of the current route: the percentage of the engine also counts what was driven before a reroute.
+  auto const total = GetFramework().GetRoutingManager().RoutingSession().GetRoute()->GetTotalDistanceMeters();
+  auto const percent = total > 0 ? 100.0 * self.voltPassedMeters / total : 0.0;
+  return {km, static_cast<double>(info.m_time), percent};
 }
 
 - (NSIndexSet *)voltPassedStops

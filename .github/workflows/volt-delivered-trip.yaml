@@ -592,7 +592,7 @@ jobs:
       matrix:
         include:
           - { name: vague positions and a stop gone by unseen, report: unseen, story: unseen, start: 60 }
-          - { name: the notification of the charge, report: note, story: charge }
+          - { name: the notification of the charge, report: note, story: charge, start: 58 }
     env:
       CAR: electric
       VOLT_STORY: ${{ matrix.story }}
@@ -620,7 +620,7 @@ jobs:
           - { name: charge ended with less than at the start, report: less, story: restart, start: 100 }
           - { name: a car that uses more and changes its stops, report: thirsty, story: thirsty, start: 100 }
           - { name: a charge added on the way, report: added, story: added, start: 100, dest: Le Havre }
-          - { name: a charge taken off among several, report: fewer, story: fewer, from: 49.8941 2.2957, dest: La Fl.che, typed: La Fleche, start: 50, fresh: France_Pays de la Loire_Sarthe }
+          - { name: a charge taken off among several, report: fewer, story: fewer, from: 49.8941 2.2957, dest: La Fl.che, typed: La Fleche, start: 58, fresh: France_Pays de la Loire_Sarthe }
           - { name: a toll-free route with a town added and the app killed, report: picked, story: picked, pick: B, start: 100, town: Gournay-en-Bray, dest: Le Havre }
           - { name: a town the battery does not cover, report: short, story: short, start: 100, pick: B, level: 86, town: Gournay-en-Bray, dest: Le Havre }
           - { name: a town no map leads to, report: unreached, story: unreached, start: 100, pick: B, town: Rennes, dest: Le Havre }
@@ -654,8 +654,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: a toll-free route with a town added and the app killed, report: picked, story: picked, pick: B, start: 100, town: Gournay-en-Bray, dest: Le Havre }
-          - { name: the app closed while the car drives on, report: carried, story: carried, start: 90, dest: Le Havre }
+          - { name: the notification of the charge, report: note, story: charge, start: 58 }
+          - { name: a charge taken off among several, report: fewer, story: fewer, from: 49.8941 2.2957, dest: La Fl.che, typed: La Fleche, start: 58, fresh: France_Pays de la Loire_Sarthe }
     env:
       CAR: electric
       VOLT_STORY: ${{ matrix.story }}

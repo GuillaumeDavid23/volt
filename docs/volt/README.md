@@ -8,10 +8,13 @@ Premier véhicule visé : Peugeot e-208 2020, avec Android Auto filaire.
 
 ## État
 
-Prototype. Batterie lue en OBD2 et affichée dans les réglages et dans Android Auto, avec un simulateur pour tester sans voiture. La planification des recharges est testée unitairement et branchée sur le calcul d'itinéraire voiture (arrêts ajoutés comme étapes), sans essai sur un vrai trajet. Pack de bornes IRVE hors ligne embarqué. Rien n'a encore été essayé dans la voiture. Détail : [ROADMAP.md](ROADMAP.md).
+**État à jour (29/12/2026) : [CAHIER_DES_CHARGES_6.2.md](CAHIER_DES_CHARGES_6.2.md).** La 6.2 est en cours de stabilisation, vue sur émulateur seulement. Une version antérieure est entre les mains de testeurs, en test interne Google Play.
+
+Premier état du projet, gardé pour l'historique : prototype. Batterie lue en OBD2 et affichée dans les réglages et dans Android Auto, avec un simulateur pour tester sans voiture. La planification des recharges est testée unitairement et branchée sur le calcul d'itinéraire voiture (arrêts ajoutés comme étapes), sans essai sur un vrai trajet. Pack de bornes IRVE hors ligne embarqué. Rien n'a encore été essayé dans la voiture. Détail : [ROADMAP.md](ROADMAP.md).
 
 ## Documents
 
+- [CAHIER_DES_CHARGES_6.2.md](CAHIER_DES_CHARGES_6.2.md) : demandes, preuves, défauts ouverts et limites de la 6.2, **à lire en premier**
 - [CAHIER_DES_CHARGES_6.1.md](CAHIER_DES_CHARGES_6.1.md) : liste unique des demandes Alpha 6 et 6.1 et des audits, avec l'état et la preuve de chaque point ; [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md) : vue par chantier, défauts restants, reports ; [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md) : essai regroupé sur téléphone et en voiture
 - [METHODE.md](METHODE.md) : modifier VoltNav sans rouvrir les acquis (impacts, tests, interrupteurs, version de référence)
 - [SOCLE_6.1.md](SOCLE_6.1.md) : état de l'architecture, plan de consolidation, ce qui manque pour dire « stable »

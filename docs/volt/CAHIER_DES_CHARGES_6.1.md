@@ -4,6 +4,8 @@ Dernière mise à jour : 25/12/2026, version candidate `8915b7a9` (branche `clau
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.**
 
+> La suite est dans [CAHIER_DES_CHARGES_6.2.md](CAHIER_DES_CHARGES_6.2.md) (29/12/2026). Les états ci-dessous sont ceux de la 6.1, pas ceux de la 6.2.
+
 ## Comment lire cette liste
 
 « État » donne l'étape la plus avancée qui est prouvée, et une seule :
@@ -56,11 +58,11 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | Suite | Demandes |
 | --- | --- |
 | développement | 19 |
-| essai émulateur | 92 |
+| essai émulateur | 93 |
 | essai téléphone | 224 |
 | essai voiture | 78 |
 | geste ou décision de Guillaume | 29 |
-| dépendance externe | 12 |
+| dépendance externe | 11 |
 | après la 6.1 | 2 |
 | rien | 84 |
 

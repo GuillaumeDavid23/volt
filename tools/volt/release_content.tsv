@@ -12,6 +12,8 @@ WorldCoasts.mwm	2850bac24d300be214a190c160fce094de6ccdfc071ccdbdc618ee945dee1a6c
 packed_polygons.bin	87effb82b6bfdec24a282881d18f3ed45f33a19a604585637430e7083b12fa24	VoltNav, generator_tool --generate_packed_borders on data/borders, France (89 regions)	ODbL-1.0	ODbL
 icudt78l.dat	*	ICU data, Unicode Inc.	Unicode-3.0	ICU
 volt/irve_stations.pack	*	tools/volt/irve_pack.py, transport.data.gouv.fr	Licence Ouverte 2.0	-
+volt/osm_chargers.pack	*	tools/volt/osm_chargers_pack.py, OpenStreetMap	ODbL-1.0	ODbL
+osm_chargers.pack	*	tools/volt/osm_chargers_pack.py, OpenStreetMap	ODbL-1.0	ODbL
 irve_stations.pack	*	tools/volt/irve_pack.py, transport.data.gouv.fr	Licence Ouverte 2.0	-
 charge_tariffs.tsv.gz	*	see android/app/src/main/assets/volt/charge_tariffs_LICENSES.txt	Licence Ouverte 2.0	-
 charge_points.tsv.gz	*	see android/app/src/main/assets/volt/charge_tariffs_LICENSES.txt	Licence Ouverte 2.0	-

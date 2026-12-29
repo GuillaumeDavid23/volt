@@ -51,9 +51,11 @@ object IrvePack {
 
     /**
      * « [INVI] EES Saint Priest », « [PRIVEE] … »: their operator hides them from its own drivers, or tests them, but
-     * declares them open to all. Never a place to send a car with little battery.
+     * declares them open to all. Same thing for « Réservé exclusivement aux taxis », « Parking salariés »: the file
+     * says open to all, the name says who may enter. Never a place to send a car with little battery.
      */
-    private fun hidden(name: String) = name.startsWith('[') && HIDDEN.containsMatchIn(name)
+    private fun hidden(name: String) =
+        HIDDEN.containsMatchIn(name) || (RESERVED.containsMatchIn(name) && !CUSTOMERS.containsMatchIn(name))
 
     internal fun parse(line: String): ChargingStation? {
         val f = line.split('\t')
@@ -61,14 +63,7 @@ object IrvePack {
         val lat = f[1].toDoubleOrNull() ?: return null
         val lon = f[2].toDoubleOrNull() ?: return null
         val kw = f[3].toDoubleOrNull() ?: return null
-        val connectors = f[4].mapNotNull {
-            when (it) {
-                'C' -> Connector.CCS
-                'T' -> Connector.TYPE2
-                'H' -> Connector.CHADEMO
-                else -> null
-            }
-        }.toSet()
+        val connectors = connectors(f[4])
         return ChargingStation(
             id = f[0],
             name = f[7],
@@ -91,13 +86,37 @@ object IrvePack {
             // Optional thirteenth column (packs built since 27/12/2026).
             fastPointCount = f.getOrNull(FAST)?.trim()?.toIntOrNull(),
             hours = f.getOrNull(HOURS)?.trim()?.ifEmpty { null }?.let { if (it == ALWAYS) ALWAYS else it },
+            // Optional fourteenth column (packs built since 28/12/2026).
+            doubts = f.getOrNull(DOUBTS)?.let(ChargerDoubt::of).orEmpty(),
         )
     }
 
-    private val HIDDEN = Regex("^\\[(INVI|PRIV|PRIVEE|TEST)]", RegexOption.IGNORE_CASE)
+    private val HIDDEN = Regex("^(\\[(INVI|PRIV|PRIVEE|TEST)]|\\(PRIV[EÉ]E?\\))", RegexOption.IGNORE_CASE)
+
+    /** Only wordings seen in the national file; « Colis Privé », « La Flotte en Ré » or « Réserve » are places. */
+    private val RESERVED = Regex(
+        "R[EÉ]SERV[EÉ]E?S? (EXCLUSIVEMENT )?(AUX?|À) |BASE ARRI[EÈ]RE TAXI|PARKING FLOTTE|" +
+            "SALARI[EÉ]S|COLLABORATEURS|EMPLOY[EÉ]E?S|\\bPERSONNEL\\b",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** « Collaborateurs & clients », « réservé aux employés et à la clientèle »: a driver may charge there. */
+    private val CUSTOMERS = Regex("CLIENT", RegexOption.IGNORE_CASE)
+
+    /** C = CCS, T = Type 2, H = CHAdeMO; other letters are left out. */
+    fun connectors(letters: String): Set<Connector> = letters.mapNotNull {
+        when (it) {
+            'C' -> Connector.CCS
+            'T' -> Connector.TYPE2
+            'H' -> Connector.CHADEMO
+            else -> null
+        }
+    }.toSet()
+
     private const val TOWN = 10
     private const val HOURS = 11
     private const val FAST = 12
+    private const val DOUBTS = 13
     private const val ALWAYS = "24/7"
 }
 

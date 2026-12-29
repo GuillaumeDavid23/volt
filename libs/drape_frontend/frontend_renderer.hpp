@@ -512,6 +512,7 @@ private:
   };
   FrameData m_frameData;
   FollowFrameRate m_followFrameRate;
+  base::Timer m_lastPositionTimer;
 
 #ifdef DEBUG
   bool m_isTeardowned;

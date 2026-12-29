@@ -49,7 +49,8 @@ object EnergyLabViews {
             (if (c.active) "active" else "not active") +
             ", ${c.trips} windows, ${fmt("%.0f", c.km)} km, factor ${fmt("%.2f", c.globalFactor)}" +
             (if (c.measured) ", from OBD2 levels" else ", from typed or estimated levels") +
-            (c.legacyFactor?.let { ", older engine factor ${fmt("%.2f", it)} kept, not applied" } ?: "")
+            (c.legacyFactor?.let { ", older engine factor ${fmt("%.2f", it)} kept, not applied" } ?: "") +
+            (if (c.startFactor > 1) ", started from ${fmt("%.2f", c.startFactor)}" else "")
         return EnergyReportView(
             engineVersion = report.engineVersion,
             predictedKwh = p.centralKwh,

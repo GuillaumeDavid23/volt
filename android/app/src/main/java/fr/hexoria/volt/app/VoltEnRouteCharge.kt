@@ -81,6 +81,9 @@ object VoltEnRouteCharge {
     private var tickedStop: String? = null
     private var search: Search? = null
     private var searching = false
+
+    /** The first levels on the present route are in the log. */
+    private var told = false
     private var searchedAtMs = 0L
     private var spokenNeed = ChargeNeed.NONE
 
@@ -153,6 +156,7 @@ object VoltEnRouteCharge {
         val job = job(app, info, prefs, now)
         nextStopArrival = job?.arrival?.takeIf { it.atStop && !job.nearestOnly }
         arrivalAfterCharges = job?.afterCharges
+        if (job != null && !told) tell(job)
         // Not once at the charger, nor while a charge is followed.
         val nextCharger = nextCharge?.takeIf { job != null }?.let { VoltAutoStops.chargeEntry(it) }?.stationId
         VoltNextStopStatus.check(app, nextCharger, job?.whole, now)
@@ -160,6 +164,18 @@ object VoltEnRouteCharge {
         VoltSpareCharge.update(app, job?.whole?.takeIf { watch?.need == ChargeNeed.NONE }, now)
         val reserve = if (job?.arrival?.atStop == true) prefs.stationMinSocPercent else prefs.arrivalMinSocPercent
         VoltRoadLevel.onNavigationUpdate(app, info, job?.arrival, reserve)
+    }
+
+    /** Once a route: its first levels, to compare with those the driver accepted ([VoltChargeReplan]). */
+    private fun tell(job: Job) {
+        told = true
+        val at = job.arrival
+        val level = VoltVehicle.freshBattery()?.socPercent
+        Log.i(
+            TAG,
+            "Route of ${job.corridor.lengthKm} km from $level %: ${at.percent} % in ${at.remainingKm} km " +
+                "(stop: ${at.atStop}), ${job.afterCharges} % at the end",
+        )
     }
 
     private fun listen() {
@@ -183,6 +199,7 @@ object VoltEnRouteCharge {
     internal fun onRouteBuilt() {
         generation++
         corridor = null
+        told = false
         lastTickMs = 0
         search = null
         // Its station was chosen for the route just left.

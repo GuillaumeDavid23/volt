@@ -18,6 +18,11 @@ import fr.hexoria.volt.ev.ask.DriverNotice
 import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ArrivalNow
+import fr.hexoria.volt.ev.charge.EnRouteChargePlanner
+import fr.hexoria.volt.ev.energy.TripMemory
+import fr.hexoria.volt.ev.energy.TripTarget
+import fr.hexoria.volt.ev.energy.WeatherField
+import fr.hexoria.volt.ev.energy.WeatherPoint
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -112,6 +117,10 @@ class VoltNextStopStatusTest {
         VoltNextStopStatus.reset()
         VoltNextStopStatus.stationsAlong = VoltRouteCharging::stationsAlong
         VoltAutoStops.clear()
+        VoltVehicle.setWeather(null)
+        VoltVehicle.tripMemories.target = null
+        VoltVehicle.tripMemories.last = null
+        VoltVehicle.routeChanged()
         VoltChargeAvailability.forgetForTests()
         mocks.asReversed().forEach { it.close() }
         VoltGarage.resetForTests()
@@ -128,7 +137,7 @@ class VoltNextStopStatusTest {
     private fun trip(drivenKm: Double): VoltSpareCharge.Trip {
         val left = LENGTH_KM - drivenKm
         val rest = corridor.segmentsAhead(left)
-        val percent = 60.0 - VoltVehicle.estimator.routeKwh(rest) /
+        val percent = 60.0 - VoltVehicle.estimator.withTripRatio(VoltVehicle.inTripRatio()).routeKwh(rest) /
             VoltVehicle.planningProfile().usableCapacityKwh * 100
         return VoltSpareCharge.Trip(corridor, rest, ArrivalNow(now, left, percent, percent - 5))
     }
@@ -166,6 +175,42 @@ class VoltNextStopStatusTest {
         assertFalse(VoltStopAdder.busy)
         assertEquals(DriverNotice.STOP_REPLACED, told.last())
         assertFalse("nothing was only told", DriverNotice.CHARGER_OUT in told)
+    }
+
+    /** Rain and a car that uses more than expected cost the way to the new charger, and are not forgotten after. */
+    @Test
+    fun rainAndWhatTheTripShowedCountForTheNewCharger() {
+        look()
+        look()
+        val expected = asked()!!.swap.stop.arrivalSocPercent
+        VoltNextStopStatus.reset()
+
+        val time = System.currentTimeMillis()
+        val rain = (0..LENGTH_KM.toInt() step 20).map {
+            WeatherPoint(lat(it.toDouble()), 5.0, time, 15.0, 0.0, 0.0, 8.0, time)
+        }
+        VoltVehicle.setWeather(WeatherField(rain, time))
+        val target = TripTarget("car", "there")
+        VoltVehicle.tripMemories.target = { target }
+        VoltVehicle.tripMemories.last = TripMemory(target, time, 1.2, 12.0, 10.0, true, listOf(10.0))
+        VoltVehicle.routeChanged()
+        assertEquals(1.2, VoltVehicle.inTripRatio(), 0.0)
+        look()
+        look()
+        val question = asked()!!
+        val estimator = VoltVehicle.estimator.withTripRatio(1.2)
+        val used = estimator.routeKwh(EnRouteChargePlanner.until(trip(10.0).rest, 54.0)) /
+            VoltVehicle.planningProfile().usableCapacityKwh * 100
+        val arrival = question.swap.stop.arrivalSocPercent
+        assertEquals(60.0 - used, arrival, 0.5)
+        assertTrue("$arrival after $expected", arrival < expected - 5)
+
+        DriverQuestions.board.answer(question.id, DriverAnswer.Yes)
+        core.`when`<Int> { Framework.nativeVoltStopStatus() }.thenReturn(ADDED)
+        VoltStopAdder.tick(app, now)
+        VoltVehicle.routeChanged()
+        assertEquals("still counted on the new route", 1.2, VoltVehicle.inTripRatio(), 0.0)
+        assertEquals(question.swap.arrivalPercent, VoltEnRouteCharge.plannedArrivalPercent!!, 0.0)
     }
 
     @Test

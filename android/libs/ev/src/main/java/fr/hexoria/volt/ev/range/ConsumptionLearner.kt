@@ -17,6 +17,9 @@ import fr.hexoria.volt.ev.obd.PolarityEnergy
  * not applied ([forEngine]).
  * @param samples the learning windows ([EnergyCalibration]), newest last, at most [ConsumptionLearner.MAX_SAMPLES].
  * @param legacyFactor factor learned against an older engine, kept for reference only (never applied).
+ * @param earlier windows learned with [EnergyEngine.PREVIOUS_VERSION], leaving as new ones come. How fast the level
+ * fell for a measured energy owes nothing to the engine and goes on; their consumption only counts when it is above
+ * the model's ([startingFrom]).
  */
 data class LearnedConsumption(
     val factor: Double = 1.0,
@@ -28,9 +31,10 @@ data class LearnedConsumption(
     val legacyFactor: Double? = null,
     /** Where the factor starts from, given by the driver's dashboard ([DashboardFigures]); never stored nor learned. */
     val prior: Double = 1.0,
+    val earlier: List<CalibrationSample> = emptyList(),
 ) {
     /** Whether the factor rests on enough driving to change estimates. */
-    val active: Boolean get() = trips >= MIN_TRIPS && km >= MIN_KM
+    val active: Boolean get() = enough(trips, km)
 
     /** The factor to apply: 1.0 until [active]. */
     val effectiveFactor: Double get() = if (active) factor else 1.0
@@ -43,7 +47,7 @@ data class LearnedConsumption(
     val confidence: LearningConfidence
         get() {
             if (!active) return LearningConfidence.NONE
-            val kept = EnergyCalibration.inliers(EnergyCalibration.consumptionOnly(samples))
+            val kept = EnergyCalibration.inliers(consumption)
             val keptKm = kept.sumOf { it.km }
             val weight = keptKm / (keptKm + EnergyCalibration.GLOBAL_PRIOR_KM)
             return when {
@@ -68,9 +72,42 @@ data class LearnedConsumption(
 
     /** How much faster the level falls with the battery at [packTempC] ([EnergyCalibration.levelFactor]). */
     fun levelFactorFor(packTempC: Double?): Double =
-        if (active) EnergyCalibration.levelFactor(samples, packTempC) else 1.0
+        if (active || earlierActive) EnergyCalibration.levelFactor(earlier + samples, packTempC) else 1.0
 
-    private val consumption: List<CalibrationSample> by lazy { EnergyCalibration.consumptionOnly(samples) }
+    private val earlierActive: Boolean get() = enough(earlier.size, earlier.sumOf { it.km })
+
+    private val consumption: List<CalibrationSample> by lazy { consumptionOf(samples) }
+
+    /** The consumption part of the windows [of] this engine, the level's part being known from [earlier] too. */
+    internal fun consumptionOf(of: List<CalibrationSample>): List<CalibrationSample> =
+        EnergyCalibration.consumptionOnly(earlier + of).drop(earlier.size)
+
+    /**
+     * What [earlier] says of the consumption, above the model's only: 1.0 when it was found thrifty. Without the rainy
+     * windows: that engine counted too little for the rain, this one counts it, and it would be there twice.
+     */
+    val earlierFactor: Double by lazy {
+        val dry = EnergyCalibration.consumptionOnly(earlier).filter { !it.wet }
+        val kept = EnergyCalibration.inliers(dry)
+        if (enough(
+                dry.size,
+                dry.sumOf {
+                    it.km
+                },
+            )
+        ) {
+            EnergyCalibration.globalFactor(kept).coerceIn(1.0, ConsumptionLearner.MAX_FACTOR)
+        } else {
+            1.0
+        }
+    }
+
+    /**
+     * With the factor the learning starts from: the [dashboard]'s, or [earlierFactor] when it asks for more. A lower
+     * one is not applied: it may have been the wind behind or the way down, which it was not compared with.
+     */
+    fun startingFrom(dashboard: Double): LearnedConsumption =
+        copy(prior = if (earlierFactor > 1) maxOf(dashboard, earlierFactor) else dashboard)
 
     /**
      * This knowledge for [engine]: unchanged when learned against it, otherwise started again from the physics model,
@@ -79,13 +116,21 @@ data class LearnedConsumption(
      */
     fun forEngine(engine: String): LearnedConsumption = when {
         engineVersion == engine -> this
-        trips == 0 -> LearnedConsumption(engineVersion = engine)
-        else -> LearnedConsumption(engineVersion = engine, legacyFactor = factor)
+
+        trips == 0 -> LearnedConsumption(engineVersion = engine, legacyFactor = legacyFactor)
+
+        else -> LearnedConsumption(
+            engineVersion = engine,
+            legacyFactor = factor,
+            earlier = if (engineVersion == EnergyEngine.PREVIOUS_VERSION) samples else emptyList(),
+        )
     }
 
     companion object {
         const val MIN_TRIPS = 2
         const val MIN_KM = 40.0
+
+        private fun enough(trips: Int, km: Double) = trips >= MIN_TRIPS && km >= MIN_KM
 
         /** The learned median carries at least 3/4 of the factor (300 km of inlier windows)… */
         const val HIGH_WEIGHT = 0.75
@@ -334,7 +379,7 @@ class ConsumptionLearner(
             packTempC = if (packTempKm > 0) packTempSum / packTempKm else null,
         )
         val samples = (learned.samples + sample).takeLast(MAX_SAMPLES)
-        val kept = EnergyCalibration.inliers(EnergyCalibration.consumptionOnly(samples))
+        val kept = EnergyCalibration.inliers(learned.consumptionOf(samples))
         // An outlier is kept in the history (it may be the first of a real change) but moves nothing now.
         val target = EnergyCalibration.globalFactor(kept)
         val factor = target.coerceIn(
@@ -347,6 +392,7 @@ class ConsumptionLearner(
             km = learned.km + windowKm,
             measured = (learned.trips == 0 || learned.measured) && measuredWindow,
             samples = samples,
+            earlier = learned.earlier.takeLast(MAX_SAMPLES - samples.size),
         )
         onLearned(learned)
     }
@@ -356,9 +402,10 @@ class ConsumptionLearner(
      * battery added to the older windows then moves to the level factor at once, or it would count twice meanwhile.
      */
     private fun before(samples: List<CalibrationSample>): Double {
-        val firstSplit = samples.last().energyRatio != null && learned.samples.none { it.energyRatio != null }
+        val before = learned.earlier + learned.samples
+        val firstSplit = samples.last().energyRatio != null && before.none { it.energyRatio != null }
         if (!firstSplit || learned.samples.isEmpty()) return learned.factor
-        val old = EnergyCalibration.consumptionOnly(samples).dropLast(1)
+        val old = learned.consumptionOf(samples).dropLast(1)
         return EnergyCalibration.globalFactor(EnergyCalibration.inliers(old))
     }
 

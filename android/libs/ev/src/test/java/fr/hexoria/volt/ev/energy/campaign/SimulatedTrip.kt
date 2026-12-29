@@ -89,6 +89,7 @@ class SimulatedTrip(
         { VoltVehicle.followedKwh(it, nowMs = now) },
         { VoltVehicle.profile.usableCapacityKwh },
         { now },
+        standingKwh = { ms, at, raw -> VoltVehicle.standingKwh(ms, at, raw, now) },
     )
 
     init {
@@ -97,11 +98,12 @@ class SimulatedTrip(
         VoltVehicle.useEnergyModel(EnergyParamsCatalog.forProfile(profile), LearnedConsumption())
         val from = if (car.headwindKmh < 0) 180.0 else 0.0
         val wind = abs(car.headwindKmh) / KMH_PER_MPS / PhysicsEnergyModel.WIND_AT_CAR_HEIGHT
+        val rain = if (car.rainWhKm > 0) PhysicsEnergyModel.HEAVY_RAIN_MM_H else 0.0
         val hours = List(HOURS) { now + it * MS_PER_MIN * 60 }
         VoltVehicle.setWeather(
             WeatherField(
                 hours.flatMap { hour ->
-                    List(PLACES) { WeatherPoint(LAT + it * PLACES_DEG, LON, hour, car.tempC, wind, from, 0.0, now) }
+                    List(PLACES) { WeatherPoint(LAT + it * PLACES_DEG, LON, hour, car.tempC, wind, from, rain, now) }
                 },
                 now,
             ),

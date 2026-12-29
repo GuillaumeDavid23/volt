@@ -201,6 +201,8 @@ public class LocationHelper
   @SuppressLint("MissingPermission")
   private void replaceProvider(boolean nativeOnly)
   {
+    // VoltNav: Google's positions stopped: the time already without any counts, « position lost » is not told later.
+    final boolean positionsStopped = nativeOnly && mLastUsableFusedFixNanos >= 0;
     mNativeFallback = nativeOnly;
     clearFusedAcquisition();
     final BaseLocationProvider.Listener listener = createProviderListener();
@@ -212,8 +214,11 @@ public class LocationHelper
     {
       if (LocationUtils.checkLocationPermission(mContext))
       {
-        mHandler.removeCallbacks(mLocationTimeoutRunnable);
-        mHandler.postDelayed(mLocationTimeoutRunnable, LOCATION_UPDATE_TIMEOUT_MS);
+        if (!positionsStopped)
+        {
+          mHandler.removeCallbacks(mLocationTimeoutRunnable);
+          mHandler.postDelayed(mLocationTimeoutRunnable, LOCATION_UPDATE_TIMEOUT_MS);
+        }
         mLocationProvider.start(mInterval);
       }
       else

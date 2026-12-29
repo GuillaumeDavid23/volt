@@ -39,10 +39,11 @@ tags: [reroute]
       - assertVisible:
           id: start
           enabled: true
+      # An answer may change the plan: the sheet is then back at its top, without the button.
       - extendedWaitUntil:
-          visible:
+          notVisible:
             id: volt_trip_check_availability
-            enabled: true
+            enabled: false
           timeout: 180000
       - waitForAnimationToEnd
 - runFlow:
@@ -63,7 +64,13 @@ tags: [reroute]
           element:
             id: volt_trip_stop_line2
           direction: UP
-          timeout: 60000
+          timeout: 20000
+          optional: true
+      - scrollUntilVisible:
+          element:
+            id: volt_trip_stop_line2
+          direction: DOWN
+          timeout: 40000
 - waitForAnimationToEnd
 # A stop touched opens its lines, the state is on the last one.
 - runFlow:

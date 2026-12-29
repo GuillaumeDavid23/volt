@@ -77,7 +77,7 @@ class ConsumptionLearnerTest {
     @Test
     fun aLevelTypedAfterAChargeTeachesNothing() {
         var now = 1_000L
-        val estimate = SocEstimator({ km, _ -> km * 0.18 }, { capacity }, { now })
+        val estimate = SocEstimator({ it.lengthKm * 0.18 }, { capacity }, { now })
         estimate.onSegment = learner::onSegment
         fun drive60Km() = repeat(2_400) {
             now += 1_000
@@ -122,7 +122,7 @@ class ConsumptionLearnerTest {
     @Test
     fun socEstimatorReportsTheStretchBetweenTwoReliableLevels() {
         var now = 0L
-        val estimator = SocEstimator({ km, _ -> km * 0.15 }, { capacity }, { now })
+        val estimator = SocEstimator({ it.lengthKm * 0.15 }, { capacity }, { now })
         val segments = mutableListOf<EnergySegment>()
         estimator.onSegment = { segments += it }
         estimator.anchor(typed(80.0, 0))

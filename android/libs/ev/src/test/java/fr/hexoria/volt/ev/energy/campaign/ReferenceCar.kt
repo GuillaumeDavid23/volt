@@ -21,13 +21,20 @@ class ReferenceCar(
     val tempC: Double,
     val excess: Double = 0.0,
 ) {
+    /** Wind the car drives into, felt by the air part (b v²) alone. */
+    var headwindKmh = 0.0
+        private set
+
     /** Battery side consumption at a steady speed, on a flat road. */
     data class Published(val kmh: Double, val whKm: Double)
 
     private val square = (road(fast) - road(slow)) / (fast.kmh * fast.kmh - slow.kmh * slow.kmh)
     private val constant = road(slow) - square * slow.kmh * slow.kmh
 
-    fun whKm(kmh: Double): Double = (constant + square * kmh * kmh + ACCESSORY_W / kmh) * (1 + excess)
+    fun whKm(kmh: Double): Double {
+        val air = kmh + headwindKmh
+        return (constant + square * air * air + ACCESSORY_W / kmh) * (1 + excess)
+    }
 
     private fun road(p: Published) = p.whKm - ACCESSORY_W / p.kmh
 
@@ -37,8 +44,8 @@ class ReferenceCar(
         return (km * whKm(kmh) / WH_PER_KWH + slope) / usableKwh * PERCENT
     }
 
-    fun with(usableKwh: Double = this.usableKwh, excess: Double = this.excess) =
-        ReferenceCar(usableKwh, massKg, slow, fast, tempC, excess)
+    fun with(usableKwh: Double = this.usableKwh, excess: Double = this.excess, headwindKmh: Double = 0.0) =
+        ReferenceCar(usableKwh, massKg, slow, fast, tempC, excess).also { it.headwindKmh = headwindKmh }
 
     companion object {
         private const val ACCESSORY_W = 500.0

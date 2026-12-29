@@ -1,0 +1,10 @@
+# Step of online.sh: from a fresh start, type ${QUERY} in the search; online.sh then reads the list over time.
+appId: fr.hexoria.volt.debug
+---
+- launchApp:
+    stopApp: true
+- runFlow: ../sub/home.yaml
+- runFlow:
+    file: ../sub/search.yaml
+    env:
+      QUERY: ${QUERY}

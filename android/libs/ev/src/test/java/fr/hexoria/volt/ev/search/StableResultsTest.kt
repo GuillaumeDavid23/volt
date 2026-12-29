@@ -29,6 +29,49 @@ class StableResultsTest {
     }
 
     @Test
+    fun anOnlineRowNamedAsTypedGoesBeforeLocalRowsNamedLessWellAtTheLastLocalBatch() {
+        val s = StableResults<String>()
+        s.start(1, "vienne")
+        val bus = row("Vienne Bus", 45.52, 4.87)
+        val hotel = row("Hôtel du Rhône", 45.52, 4.87)
+        s.onLocal(1, listOf(hotel), 0, last = false)
+        s.tick()
+        val town = row("Vienne", 45.525, 4.874, ResultSource.ONLINE)
+        val other = row("Rue de Paris", 45.52, 4.86, ResultSource.ONLINE)
+        // Before the engine's last batch the online rows only come below: the shown row does not move.
+        assertTrue(s.onOnline(1, listOf(other, town)))
+        assertEquals("Hôtel du Rhône", names(s).first())
+        // The last batch reorders once: relevance before provenance, local rows in their order among themselves.
+        assertTrue(s.onLocal(1, listOf(hotel, bus), 300, last = true))
+        assertEquals(listOf("Vienne", "Hôtel du Rhône", "Vienne Bus", "Rue de Paris"), names(s))
+    }
+
+    @Test
+    fun onlineRowsArrivingAfterTheLastLocalBatchNeverMoveTheShownRows() {
+        val s = StableResults<String>()
+        s.start(1, "vienne")
+        val bus = row("Vienne Bus", 45.52, 4.87)
+        val hotel = row("Hôtel du Rhône", 45.52, 4.87)
+        s.onLocal(1, listOf(hotel, bus), 0, last = true)
+        val shown = names(s)
+        // Even named exactly as typed, a late online row goes below what the user may already be reading.
+        assertTrue(s.onOnline(1, listOf(row("Vienne", 45.525, 4.874, ResultSource.ONLINE))))
+        assertEquals(shown, names(s).take(shown.size))
+        assertEquals("Vienne", names(s).last())
+    }
+
+    @Test
+    fun aTouchedListKeepsItsRowsWhenAnOnlineRowNamedAsTypedComes() {
+        val s = StableResults<String>()
+        s.start(1, "vienne")
+        s.onLocal(1, listOf(row("Hôtel du Rhône", 45.52, 4.87)), 0, last = true)
+        s.hold(true)
+        s.hold(false)
+        s.onOnline(1, listOf(row("Vienne", 45.525, 4.874, ResultSource.ONLINE)))
+        assertEquals("Hôtel du Rhône", names(s).first())
+    }
+
+    @Test
     fun aTownRowTouchedIsNotReplacedByTheStationNamedAfterIt() {
         val s = StableResults<String>()
         s.start(1, "vienne")

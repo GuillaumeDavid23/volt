@@ -1,0 +1,27 @@
+# VoltNav online search relay on the VPS (docs/volt/ONLINE_SEARCH.md), installed by deploy.sh in /opt/voltnav/search.
+# No published port: Caddy reaches it on Docker's private network (search.caddy). The image is pinned by digest.
+services:
+  voltnav-search:
+    image: python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc
+    container_name: voltnav-search
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command: ["python3", "-I", "-u", "-B", "/app/server.py", "--host", "0.0.0.0", "--port", "8787", "--provider", "ign"]
+    volumes: ["./app:/app:ro"]
+    networks: [caddy]
+    mem_limit: 128m
+    pids_limit: 64
+    cpus: 0.5
+    # Lines hold the method, the path, the status and the duration only (server.py).
+    logging: {driver: json-file, options: {max-size: "1m", max-file: "2"}}
+    healthcheck:
+      test: ["CMD", "python3", "-I", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8787/healthz', timeout=3)"]
+      interval: 5m
+      start_period: 10s
+networks:
+  caddy:
+    name: ${CADDY_NETWORK:-mana-metric_default}
+    external: true

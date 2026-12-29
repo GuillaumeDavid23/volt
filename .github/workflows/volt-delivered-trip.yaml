@@ -656,8 +656,11 @@ jobs:
         include:
           - { name: the notification of the charge, report: note, story: charge, start: 58 }
           - { name: a charge taken off among several, report: fewer, story: fewer, from: 49.8941 2.2957, dest: La Fl.che, typed: La Fleche, start: 58, fresh: France_Pays de la Loire_Sarthe }
+          - { name: the app closed while the car drives 15 km, report: carried-15, story: carried, start: 90, km: 15, dest: Le Havre }
+          - { name: the app closed while the car drives 20 km, report: carried-20, story: carried, start: 90, km: 20, dest: Le Havre }
     env:
       CAR: electric
+      VOLT_KM: ${{ matrix.km }}
       VOLT_STORY: ${{ matrix.story }}
       VOLT_FROM: ${{ matrix.from }}
       VOLT_TYPED: ${{ matrix.typed }}

@@ -359,7 +359,7 @@ fi
 if [ "${VOLT_STORY:-}" = carried ]; then
   # The app is closed on the way and the car drives on: what it used meanwhile is counted once the trip is resumed.
   VOLT_REAL=yes drive go 5 && drive levels || exit
-  for km in 5 15 20; do
+  for km in ${VOLT_KM:-5 15 20}; do
     drive carried "$km" || exit
     open_app
     flow "the trip is resumed $km km further on" interruptions/resume.yaml DEST="$DEST" PASS_LEVEL=yes || exit

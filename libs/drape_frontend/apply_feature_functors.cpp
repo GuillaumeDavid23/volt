@@ -426,9 +426,10 @@ void ApplyPointFeature::ProcessPointRules(drule::SymbolRule const * symbolRule, 
     params.m_posZ = m_posZ;
     params.m_hasArea = HasArea();
     params.m_prioritized = createdByEditor;
-    // Volt: the arrow of the next turn matters more than the traffic lights under it.
+    // Volt: the arrow of the next turn matters more than the traffic lights and the named places under it. The symbols
+    // without a name, like the speed cameras, stay.
     static uint32_t const kTrafficSignals = classif().GetTypeByPath({"highway", "traffic_signals"});
-    params.m_avoidsObstacles = feature::TypesHolder(m_f).Has(kTrafficSignals);
+    params.m_avoidsObstacles = captionRule || feature::TypesHolder(m_f).Has(kTrafficSignals);
     if (obsoleteInEditor)
       params.m_maskColor = kPoiDeletedMaskColor;
 
@@ -461,6 +462,7 @@ void ApplyPointFeature::ProcessPointRules(drule::SymbolRule const * symbolRule, 
     params.m_depth = PriorityToDepth(captionRule->priority, drule::caption, 0);
     params.m_hasArea = HasArea();
     params.m_createdByEditor = createdByEditor;
+    params.m_avoidsObstacles = true;
 
     ASSERT(!(symbolRule && params.m_titleDecl.m_anchor == dp::Anchor::Center),
            ("A `text-offset: *` is not set in styles.", m_f.GetID(), m_f.DebugString()));
@@ -486,6 +488,7 @@ void ApplyPointFeature::ProcessPointRules(drule::SymbolRule const * symbolRule, 
     params.m_depth = PriorityToDepth(houseNumberRule->priority, drule::caption, 0);
     params.m_hasArea = HasArea();
     params.m_createdByEditor = createdByEditor;
+    params.m_avoidsObstacles = true;
 
     // If icon or main text exists then put housenumber above them.
     if (symbolRule || captionRule)

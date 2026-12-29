@@ -29,7 +29,7 @@ void MapContextTracker::SetHouseNumbers(std::shared_ptr<std::vector<FeatureID> c
 
 void MapContextTracker::StopNavigation()
 {
-  m_context = {.m_energy = m_context.m_energy};
+  m_context = {.m_energy = m_context.m_energy, .m_appDrawsChargers = m_context.m_appDrawsChargers};
   m_roadChangeSinceSec.reset();
 }
 

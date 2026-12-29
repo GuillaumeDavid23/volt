@@ -1,10 +1,12 @@
 package fr.hexoria.volt.ev
 
+import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Max DC power the car accepts as a function of SoC, linear between points.
+ * Max DC power that reaches the battery as a function of SoC, linear between points. The published charging times
+ * these curves are checked on already hold the losses of the car.
  *
  * @param points (socPercent, kW) pairs, sorted by SoC, covering 0..100.
  */
@@ -18,6 +20,9 @@ class ChargingCurve(val points: List<Pair<Double, Double>>) {
     /** Highest power on the curve: what the car can take at best, whatever the station. */
     val peakKw: Double = points.maxOf { it.second }
 
+    /** A more powerful station charges no faster. */
+    val usefulStationKw: Double = peakKw / ChargeStopEnergy.DC_EFFICIENCY
+
     fun powerKw(socPercent: Double): Double {
         val soc = socPercent.coerceIn(0.0, 100.0)
         val upper = points.indexOfFirst { it.first >= soc }
@@ -28,7 +33,14 @@ class ChargingCurve(val points: List<Pair<Double, Double>>) {
     }
 
     /**
-     * Charging time in seconds from [fromSoc] to [toSoc], limited by the station power.
+     * Power stored at [socPercent] on a station of [stationMaxKw]: what the car takes, or what is left of the power of
+     * the station after the losses on the way. The two are never lost twice.
+     */
+    fun storedKw(socPercent: Double, stationMaxKw: Double): Double =
+        min(powerKw(socPercent), stationMaxKw * ChargeStopEnergy.DC_EFFICIENCY)
+
+    /**
+     * Charging time in seconds from [fromSoc] to [toSoc], limited by the station power, losses included.
      * Integrated in 0.5 % steps: precise enough for planning and cheap.
      */
     fun chargeTimeS(fromSoc: Double, toSoc: Double, usableCapacityKwh: Double, stationMaxKw: Double): Double {
@@ -37,7 +49,7 @@ class ChargingCurve(val points: List<Pair<Double, Double>>) {
         var soc = fromSoc
         while (soc < toSoc) {
             val next = min(soc + STEP, toSoc)
-            val kw = max(min(powerKw((soc + next) / 2), stationMaxKw), MIN_POWER_KW)
+            val kw = max(storedKw((soc + next) / 2, stationMaxKw), MIN_POWER_KW)
             val kwh = (next - soc) / 100.0 * usableCapacityKwh
             seconds += kwh / kw * 3600.0
             soc = next

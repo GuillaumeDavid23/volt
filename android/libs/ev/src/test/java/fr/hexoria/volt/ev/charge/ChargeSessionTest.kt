@@ -19,10 +19,22 @@ class ChargeSessionTest {
         val p10 = s.progressAt(10 * min)
         // 76 kW between 21 and 48 %: about 12 points in 10 minutes for 46.3 kWh at 93 %.
         assertTrue("soc ${p10.socPercent}", p10.socPercent in 40.0..50.0)
-        assertEquals(76.0, s.progressAt(5 * min).powerKw, 1.0)
+        assertEquals("76 kW into the battery, the losses on top", 76.0 / 0.93, s.progressAt(5 * min).powerKw, 1.0)
         assertTrue(p10.remainingMin > 10)
         assertEquals(p10.storedKwh / 0.93, p10.deliveredKwh, 1e-9)
         assertTrue(p10.uncertaintyPoints > 2.0)
+    }
+
+    /** The losses were taken off the car's curve here and not in the plan: the followed charge was said longer. */
+    @Test
+    fun aFollowedChargeLastsWhatThePlanSaid() {
+        for (kw in listOf(50.0, 100.0, 150.0)) {
+            val s = ChargeSession(car, ChargerKind.DC, kw, ChargeStart(15.0, 2.0, 0L), 80.0)
+            val planned = e208.dcCurve.chargeTimeS(15.0, 80.0, e208.usableCapacityKwh, kw) / 60
+            assertEquals("$kw kW", planned, s.progressAt(0).remainingMin, 0.1)
+            assertEquals("$kw kW", 80.0, s.progressAt((planned * min).toLong()).socPercent, 1.0)
+            assertTrue("never more than the station gives", s.progressAt(5 * min).powerKw <= kw)
+        }
     }
 
     @Test

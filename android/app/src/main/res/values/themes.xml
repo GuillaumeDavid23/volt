@@ -46,6 +46,10 @@
     <item name="buttonBarPositiveButtonStyle">@style/Volt.Fin2.Dialog.Positive</item>
     <item name="buttonBarNegativeButtonStyle">@style/Volt.Fin2.Dialog.Text</item>
     <item name="buttonBarNeutralButtonStyle">@style/Volt.Fin2.Dialog.Text</item>
+    <!-- Asked for by mtrl_alert_dialog (Volt.Fin2.AlertDialog.Compat): without them a plain AlertDialog crashes. -->
+    <item name="materialAlertDialogTitlePanelStyle">@style/MaterialAlertDialog.MaterialComponents.Title.Panel</item>
+    <item name="materialAlertDialogTitleIconStyle">@style/MaterialAlertDialog.MaterialComponents.Title.Icon</item>
+    <item name="materialAlertDialogButtonSpacerVisibility">@integer/mtrl_view_invisible</item>
     <item name="materialAlertDialogTitleTextStyle">@style/Volt.Fin2.Dialog.Title</item>
     <item name="materialAlertDialogBodyTextStyle">@style/Volt.Fin2.Dialog.Body</item>
   </style>

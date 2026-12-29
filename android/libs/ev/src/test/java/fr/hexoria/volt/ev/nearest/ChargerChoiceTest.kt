@@ -1,6 +1,7 @@
 package fr.hexoria.volt.ev.nearest
 
 import fr.hexoria.volt.ev.Availability
+import fr.hexoria.volt.ev.ChargerDoubt
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.GridStationIndex
@@ -173,5 +174,23 @@ class ChargerChoiceTest {
         const val LON = 2.0
         const val KM_PER_DEGREE = 111.2
         const val KWH_KM = 0.17
+    }
+
+    @Test
+    fun `a charger to confirm leaves the list when three confirmed ones are there`() {
+        fun doubtful(id: String, km: Double, kw: Double = 100.0) =
+            station(id, km, kw).copy(doubts = setOf(ChargerDoubt.ID_CUT_SHORT))
+        val sure = listOf(station("a", 2.0), station("b", 3.0), station("c", 4.0))
+        assertEquals(listOf("a", "b", "c"), ChargerChoice.confirmedFirst(sure + doubtful("d", 0.5), full).map { it.id })
+        // Too few confirmed ones: it stays.
+        assertEquals(3, ChargerChoice.confirmedFirst(sure.take(2) + doubtful("d", 0.5), full).size)
+        // The only fast one within reach stays.
+        val slow = listOf(ac("a", 2.0), ac("b", 3.0), ac("c", 4.0))
+        assertEquals(
+            listOf("a", "b", "c", "d"),
+            ChargerChoice.confirmedFirst(slow + doubtful("d", 6.0), full).map { it.id },
+        )
+        val slowDoubt = doubtful("d", 6.0, kw = 7.0)
+        assertEquals(listOf("a", "b", "c"), ChargerChoice.confirmedFirst(slow + slowDoubt, full).map { it.id })
     }
 }

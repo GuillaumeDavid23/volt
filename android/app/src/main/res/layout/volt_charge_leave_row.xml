@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One departure of « Quand repartir ? » on the charging screen: when, the level then, and the arrival it gives. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:layout_marginTop="@dimen/volt_space_xs"
+  android:background="@drawable/bg_volt_leave_row"
+  android:minHeight="@dimen/volt_row_height"
+  android:orientation="vertical"
+  android:padding="@dimen/volt_space_s">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="true"
+    android:orientation="horizontal">
+
+    <TextView
+      android:id="@+id/volt_leave_when"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:textAppearance="@style/Volt.TextAppearance.RowTitle"
+      tools:text="Dans 10 min, à 21:13" />
+
+    <TextView
+      android:id="@+id/volt_leave_level"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="@dimen/volt_space_s"
+      android:textAppearance="@style/Volt.TextAppearance.Strong"
+      tools:text="72 %" />
+  </LinearLayout>
+
+  <TextView
+    android:id="@+id/volt_leave_then"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+    tools:text="Arrivée vers 22:40 avec 30 %" />
+
+  <TextView
+    android:id="@+id/volt_leave_earliest"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_xs"
+    android:background="@drawable/bg_volt_status_pill"
+    android:paddingStart="@dimen/volt_space_s"
+    android:paddingEnd="@dimen/volt_space_s"
+    android:text="@string/volt_charge_leave_earliest"
+    android:textAppearance="@style/Volt.TextAppearance.Tag"
+    android:visibility="gone" />
+</LinearLayout>

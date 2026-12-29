@@ -34,6 +34,10 @@ double SmoothAutoScale(double current, double target, double elapsedSec);
 /// the whole map turned with it: a small difference is mostly ignored, a real turn is followed at once.
 double SmoothCompass(double current, double target, double elapsedSec);
 
+/// Volt: direction in radians of the camera behind a car that is turned to `target`. The car turns first and the map
+/// follows it, so a roundabout does not swing the whole screen; the road ahead never leaves it.
+double SmoothDriveCamera(double current, double target, double elapsedSec);
+
 class MyPositionController
 {
 public:
@@ -193,6 +197,8 @@ private:
   double m_horizontalAccuracy;
   m2::PointD m_position;  // position in mercator.
   double m_drawDirection;
+  // In radians, the same as m_drawDirection except behind a car.
+  double m_cameraDirection = 0.0;
 
   bool m_enablePerspectiveInRouting;
   bool m_enableAutoZoomInRouting;

@@ -797,6 +797,66 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltParkedBesideTheRoa
   TEST(checkTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
 }
 
+// Router knowing one road beside the route, 25 m to its east: a ramp along a motorway.
+class RampRouter : public DummyRouter
+{
+public:
+  using DummyRouter::DummyRouter;
+
+  bool FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
+                                   EdgeProj & proj) override
+  {
+    TEST_GREATER(direction.y, 0.9, ("Direction of travel"));
+    proj.m_point = {mercator::GetSmPoint(kTestRoute.front(), 25.0, 0.0).x, point.y};
+    return mercator::DistanceOnEarth(proj.m_point, point) <= radius;
+  }
+};
+
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltMissedExitInsideTheRouteCorridor)
+{
+  TimedSignal builtSignal;
+  size_t counter = 0;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&builtSignal, &counter, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<RampRouter>(counter), nullptr);
+    m_session->SetRoutingCallbacks([&builtSignal](RoutesResult const &, RouterResultCode) {
+      builtSignal.Signal();
+    }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
+    m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(builtSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+
+  TimedSignal checkSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&checkSignal, this]
+  {
+    double t = 1000.0;
+    double northM = 0.0;
+    // One second at 72 km/h, |eastM| from the route.
+    auto const drive = [&](double eastM, bool hasBearing = true)
+    {
+      auto info = VoltFix(mercator::GetSmPoint(kTestRoute.front(), eastM, northM += 20.0), 20.0, t += 1.0);
+      if (hasBearing)
+        info.m_bearing = 0.0;
+      return m_session->OnLocationPositionChanged(info);
+    };
+    TEST(m_session->EnableFollowMode(), ());
+    for (double const eastM : {0.0, 6.0, 11.0, 14.0})
+      TEST_EQUAL(drive(eastM), SessionState::OnRoute, (eastM));
+    // Without a direction, no road can be told from its opposite carriageway.
+    for (int i = 0; i < 5; ++i)
+      TEST_EQUAL(drive(24.0, false /* hasBearing */), SessionState::OnRoute, (i));
+
+    TEST_EQUAL(drive(22.0), SessionState::OnRoute, ());
+    TEST_EQUAL(drive(24.0), SessionState::OnRoute, ());
+    TEST_EQUAL(drive(25.0), SessionState::RouteNeedRebuild, ("Half the 50 m that still count as on the route"));
+    TEST_EQUAL(drive(25.0), SessionState::RouteNeedRebuild, ("Guidance does not come back on the old route"));
+    TEST_EQUAL(drive(3.0), SessionState::OnRoute, ("The car does"));
+    checkSignal.Signal();
+  });
+  TEST(checkSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
+}
+
 // A position met during the preview (near the destination, before the car is back at the start) must not make guidance
 // start at the end of the route: progress never goes back, so only a rebuild would have ended it.
 UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltPreviewPositionDoesNotStartGuidanceAtTheEnd)

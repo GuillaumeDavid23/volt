@@ -5,6 +5,9 @@
 
 #include "drape_frontend/animation_constants.hpp"
 #include "drape_frontend/animation_system.hpp"
+#include "drape_frontend/my_position_controller.hpp"
+
+#include "routing/base/followed_polyline.hpp"
 
 #include "geometry/mercator.hpp"
 #include "geometry/parametrized_segment.hpp"
@@ -429,6 +432,66 @@ UNIT_TEST(VehicleMotion_LostAndFoundSignal)
   gps.m_lostToSec = 24.5;
   Compare("50 km/h, no fix for 5 s", MakeDrive(13.9, {{60.0, 0.0, 0.0}}), gps,
           [](Quality const & before, Quality const & after) { TEST_LESS(after.m_backward, 0.001, (before, after)); });
+}
+
+// Maps draw a roundabout with a few straight segments. The direction of a segment changes at once on each vertex and
+// the vehicle turned by jerks, although the driver holds the wheel still.
+UNIT_TEST(VehicleMotion_RoundaboutOfStraightSegments)
+{
+  double const meter = GetMeter();
+  double constexpr kRadiusM = 15.0;
+  size_t constexpr kSegments = 10;
+  std::vector<m2::PointD> points = {GetOrigin() + m2::PointD(kRadiusM, -100.0) * meter};
+  for (size_t i = 0; i <= kSegments; ++i)
+  {
+    double const angle = 2.0 * math::pi * i / kSegments;
+    points.push_back(GetOrigin() + m2::PointD(std::cos(angle), std::sin(angle)) * (kRadiusM * meter));
+  }
+  double constexpr kSpeed = 7.0;
+
+  // RMS of the difference between the turn of the car, or of the camera, and a steady turn, in degrees per second.
+  auto const getJerk = [&](bool isAround, bool isCamera)
+  {
+    routing::FollowedPolyline route(points.begin(), points.end());
+    DisplaySmoother smoother;
+    std::optional<double> previous;
+    double camera = 0.0;
+    double sum = 0.0;
+    size_t count = 0;
+    double const steady = math::RadToDeg(kSpeed / kRadiusM);
+    double const total = route.GetTotalDistanceMeters();
+    for (double way = 50.0; way < total - 15.0; way += kSpeed * kTickSec)
+    {
+      double left = way;
+      size_t segment = 0;
+      for (; left > mercator::DistanceOnEarth(points[segment], points[segment + 1]); ++segment)
+        left -= mercator::DistanceOnEarth(points[segment], points[segment + 1]);
+      auto const side = points[segment + 1] - points[segment];
+      auto const position =
+          points[segment] + side * (left / mercator::DistanceOnEarth(points[segment], points[segment + 1]));
+      route.SetCurrentIter({position, segment});
+      auto const direction = isAround ? route.GetDirectionAround(6.0) : side;
+      double const bearing = std::fmod(math::RadToDeg(std::atan2(direction.x, direction.y)) + 360.0, 360.0);
+      auto const shown = smoother.Update({position, bearing}, kSpeed, false /* isNewFix */, way / kSpeed);
+      camera = previous ? df::SmoothDriveCamera(camera, math::DegToRad(shown.m_bearing), kTickSec)
+                        : math::DegToRad(shown.m_bearing);
+      double const direct = isCamera ? math::RadToDeg(camera) : shown.m_bearing;
+      if (previous && way > 100.0 + 15.0)
+      {
+        sum += math::Pow2(-std::remainder(direct - *previous, 360.0) / kTickSec - steady);
+        ++count;
+      }
+      previous = direct;
+    }
+    return std::sqrt(sum / count);
+  };
+
+  double const before = getJerk(false, false);
+  double const car = getJerk(true, false);
+  double const camera = getJerk(true, true);
+  LOG(LINFO, ("Roundabout, deg/s around the steady turn: before", before, "car", car, "camera", camera));
+  TEST_LESS(car, 0.5 * before, ());
+  TEST_LESS(camera, 0.5 * before, ());
 }
 
 UNIT_TEST(DisplaySmoother_ShowsRealDeparture)

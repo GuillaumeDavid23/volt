@@ -27,7 +27,12 @@ data class ChargingStation(
     val hours: String? = null,
     /** How many of [pointCount] give [FAST_KW] or more; null when the source does not say. Never how many are free. */
     val fastPointCount: Int? = null,
+    /** What its open data says against it ([ChargerDoubt]); empty for a confirmed charger. */
+    val doubts: Set<ChargerDoubt> = emptySet(),
 ) {
+    /** Shown « à confirmer », and taken only after the confirmed ones. */
+    val toConfirm: Boolean get() = doubts.isNotEmpty()
+
     /**
      * Power this station can give [profile], 0 without a common connector. Some sites declare 150 kW and only a Type 2
      * socket: that power belongs to a plug nobody declared, so the car's own charger is all that may be counted on.

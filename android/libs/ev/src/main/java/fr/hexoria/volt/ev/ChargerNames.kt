@@ -1,6 +1,7 @@
 package fr.hexoria.volt.ev
 
 import fr.hexoria.volt.ev.charge.Networks
+import java.text.Normalizer
 
 /**
  * A charger name a driver can read. Many IRVE rows carry an identifier where the name should be ("LFR3108EVCP02",
@@ -140,6 +141,25 @@ object ChargerNames {
 
     @JvmStatic
     fun readable(station: ChargingStation): String? = readable(station.name, station.network, station.town)
+
+    /**
+     * For the car, where a line holds about thirty characters: « IZIVIA FAST - McDonald's - VILLE LE MARCLET » without
+     * the town, which would push the end of the name out and says nothing more beside the distance.
+     */
+    @JvmStatic
+    fun brief(station: ChargingStation): String? {
+        val name = readable(station) ?: return null
+        val end = SEPARATORS.maxOf { name.lastIndexOf(it) }
+        val town = station.town?.let(::letters)
+        if (end <= 0 || town.isNullOrEmpty() || letters(name.substring(end)) != town) return name
+        return name.substring(0, end).trim()
+    }
+
+    /** « VILLE LE MARCLET » and « Ville-le-Marclet » are the same town. */
+    private fun letters(text: String): String =
+        Normalizer.normalize(text, Normalizer.Form.NFD).filter { it.isLetterOrDigit() }.lowercase()
+
+    private val SEPARATORS = listOf(" - ", DASH)
 
     /** Also « operator/word » when the row says who the [network] is: the word is its own reference, whatever it is. */
     private fun isIdentifier(name: String, network: String?): Boolean {

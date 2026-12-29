@@ -166,8 +166,9 @@ object VoltChargeOffer {
         // Set only on change: a screen reader says each new text.
         val view = panel.findViewById<TextView>(R.id.volt_nav_charge_text)
         if (view.text.toString() != text) view.text = text
-        panel.findViewById<View>(R.id.volt_nav_charge_follow).setOnClickListener {
-            context.startActivity(screen(context, stop))
-        }
+        // The whole card opens it: the panel changes height with the levels, and the button moves under the finger.
+        val open = View.OnClickListener { context.startActivity(screen(context, stop)) }
+        row.setOnClickListener(open)
+        panel.findViewById<View>(R.id.volt_nav_charge_follow).setOnClickListener(open)
     }
 }

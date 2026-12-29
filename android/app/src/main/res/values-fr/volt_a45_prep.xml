@@ -75,4 +75,18 @@
   <string name="volt_quick_changed_ok">Compris</string>
   <string name="volt_quick_changed_none">aucune recharge</string>
   <string name="volt_quick_wait">Préparation de votre trajet…</string>
+  <!-- Conseils de la préparation : « 110 km/h », « 4 min » -->
+  <plurals name="volt_advice_slower">
+    <item quantity="one">À %2$s au plus, une recharge de moins et %3$s gagnées (estimation)</item>
+    <item quantity="many">À %2$s au plus, %1$d recharges de moins et %3$s gagnées (estimation)</item>
+    <item quantity="other">À %2$s au plus, %1$d recharges de moins et %3$s gagnées (estimation)</item>
+  </plurals>
+  <plurals name="volt_advice_slower_same">
+    <item quantity="one">À %2$s au plus, une recharge de moins sans arriver plus tard (estimation)</item>
+    <item quantity="many">À %2$s au plus, %1$d recharges de moins sans arriver plus tard (estimation)</item>
+    <item quantity="other">À %2$s au plus, %1$d recharges de moins sans arriver plus tard (estimation)</item>
+  </plurals>
+  <string name="volt_advice_backup">Secours : %1$s, %2$s après · arrivée %3$d %%</string>
+  <string name="volt_advice_no_backup">Secours : aucune autre borne connue à portée plus loin</string>
+  <string name="volt_advice_kmh">%1$d\u00A0km/h</string>
 </resources>

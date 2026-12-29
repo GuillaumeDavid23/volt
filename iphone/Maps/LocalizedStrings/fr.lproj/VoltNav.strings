@@ -353,7 +353,7 @@
 "volt_place_avoid" = "Éviter ce secteur";
 "volt_place_avoid_added" = "Secteur de 1 km autour de %1$@ ajouté aux zones à éviter";
 "volt_avoid_title" = "Zones à éviter";
-"volt_avoid_summary" = "Tenir les trajets en voiture à l'écart d'un centre-ville ou d'un secteur";
+"volt_avoid_summary" = "Contourner un centre-ville ou un secteur";
 "volt_avoid_intro" = "Une zone interdite n'est traversée que s'il n'existe aucune autre route, ou si une étape ou la destination s'y trouve. Une zone à éviter si possible est contournée quand le détour reste raisonnable. Chaque modification recalcule l'itinéraire en préparation.";
 "volt_avoid_add" = "Ajouter une zone autour du centre de la carte";
 "volt_avoid_empty" = "Aucune zone pour l'instant. Centrez la carte sur le lieu à éviter, puis ajoutez une zone.";
@@ -904,7 +904,7 @@
 "volt_charge_left_line" = "La voiture semble être partie à %1$@ : la recharge est comptée jusque-là. Vérifiez le niveau sur le tableau de bord.";
 "volt_charge_level_needed" = "Indiquez le niveau au branchement pour voir la durée de recharge.";
 "volt_charge_maybe_left" = "VoltNav ne sait pas si la voiture est encore à la borne : la position n’est pas assez précise. Si vous êtes parti, terminez la recharge avec le bouton du bas.";
-"volt_charge_offer" = "Recharge à %1$@ ? Suivez la recharge et confirmez le niveau avant de repartir.";
+"volt_charge_offer" = "Suivre la recharge à %1$@ ?";
 "volt_charge_power_ac" = "%1$@ kW, lente (AC)";
 "volt_charge_power_dc" = "%1$@ kW, rapide (DC)";
 "volt_charge_resumed_line" = "Entre %1$ld %% et %2$ld %% : VoltNav était fermé et la recharge a pu s'arrêter. Vérifiez sur le tableau de bord.";

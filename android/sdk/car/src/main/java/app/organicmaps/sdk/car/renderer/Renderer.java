@@ -42,4 +42,12 @@ public interface Renderer
 
   /** Volt: called when getCardsPlace() changes. */
   void setHostCardsListener(@Nullable Runnable listener);
+
+  /** Volt: told at once too when the map is already there. */
+  void addMapViewListener(@NonNull MapViewListener listener);
+
+  void removeMapViewListener(@NonNull MapViewListener listener);
+
+  /** Volt: a button of the car moved the map. */
+  void onMapMoved();
 }

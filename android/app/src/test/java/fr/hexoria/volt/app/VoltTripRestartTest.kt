@@ -343,12 +343,12 @@ class VoltTripRestartTest {
     /** Resumed from the restaurant while the car charges: the route starts from the charger. */
     @Test
     fun aTripResumedAwayFromTheChargerStartsFromTheCar() {
-        VoltLevelQuestions.forgetCacheForTests()
         val charge = ChargeStart(18.0, 2.0, System.currentTimeMillis() - 60_000)
         VoltChargeStore.start(app, ChargeSession(VoltChargeStore.car(), ChargerKind.DC, 100.0, charge, 80.0))
         val seen = ChargeDeparture(charge.timeMs)
         seen.onFix(LevelWatch.Fix(charge.timeMs, 47.1, 5.0, 0.0), null)
         prefs.edit(commit = true) { putString("volt_charge_left", seen.encode()) }
+        VoltLevelQuestions.forgetCacheForTests()
         try {
             val restaurant = 47.103
             val listener = resumedFrom(MapObject.createMapObject(MapObject.MY_POSITION, "", "", restaurant, 5.0))

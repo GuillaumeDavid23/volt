@@ -204,6 +204,8 @@ set(SRC
   volt_avoid.hpp
   volt_closures.cpp
   volt_closures.hpp
+  volt_departure.cpp
+  volt_departure.hpp
   volt_junction_view.cpp
   volt_junction_view.hpp
   volt_eta.cpp

@@ -46,6 +46,9 @@ void FeaturesLayerMatcher::OnQueryFinished()
   m_nearbyStreetsCache.ClearIfNeeded();
   m_matchingStreetsCache.ClearIfNeeded();
   m_place2address.ClearIfNeeded();
+  m_poiCenters.clear();
+  m_buildingGeometry.clear();
+  m_geometryMwm = {};
 
   m_loader.OnQueryFinished();
 }

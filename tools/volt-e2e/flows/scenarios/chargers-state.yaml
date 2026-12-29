@@ -18,13 +18,16 @@ tags: [reroute]
 - tapOn:
     text: ^(Pas rechargé|Not charged)$
     optional: true
-# Open since the first time: « Details » is then the button of a stop.
+# The steps are open since the first time: « Details » is then the button of a stop, and opens a window over them.
 - runFlow:
     when:
-      visible: ^(Détails|Details)$
+      notVisible:
+        id: volt_trip_stop_line2
       true: ${ASK == 'no'}
     commands:
-      - tapOn: ^(Détails|Details)$
+      - tapOn:
+          text: ^(Détails|Details)$
+          optional: true
       - waitForAnimationToEnd
 - runFlow:
     when:
@@ -77,8 +80,9 @@ tags: [reroute]
     centerElement: true
 - waitForAnimationToEnd
 # A stop touched opens its lines, the state is on the last one.
-- runFlow:
-    when:
+- repeat:
+    times: 2
+    while:
       notVisible: (?s).*([Dd]isponibilité inconnue|signalée|statut|vailability unknown|reported|status).*
     commands:
       - tapOn:

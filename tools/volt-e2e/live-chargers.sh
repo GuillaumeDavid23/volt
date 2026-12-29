@@ -11,7 +11,11 @@ python3 "$DIR/chargers_mock.py" "$MODE" "$VOLT_OUT/../stations.pack" > "$VOLT_OU
 trap 'relay_down; finish' EXIT
 state=scenarios/chargers-state.yaml press=scenarios/chargers-refresh.yaml
 fresh='libres? sur .*dernier changement' old='trop ancien' unknown='isponibilité inconnue'
-said() { say INFO "$1: $(grep -rhaoE 'CHARGER .*' "$VOLT_OUT/maestro" "$VOLT_OUT/maestro.log" | grep -v copiedText | tail -1)"; }
+said() { # of this look only: a flow that failed before reading says nothing
+  local text; text=$(sed -n '/> Flow /h;//!H;$!d;x;p' "$VOLT_OUT/maestro.log" | grep -aoE 'CHARGER .*' | grep -v copiedText | tail -1)
+  local dir; dir=$(ls -d "$VOLT_OUT"/maestro/*/ | tail -1)
+  say INFO "$1: ${text:-$(grep -rhaoE 'CHARGER [A-Z][^$]*' "$dir" | grep -v copiedText | head -1 | sed 's/\], insight.*//')}"
+}
 look() { # look <what it checks> <name> <expected>
   flow "$1" $state ASK=no NAME="$2" EXPECT="$3"; local status=$?
   said "$2"; return $status

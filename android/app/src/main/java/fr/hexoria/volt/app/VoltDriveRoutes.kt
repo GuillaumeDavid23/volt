@@ -73,6 +73,7 @@ object VoltDriveRoutes {
 
     /** The driver's choice. */
     fun choose(option: TripOption) {
+        VoltPreferredRoute.driverChose()
         Framework.nativeSelectRouteVariant(option.variant)
     }
 
@@ -83,7 +84,7 @@ object VoltDriveRoutes {
      * ([TripOptions.preferred]). The economic profile makes its own choice ([VoltEconomyRoute]).
      */
     internal fun considerPreferred(context: Context) {
-        if (!applies(context) || VoltEconomyRoute.isOn()) return
+        if (!applies(context) || VoltEconomyRoute.isOn() || VoltPreferredRoute.isDrivers()) return
         val variants = VoltRouteAlternatives.offered()
         if (variants.size < 2) return
         val roads = VoltRouteAvoids.routingKey()
@@ -95,7 +96,8 @@ object VoltDriveRoutes {
         Log.i(TAG, "Route ${better.variant} is the better first one: showing it")
         main.post {
             if (trip == judged) {
-                choose(better)
+                VoltPreferredRoute.showing(better.variant)
+                Framework.nativeSelectRouteVariant(better.variant)
                 VoltPreferredRoute.tell(context)
             }
         }

@@ -15,6 +15,7 @@
 #include "routing/ruler_router.hpp"
 #include "routing/speed_camera.hpp"
 #include "routing/track_router.hpp"
+#include "routing/volt_route_choice.hpp"
 #include "routing/volt_stops.hpp"
 #include "routing/volt_weighting.hpp"
 
@@ -1219,6 +1220,10 @@ bool RoutingManager::ReleaseMaps()
   // Track following is geometric and independent of downloaded map data.
   if (IsFollowingTrack())
     return false;
+  // The router forgets everything of these maps, but the driver stays on the kind of route they are on.
+  if (auto const points = GetRoutePoints(); m_routingSession.IsRouteValid() && points.size() >= 2)
+    if (auto const & pick = m_routingSession.GetRoute()->GetVoltPick(); pick && *pick != routing::volt::RoutePick())
+      routing::volt::SetResumedRoutePick(points.back().m_position, pick);
   if (IsRoutingFollowing())
     return m_routingSession.ReleaseMaps();
 
@@ -1268,7 +1273,10 @@ void RoutingManager::CloseRouting(bool removeRoutePoints, bool keepTrip)
   }
 
   if (removeRoutePoints)
+  {
     RemoveRoutePoints();
+    routing::volt::SetResumedRoutePick({}, {});
+  }
 
   // Restore the regular router unless InstallFollowedTrack() or SetRouter() is replacing it.
   if (IsFollowingTrack())
@@ -2106,23 +2114,59 @@ bool RoutingManager::PassVoltStop()
 
 bool RoutingManager::AddVoltStopWhileFollowing(RouteMarkData && stop, size_t position)
 {
-  CHECK_THREAD_CHECKER(m_threadChecker, ("AddVoltStopWhileFollowing"));
+  return StartVoltStop(std::move(stop), position, std::nullopt);
+}
+
+bool RoutingManager::ReplaceVoltStopWhileFollowing(RouteMarkData && stop, m2::PointD const & replaced)
+{
+  return StartVoltStop(std::move(stop), 0 /* position */, replaced);
+}
+
+bool RoutingManager::StartVoltStop(RouteMarkData && stop, size_t position, std::optional<m2::PointD> const & replaced)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ("StartVoltStop"));
   if (!IsRoutingFollowing() || IsFollowingTrack())
     return false;
   stop.m_pointType = RouteMarkType::Intermediate;
   stop.m_intermediateIndex = position;
   m_voltStop = std::move(stop);
+  m_voltStopReplaced = replaced;
   m_voltStopStatus = BuildThroughVoltStop() ? VoltStopStatus::Building : VoltStopStatus::Failed;
   return m_voltStopStatus == VoltStopStatus::Building;
 }
 
+std::optional<RouteMarkData> RoutingManager::FindReplacedVoltStop() const
+{
+  if (!m_voltStopReplaced)
+    return std::nullopt;
+  for (auto const & p : GetRoutePoints())
+  {
+    if (p.m_pointType == RouteMarkType::Intermediate && !p.m_isPassed &&
+        mercator::DistanceOnEarth(p.m_position, *m_voltStopReplaced) < 1.0 /* rounding of the platforms */)
+    {
+      return p;
+    }
+  }
+  return std::nullopt;
+}
+
 bool RoutingManager::BuildThroughVoltStop()
 {
+  auto const replaced = FindReplacedVoltStop();
   auto const position = GetCarPosition();
   std::vector<m2::PointD> points = {position.value_or(m2::PointD::Zero())};
   for (auto const & p : GetRoutePoints())
-    if (p.m_pointType != RouteMarkType::Start && !p.m_isPassed)
-      points.push_back(p.m_position);
+  {
+    if (p.m_pointType == RouteMarkType::Start || p.m_isPassed)
+      continue;
+    if (replaced && p.m_pointType == RouteMarkType::Intermediate &&
+        p.m_intermediateIndex == replaced->m_intermediateIndex)
+    {
+      m_voltStop->m_intermediateIndex = points.size() - 1;
+      continue;
+    }
+    points.push_back(p.m_position);
+  }
 
   // The stop goes after the position and before the destination.
   if (!position || points.size() < 2 || points.size() >= RoutePointsLayout::kMaxRoutePointsCount)
@@ -2150,7 +2194,10 @@ void RoutingManager::OnVoltStopRouteReady(RoutesResult const & result, RouterRes
   }
   // The marks now match the points of the route just assigned: position, stops ahead, destination.
   RemovePassedRoutePoints();
-  RoutePointsLayout(*m_bmManager).AddRoutePoint(std::move(stop));
+  RoutePointsLayout layout(*m_bmManager);
+  if (auto const replaced = FindReplacedVoltStop())
+    layout.RemoveRoutePoint(RouteMarkType::Intermediate, replaced->m_intermediateIndex);
+  layout.AddRoutePoint(std::move(stop));
   HideRoutePoint(RouteMarkType::Start);
   SetPointsFollowingMode(true /* enabled */);
   SaveRoutePoints();

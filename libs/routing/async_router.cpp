@@ -251,6 +251,7 @@ void AsyncRouter::ClearState()
 
   m_clearState = true;
   m_keepTrip = false;
+  m_drivenTrip = false;
   m_foundAlternatives.reset();
   m_cachedRoutesId = 0;
   m_threadCondVar.notify_one();
@@ -258,13 +259,16 @@ void AsyncRouter::ClearState()
   ResetDelegate();
 }
 
-void AsyncRouter::RetireRoute()
+void AsyncRouter::RetireRoute(bool driven)
 {
   lock_guard ul(m_guard);
 
   // A full clear still to do wins.
   if (!m_clearState)
+  {
     m_keepTrip = true;
+    m_drivenTrip |= driven;
+  }
   m_clearState = true;
   m_cachedRoutesId = 0;
   m_threadCondVar.notify_one();
@@ -336,11 +340,12 @@ void AsyncRouter::ThreadFunc()
       if (m_clearState && m_router)
       {
         if (m_keepTrip)
-          m_router->RetireRoute();
+          m_router->RetireRoute(m_drivenTrip);
         else
           m_router->ClearState();
         m_clearState = false;
         m_keepTrip = false;
+        m_drivenTrip = false;
       }
 
       if (m_threadExit)

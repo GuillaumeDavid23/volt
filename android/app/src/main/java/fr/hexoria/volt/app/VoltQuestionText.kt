@@ -15,6 +15,7 @@ import fr.hexoria.volt.ev.ask.DriverChoice
 import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.charge.ChargeNeed
 import fr.hexoria.volt.ev.charge.ChargeProposal
+import fr.hexoria.volt.ev.charge.ChargeSwap
 import fr.hexoria.volt.ev.charge.SlowChargers
 import fr.hexoria.volt.ev.refuel.FuelNeed
 import fr.hexoria.volt.ev.refuel.FuelProposal
@@ -32,6 +33,8 @@ object VoltQuestionText {
             simulated(context),
             question.spare.arrivalPercent.roundToInt(),
         )
+
+        is DriverQuestion.ReplaceCharge -> context.getString(R.string.volt_a6_ask_replace)
 
         is DriverQuestion.AddFuel -> title(context, question.proposal)
 
@@ -61,6 +64,8 @@ object VoltQuestionText {
             name(context, question.spare.stop),
         )
 
+        is DriverQuestion.ReplaceCharge -> detail(context, question.swap)
+
         is DriverQuestion.AddFuel -> question.proposal.choice?.let { VoltFuelText.stop(context, it) }
             ?: context.getString(
                 if (question.proposal.noList) R.string.volt_fuel_no_list else R.string.volt_a6_ask_no_fuel,
@@ -86,8 +91,12 @@ object VoltQuestionText {
 
     /** The distance and the doubts first: only the name of the charger may be cut. */
     fun carDetail(context: Context, question: DriverQuestion): String? {
-        val proposal = (question as? DriverQuestion.AddCharge)?.proposal ?: return detail(context, question)
-        val on = proposal.first?.stationOnRoute ?: return context.getString(R.string.volt_car_ask_no_station)
+        val stop = when (question) {
+            is DriverQuestion.AddCharge -> question.proposal.first
+            is DriverQuestion.ReplaceCharge -> question.swap.stop
+            else -> return detail(context, question)
+        }
+        val on = stop?.stationOnRoute ?: return context.getString(R.string.volt_car_ask_no_station)
         val place = context.getString(R.string.volt_car_ask_station, km(context, on), carName(context, on))
         return if (on.accessToConfirm) "${context.getString(R.string.volt_trip_access_to_confirm)}\n$place" else place
     }
@@ -95,7 +104,8 @@ object VoltQuestionText {
     @JvmStatic
     fun button(context: Context, question: DriverQuestion, choice: DriverChoice): String = context.getString(
         when (choice) {
-            DriverChoice.ADD_STOP, DriverChoice.REMOVE_STOP, DriverChoice.KEEP_STOP -> stop(choice)
+            DriverChoice.ADD_STOP, DriverChoice.REMOVE_STOP, DriverChoice.REPLACE_STOP, DriverChoice.KEEP_STOP,
+            -> stop(choice)
 
             DriverChoice.GO_ON -> R.string.volt_a6_go_on
 
@@ -126,6 +136,7 @@ object VoltQuestionText {
 
     private fun stop(choice: DriverChoice): Int = when (choice) {
         DriverChoice.REMOVE_STOP -> R.string.volt_replan_remove
+        DriverChoice.REPLACE_STOP -> R.string.volt_trip_stop_replace
         DriverChoice.KEEP_STOP -> R.string.volt_spare_keep
         else -> R.string.volt_a6_add_stop
     }
@@ -186,14 +197,7 @@ object VoltQuestionText {
         val stop = p.first ?: return context.getString(R.string.volt_a6_ask_no_station)
         val lines = mutableListOf(station(context, p, stop))
         val on = stop.stationOnRoute
-        val hidden = VoltGarage.selected(context)?.chargeChoice?.hideSlow == true
-        val doubts = listOfNotNull(
-            context.getString(R.string.volt_slow_back).takeIf { hidden && SlowChargers.isSlow(on.station) },
-            context.getString(R.string.volt_trip_access_to_confirm).takeIf { on.accessToConfirm },
-            VoltChargerHoursText.atStop(context, stop),
-            VoltTripPanel.availability(context, on.station.id, on.routeKm.roundToInt(), brief = true),
-        )
-        lines += doubts.joinToString(" · ")
+        lines += doubts(context, stop)
         // A fallback matters when the choice is not comfortable: a real risk, or a charger that is not certain.
         val backup = p.backup?.takeIf { p.need == ChargeNeed.BREAKDOWN || on.accessToConfirm }
         if (backup !=
@@ -203,6 +207,26 @@ object VoltQuestionText {
         }
         return lines.joinToString("\n")
     }
+
+    private fun doubts(context: Context, stop: ChargeStop): String {
+        val on = stop.stationOnRoute
+        val hidden = VoltGarage.selected(context)?.chargeChoice?.hideSlow == true
+        return listOfNotNull(
+            context.getString(R.string.volt_slow_back).takeIf { hidden && SlowChargers.isSlow(on.station) },
+            context.getString(R.string.volt_trip_access_to_confirm).takeIf { on.accessToConfirm },
+            VoltChargerHoursText.atStop(context, stop),
+            VoltTripPanel.availability(context, on.station.id, on.routeKm.roundToInt(), brief = true),
+        ).joinToString(" · ")
+    }
+
+    private fun detail(context: Context, swap: ChargeSwap): String = context.getString(
+        R.string.volt_a6_ask_station,
+        name(context, swap.stop.stationOnRoute),
+        km(context, swap.stop.stationOnRoute),
+        VoltNavTrip.duration(context, swap.detourS.roundToLong()),
+        VoltNavTrip.duration(context, swap.stop.chargeTimeS.roundToLong()),
+        swap.arrivalPercent.roundToInt(),
+    ) + "\n" + doubts(context, swap.stop)
 
     private fun station(context: Context, p: ChargeProposal, stop: ChargeStop): String = context.getString(
         if (p.atStop) R.string.volt_a6_ask_station_stop else R.string.volt_a6_ask_station,

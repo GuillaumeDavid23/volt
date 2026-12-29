@@ -62,10 +62,7 @@ internal object VoltSpareCharge {
         val next = ahead.firstOrNull()?.takeIf { VoltAutoStops.isAuto(it) } ?: return null
         val first = VoltNavTrip.plannedCharge(next)?.takeIf { it.meal == null } ?: return null
         if (VoltDriverChoices.keptStops()(first)) return null
-        val planned = ahead.filter { VoltAutoStops.isChargingStop(it) }.map { p ->
-            val km = trip.corridor.kmAhead(p.mLat, p.mLon, trip.destination.remainingKm) ?: return null
-            VoltNavTrip.plannedCharge(p)?.stationOnRoute?.copy(routeKm = km) ?: return null
-        }
+        val planned = planned(ahead, trip)?.map { it.stationOnRoute } ?: return null
         val estimator = VoltVehicle.estimator.withTripRatio(VoltVehicle.inTripRatio())
         val prefs = VoltDestinationCharge.onRoute(VoltChargeTariffs.plannerPrefs(context))
         return SpareChargeFinder(VoltVehicle.planningProfile(), estimator, prefs)
@@ -80,7 +77,15 @@ internal object VoltSpareCharge {
     private fun ChargeStop.fromTheStart(drivenKm: Double) =
         copy(stationOnRoute = stationOnRoute.copy(routeKm = stationOnRoute.routeKm + drivenKm))
 
-    private fun pointsAhead(): List<RouteMarkData> = Framework.nativeGetRoutePoints()
+    /** The charges at [ahead], counted from the car; null when one is not known. */
+    fun planned(ahead: List<RouteMarkData>, trip: Trip): List<ChargeStop>? =
+        ahead.filter { VoltAutoStops.isChargingStop(it) }.map { p ->
+            val km = trip.corridor.kmAhead(p.mLat, p.mLon, trip.destination.remainingKm) ?: return null
+            val charge = VoltNavTrip.plannedCharge(p) ?: return null
+            charge.copy(stationOnRoute = charge.stationOnRoute.copy(routeKm = km))
+        }
+
+    fun pointsAhead(): List<RouteMarkData> = Framework.nativeGetRoutePoints()
         .filter { it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed }
         .sortedBy { it.mIntermediateIndex }
 
@@ -96,7 +101,7 @@ internal object VoltSpareCharge {
             (ahead - next).firstOrNull { VoltAutoStops.chargeEntry(it)?.stationId == stop.stationOnRoute.station.id }
                 ?.let { VoltAutoStops.afterCharge(it, stop) }
         }
-        VoltEnRouteCharge.onStopDropped(spare.arrivalPercent.takeIf { spare.kept.isNotEmpty() })
+        VoltEnRouteCharge.onStopsChanged(spare.arrivalPercent.takeIf { spare.kept.isNotEmpty() })
         VoltTripResume.onTripChanged()
     }
 

@@ -126,9 +126,9 @@ object VoltEnRouteCharge {
         if (RoutingController.get().isNavigating) plannedArrivalPercent = arrivalPercent
     }
 
-    /** A charge was taken off the route while driving: the arrival is [arrivalPercent] with those left. */
+    /** A charge was taken off or replaced while driving: the arrival is [arrivalPercent] with those now ahead. */
     @MainThread
-    internal fun onStopDropped(arrivalPercent: Double?) {
+    internal fun onStopsChanged(arrivalPercent: Double?) {
         plannedArrivalPercent = arrivalPercent
         watch?.restart()
     }
@@ -137,8 +137,9 @@ object VoltEnRouteCharge {
     @JvmStatic
     fun onNavigationUpdate(context: Context, info: RoutingInfo) {
         val now = SystemClock.elapsedRealtime()
-        val nextStop = Framework.nativeGetRoutePoints()
-            .firstOrNull { !it.mIsPassed && VoltAutoStops.isChargingStop(it) }?.let { VoltNavTrip.stopId(it) }
+        val nextCharge = Framework.nativeGetRoutePoints()
+            .firstOrNull { !it.mIsPassed && VoltAutoStops.isChargingStop(it) }
+        val nextStop = nextCharge?.let { VoltNavTrip.stopId(it) }
         // At once for another stop: what is known is about the last one, and the plan showed through until then.
         if (now - lastTickMs < TICK_MS && nextStop == tickedStop) return
         lastTickMs = now
@@ -147,12 +148,18 @@ object VoltEnRouteCharge {
         val app = context.applicationContext
         voice.flush(now, speedMps(app), DriverAnnouncements::submit)
         VoltStopAdder.tick(app, now)
-        if (VoltStopAdder.busy) return VoltRoadLevel.withdraw()
+        if (VoltStopAdder.busy) {
+            VoltNextStopStatus.withdraw()
+            return VoltRoadLevel.withdraw()
+        }
         val prefs = VoltDestinationCharge.whileDriving(VoltChargeTariffs.plannerPrefs(app))
         val job = job(app, info, prefs, now)
         nextStopArrival = job?.arrival?.takeIf { it.atStop && !job.nearestOnly }
         arrivalAfterCharges = job?.afterCharges
         if (job != null && !told) tell(job)
+        // Not once at the charger, nor while a charge is followed.
+        val nextCharger = nextCharge?.takeIf { job != null }?.let { VoltAutoStops.chargeEntry(it) }?.stationId
+        VoltNextStopStatus.check(app, nextCharger, job?.whole, now)
         if (job == null) withdraw() else decide(app, job, prefs, now)
         VoltSpareCharge.update(app, job?.whole?.takeIf { watch?.need == ChargeNeed.NONE }, now)
         val reserve = if (job?.arrival?.atStop == true) prefs.stationMinSocPercent else prefs.arrivalMinSocPercent
@@ -197,6 +204,7 @@ object VoltEnRouteCharge {
         search = null
         // Its station was chosen for the route just left.
         withdraw()
+        VoltNextStopStatus.onRouteBuilt()
     }
 
     @VisibleForTesting
@@ -213,6 +221,7 @@ object VoltEnRouteCharge {
         searchedAtMs = 0
         spokenNeed = ChargeNeed.NONE
         failed.clear()
+        VoltNextStopStatus.reset()
         VoltStopAdder.cancel()
         VoltSpareCharge.reset()
         plannedArrivalPercent = null

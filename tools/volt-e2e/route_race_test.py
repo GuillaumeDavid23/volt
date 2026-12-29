@@ -17,6 +17,13 @@ class RouteRaceTest(unittest.TestCase):
                                  (ASKED + BUILT + ASKED + CHANGED + BUILT, 2, "PASS race: 1")):
             self.assertTrue(verdict(log, skip).startswith(start), log)
 
+    def test_a_level_typed_before_the_first_position(self):
+        place = "I VoltTrip: position 1 after the start: 12 ms old\n"
+        what = "position 1 after the start"
+        self.assertTrue(verdict(CHANGED + place + ASKED + BUILT, 0, what).startswith("PASS race: 1"))
+        self.assertTrue(verdict(place + CHANGED + ASKED + BUILT, 0, what).startswith("FAIL"))
+        self.assertTrue(verdict(CHANGED + ASKED + BUILT, 0, what).startswith("FAIL"))
+
 
 if __name__ == "__main__":
     unittest.main()

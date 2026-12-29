@@ -31,6 +31,7 @@
 #   early: the level typed on the home screen 20 minutes before leaving, the app closed in between.
 #   carried: the app closed on the way, opened again 5, 15 then 20 km further on.
 #   retyped, other-car: closed on the way, and the level typed, or another car driven, while the route is calculated.
+#   typed-first: the same, the level typed before the first position.
 #   unanswered: « did you charge? » left without an answer for more than ten minutes of road.
 #   unreached: VOLT_TOWN added without a network nor its map: the route of now goes on.
 #   fewer: two charges left after one that ends full: one goes, the other stays.
@@ -79,9 +80,9 @@ memory() {
   printf '%s\t%s\n' "$1" "$mb" >> "$VOLT_OUT/memory.tsv"
 }
 pid() { adb shell pidof "$VOLT_PKG" | tr -d '\r'; }
-while_routing() { # while_routing <line of the log> <broadcast ...>: sent as soon as a route is calculated after that line
-  local from=$1 extras; shift
-  for _ in $(seq 1 1200); do tail -n "+$((from + 1))" "$VOLT_OUT/logcat.txt" | grep -aq "Calculating the route" && break; sleep 0.1; done
+once_said() { # once_said <regex> <line of the log> <broadcast ...>: sent as soon as the log says it after that line
+  local what=$1 from=$2 extras; shift 2
+  for _ in $(seq 1 1200); do tail -n "+$((from + 1))" "$VOLT_OUT/logcat.txt" | grep -aqE "$what" && break; sleep 0.1; done
   for extras in "$@"; do
     adb shell "am broadcast -n $VOLT_PKG/fr.hexoria.volt.app.VoltScenarioReceiver $extras" < /dev/null >> "$VOLT_OUT/scenario.txt"
   done
@@ -375,22 +376,26 @@ if [ "${VOLT_STORY:-}" = carried ]; then
   done
   exit
 fi
-if [ "${VOLT_STORY:-}" = retyped ] || [ "${VOLT_STORY:-}" = other-car ]; then
+case "${VOLT_STORY:-}" in retyped | typed-first | other-car)
   # Closed on the way, opened again further on; while the route is calculated, the driver types the level, or looks at
   # another car and comes back: the way driven before is not taken off a level typed since, nor any other car's.
   VOLT_REAL=yes drive go 5 && drive levels && drive carried "${VOLT_KM:-15}" || exit
   opened=$(wc -l < "$VOLT_OUT/logcat.txt")
-  if [ "$VOLT_STORY" = retyped ]; then while_routing "$opened" "--ei level 70" & changing=$!
-  else while_routing "$opened" "--es car openev:peugeot/e_208/2024/e_208 --ei level 40" "--es car back" & changing=$!; fi
+  before="route built" asked=yes
+  case "$VOLT_STORY" in
+    retyped) once_said "Calculating the route" "$opened" "--ei level 70" & changing=$! ;;
+    typed-first) once_said "Start proc.*$VOLT_PKG" "$opened" "--ei level 70" & changing=$!; before="position 1 after the start" ;;
+    other-car) asked=no
+      once_said "Calculating the route" "$opened" "--es car openev:peugeot/e_208/2024/e_208 --ei level 40" "--es car back" & changing=$! ;;
+  esac
   open_app
-  if [ "$VOLT_STORY" = retyped ]; then flow "the trip is resumed" interruptions/resume.yaml DEST="$DEST" PASS_LEVEL=yes || exit
-  else flow "the trip is resumed" interruptions/resume.yaml DEST="$DEST" || exit; fi
+  flow "the trip is resumed" interruptions/resume.yaml DEST="$DEST" PASS_LEVEL="$asked" || exit
   wait "$changing"
-  python3 "$DIR/route_race.py" "$VOLT_OUT/logcat.txt" "$opened" | tee -a "$VOLT_OUT/summary.txt" | grep -q '^PASS' || fail=1
-  if [ "$VOLT_STORY" = retyped ]; then drive typed 70; else drive own 40; fi
+  python3 "$DIR/route_race.py" "$VOLT_OUT/logcat.txt" "$opened" "$before" | tee -a "$VOLT_OUT/summary.txt" | grep -q '^PASS' || fail=1
+  if [ "$VOLT_STORY" = other-car ]; then drive own 40; else drive typed 70; fi
   drive go 5; drive levels
-  exit
-fi
+  exit ;;
+esac
 if [ "${VOLT_STORY:-}" = unanswered ]; then
   drive levels
   drive unanswered 3 330

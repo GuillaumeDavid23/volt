@@ -1,25 +1,28 @@
 #!/usr/bin/env python3
-"""route_race.py LOGCAT LINES: after that many lines, what the driver changed came before the first route was built."""
+"""route_race.py LOGCAT LINES [WHAT]: after that many lines, what the driver changed came before WHAT was first said by
+VoltTrip, « route built » (and after the route was asked for) or « position 1 after the start »."""
 
-import re
 import sys
 
+BUILT = "route built"
 
-def verdict(text, skip):
+
+def verdict(text, skip, what=BUILT):
     lines = text.split("\n")[int(skip):]
 
-    def first(what):
-        return next((i for i, line in enumerate(lines) if re.search(what, line)), None)
+    def said(*words):
+        return [i for i, line in enumerate(lines) if any(word in line for word in words)]
 
-    changes = [i for i, line in enumerate(lines) if "VoltScenario: driver:" in line]
-    asked, built = first("Calculating the route"), first(r"VoltTrip: route (built|through chargers built)")
-    if not changes or built is None or asked is None:
-        return f"FAIL race: route asked {asked}, {len(changes)} change(s), route built {built}: nothing is proven"
-    if not asked < changes[0] <= changes[-1] < built:
-        return "FAIL race: the route was there before the change, nothing is proven"
-    return f"PASS race: {len(changes)} change(s) while the route was calculated"
+    changes = said("VoltScenario: driver:")
+    ends = said(*(f"VoltTrip: {w}" for w in ([BUILT, "route through chargers built"] if what == BUILT else [what])))
+    starts = said("Calculating the route") if what == BUILT else [-1]
+    if not changes or not ends or not starts:
+        return f"FAIL race: {len(starts)} start, {len(changes)} change(s), « {what} » {len(ends)} times: nothing is proven"
+    if not starts[0] < changes[0] <= changes[-1] < ends[0]:
+        return f"FAIL race: not before « {what} », nothing is proven"
+    return f"PASS race: {len(changes)} change(s) before « {what} »"
 
 
 if __name__ == "__main__":
     with open(sys.argv[1], encoding="utf-8", errors="replace") as log:
-        print(verdict(log.read(), sys.argv[2]))
+        print(verdict(log.read(), *sys.argv[2:4]))

@@ -19,8 +19,8 @@ killed_and_resumed() {
 }
 [ "$VOLT_STORY" = thirsty ] && MORE=8
 legs() { grep -aoE 'VoltTrip *: leg [0-9]+: .*, [0-9]+ -> [0-9]+ %' "$VOLT_OUT/logcat.txt"; }
-# kWh per km of a line of the log: « leg 2: 106-257 km, 33,3 kWh, 84 -> 15 % ».
-rate() { tr ',' '.' | sed -nE 's/.*: ([0-9.]+)-([0-9.]+) km\. ([0-9.]+) kWh.*/\1 \2 \3/p' | awk '{ printf "%.4f", $3 / ($2 - $1) }'; }
+# kWh per km of lines of the log, all together: « leg 2: 106-257 km, 33,3 kWh, 84 -> 15 % ».
+rate() { tr ',' '.' | sed -nE 's/.*: ([0-9.]+)-([0-9.]+) km\. ([0-9.]+) kWh.*/\1 \2 \3/p' | awk '{ kwh += $3; km += $2 - $1 } END { printf "%.4f", kwh / km }'; }
 # What the car used over what was predicted, as the app keeps it for the trip; 1 in a version that does not.
 used() {
   local kept; kept=$(adb shell cat "/data/data/$VOLT_PKG/shared_prefs/${VOLT_PKG}_preferences.xml" 2> /dev/null \
@@ -53,7 +53,8 @@ if [ -n "$window" ]; then say INFO "the charging screen said $window % at the en
 else say INFO "the arrival said by the charging screen could not be read"; fi
 if [ "$VOLT_STORY" = thirsty ]; then
   drive plan || exit
-  new=$(legs | tail -n "+$((before + 1))" | grep -aF ": leg 1:" | tail -1)
+  # The whole way left, as the last leg was: its first part alone may be the flat or the slow one.
+  new=$(legs | tail -n "+$((before + 1))" | awk '/: leg 1:/ { all = "" } { all = all $0 "\n" } END { printf "%s", all }')
   text="$(rate <<< "$last") kWh/km planned, $(rate <<< "$new") once the stops changed, $ratio times more used"
   if ! awk -v r="$ratio" 'BEGIN { exit !(r > 1.04) }'; then say "FAIL thirsty: the car did not use more, nothing is proven: $text"; fail=1
   elif awk -v a="$(rate <<< "$last")" -v b="$(rate <<< "$new")" -v r="$ratio" 'BEGIN { exit !(b > a * r * 0.96) }'; then say "PASS thirsty: $text"

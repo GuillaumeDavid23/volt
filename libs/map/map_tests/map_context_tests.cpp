@@ -12,6 +12,7 @@
 
 #include "coding/reader.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -176,6 +177,14 @@ UNIT_TEST(VoltCharger_SymbolsAreDrawn)
       TEST_NOT_EQUAL(skin.find("\"" + symbol + "\""), std::string::npos, (symbol));
     }
   }
+}
+
+UNIT_TEST(VoltCharger_MarkGoesThroughTheDisplacement)
+{
+  // In UserMarkLayer, the POI symbol of a charger was never shown: 48 210 chargers sent, none on the map.
+  VoltChargerMark const mark({0.0, 0.0});
+  TEST(mark.SymbolIsPOI(), ());
+  TEST(std::ranges::find(df::kOverlayTreeLayers, mark.GetDepthLayer()) != df::kOverlayTreeLayers.end(), ());
 }
 
 UNIT_TEST(MapContext_AppChargersHideThoseOfTheMap)

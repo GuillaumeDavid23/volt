@@ -30,6 +30,8 @@ public:
 
   drape_ptr<SymbolNameZoomInfo> GetSymbolNames() const override;
   bool SymbolIsPOI() const override { return true; }
+  // A POI symbol shows only in a layer of the displacement, like the traffic events; not UserMarkLayer.
+  df::DepthLayer GetDepthLayer() const override { return df::DepthLayer::RoutingBottomMarkLayer; }
   int GetMinZoom() const override;
   bool IsAvailableForSearch() const override { return false; }
 

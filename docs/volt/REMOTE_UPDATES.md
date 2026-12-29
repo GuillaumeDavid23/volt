@@ -2,7 +2,7 @@
 
 État au 29/12/2026. Le code est dans la 6.2 (PR 286). Demande de Guillaume du 27/12 : une expérience proche d'Expo Update, sans React Native et en gardant l'architecture native.
 
-Contrôlé par des tests automatiques seulement. **Rien n'est publié sur le serveur**, et rien n'a encore été essayé sur un téléphone, dans Android Auto ou avec Google Play.
+**Première publication en ligne depuis le 29/12/2026, 18h24 (Paris)**, lisible sans compte : les tables de l'app 6.2, plus un fichier de réglages vide. Le code de l'app l'a lue depuis le vrai serveur, sur ordinateur (§5). Rien n'a encore été essayé sur un téléphone, dans Android Auto ou avec Google Play.
 
 ## 1. Deux voies, jamais mélangées
 
@@ -32,7 +32,7 @@ Aucun code n'est téléchargé en dehors de Google Play : son règlement l'inter
 
 Une voiture déjà enregistrée dans « Mes véhicules » garde ses valeurs : le nouveau catalogue sert aux ajouts suivants.
 
-**Limite actuelle : le serveur refuse encore ces tables.** `/packs/FR/` et le catalogue répondent sans compte, mais `/packs/XV/` renvoie 401 (vérifié le 27/12). Avant la première publication, il faut l'ouvrir de la même façon et mettre en service le `nginx.conf` de ce dépôt, qui connaît le type `tables`. D'ici là, l'app garde ses fichiers d'origine et l'écran le dit.
+**Côté serveur**, `/packs/XV/` est ouvert à deux endroits : la liste `@voltpublic` du Caddy et le nginx des fichiers publics ([maps_server](../../tools/volt/maps_server/README.md)). Une réinstallation doit garder les deux. Pour tout arrêter, retirer `/packs/XV/*` de la liste et recharger : les téléphones gardent ce qu'ils ont.
 
 ## 3. Comment une table arrive sur le téléphone
 
@@ -80,6 +80,7 @@ Les marges de sécurité de la batterie ne sont volontairement pas réglables à
 2. Dans `tools/volt/packs/tables/release.json`, mettre une nouvelle date `issued_at` et la part de téléphones (`rollout`, par exemple 10, puis 50, puis 100). Une seconde version le même jour s'écrit `"versions": {"settings": "2026-12-28.1"}`.
 3. Ouvrir une PR. Le workflow **VoltNav data** construit la publication, la fait lire par le code de l'app et garde les fichiers 90 jours.
 4. Sur le PC qui détient la clé, dans le dossier de l'artefact : `publish.sh packs XV <dossier>`. Le serveur vérifie la signature et chaque fichier avant de servir la publication, et garde les précédentes.
+5. Contrôler comme un téléphone neuf, depuis `android/` : `VOLT_TABLES_URL=https://volt.hexoria.fr/packs/XV/manifest.json ./gradlew :libs:ev:testDebugUnitTest --tests '*PublishedTablesTest'`. L'essai vérifie la signature avec la clé de l'app, télécharge ce qui change, le lit, puis vérifie qu'une seconde recherche ne retélécharge rien.
 
 Historique : `git log tools/volt/packs/tables/release.json` pour ce qui a été préparé, `state/events.jsonl` sur le serveur pour ce qui a été servi.
 

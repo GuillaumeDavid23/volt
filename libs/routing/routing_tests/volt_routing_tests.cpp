@@ -37,6 +37,16 @@ RouteCandidate MakeRoute(double etaS, std::vector<uint32_t> const & features, do
   return r;
 }
 
+UNIT_TEST(Volt_PickedTollFreeVariant_TakesTollsOnlyWhenNoRouteWithout)
+{
+  // A stop on a toll motorway after the toll-free variant was picked: RouteNotFound on 4 bench trips of 4.
+  TEST(RetryPickedVariantWithTolls(true /* routeNotFound */, true /* variantAvoidsTolls */, false), ());
+  TEST(!RetryPickedVariantWithTolls(false, true, false), ());
+  // Tolls avoided in the settings stay avoided; a variant with tolls has nothing to retry.
+  TEST(!RetryPickedVariantWithTolls(true, true, true /* userAvoidsTolls */), ());
+  TEST(!RetryPickedVariantWithTolls(true, false, false), ());
+}
+
 UNIT_TEST(Volt_Profiles_NeverBelowUpstreamWeight)
 {
   for (auto const p : {NavigationProfile::Fast, NavigationProfile::Intelligent, NavigationProfile::Economic,

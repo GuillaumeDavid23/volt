@@ -123,9 +123,10 @@ object VoltSetup {
 
     /** Battery level carried forward between reliable readings, from GPS distance and the consumption model. */
     val estimate = SocEstimator(
-        { km, speedKmh -> VoltVehicle.estimator.segmentKwh(RouteSegment(km, speedKmh)) },
+        { VoltVehicle.followedKwh(it) },
         { VoltVehicle.profile.usableCapacityKwh },
-        rawKwhFor = { km, speedKmh -> VoltVehicle.estimator.rawSegmentKwh(RouteSegment(km, speedKmh)) },
+        rawKwhFor = { VoltVehicle.followedKwh(it, raw = true) },
+        standingKwh = { ms, at, raw -> VoltVehicle.standingKwh(ms, at, raw) },
         limits = { SocEstimator.Limits.of(VoltVehicle.profile) },
     )
 
@@ -211,8 +212,8 @@ object VoltSetup {
     private fun startLearning(app: Context) {
         appContext = app
         val vehicle = VoltGarage.selected(app)
-        // Physics engine (energy-2.x): a factor learned against the Alpha 1-3 model is kept for reference only
-        // (LearnedConsumption.forEngine), the empty garage's Alpha 2 factor is not applied either.
+        // A factor learned against another engine is not applied as it is (LearnedConsumption.forEngine), nor the
+        // Alpha 2 factor of the empty garage.
         val knowledge = (vehicle?.learned ?: LearnedConsumption()).forEngine(EnergyEngine.VERSION)
         val params = EnergyParamsCatalog.forProfile(VoltVehicle.profile, vehicle?.catalogId, vehicle?.heater)
         VoltVehicle.useEnergyModel(params, knowledge, vehicle?.battery?.dashboardWhKm)

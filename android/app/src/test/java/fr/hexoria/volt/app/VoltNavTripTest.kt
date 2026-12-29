@@ -62,13 +62,13 @@ class VoltNavTripTest {
         )
         assertEquals("02:25", panel.arrivalClock)
         assertEquals(9 * h + 42 * m, panel.totalSeconds)
-        assertEquals("dont 2\u00A0h\u00A017 de recharge", panel.chargeNote)
+        assertEquals("dont 2\u00A0h\u00A017 d’arrêt", panel.chargeNote)
         assertEquals("62\u00A0%", panel.socNow)
         assertEquals("OBD2", panel.socNowSource)
         assertEquals("15\u00A0%", panel.socDest)
         assertEquals("à l'arrivée · prévu", panel.socDestLabel)
         assertEquals("Ionity Poitiers Sud", panel.nextName)
-        assertEquals("180\u00A0km · 14 % prévus · arr. 18:53 · 45\u00A0min de recharge", panel.nextDetail)
+        assertEquals("180\u00A0km · 14 % prévus · arr. 18:53 · 45\u00A0min d’arrêt", panel.nextDetail)
         assertEquals(NavDisplay.EnergyLayout.TRIO, panel.energy)
         // Alpha 4.5.1 trio: the source once beside « now », the stop's short name and distance, « planned » once.
         assertEquals("maintenant · OBD2", panel.trioNowLabel)
@@ -136,7 +136,7 @@ class VoltNavTripTest {
         assertEquals(View.GONE, root.findViewById<View>(R.id.volt_nav_battery).visibility)
         assertEquals(View.VISIBLE, root.findViewById<View>(R.id.volt_nav_next_stop).visibility)
         assertEquals(
-            "dont 2\u00A0h\u00A017 de recharge",
+            "dont 2\u00A0h\u00A017 d’arrêt",
             root.findViewById<TextView>(R.id.volt_nav_duration_label).text,
         )
         VoltNavPanelView.bind(root, null)

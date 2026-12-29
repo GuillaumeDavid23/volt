@@ -155,6 +155,7 @@
         "app:IrvePackStore*",
         "app:ui/VoltCharg*",
         "app:ui/VoltReplaceDialog*",
+        "tools/volt/chargers_live/**",
         "app:ui/VoltTariffs*",
         "app:ui/VoltA451Charge*",
         "tools/volt/irve_pack.py",

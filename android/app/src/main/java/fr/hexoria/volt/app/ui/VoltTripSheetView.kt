@@ -20,6 +20,7 @@ import androidx.core.widget.ImageViewCompat
 import androidx.core.widget.TextViewCompat
 import app.organicmaps.R
 import com.google.android.material.button.MaterialButton
+import fr.hexoria.volt.app.VoltChargeAvailability
 import fr.hexoria.volt.app.VoltNavTrip
 import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.PlannerPreferences
@@ -484,6 +485,13 @@ object VoltTripSheetView {
         details.findViewById<View>(R.id.volt_trip_set_prices).setOnClickListener { actions.setPrices() }
         details.findViewById<MaterialButton>(R.id.volt_trip_check_availability).apply {
             isVisible = option?.stops?.isNotEmpty() == true
+            setText(
+                if (VoltChargeAvailability.live) {
+                    R.string.volt_live_refresh
+                } else {
+                    R.string.volt_trip_check_availability
+                },
+            )
             setOnClickListener { actions.checkAvailability(it) }
         }
     }

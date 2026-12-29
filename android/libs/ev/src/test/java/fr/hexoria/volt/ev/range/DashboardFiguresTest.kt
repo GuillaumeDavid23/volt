@@ -66,7 +66,7 @@ class DashboardFiguresTest {
     @Test
     fun `agreeing with an estimate teaches nothing`() {
         var now = 1_000_000L
-        val e = SocEstimator({ km, _ -> 0.15 * km }, { 46.0 }, { now })
+        val e = SocEstimator({ 0.15 * it.lengthKm }, { 46.0 }, { now })
         val manual = ManualVehicleDataProvider { now }
         manual.addListener { _, b -> b?.let(e::anchor) }
         var segments = 0

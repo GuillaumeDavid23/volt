@@ -22,13 +22,14 @@ tags: [reroute]
 - takeScreenshot: guidance-fuel-folded
 - tapOn:
     id: volt_nav_more
+# The tank has one place: the header when there is room, else with the commands.
 - extendedWaitUntil:
     visible:
-      id: volt_nav_fuel_open_text
+      id: (.*:id/)?volt_nav_fuel(_open)?_text
       text: (19|20).l
     timeout: 10000
 - assertVisible:
-    id: volt_nav_fuel_open_detail
+    id: (.*:id/)?volt_nav_fuel(_open)?_detail
     text: .*[0-9]+.km of fuel.*
 - runFlow:
     when:

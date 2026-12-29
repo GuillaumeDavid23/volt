@@ -104,8 +104,8 @@
   <!-- Overrides the sdk string of the same name, also given to the core for shared messages. -->
   <string name="share_my_position">I am here on VoltNav</string>
   <!-- Place page charging card -->
-  <string name="volt_charger_here">IRVE station less than 25 m away</string>
-  <string name="volt_charger_nearby">Nearest IRVE station, %1$d m away</string>
+  <string name="volt_charger_here">Charging station less than 25 m away</string>
+  <string name="volt_charger_nearby">Nearest charging station, %1$d m away</string>
   <string name="volt_charger_network_unknown">Operator not given</string>
   <string name="volt_charger_power_kw">%1$s kW</string>
   <string name="volt_charger_class_normal">Normal charging, station maximum</string>

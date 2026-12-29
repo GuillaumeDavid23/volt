@@ -40,6 +40,7 @@ object VoltAppStart {
         VoltChargeTariffs.init(app)
         VoltMealBreak.init(app)
         VoltTripPrep.init(app)
+        VoltChargeAvailability.init(app)
         VoltTripResume.init(app)
         VoltCarPosition.init(app)
         VoltVehicle.charging = { VoltChargeShown.now(app, it) }

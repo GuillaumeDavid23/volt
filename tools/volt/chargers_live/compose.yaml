@@ -1,0 +1,29 @@
+# VoltNav charger relay on the VPS (README.md), installed by deploy.sh in /opt/voltnav/chargers.
+# No published port: Caddy reaches it on Docker's private network (chargers.caddy). The image is pinned by digest.
+services:
+  voltnav-chargers:
+    image: python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc
+    container_name: voltnav-chargers
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command: ["python3", "-I", "-u", "-B", "/app/chargers_relay.py", "run", "--out", "/data/out", "--state",
+              "/data/state", "--port", "8788"]
+    volumes: ["./app:/app:ro", "./data:/data"]
+    networks: [caddy]
+    # 115 MB measured with the whole country; the national files go through the disk, never whole in memory.
+    mem_limit: 256m
+    pids_limit: 64
+    cpus: 0.5
+    # One line per national file read, nothing about who downloads.
+    logging: {driver: json-file, options: {max-size: "1m", max-file: "2"}}
+    healthcheck:
+      test: ["CMD", "python3", "-I", "-B", "/app/chargers_relay.py", "check", "--out", "/data/out"]
+      interval: 5m
+      start_period: 5m
+networks:
+  caddy:
+    name: ${CADDY_NETWORK:-mana-metric_default}
+    external: true

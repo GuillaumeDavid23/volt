@@ -653,7 +653,7 @@ object VoltTripPrep {
         )
         lastCheck = result
         val other = TripPreparation.onOtherRoad(planCorridor?.lengthKm, plan, corridor.lengthKm)
-        if (prep.checked(gen, result, other)) {
+        if (prep.checked(gen, result, other, VoltResumedStops.checking)) {
             Log.i(TAG, "Route check short by ${result.shortfallPercent} points (other road: $other), planning again")
             plan(gen, planCorridor.takeUnless { other } ?: corridor, battery, prep.prefs)
         } else {

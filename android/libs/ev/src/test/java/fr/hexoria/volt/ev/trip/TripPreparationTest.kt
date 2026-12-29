@@ -170,6 +170,22 @@ class TripPreparationTest {
         assertEquals(PlannerPreferences(), p.prefs)
     }
 
+    /** The driver said yes to these stops: a cabin to warm again took a point, and other ones replaced them. */
+    @Test
+    fun acceptedStopsAreNotChangedForAPointOfMargin() {
+        fun again(feasible: Boolean, shortfall: Double, accepted: Boolean = true): Boolean {
+            val p = TripPreparation()
+            val gen = p.request(key())
+            p.routeBuilt(gen, use, false)
+            assertTrue(p.planned(gen, withStop))
+            return p.checked(gen, check(feasible, shortfall), accepted = accepted)
+        }
+        assertFalse(again(true, 1.01))
+        assertTrue("a plan of VoltNav's own is made again", again(true, 1.01, accepted = false))
+        assertTrue("really short", again(true, TripPreparation.ACCEPTED_SHORTFALL_PERCENT + 0.1))
+        assertTrue("under the floor", again(false, 1.01))
+    }
+
     @Test
     fun aRealShortfallStillPlansAgainAndAToleranceNeverBeatsTheFloor() {
         val p = TripPreparation()

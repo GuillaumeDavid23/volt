@@ -26,6 +26,9 @@ object VoltChargeAvailability {
     private const val TAG = "VoltAvailability"
     private const val URL_DYNAMIC = "https://proxy.transport.data.gouv.fr/resource/qualicharge-irve-dynamique"
     private const val TIMEOUT_MS = 30_000
+
+    /** For each address of the service, and it has nine: a silent one kept the driver waiting over four minutes. */
+    private const val CONNECT_TIMEOUT_MS = 8_000
     private const val MS_PER_MIN = 60_000L
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -69,7 +72,7 @@ object VoltChargeAvailability {
         val points = ChargeAvailability.readPoints(VoltTables.open(context, DataTable.CHARGE_POINTS).bufferedReader())
         val connection = URL(URL_DYNAMIC).openConnection() as HttpURLConnection
         try {
-            connection.connectTimeout = TIMEOUT_MS
+            connection.connectTimeout = CONNECT_TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS
             if (connection.responseCode !=
                 HttpURLConnection.HTTP_OK

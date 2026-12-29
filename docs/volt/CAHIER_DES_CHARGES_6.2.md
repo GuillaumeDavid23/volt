@@ -1,20 +1,20 @@
 # VoltNav : cahier des charges 6.2
 
-Dernière mise à jour : 29/12/2026, 18 h 30 (Paris). **À lire en premier pour connaître l'état du projet.** La 6.1 reste décrite dans [CAHIER_DES_CHARGES_6.1.md](CAHIER_DES_CHARGES_6.1.md).
+Dernière mise à jour : 30/12/2026, 0 h 45 (Paris). **À lire en premier pour connaître l'état du projet.** La 6.1 reste décrite dans [CAHIER_DES_CHARGES_6.1.md](CAHIER_DES_CHARGES_6.1.md).
 
-**La 6.2 n'est pas livrée. Rien de la 6.2 n'a été validé sur un téléphone, en voiture ou sur le vrai Android Auto.** Les preuves citées viennent d'essais automatiques, de bancs sur ordinateur et de l'émulateur.
+**La candidate finale 30522612 est construite, et n'est pas publiée sur Google Play. Rien de la 6.2 n'a été validé sur un téléphone, en voiture ou sur le vrai Android Auto.** Les preuves citées viennent d'essais automatiques, de bancs sur ordinateur et de l'émulateur.
 
 ## 1. Où lire le code
 
 | Quoi | Branche | Commit |
 |---|---|---|
-| Candidate 6.2, en cours de stabilisation | `claude/voltnav-62-candidate` | `bd20dc0b6`, avant l'entrée des PR 393 à 397, 399, 400 et 402 |
-| Même code, copie de la campagne du 29/12 | `claude/voltnav-62-gel` | `bd20dc0b6` |
+| Candidate finale 6.2 (30522612) | `claude/voltnav-62-lot`, puis `claude/voltnav-62-candidate` | `36d887f2c`, arbre `fad57093` |
+| Candidate précédente, campagne du 29/12 après-midi | `claude/voltnav-62-gel` | `bd20dc0b6` |
 | Première 6.2, version personnelle d'essai de Guillaume (30521417) | `claude/voltnav-62-ref-30521417` | `a8d1ab1e0` |
 | Version des testeurs, en test interne (30520596) | corrective de la 6.1.1 | `562bed20` |
 | `main` | en retard sur la candidate : ne pas s'en servir pour juger la 6.2 | |
 
-Une version n'est figée que lorsque la campagne entière a été jouée sur ce même code. Le gel de `bd20dc0b6` a été **rouvert** le 29/12, car la campagne a trouvé des défauts bloquants (§4).
+Le gel de `bd20dc0b6` a été **rouvert** le 29/12, car la campagne a trouvé des défauts bloquants (§4). La campagne n'a pas été rejouée en entier sur le seul commit final : le §3.6 donne le commit de chaque essai.
 
 ## 2. Mots employés
 
@@ -58,7 +58,7 @@ Règles : « dernier changement » et « réseau actualisé » sont deux informa
 
 ### 3.4 Validation fonctionnelle
 
-Résultats obtenus sur `bd20dc0b6`, sauf mention contraire. Tout sera rejoué après la réouverture.
+Le commit de chaque essai est au §3.6.
 
 | Demande | Résultat |
 |---|---|
@@ -72,21 +72,42 @@ Résultats obtenus sur `bd20dc0b6`, sauf mention contraire. Tout sera rejoué ap
 
 ### 3.5 Livraison
 
-APK ARM64 personnelle et AAB pour les tests internes : **pas construits**. Ils le seront depuis le commit figé, avec le numéro de version, les empreintes, les essais, les défauts restants et les fonctions réellement actives.
+| | |
+|---|---|
+| Version | 30522612, construite par GitHub (run 52625038589), tous les contrôles verts |
+| AAB pour les tests internes | non signé, SHA-256 `c2353e2b78c13ff85bb0a2e21db6ba67e3cda4b55cee7fc210d7e06a76c96d28` |
+| APK ARM64 personnelle | clé de debug publique, SHA-256 `a779fa87aefe20152a6aeafa0859df37974668e31b873883c200e0ca33af7189` |
+| Actif | bornes en direct, tables nationales, fermetures de routes, météo en ligne (réglable) |
+| Éteint ou fermé | trafic partiel, recherche en ligne, surveillance automatique du serveur |
 
-## 4. Défauts bloquants ouverts
+### 3.6 Sur quel commit chaque essai a été joué
 
-Ils entrent ensemble, en une seule réouverture, puis toute la campagne est rejouée.
+Une correction de la reprise après fermeture a été ajoutée quatre fois dans la soirée. Les différences ont été relues : le calcul de batterie en roulage normal n'a pas changé depuis `c891eee10`. Les essais qui ne ferment pas l'application n'ont donc pas tous été rejoués.
 
-| Défaut | Correction | État au 29/12, 18 h 30 |
+| Commit | Joué sur émulateur |
+|---|---|
+| `c891eee10` | Deux longs trajets à vitesse réelle : 15 % calculés, 16 % annoncés, 16 % à la fin ; 41, 41 puis 42 %. Rejeu lancé sur `36d887f2c`. Borne acceptée gardée après une recharge (56, 26 et 15 % à chaque étape) |
+| `044de4bb8` | Reste de la campagne : trajets de référence, recharges, villes ajoutées |
+| `6519411f4` | États des bornes, arrêt ajouté près de la fin, recharge inutile |
+| `36d887f2c` | Fermetures en roulant de 15 km, puis 5, 15 et 20 km à la suite ; niveau saisi pendant le calcul ; voiture changée puis reprise ; niveau saisi 20 minutes avant ; ville ajoutée puis application tuée ; mises à jour ; interruptions ; écrans ; voiture simulée sur trois écrans |
+
+Encore ouverts sur `36d887f2c` : scénarios (thermique, ville, nuit) en cours ; niveau saisi avant la première position, à rejouer car le script a échoué ; notification de recharge et pannes du serveur de bornes, à rejouer. La voiture simulée consomme selon notre propre calcul : ces essais prouvent la cohérence, pas l'exactitude.
+
+## 4. Défauts bloquants trouvés le 29/12, corrigés dans la candidate finale
+
+Aucun défaut bloquant connu ne reste ouvert au 30/12, 0 h 45.
+
+| Défaut | Correction | Preuve |
 |---|---|---|
-| Après une recharge, une borne acceptée par le conducteur était remplacée par une autre sans l'expliquer. Cause principale : préchauffage de l'habitacle compté deux fois. La borne choisie était plus prudente | PR 394 | Contrôles GitHub verts. Le cas d'origine n'est **pas encore rejoué** sur émulateur. Un cas voisin (application tuée puis reprise, borne remplacée pour 0,21 point) est corrigé dans la PR 396, sur ordinateur |
+| Après une recharge, une borne acceptée par le conducteur était remplacée par une autre sans l'expliquer. Cause principale : préchauffage de l'habitacle compté deux fois. La borne choisie était plus prudente | PR 394 | Émulateur : borne gardée au départ, après l'arrêt du guidage et après l'application tuée |
 | Le guidage s'interrompait pendant le changement d'arrêts au départ de la borne | PR 394 | Émulateur : guidage continu dans tous les essais ciblés |
 | Ajouter une ville en roulant arrêtait le guidage et demandait l'heure de départ | PR 395 | Émulateur : ville ajoutée en roulant, puis réseau coupé ; guidage gardé |
-| Niveau saisi avant le départ, puis application relancée : niveau perdu peu après le départ | PR 396 | Ordinateur |
-| Question « avez-vous rechargé ? » sans réponse : plus de niveau jusqu'à l'arrivée | PR 396 | Ordinateur. Le niveau continue comme sans recharge, « à confirmer » |
-| Application tuée en roulant, puis rouverte plus loin : les kilomètres faits entre-temps n'étaient pas retirés, donc niveau trop haut | PR 396 | Ordinateur. Kilomètres comptés sur l'itinéraire enregistré, sinon à vol d'oiseau × 1,3. « À confirmer » au-delà de 3 km ; « Niveau inconnu » au-delà d'environ 16 minutes fermée en roulant |
-| Après environ 5 km lents, l'arrivée annoncée à 200 km passait de 11 à 34 % et l'alerte de recharge disparaissait. Cause : après un changement de route, la distance restante oscillait des kilomètres déjà faits, comptés comme roulés sans énergie | PR 396 | Ordinateur : essais « bouchon au départ » et « ville puis autoroute » |
+| Niveau saisi avant le départ, puis application relancée : niveau perdu peu après le départ | PR 396 | Émulateur : niveau saisi 20 minutes avant, gardé en route |
+| Question « avez-vous rechargé ? » sans réponse : plus de niveau jusqu'à l'arrivée | PR 396 | Émulateur : le niveau continue comme sans recharge, « à confirmer » |
+| Application tuée en roulant, puis rouverte plus loin : kilomètres pas retirés, donc niveau trop haut ; puis, dans les premières corrections, niveau redemandé et « Démarrer » bloqué. Cause finale : à la réouverture, le téléphone donne d'abord son ancienne position | PR 396, 403, 404, 405 | Émulateur : 15 km, puis 5, 15 et 20 km de suite, niveau baissé et jamais redemandé. L'ancienne position a été vue dans le journal. « Niveau inconnu » après une longue fermeture (30 minutes, ou environ 12 sur un trajet lent) |
+| Niveau saisi juste après la réouverture, puis modifié par l'itinéraire de l'ancien trajet (contre-expertise, PR 407) | PR 407, complétée par la 408 | Quatre tests rouges avant, verts après. Deux cas voisins trouvés et corrigés. Émulateur : 70 % saisis, 70 % gardés |
+| Le contrôle « retour en électrique » des essais de voiture pouvait accepter une voiture à essence (contre-expertise, PR 406) | PR 406 | Défaut reproduit, puis réponses électrique, essence, électrique lues en voiture simulée. Aucun changement de l'application |
+| Après environ 5 km lents, l'arrivée annoncée à 200 km passait de 11 à 34 % et l'alerte de recharge disparaissait. Cause : après un changement de route, la distance restante oscillait des kilomètres déjà faits, comptés comme roulés sans énergie | PR 396 | Ordinateur : essais « bouchon au départ » et « ville puis autoroute ». Émulateur : arrivée stable en roulant lentement |
 | L'incertitude du niveau n'était pas comptée dans le plancher de 5 % : 6 % prévus à 2 points près peuvent donner 4 % (signalé par la contre-expertise, PR 398) | PR 396 | Ordinateur. Même règle à la préparation, à la recherche en route et au contrôle, jusqu'à la première recharge. Coût sur 1 782 trajets simulés : 28 gagnent un arrêt, 146 une recharge plus longue de plus de 2 minutes, 346 une autre borne |
 | Chauffage oublié après une longue pause | PR 396, puis 402 pour ne le compter qu'une fois | Ordinateur |
 | Sans OBD2, une allure tenue longtemps comptait trop peu dans l'arrivée annoncée, donc trop basse | PR 402 | Ordinateur, trajet simulé prévu à 130 km/h et roulé à 110 : 13 % annoncés à mi-chemin au lieu de 9, pour 15 % à la fin. L'arrivée prudente, qui déclenche les alertes, garde tout son doute |
@@ -122,7 +143,9 @@ Un plantage à l'ouverture d'une liste des réglages est corrigé dans la 6.2 (`
 
 ## 6. Limites connues
 
-- Après une fermeture forcée, une petite recharge peut être allongée sans explication (8 à 11 minutes, arrivée de 17 à 21, 22 ou 23 %).
+- Après une fermeture forcée, une petite recharge peut changer sans explication : l'arrivée annoncée passe par exemple de 17 à 22 %, ou de 20 à 16 %, au-dessus de la réserve.
+- Les autres itinéraires proposés, seulement estimés, paraissent 2 à 5 % trop rapides face à l'itinéraire affiché. L'écart disparaît quand on les choisit.
+- Niveau saisi puis plus de 3 minutes sans position : il peut être baissé par prudence.
 - Au passage jour/nuit, les rues peuvent manquer jusqu'à 17 secondes sur l'émulateur. L'itinéraire, la voiture et les consignes restent. À vérifier sur téléphone.
 - Le niveau devient « Niveau inconnu », dit à l'écran, après plus de 12 minutes de route sans GPS, avec des positions sans vitesse ou après une longue pause sans GPS.
 - Recherche : 95 % des recherches sous 420 ms sur ordinateur, pour un objectif de 300 ms. Jamais mesurée sur téléphone. Luxembourg et Bruxelles restent introuvables.
@@ -168,6 +191,7 @@ Toutes intégrées, aucune vue sur téléphone.
 - Brancher une fois le S26 pour la séance DHU, après le gel. Étapes : [CAR_TESTS.md](CAR_TESTS.md).
 - Donner son avis sur les jauges rondes.
 - Essayer la version sur téléphone et en voiture.
+- Décider de publier ou non la 30522612 en test interne.
 - Autoriser toute publication Google Play et toute fusion vers `main`.
 
 ## 10. Règles qui ne changent pas

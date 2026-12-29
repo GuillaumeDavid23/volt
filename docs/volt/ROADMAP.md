@@ -4,7 +4,7 @@
 
 ## 6.2 : trajet plus fiable (en cours, branche `claude/voltnav-62-candidate`)
 
-État détaillé, preuves et défauts ouverts : [`CAHIER_DES_CHARGES_6.2.md`](CAHIER_DES_CHARGES_6.2.md). Point au 29/12/2026. Rien n'est validé sur téléphone, en voiture ou sur le vrai Android Auto.
+État détaillé, preuves et défauts ouverts : [`CAHIER_DES_CHARGES_6.2.md`](CAHIER_DES_CHARGES_6.2.md). Point au 30/12/2026. Rien n'est validé sur téléphone, en voiture ou sur le vrai Android Auto.
 
 | Lot | État |
 |---|---|
@@ -19,7 +19,7 @@
 | Recherche en ligne (PR 285) | 🧪 fermée |
 | Android Auto : coupures, trajet entier, jauges (PR 340, 341, 360) | 🟡 voiture simulée ; DHU à jouer |
 | Surveillance du serveur (PR 384) | 🛠️ codée, aucun passage programmé |
-| APK et AAB de la 6.2 finale | ⬜ après la campagne complète |
+| APK et AAB de la 6.2 finale | 🟡 30522612 (`36d887f2c`) construite, non publiée, jamais essayée sur téléphone |
 
 ## Alpha 2 (livrée pour essais le 16/12/2026)
 

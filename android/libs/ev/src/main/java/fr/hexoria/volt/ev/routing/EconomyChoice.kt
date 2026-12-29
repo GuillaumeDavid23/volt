@@ -58,6 +58,7 @@ object EconomyChoice {
     }
 
     private fun saves(c: EconomyCandidate, r: EconomyCandidate): Boolean {
+        if (!c.energy.isFinite() || !r.energy.isFinite() || r.energy <= 0.0) return false
         if (c.energy > r.energy * (1 - MIN_SAVING_SHARE)) return false
         val (cost, reference) = c.cost to r.cost
         return cost !is Money.Known || reference !is Money.Known || reference.eur - cost.eur >= MIN_SAVING_EUR

@@ -19,6 +19,19 @@ class EconomyChoiceTest {
     fun `the cheaper calm route wins`() = assertEquals(1, EconomyChoice.pick(listOf(fast, calm), 0))
 
     @Test
+    fun `an undefined saving cannot change the route`() {
+        val unknown = Money.unknown("price")
+        val shown = fast.copy(cost = unknown)
+        val other = calm.copy(cost = unknown)
+        for (invalid in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+            assertEquals(0, EconomyChoice.pick(listOf(shown.copy(energy = invalid), other), 0))
+            assertEquals(0, EconomyChoice.pick(listOf(shown, other.copy(energy = invalid)), 0))
+            assertEquals(2, EconomyChoice.pick(listOf(shown, other.copy(energy = invalid), other), 0))
+        }
+        assertEquals(0, EconomyChoice.pick(listOf(shown.copy(energy = 0.0), other.copy(energy = 0.0)), 0))
+    }
+
+    @Test
     fun `natural routing comes first`() {
         fun kept(c: EconomyCandidate) = assertEquals("$c", 0, EconomyChoice.pick(listOf(fast, c), 0))
         kept(calm.copy(timeS = 7200 * 1.11))

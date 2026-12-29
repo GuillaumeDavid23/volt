@@ -12,6 +12,14 @@ tags: [reroute]
 # The panel grows and shrinks with the levels it shows: a tap aimed at the button before that opens the panel instead.
 - waitForAnimationToEnd:
     timeout: 5000
+- runFlow:
+    when:
+      true: ${typeof SLIDERS !== 'undefined' && SLIDERS == 'yes'}
+    commands:
+      - tapOn:
+          id: volt_nav_more
+      - waitForAnimationToEnd
+      - takeScreenshot: charge-offer-open
 # Since pull request 375 the whole card opens the charging screen: its text is tapped, the button only when that failed.
 - tapOn:
     id: volt_nav_charge_prompt
@@ -73,10 +81,11 @@ tags: [reroute]
     id: volt_charge_state
     text: ^(Recharge en cours|Charging).*
 - takeScreenshot: charge-corrected
-# The departures first, the sliders only when asked for.
+# The departures first, the sliders only when asked for (SLIDERS=yes, and the card then touched on the open panel).
 - runFlow:
     when:
       visible: ^(Quand repartir|When to leave).*
+      true: ${typeof SLIDERS !== 'undefined' && SLIDERS == 'yes'}
     commands:
       - assertNotVisible:
           id: volt_charge_target

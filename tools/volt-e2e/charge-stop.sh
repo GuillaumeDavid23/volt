@@ -24,7 +24,7 @@ drive plan kept || exit
 memory resumed
 
 drive charge "${VOLT_PARK_M:-0}" || exit
-flow "charge started, followed and corrected" scenarios/charge-begin.yaml || exit
+flow "charge started, followed and corrected" scenarios/charge-begin.yaml SLIDERS=yes || exit
 drive charging
 drive walk 150
 if [ "${VOLT_CHARGE_KILL:-yes}" = yes ]; then

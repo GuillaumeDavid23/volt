@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Séance Android Auto sur DHU, 19 étapes de docs/volt/CAR_TESTS.md (« Séance unique après l'audit du 28/12 »).
+"""Séance Android Auto sur DHU, 23 étapes de docs/volt/CAR_TESTS.md (« Séance unique après l'audit du 28/12 »).
 
   seance.py --apk <arm64.apk> --sha256 <empreinte>    la séance, avec le téléphone branché en USB
   seance.py --telephone emulator-5556 --apk <x86_64.apk>   répétition sans DHU, sur un émulateur : le côté téléphone seul
@@ -123,6 +123,11 @@ class Telephone:
     def voiture(self, vehicule=None, niveau=None):
         extras = [f"--es car '{vehicule}'"] if vehicule else []
         return self.scenario(*extras, *([] if niveau is None else [f"--ei level {niveau}"]))
+
+    def trace(self):
+        """Les points de l'itinéraire de maintenant."""
+        self.scenario("--es ask route")
+        return set(self.sh(f"run-as {PKG} cat files/volt_scenario_route.txt").splitlines())
 
     def ouvre(self):
         self.sh("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "
@@ -567,7 +572,7 @@ class Seance:
     def fiche(self):
         return [t for t, x, y in self.car.lit(f"{self.n}-fiche") if x < PANNEAU["standard"] and y > 95]
 
-    # --- les 19 étapes
+    # --- les 23 étapes
 
     def e1(self):
         self.accueil()
@@ -776,12 +781,116 @@ class Seance:
         self.pret_en_guidage()
         c.touche(r"62.{0,2}%", 10)
         c.capture("19-batterie")
-        c.touche(r"67.{0,2}%", 10)
-        time.sleep(6)
+        self.jauge("+", 67)
         vu = c.montre(r"67.{0,2}%", 10, nom="19-corrige")
         c.tape(*ROUE["standard"])
         coupe = [t for t in c.gauche("19-reglages") if re.search(COUPE, t)]
         return ("FAIL" if not vu or coupe else "À REGARDER"), f"67 % {'affiché' if vu else 'absent'} ; textes coupés : {coupe or 'aucun lu'}"
+
+    def jauge(self, signe, attendu):
+        """« +5 % » ou « −5 % » sur la page de la batterie, sinon le niveau écrit dans la jauge."""
+        c = self.car
+        motif = (r"^\+ ?5 ?%" if signe == "+" else r"^[-−–—] ?5 ?%") + f"|^{attendu}$"
+        c.touche(motif, 10)
+        self.attend(lambda: round(float(self.tel.guidage().get("now") or 0)) == attendu, 20, f"batterie à {attendu} %")
+
+    def garde(self, trace):
+        """Part de l'itinéraire choisi qui est encore là, en %."""
+        return 100 * len(trace & self.tel.trace()) // max(1, len(trace))
+
+    def e20(self):
+        c = self.car
+        self.pret_en_guidage()
+        for avant, signe, apres in ((62, "+", 67), (67, "-", 62)):
+            if not c.montre(f"{avant}.{{0,2}}%", 3, panneau=True):
+                c.tape(900, 400)  # rappelle les boutons
+            c.touche(f"{avant}.{{0,2}}%", 10)
+            c.capture(f"20-page-{avant}")
+            self.jauge(signe, apres)
+            self.guidage_en_voiture(f"20-apres-{apres}")
+        return "PASS", "62 % puis 67 % puis 62 %, guidage revenu après chaque correction"
+
+    def e21(self):
+        c = self.car
+        self.pret_en_guidage()
+        self.gps("silence")
+        c.cherche("Position perdue", 60, nom="21-perdue")
+        if not self.tel.guide():
+            return "FAIL", "le guidage s'est arrêté avec la position"
+        self.gps("start", *AMIENS)
+        fin = time.time() + 40
+        while c.montre("Position perdue", 0, nom="21-retour"):
+            if time.time() > fin:
+                return "FAIL", "« Position perdue » reste après le retour de la position"
+        return "PASS", f"« Position perdue » dit, puis guidage à l'écran {self.guidage_en_voiture('21-guidage'):.0f} s après"
+
+    def autre_itineraire(self):
+        """Guidage vers Abbeville par le deuxième itinéraire de la liste ; rend ses points."""
+        c = self.car
+        self.accueil()
+        self.tel.voiture(E208, 62)
+        self.gps("set", *AMIENS)
+        time.sleep(3)
+        self.lieu("abbeville", "Abbeville", f"{self.n}-prep")
+        time.sleep(12)
+        propose = self.tel.trace()
+        c.tape(*ITINERAIRES)
+        c.cherche("Itinéraires", 8, True)
+        lignes = [(x, y) for t, x, y in c.lit(f"{self.n}-liste") if x < PANNEAU["standard"] and re.search(r"\d+ min", t)]
+        if len(lignes) < 2:
+            raise Absent("un seul itinéraire dans la liste")
+        c.tape(*lignes[1], 8)
+        self.demarre()
+        choisi = self.tel.trace()
+        if not choisi or len(choisi & propose) > 0.95 * len(choisi):
+            raise Absent("le guidage suit l'itinéraire proposé, pas celui choisi")
+        return choisi
+
+    def e22(self):
+        c, notes, bon = self.car, [], True
+        choisi = self.autre_itineraire()
+
+        def controle(quoi, arrets):
+            nonlocal bon
+            part, n = self.garde(choisi), len(self.tel.guidage().get("stops", []))
+            bon = bon and part >= 80 and n == arrets
+            notes.append(f"{quoi} : {part} % de l'itinéraire choisi, {n} arrêt")
+
+        self.coupures(1)
+        controle("après une coupure", 0)
+        self.tel.voiture(niveau=27)
+        c.touche("Ajouter l.arr", 90, panneau=False)
+        time.sleep(20)
+        c.capture("22-ajoute")
+        controle("arrêt ajouté", 1)
+        self.coupures(1)
+        controle("après une autre coupure", 1)
+        self.tel.voiture(niveau=62)
+        c.touche("Retirer l.arr", 90, panneau=False)
+        time.sleep(20)
+        c.capture("22-retire")
+        controle("arrêt retiré", 0)
+        return ("PASS" if bon else "FAIL"), " ; ".join(notes)
+
+    def e23(self):
+        c = self.car
+        choisi = self.autre_itineraire()
+        self.tel.sh(f"am force-stop {PKG}")
+        # Avant tout écran : une app tuée oublie la position simulée.
+        if self.tel.scenario(f"--es at '{AMIENS[0]},{AMIENS[1]}'") != "simulated":
+            raise Absent("position simulée refusée après la fermeture")
+        seul = c.montre("trajet pr.par|Démarrer$|Partir quand", 25, nom="23-seul")
+        if not seul:
+            c.ferme()
+            time.sleep(5)
+            c.ouvre()
+        c.cherche("trajet pr.par|Démarrer$|Partir quand", 60, nom="23-retour")
+        part = self.garde(choisi)
+        c.touche("trajet pr.par|Démarrer$|Partir quand", panneau=False)
+        self.attend(self.tel.guide, 90, "guidage repris")
+        self.guidage_en_voiture("23-guidage")
+        return ("PASS" if part >= 80 else "FAIL"), (
+            f"trajet revenu {'seul' if seul else 'après une reconnexion du DHU'}, {part} % de l'itinéraire choisi, puis guidage")
 
     # --- gestes au téléphone
 
@@ -855,6 +964,10 @@ class Seance:
         e(17, "Arriver à la borne et repartir", self.e17)
         e(18, "Changer de véhicule et revenir", self.e18)
         e(19, "Corriger le niveau, réglages", self.e19)
+        e(20, "Batterie montée puis baissée à la main", self.e20)
+        e(21, "Position perdue puis revenue", self.e21)
+        e(22, "Itinéraire choisi gardé : coupures, arrêt ajouté puis retiré", self.e22)
+        e(23, "App fermée de force puis reprise", self.e23)
         e("2-standard", "Textes (standard)", self.e2)
         e("7-standard", "Alerte et arrêt (standard)", self.e7)
         for ecran in ("wide", "small"):

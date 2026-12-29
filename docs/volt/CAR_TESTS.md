@@ -91,6 +91,7 @@ La réponse est `simulated`, `real`, ou `refused` (pas une position, ou la voitu
 
 - La position réelle est coupée dans cette app, et dans elle seule. La position fictive d'Android n'est pas utilisée : le téléphone et ses autres apps gardent la leur.
 - À envoyer avant d'ouvrir l'app, sinon les premiers écrans montrent le lieu réel. Si l'app est tuée, la position réelle revient jusqu'à l'envoi suivant.
+- `--es at none` : un tunnel, aucune position, pas même la réelle, jusqu'à l'envoi suivant (`gps.sh silence`).
 - Sans nouvel envoi pendant 3 s, la voiture est à l'arrêt au dernier endroit.
 - Une seule source mène la voiture. Pour suivre l'itinéraire : `VOLT_GPS=app tools/volt-e2e/gps.sh start 49.8941 2.2958`, puis `drive.py`, qui écrit dans le même fichier. `gps.sh stop` rend la position réelle. Ne pas lancer `dhu.ps1 drive` en même temps : l'app s'arrêterait.
 - Absente de Google Play : le code est dans `src/debug`, et `play_bundle.py` refuse un paquet qui le contient ; `volt-public-apk-check.gradle` refuse un APK public qui déclare le récepteur.
@@ -122,6 +123,10 @@ Un seul branchement : les étapes se suivent, sur l'app debug, avec Amiens vers 
 | 17 | standard | Arriver à la borne, puis repartir | Question du niveau, puis guidage vers l'arrivée |
 | 18 | standard | Changer de véhicule pendant le guidage par l'écran « Véhicule », puis revenir | La même batterie à l'arrivée qu'avant |
 | 19 | standard | Toucher la batterie, corriger le niveau ; ouvrir le reste des réglages | Niveau à jour, aucun texte coupé |
+| 20 | standard `[V]` | En guidage, batterie +5 puis −5 à la main | 67 % puis 62 %, guidage revenu à chaque fois |
+| 21 | standard `[V]` | Plus aucune position (`--es at none`), puis retour | « Position perdue », puis guidage, sans rien toucher |
+| 22 | standard `[V]` | Choisir le deuxième itinéraire, couper, ajouter une recharge, couper, la retirer | L'itinéraire choisi reste (80 % de ses points au moins) |
+| 23 | standard `[V]` | Fermer l'app d'essai de force en guidage, revenir | Même trajet, même itinéraire, prêt à repartir |
 
 À la fin, `aa.area` est relevé pour les trois écrans, l'app debug est retirée et la position simulée coupée. Une réussite s'écrit « vu sur le DHU », jamais « validé en voiture ».
 

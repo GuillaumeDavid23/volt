@@ -7,7 +7,7 @@
 # elsewhere and later, must not count it.
 # VOLT_MORE=8 with restart: as thirsty, but no stop is added: the level said by the guidance must be the one of the
 # charging screen at once, after minutes of road, once started again, and once resumed.
-# VOLT_LEAVE_AT with thirsty: another level at the start again, for a stop added close to the end.
+# VOLT_LEAVE_AT with thirsty: another level at the start again, at most, for a stop added close to the end.
 # VOLT_ARRIVE=12 with it: the car leaves with what brings it there at that level, under the reserve but not worth a stop.
 MORE="${VOLT_MORE:-0}" LEAVE=95
 killed_and_resumed() {
@@ -40,6 +40,9 @@ flow "charge started, followed and corrected" scenarios/charge-begin.yaml || exi
 last=$(legs | tail -1) leg=$(legs | tail -1 | grep -oE '[0-9]+ -> [0-9]+') ratio=$(used)
 [ "$VOLT_STORY" = thirsty ] && LEAVE=${VOLT_LEAVE_AT:-$((${leg%% *} - 5))}
 [ -n "${VOLT_ARRIVE:-}" ] && LEAVE=$(awk -v from="${leg%% *}" -v to="${leg##* }" -v r="$ratio" -v end="$VOLT_ARRIVE" 'BEGIN { printf "%.0f", end + (from - to) * r }')
+# The charger of the moment may be so close to the end that no stop is missing: 3 % left there always asks for one.
+[ "$VOLT_STORY" = thirsty ] && LEAVE=$(awk -v from="${leg%% *}" -v to="${leg##* }" -v r="$ratio" -v at="$LEAVE" \
+  'BEGIN { need = 3 + (from - to) * r; printf "%.0f", at < need ? at : need }')
 before=$(legs | wc -l)
 planned=$(awk -v from="${leg%% *}" -v to="${leg##* }" -v r="$ratio" -v at="$LEAVE" 'BEGIN { printf "%.0f", at - (from - to) * r }')
 say INFO "plan: last leg $leg %, the car used $ratio times what was predicted, so $planned % at the end from $LEAVE %"

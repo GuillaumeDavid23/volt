@@ -3301,6 +3301,87 @@ UNIT_TEST(RoutingManager_StopAddedKeepsTripVariants)
   TEST_EQUAL(variants, 2, ());
 }
 
+// VoltNav: a charger that broke down is replaced while driving, in its place among the stops.
+UNIT_TEST(RoutingManager_StopReplacedWhileFollowing)
+{
+  generator::tests_support::TestRawGenerator generator;
+  std::string const mwmName = "Switzerland_Zurich";
+  generator.BuildFB(GetPlatform().ReadPathForFile("test_data/osm/saved_route_preferences.osm"), mwmName);
+  generator.BuildFeatures(mwmName);
+  generator.BuildRouting(mwmName, "Switzerland");
+  generator.BuildCrossMwm(mwmName, "Switzerland");
+
+  AsyncBuildFixture fixture;
+  auto & framework = fixture.m_framework;
+  framework.DeregisterAllMaps();
+  auto const file = platform::LocalCountryFile::MakeTemporary(generator.GetMwmPath(mwmName));
+  TEST_EQUAL(framework.RegisterMap(file).second, MwmSet::RegResult::Success, ());
+  auto & manager = framework.GetRoutingManager();
+  routing::RoutingOptionSetter carOptions(0);
+  manager.SetRouter(routing::RouterType::Vehicle);
+
+  auto const point = [](RouteMarkType type, double lat, double lon)
+  {
+    RouteMarkData data;
+    data.m_pointType = type;
+    data.m_position = mercator::FromLatLon(lat, lon);
+    return data;
+  };
+  auto const stopsAhead = [&]
+  {
+    std::vector<double> lons;
+    for (auto const & p : manager.GetRoutePoints())
+      if (p.m_pointType == RouteMarkType::Intermediate && !p.m_isPassed)
+        lons.push_back(std::round(mercator::XToLon(p.m_position.x) * 1000) / 1000);
+    return lons;
+  };
+  auto const wait = [&]
+  {
+    TEST(fixture.m_guiLoop.m_loop->PumpUntil([&]
+    { return manager.GetVoltStopStatus() != RoutingManager::VoltStopStatus::Building; }, kAsyncBuildTimeout),
+         ());
+    return manager.GetVoltStopStatus();
+  };
+  using Status = RoutingManager::VoltStopStatus;
+
+  TEST(manager.AddRoutePoint(point(RouteMarkType::Start, 47.35, 8.52), false), ());
+  TEST(manager.AddRoutePoint(point(RouteMarkType::Finish, 47.35, 8.62), false), ());
+  TEST(manager.AddRoutePoint(point(RouteMarkType::Intermediate, 47.35, 8.57), false), ());
+  TEST(manager.AddRoutePoint(point(RouteMarkType::Intermediate, 47.35, 8.6), false), ());
+  TEST_EQUAL(stopsAhead(), std::vector<double>({8.57, 8.6}), ());
+  manager.BuildRoute();
+  fixture.WaitForBuildResult();
+  manager.FollowRoute();
+  location::GpsInfo fix;
+  fix.m_source = location::EUser;
+  fix.m_latitude = 47.35;
+  fix.m_longitude = 8.521;
+  fix.m_horizontalAccuracy = 5.0;
+  UpdateGps(fixture, fix);
+
+  // No road there: the stop, the route and the guidance stay.
+  auto const broken = mercator::FromLatLon(47.35, 8.57);
+  auto const * followed = manager.RoutingSession().GetRoute();
+  TEST(manager.ReplaceVoltStopWhileFollowing(point(RouteMarkType::Intermediate, 10.0, 10.0), broken), ());
+  TEST(wait() == Status::Failed, ());
+  TEST_EQUAL(stopsAhead(), std::vector<double>({8.57, 8.6}), ());
+  TEST_EQUAL(manager.RoutingSession().GetRoute(), followed, ());
+  TEST(manager.IsRoutingFollowing(), ());
+
+  // The first stop, then the last one: each new one takes the place of its own.
+  TEST(manager.ReplaceVoltStopWhileFollowing(point(RouteMarkType::Intermediate, 47.35, 8.58), broken), ());
+  TEST_EQUAL(stopsAhead(), std::vector<double>({8.57, 8.6}), ("Until the new route is ready"));
+  TEST(wait() == Status::Added, ());
+  TEST_EQUAL(stopsAhead(), std::vector<double>({8.58, 8.6}), ());
+  TEST(manager.ReplaceVoltStopWhileFollowing(point(RouteMarkType::Intermediate, 47.35, 8.59),
+                                             mercator::FromLatLon(47.35, 8.6)),
+       ());
+  TEST(wait() == Status::Added, ());
+  TEST_EQUAL(stopsAhead(), std::vector<double>({8.58, 8.59}), ());
+  TEST(manager.IsRoutingFollowing(), ());
+  TEST_EQUAL(manager.RoutingSession().GetRoute()->GetSubrouteCount(), 3, ());
+}
+
 UNIT_TEST(RoutingManager_RecoveryOperationsCompleteBeforeReturning)
 {
   WithSavedRoute([](RoutingManager & manager, BookmarkManager &, TestGuiThread &)

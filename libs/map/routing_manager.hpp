@@ -433,6 +433,9 @@ public:
   /// \param position place of the stop among the intermediate points still ahead.
   /// \returns false when nothing is followed, the position is unknown or there are too many points. GUI thread.
   bool AddVoltStopWhileFollowing(RouteMarkData && stop, size_t position);
+  /// Volt (6.2): the same, |stop| taking the place of the intermediate stop at |replaced|. That one stays on the route
+  /// until the new route is ready, and when there is none. Passed in the meantime, |stop| is added after it.
+  bool ReplaceVoltStopWhileFollowing(RouteMarkData && stop, m2::PointD const & replaced);
   VoltStopStatus GetVoltStopStatus() const { return m_voltStopStatus; }
 
   /// Volt (6.1.1): the car stands at the next stop without having reached its very point: the route goes on from
@@ -443,6 +446,9 @@ private:
   struct FollowSession;
 
   void SetRouterImpl(routing::RouterType type);
+  bool StartVoltStop(RouteMarkData && stop, size_t position, std::optional<m2::PointD> const & replaced);
+  /// The stop still ahead that m_voltStop replaces.
+  std::optional<RouteMarkData> FindReplacedVoltStop() const;
   bool BuildThroughVoltStop();
   void RebuildFrom(m2::PointD const & position);
   void OnVoltStopRouteReady(routing::RoutesResult const & result, routing::RouterResultCode code);
@@ -593,6 +599,7 @@ private:
 
   // Volt (Alpha 6): stop being added while following, its RouteMarkData::m_intermediateIndex among the points ahead.
   std::optional<RouteMarkData> m_voltStop;
+  std::optional<m2::PointD> m_voltStopReplaced;
   VoltStopStatus m_voltStopStatus = VoltStopStatus::None;
 
   // Volt (planner D1): access requests by id. The thread is the last member: joined first, before what it uses.

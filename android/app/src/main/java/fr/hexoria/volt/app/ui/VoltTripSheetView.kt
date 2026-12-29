@@ -466,12 +466,12 @@ object VoltTripSheetView {
             showMore()
         }
         details.findViewById<TextView>(R.id.volt_trip_split).apply {
-            isVisible = option != null && option.chargeS > 0
+            isVisible = option != null && option.stoppedS > 0
             if (option != null) {
                 text = ctx.getString(
                     if (VoltMealText.eats(option)) R.string.volt_meal_split else R.string.volt_trip_split,
                     duration(ctx, option.driveS),
-                    duration(ctx, option.chargeS),
+                    duration(ctx, option.stoppedS),
                 )
             }
         }

@@ -34,11 +34,11 @@ object VoltMealText {
     /** « 2 h 17 de charge » for the whole trip; « 2 h 37 d'arrêt » when the driver also eats. */
     fun total(ctx: Context, option: TripOption): String = ctx.getString(
         if (eats(option)) R.string.volt_meal_stopped else R.string.volt_prep_charge_time,
-        VoltTripSheetView.duration(ctx, option.chargeS),
+        VoltTripSheetView.duration(ctx, option.stoppedS),
     )
 
     /** The time stopped is not all charging. */
-    fun eats(option: TripOption): Boolean = option.stops.any { it.charge.meal != null }
+    fun eats(option: TripOption): Boolean = option.mealS > 0 || option.stops.any { it.charge.meal != null }
 
     /** « Boulangerie du Port, à environ 120 m, horaires inconnus » ; null without a meal. */
     fun place(ctx: Context, stop: ChargeStop): String? = stop.meal?.let { place(ctx, it) }
@@ -49,14 +49,14 @@ object VoltMealText {
         return ctx.getString(R.string.volt_meal_place, meal.place.name, metres, ctx.getString(hours))
     }
 
-    /** « Vers 12:40, à 85 km, environ 4 min de détour », then the hours, and what the arrival does not count. */
+    /** « Vers 12:40, à 85 km, environ 4 min de détour », then the hours, and the time it adds. */
     fun pause(ctx: Context, pause: MealPause): String {
         val at = clock(ctx, pause.at.minute)
         val km = pause.routeKm.roundToInt()
         val detour = (pause.detourS / S_PER_MIN).roundToInt().coerceAtLeast(1)
         val hours = if (pause.stop.open) R.string.volt_meal_open else R.string.volt_meal_hours_unknown
         return ctx.getString(R.string.volt_meal_pause, at, km, detour, ctx.getString(hours)) + "\n" +
-            ctx.getString(R.string.volt_meal_pause_time)
+            ctx.getString(R.string.volt_meal_pause_time, VoltTripSheetView.duration(ctx, pause.stop.stayS))
     }
 
     /** The line of the trip details; null when the trip runs over no meal. */

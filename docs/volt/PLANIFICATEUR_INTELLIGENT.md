@@ -64,7 +64,7 @@ Mêmes bornes, mêmes réserves et même contrôle que le plan affiché. Une fa�
 
 ## À destination
 
-« Pouvez-vous recharger sur place ? » n'est posée que pour un lieu précis : adresse, rue, commerce, point nommé. Pour une ville, un village, un quartier ou une région (type donné par la recherche), la question devient « Abbeville : faut-il prévoir le retour ? », seulement si la batterie à l'arrivée ne couvre pas le retour avec la réserve. Oui : le plan garde de quoi rentrer, ou de quoi atteindre une borne publique. Non : seule la réserve d'arrivée compte. La réponse vaut pour cette visite (24 heures) et se change dans « Détails ». Une ville trouvée seulement par la recherche en ligne n'a pas de type : elle garde l'ancienne question.
+« Pouvez-vous recharger sur place ? » n'est posée que pour un lieu précis : adresse, rue, commerce, point nommé. Pour une ville, un village, un quartier ou une région (type donné par la recherche), la question devient « Abbeville : faut-il prévoir le retour ? », seulement si la batterie à l'arrivée ne couvre pas le retour avec la réserve. Oui : le plan garde de quoi rentrer, ou de quoi atteindre une borne publique. Non : seule la réserve d'arrivée compte. La réponse vaut pour cette visite (24 heures) et se change dans « Détails ». Une ville trouvée par la recherche en ligne est reconnue à son adresse, qui n'est que le code postal et son propre nom.
 
 ## Vitesse
 

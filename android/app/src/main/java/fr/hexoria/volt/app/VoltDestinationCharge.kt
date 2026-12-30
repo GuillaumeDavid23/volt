@@ -8,6 +8,7 @@ import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.R as CoreR
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.search.VoltOnlineSearch
 import fr.hexoria.volt.app.ui.home.VoltPlaceStore
 import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.PlannerPreferences
@@ -154,14 +155,16 @@ object VoltDestinationCharge {
 
     /**
      * The destination is a town, a village or a district, not an address or a place with a name: nobody can say
-     * whether the car will charge « sur place ». Told by the type the search gave it, in the language of the app.
+     * whether the car will charge « sur place ». Told by the type the search gave it, in the language of the app, or by
+     * the online search.
      */
     internal fun isTown(context: Context): Boolean =
         Framework.nativeGetRoutePoints().lastOrNull()?.let { isTown(context, it) } == true
 
     private fun isTown(context: Context, end: RouteMarkData): Boolean {
-        val type = end.mSubtitle?.substringBefore(TYPE_SEPARATOR)?.trim()?.takeIf { it.isNotEmpty() } ?: return false
-        if (TOWN_TYPES.none { context.getString(it).equals(type, ignoreCase = true) }) return false
+        val type = end.mSubtitle?.substringBefore(TYPE_SEPARATOR)?.trim().orEmpty()
+        val said = type.isNotEmpty() && TOWN_TYPES.any { context.getString(it).equals(type, ignoreCase = true) }
+        if (!said && !VoltOnlineSearch.isTown(end.mLat, end.mLon)) return false
         return ShortcutKind.entries.none { VoltPlaceStore.get(context, it)?.isAt(end) == true }
     }
 

@@ -269,6 +269,10 @@ public:
   /// unavailable or belong to another result. Re-renders the drape to highlight the selected variant.
   bool SwapActiveAlternative(size_t idx);
 
+  /// \brief VoltNav: what the balloons of the current routes say, one label per valid route in result order; an empty
+  /// or missing one keeps the travel time. They go with their routes: other routes start without any.
+  void SetVoltRouteLabels(std::vector<std::string> labels);
+
   /// \brief Hit-tests |mercator| against the alternative-route polylines. If one is closer than
   /// a tap-area threshold (kTapPixels * |mercatorPerPixel|), swaps it to active and returns true.
   /// No-op when navigation is active (alts aren't drawn then) or there are no alternatives.
@@ -577,6 +581,9 @@ private:
   bool m_routeFramedByPlatform = false;
   uint64_t m_voltEnergyRoutesId = 0;
   size_t m_voltEnergyActiveIdx = 0;
+  // Volt: balloon labels by route index and the result they were made for. Gui thread.
+  std::vector<std::string> m_voltRouteLabels;
+  uint64_t m_voltLabelsRoutesId = 0;
 
   std::unique_ptr<location::GpsInfo> m_gpsInfoCache;
 

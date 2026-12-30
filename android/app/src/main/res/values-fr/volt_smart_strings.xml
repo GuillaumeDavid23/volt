@@ -73,6 +73,7 @@
   <string name="volt_smart_departure_title">Partir plus tard</string>
   <string name="volt_smart_departure_same">Partir plus tard, jusqu\'à %1$s, ne change presque rien à ce trajet.</string>
   <string name="volt_smart_departure_note">Calculé avec la météo prévue, les horaires déclarés des bornes et le même niveau de batterie. Le trafic à venir n\'est pas connu.</string>
+  <string name="volt_smart_departure_note_fuel">Calculé avec la météo prévue. Le trafic à venir n\'est pas connu.</string>
 
   <string name="volt_smart_others_title">Autres itinéraires</string>
 
@@ -99,6 +100,7 @@
   <string name="volt_smart_enabled">Planification intelligente</string>
   <string name="volt_smart_enabled_text">Désactivée, le trajet se prépare comme en version 6.2.</string>
 
+  <string name="volt_smart_letter">%1$s\u00A0· %2$s</string>
   <string name="volt_smart_card_description">%1$s : %2$s, %3$s</string>
 
   <string name="volt_departure_at_tab">Partir à</string>

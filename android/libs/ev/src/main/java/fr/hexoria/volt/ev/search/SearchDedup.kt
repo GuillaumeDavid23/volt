@@ -13,7 +13,20 @@ data class OnlineResult(
     val source: String,
     /** Date of the source batch, null if the provider gives none. */
     val sourceDate: String?,
-)
+) {
+    /**
+     * The commune itself, not an address nor a place in it: « Abbeville, 80100 » or « Abbeville, 80100 Abbeville »
+     * as the IGN writes them. The service does not say it otherwise.
+     */
+    val isTown: Boolean
+        get() = !exact && POSTCODE.matchEntire(address.trim())?.let { m ->
+            m.groupValues[1].let { it.isEmpty() || it.equals(name.trim(), ignoreCase = true) }
+        } == true
+
+    private companion object {
+        val POSTCODE = Regex("""\d{5}(?:\s+(.*))?""")
+    }
+}
 
 /** A result the local engines (map, address and place packs) already show. */
 data class LocalPoint(val name: String, val lat: Double, val lon: Double)

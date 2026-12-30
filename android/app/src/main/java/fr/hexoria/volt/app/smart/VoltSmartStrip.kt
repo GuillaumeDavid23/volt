@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.core.view.children
 import androidx.core.view.isVisible
 import app.organicmaps.R
+import app.organicmaps.sdk.Framework
 import fr.hexoria.volt.app.ui.VoltTripSheetView
 import fr.hexoria.volt.ev.smart.Proposal
 import fr.hexoria.volt.ev.smart.Role
@@ -36,6 +37,7 @@ object VoltSmartStrip {
         val advice = input.advice
         val card = advice?.cards?.let { cards -> cards.firstOrNull { it.id.variant == input.shown } ?: cards.first() }
         strip.isVisible = card != null
+        nameOnMap(strip.context, advice)
         if (advice == null || card == null) return
         val ctx = strip.context
         val several = advice.cards.size > 1
@@ -54,6 +56,19 @@ object VoltSmartStrip {
         }
     }
 
+    /** The letter and the whole time of each card on the balloon of its route; a route without a card keeps its time. */
+    private fun nameOnMap(ctx: Context, advice: TripAdvice?) {
+        val cards = advice?.cards.orEmpty().takeIf { it.size > 1 }.orEmpty()
+        val labels = Array((cards.maxOfOrNull { it.id.variant } ?: -1) + 1) { "" }
+        cards.forEachIndexed { i, card ->
+            val time = VoltTripSheetView.duration(ctx, card.route.totalS)
+            labels[card.id.variant] = ctx.getString(R.string.volt_smart_letter, letter(i), time)
+        }
+        Framework.nativeSetVoltRouteLabels(labels)
+    }
+
+    private fun letter(at: Int) = ('A' + at).toString()
+
     private fun sentence(ctx: Context, advice: TripAdvice, card: Proposal, searching: Boolean) = when {
         advice.cards.size == 1 && searching -> ctx.getString(R.string.volt_smart_searching)
         !advice.limitsKept && Role.RECOMMENDED in card.roles -> ctx.getString(R.string.volt_smart_limits_broken)
@@ -66,18 +81,20 @@ object VoltSmartStrip {
         // The same views from one refresh to the next: the outline fades from a card to the other.
         while (row.childCount > advice.cards.size) row.removeViewAt(row.childCount - 1)
         while (row.childCount < advice.cards.size) inflater.inflate(R.layout.volt_smart_card, row)
-        row.children.toList().zip(advice.cards).forEach { (view, card) ->
+        row.children.toList().zip(advice.cards).forEachIndexed { i, (view, card) ->
             val time = VoltTripSheetView.duration(ctx, card.route.totalS)
             val total = card.route.money.total
             val price = VoltSmartText.price(ctx, total, input.pricing)
+            val letter = letter(i)
             val role = VoltSmartText.role(ctx, card.roles)
+                ?.let { ctx.getString(R.string.volt_smart_letter, letter, it) } ?: letter
             view.findViewById<TextView>(R.id.volt_smart_card_role).text = role
             view.findViewById<TextView>(R.id.volt_smart_card_time).text = time
             view.findViewById<TextView>(R.id.volt_smart_card_price).text = price
             val shown = card.id.variant == input.shown
             if (shown && !view.isSelected) view.post { show(view) }
             view.isSelected = shown
-            view.contentDescription = ctx.getString(R.string.volt_smart_card_description, role.orEmpty(), time, price)
+            view.contentDescription = ctx.getString(R.string.volt_smart_card_description, role, time, price)
             view.setOnClickListener { if (!view.isSelected) choose(card.route.option) }
         }
     }

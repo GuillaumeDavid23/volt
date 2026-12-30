@@ -796,7 +796,9 @@ void RoutingManager::CreateRouteAltMarks(routing::RoutesResult const & result)
     for (auto const & info : infos)
     {
       auto mark = es.CreateUserMark<RouteAltMark>(info.m_pt);
-      mark->SetEta(info.m_eta);
+      bool const labelled = m_voltLabelsRoutesId == routesId && info.m_idx < m_voltRouteLabels.size() &&
+                            !m_voltRouteLabels[info.m_idx].empty();
+      mark->SetEta(labelled ? m_voltRouteLabels[info.m_idx] : info.m_eta);
       mark->SetRouteIdx(info.m_idx);
       mark->SetIsActive(info.m_isActive);
       float const sign = (info.m_pt.y >= avgY) ? -1.0f : 1.0f;
@@ -1166,6 +1168,37 @@ bool RoutingManager::SwapActiveAlternative(size_t idx)
   { hasWarnings = InsertRoute(result); });
   CallRouteBuilded(hasWarnings ? RouterResultCode::HasWarnings : RouterResultCode::NoError, storage::CountriesSet());
   return true;
+}
+
+void RoutingManager::SetVoltRouteLabels(std::vector<std::string> labels)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  if (!m_routingSession.IsRouteValid())
+    return;
+
+  std::vector<std::string> texts, byIdx;
+  uint64_t routesId = 0;
+  m_routingSession.RouteCall([&](RoutesResult const & result)
+  {
+    routesId = result.m_routesId;
+    size_t valid = 0;
+    for (auto const & r : result.m_routes)
+    {
+      byIdx.push_back(r.IsValid() && valid < labels.size() ? labels[valid] : std::string());
+      valid += r.IsValid() ? 1 : 0;
+      texts.push_back(!byIdx.back().empty() ? byIdx.back()
+                                            : platform::Duration(r.GetTotalTimeSec()).GetRoutingString());
+    }
+  });
+  if (routesId == m_voltLabelsRoutesId && byIdx == m_voltRouteLabels)
+    return;
+  m_voltLabelsRoutesId = routesId;
+  m_voltRouteLabels = std::move(byIdx);
+
+  auto es = m_bmManager->GetEditSession();
+  for (auto const id : m_bmManager->GetUserMarkIds(UserMark::Type::ROUTE_ALT))
+    if (auto * mark = es.GetMarkForEdit<RouteAltMark>(id); mark->GetRouteIdx() < texts.size())
+      mark->SetEta(texts[mark->GetRouteIdx()]);
 }
 
 bool RoutingManager::TryTapOnAlternativeRoute(m2::PointD const & mercator, double mercatorPerPixel)

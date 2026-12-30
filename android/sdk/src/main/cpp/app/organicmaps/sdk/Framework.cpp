@@ -1828,6 +1828,20 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeSelectRouteVariant(J
   return false;
 }
 
+// VoltNav: see RoutingManager::SetVoltRouteLabels. Order of nativeGetRouteVariants.
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVoltRouteLabels(JNIEnv * env, jclass, jobjectArray labels)
+{
+  jsize const count = env->GetArrayLength(labels);
+  std::vector<std::string> texts;
+  texts.reserve(count);
+  for (jsize i = 0; i < count; ++i)
+  {
+    jni::TScopedLocalRef const text(env, env->GetObjectArrayElement(labels, i));
+    texts.push_back(jni::ToNativeString(env, static_cast<jstring>(text.get())));
+  }
+  frm()->GetRoutingManager().SetVoltRouteLabels(std::move(texts));
+}
+
 // VoltNav: which of the routes proposed the current one is: 1 = toll-free, 2 = shorter roads, then where the trip
 // started when it is the second toll-free one, and a place only that one goes by. Null without a car route.
 JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRoutePick(JNIEnv * env, jclass)

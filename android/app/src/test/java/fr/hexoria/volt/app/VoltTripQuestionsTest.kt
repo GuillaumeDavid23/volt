@@ -12,6 +12,7 @@ import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
+import fr.hexoria.volt.app.search.VoltOnlineSearch
 import fr.hexoria.volt.app.ui.VoltStayDialog
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.ask.DriverQuestion
@@ -168,6 +169,17 @@ class VoltTripQuestionsTest {
         fun town(type: String) = goingTo(47.09, "Dole", type).let { VoltDestinationCharge.isTown(anchor.context) }
         listOf("Ville", "Village", "Hameau", "Quartier", "Ville • Mairie").forEach { assertTrue(it, town(it)) }
         listOf("", "Restaurant", "Place", "Bâtiment", "En ligne", "Ferme").forEach { assertFalse(it, town(it)) }
+    }
+
+    @Test
+    fun aTownFoundOnlineIsATownToo() {
+        fun town(lat: Double) = goingTo(lat, "Dole", "").let { VoltDestinationCharge.isTown(anchor.context) }
+        val lon = goingTo(47.09, "Dole", "").let { Framework.nativeGetRoutePoints().last().mLon }
+        VoltOnlineSearch.forgetTowns(47.09 to lon)
+        assertTrue(town(47.09))
+        assertFalse("another place", town(47.12))
+        VoltOnlineSearch.forgetTowns()
+        assertFalse(town(47.09))
     }
 
     @Test

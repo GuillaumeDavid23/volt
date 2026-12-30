@@ -13,6 +13,7 @@ import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.cost.RouteVariant
+import fr.hexoria.volt.ev.energy.WeatherField
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.trip.TripOption
 import fr.hexoria.volt.ev.trip.TripOptionId
@@ -30,7 +31,12 @@ object VoltDriveRoutes {
     private var appContext: Context? = null
 
     /** What the cards were worked out for: the panel asks again every 15 s. */
-    private data class Key(val variants: List<RouteVariant>, val vehicle: GarageVehicle?, val soc: Int?)
+    private data class Key(
+        val variants: List<RouteVariant>,
+        val vehicle: GarageVehicle?,
+        val soc: Int?,
+        val weather: WeatherField?,
+    )
 
     private var key: Key? = null
     private var options: List<TripOption> = emptyList()
@@ -71,7 +77,8 @@ object VoltDriveRoutes {
         if (applies(context)) priced(context, VoltRouteAlternatives.offered()) else emptyList()
 
     private fun priced(context: Context, variants: List<RouteVariant>): List<TripOption> {
-        val asked = Key(variants, VoltGarage.selected(context), VoltVehicle.freshBattery()?.socPercent?.roundToInt())
+        val soc = VoltVehicle.freshBattery()?.socPercent?.roundToInt()
+        val asked = Key(variants, VoltGarage.selected(context), soc, VoltVehicle.environment.weather)
         if (asked != key) {
             key = asked
             if (VoltSmart.isOn(context)) VoltRouteAlternatives.readShapes(variants)

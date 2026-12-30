@@ -72,6 +72,7 @@
   <string name="volt_smart_departure_title">Leaving later</string>
   <string name="volt_smart_departure_same">Leaving later, until %1$s, changes almost nothing for this trip.</string>
   <string name="volt_smart_departure_note">Worked out with the forecast, the declared hours of the chargers and the same battery level. The traffic to come is not known.</string>
+  <string name="volt_smart_departure_note_fuel">Worked out with the forecast. The traffic to come is not known.</string>
 
   <string name="volt_smart_others_title">Other routes</string>
 
@@ -98,6 +99,8 @@
   <string name="volt_smart_enabled">Smart planner</string>
   <string name="volt_smart_enabled_text">Off, the trip is prepared as in version 6.2.</string>
 
+  <!-- The letter of a route, on its card and on the map, then what it is or how long it takes: "A · 2 h 05". -->
+  <string name="volt_smart_letter">%1$s\u00A0· %2$s</string>
   <string name="volt_smart_card_description">%1$s: %2$s, %3$s</string>
 
   <string name="volt_departure_at_tab">Leave at</string>

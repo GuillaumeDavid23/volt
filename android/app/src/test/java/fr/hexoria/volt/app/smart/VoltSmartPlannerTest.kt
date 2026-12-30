@@ -23,10 +23,21 @@ import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltPreferredRoute
 import fr.hexoria.volt.app.VoltTolls
 import fr.hexoria.volt.app.VoltTripResume
+import fr.hexoria.volt.app.VoltWeather
+import fr.hexoria.volt.ev.cost.EnergyTariffs
+import fr.hexoria.volt.ev.energy.WeatherCell
+import fr.hexoria.volt.ev.energy.WeatherPoint
+import fr.hexoria.volt.ev.garage.FuelSpec
+import fr.hexoria.volt.ev.garage.FuelType
+import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.garage.Powertrain
+import fr.hexoria.volt.ev.garage.Sourced
+import fr.hexoria.volt.ev.smart.DepartureOption
 import fr.hexoria.volt.ev.smart.LiveProposal
 import fr.hexoria.volt.ev.smart.LiveTopic
 import fr.hexoria.volt.ev.smart.TripLimits
 import fr.hexoria.volt.ev.smart.TripStyle
+import fr.hexoria.volt.ev.trip.TripOption
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -36,10 +47,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.any
 import org.mockito.MockedStatic
+import org.mockito.Mockito.`when`
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockStatic
-import org.mockito.Mockito.`when`
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -138,6 +150,25 @@ class VoltSmartPlannerTest {
         assertTrue(shown.panel.findViewById<View>(R.id.volt_smart_details).isVisible)
         VoltSmartTrip.choose((advice.cards + advice.others).first { it.id.variant == 1 }.route.option)
         framework.verify { Framework.nativeSelectRouteVariant(1) }
+    }
+
+    @Test
+    fun theMapSaysTheLetterAndTheTimeOfEachCard() {
+        val said = mutableListOf<List<String>>()
+        framework.`when`<Unit> { Framework.nativeSetVoltRouteLabels(any()) }.thenAnswer {
+            said += it.getArgument<Array<String>>(0).toList()
+            Unit
+        }
+        routes(79 to 80.0, 100 to 0.0)
+        VoltSmart.setStyle(app, TripStyle.FAST)
+        val cards = bind().compact.findViewById<ViewGroup>(R.id.volt_smart_cards)
+        val advice = requireNotNull(VoltSmartTrip.advice(app))
+        advice.cards.forEachIndexed { i, card ->
+            val role = cards.getChildAt(i).findViewById<TextView>(R.id.volt_smart_card_role).text
+            val time = cards.getChildAt(i).findViewById<TextView>(R.id.volt_smart_card_time).text
+            assertTrue("$role", role.startsWith("${'A' + i}\u00A0· "))
+            assertEquals("${'A' + i}\u00A0· $time", said.last()[card.id.variant])
+        }
     }
 
     /** The sheet is refreshed many times while a trip is prepared: the rows are not made again for nothing. */
@@ -248,6 +279,71 @@ class VoltSmartPlannerTest {
         // Another trip asks again.
         trip = "two"
         assertTrue(VoltLiveAdvice.mayAsk(app, p, 61 * MIN_MS))
+    }
+
+    /** Mild and calm, then freezing with a strong wind from the fifth hour. */
+    private fun forecast(cell: WeatherCell, now: Long) = (0..14).map { h ->
+        val cold = h >= 5
+        val temp = if (cold) -15.0 else 20.0
+        WeatherPoint(cell.lat, cell.lon, now + h * HOUR_MS, temp, if (cold) 14.0 else 0.0, 0.0, 0.0, now)
+    }
+
+    private fun petrolTrip(): TripOption {
+        routes(120 to 0.0)
+        val points = (0..200).flatMap { listOf(48.0 + it * 0.009, 5.0, it * 1000.0, it * 36.0, 100.0) }
+        framework.`when`<DoubleArray> { Framework.nativeGetRouteVariantEnergyProfile(0) }
+            .thenReturn(points.toDoubleArray())
+        val spec = FuelSpec(
+            FuelType.SP95_E10,
+            tankLiters = Sourced.manual(50.0),
+            consumptionL100km = Sourced.manual(7.0),
+        )
+        val car = GarageVehicle(
+            id = "petrol",
+            name = "Petrol",
+            powertrain = Powertrain.PETROL,
+            fuel = spec,
+            tariffs = EnergyTariffs(fuelEurPerLiter = Sourced.manual(1.8)),
+        )
+        VoltGarage.update(app) { it.put(car).select(car.id) }
+        return VoltDriveRoutes.current(app).single()
+    }
+
+    private fun departuresOfTheTrip(): List<DepartureOption> {
+        val deadline = System.currentTimeMillis() + 10_000
+        while (System.currentTimeMillis() < deadline) {
+            val fresh = VoltDriveRoutes.current(app).single()
+            VoltSmartStudies.fuel(app, fresh)?.departures?.takeIf { it.isNotEmpty() }?.let { return it }
+            Thread.sleep(20)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        error("no departure compared")
+    }
+
+    @Test
+    fun aPetrolCarComparesItsDepartures() {
+        val real = VoltWeather.download
+        var asked = 0
+        VoltWeather.download = { cell, now -> forecast(cell, now).also { asked++ } }
+        try {
+            val shown = petrolTrip()
+            val told = departuresOfTheTrip()
+            assertEquals(4, told.size)
+            assertFalse("soon", told.first().matters)
+            val late = told.last()
+            assertTrue("${late.headline}", late.matters)
+            assertTrue(requireNotNull(late.figures.liters) > requireNotNull(told.first().figures.liters))
+            VoltWeather.awaitIdle()
+            val once = asked
+            assertTrue(once > 0)
+            VoltSmartStudies.fuel(app, shown)
+            VoltWeather.awaitIdle()
+            assertEquals("the forecast is asked for once per route", once, asked)
+        } finally {
+            VoltWeather.download = real
+            VoltWeather.onOnlineChanged(app, false)
+            VoltWeather.awaitIdle()
+        }
     }
 
     private companion object {

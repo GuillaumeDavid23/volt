@@ -65,7 +65,7 @@ object VoltSmartDetails {
             charges(list, it.charges, actions)
             speeds(list, it.speeds)
             // An arrival was asked for: the departure already follows it.
-            if (VoltArriveBy.targetMs == null) departures(list, it.departures, actions)
+            if (VoltArriveBy.targetMs == null) departures(list, it, actions)
         }
     }
 
@@ -168,7 +168,8 @@ object VoltSmartDetails {
     }
 
     /** The hours that change something, or one line that says that none does. */
-    private fun departures(list: ViewGroup, options: List<DepartureOption>, actions: Actions) {
+    private fun departures(list: ViewGroup, found: VoltSmartStudies.Found, actions: Actions) {
+        val options = found.departures
         val last = options.lastOrNull() ?: return
         val ctx = list.context
         title(list, R.string.volt_smart_departure_title)
@@ -178,7 +179,9 @@ object VoltSmartDetails {
             val sentence = VoltSmartText.sentence(ctx, o.headline, o.figures.money.total is Money.Known)
             row(list, VoltDepartureSheet.text(ctx, o.departMs), sentence, time) { actions.leave(o.departMs) }
         }
-        val note = ctx.getString(R.string.volt_smart_departure_note)
+        val note = ctx.getString(
+            if (found.charging) R.string.volt_smart_departure_note else R.string.volt_smart_departure_note_fuel,
+        )
         val same = ctx.getString(R.string.volt_smart_departure_same, VoltDepartureSheet.text(ctx, last.departMs))
         row(list, null, if (told.isEmpty()) "$same $note" else note, null)
     }

@@ -131,4 +131,16 @@ class OnlineSearchTest {
         assertFalse(OnlineSearchPolicy.remainingMs(10_000, 12_000) > 0)
         assertFalse(OnlineSearchPolicy.remainingMs(10_000, 14_000) > 0)
     }
+
+    @Test
+    fun aCommuneIsATownAnAddressOrAPlaceInItIsNot() {
+        fun town(name: String, address: String, exact: Boolean = false) =
+            OnlineResult(name, address, 50.1, 1.8, exact, "IGN", null).isTown
+        assertTrue(town("Abbeville", "80100"))
+        assertTrue(town("Abbeville", "80100 Abbeville"))
+        assertFalse(town("Gare", "80100 Abbeville"))
+        assertFalse(town("Rue de Paris", "80100 Abbeville"))
+        assertFalse(town("Abbeville", ""))
+        assertFalse(town("12 Rue de Paris", "80100", exact = true))
+    }
 }

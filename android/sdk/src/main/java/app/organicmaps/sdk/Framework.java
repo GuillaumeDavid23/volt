@@ -443,6 +443,9 @@ public class Framework
   // Volt: makes the ordinal-th variant listed by nativeGetRouteVariants the active route.
   public static native boolean nativeSelectRouteVariant(int ordinal);
 
+  // Volt: what the balloon of each variant of the route on screen says, "" for the travel time.
+  public static native void nativeSetVoltRouteLabels(@NonNull String[] labels);
+
   /**
    * VoltNav: which of the routes proposed the current one is: [1 toll-free, 2 shorter roads, added], followed by the
    * latitude and longitude the trip started from when it is the second toll-free one. Null without a car route.

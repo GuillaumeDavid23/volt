@@ -15,11 +15,14 @@ import fr.hexoria.volt.app.VoltRouteCharging
 import fr.hexoria.volt.app.VoltStationAccess
 import fr.hexoria.volt.app.VoltTolls
 import fr.hexoria.volt.app.VoltTripPrep
+import fr.hexoria.volt.app.VoltWeather
 import fr.hexoria.volt.ev.ChargePlan
+import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.StationAccess
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.cost.TariffDefaults
+import fr.hexoria.volt.ev.energy.WeatherField
 import fr.hexoria.volt.ev.smart.ChargeOption
 import fr.hexoria.volt.ev.smart.ChargeStrategies
 import fr.hexoria.volt.ev.smart.DepartureOption
@@ -52,6 +55,8 @@ object VoltSmartStudies {
         val charges: List<ChargeOption> = emptyList(),
         val speeds: List<SpeedOption> = emptyList(),
         val departures: List<DepartureOption> = emptyList(),
+        /** The hours of the chargers and the battery counted in [departures]. */
+        val charging: Boolean = true,
     )
 
     /** In the background for the system too: the screen and the router come first. */
@@ -65,6 +70,9 @@ object VoltSmartStudies {
     private val latest = AtomicInteger()
     private var asked: Any? = null
     private var found: Pair<Any, Found>? = null
+
+    /** The route whose forecast was asked for, for a car that burns fuel. */
+    private var forecastFor: RouteCorridor? = null
 
     /** The studies of the electric trip shown, null until they are there (the listeners are then told). */
     fun electric(context: Context): Found? {
@@ -133,9 +141,13 @@ object VoltSmartStudies {
         }
     }
 
-    /** The speeds of a car that burns fuel: no plan to make, only its consumption again. */
+    /**
+     * A car that burns fuel: no plan to make, only its consumption again, at other speeds at once and at other hours
+     * on the worker. The forecast is asked for here, once per route, as an electric trip does for its plan.
+     */
     fun fuel(context: Context, shown: TripOption): Found? {
-        val key = listOf(VoltGarage.selected(context), shown)
+        val weather = VoltVehicle.environment.weather
+        val key = listOf(VoltGarage.selected(context), shown, weather, VoltDeparture.plannedMs)
         found?.let { (k, value) -> if (k == key) return value }
         val variant = VoltRouteAlternatives.variant(shown) ?: return null
         val corridor = VoltRouteAlternatives.corridor(shown) ?: return null
@@ -150,7 +162,34 @@ object VoltSmartStudies {
             val cost = VoltFuel.outlook(context, segments)?.cost ?: shown.energyCost
             usual.copy(option = shown.copy(driveS = s, energyCost = cost), money = TripMoney(cost, toll))
         }.compare(corridor.segments, motorway, variant.facts.totalTimeS, usual)
-        return Found(usual, speeds = speeds).also { found = key to it }
+        val burns = VoltGarage.selected(context)?.powertrain?.burnsFuel == true
+        if (burns && forecastFor !== corridor) {
+            forecastFor = corridor
+            VoltWeather.refresh(context, corridor) { main.post { VoltTripPrep.notifyChanged() } }
+        }
+        val road = RoadChoice(shown.id, variant, corridor.segments, emptyList(), usual.roads, toll)
+        fuelDepartures(context, road, key, Found(usual, speeds = speeds), weather)
+        return found?.second
+    }
+
+    private fun fuelDepartures(context: Context, road: RoadChoice, key: Any, now: Found, weather: WeatherField?) {
+        val request = latest.incrementAndGet()
+        found = key to now
+        val departMs = VoltDeparture.atMs()
+        val times = DepartureStudy.times(departMs, road.segments, road.variant.facts.totalTimeS, weather)
+        if (times.isEmpty()) return
+        // The garage and the tank are read here, on the main thread.
+        val cars = (times + departMs).associateWith { VoltFuel.study(context, it) ?: return }
+        worker.execute {
+            fun at(ms: Long) = cars.getValue(ms).study(road).figures
+            val departures = DepartureStudy(::at).compare(at(departMs), times) { latest.get() == request }
+            if (departures.isNullOrEmpty()) return@execute
+            main.post {
+                if (latest.get() != request) return@post
+                found = key to Found(now.planned, speeds = now.speeds, departures = departures, charging = false)
+                VoltTripPrep.notifyChanged()
+            }
+        }
     }
 
     private const val NS_PER_MS = 1_000_000

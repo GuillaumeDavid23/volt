@@ -21,6 +21,7 @@ import fr.hexoria.volt.app.VoltDeparture
 import fr.hexoria.volt.app.VoltDriveRoutes
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltPreferredRoute
+import fr.hexoria.volt.app.VoltTolls
 import fr.hexoria.volt.app.VoltTripResume
 import fr.hexoria.volt.ev.smart.LiveProposal
 import fr.hexoria.volt.ev.smart.LiveTopic
@@ -92,6 +93,7 @@ class VoltSmartPlannerTest {
         VoltDriveRoutes.resetForTests()
         VoltPreferredRoute.forget()
         VoltDeparture.forget()
+        VoltTolls.forgetForTests()
         VoltLiveAdvice.tripId = VoltTripResume::liveTripId
         VoltLiveAdvice.reset()
     }

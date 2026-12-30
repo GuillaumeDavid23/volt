@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import app.organicmaps.sdk.Framework
 import fr.hexoria.volt.app.tables.VoltTables
 import fr.hexoria.volt.ev.RoutePoint
@@ -73,6 +74,13 @@ object VoltTolls {
     /** Runs the last [action] of [who] once, when the tolls being worked out are ready; nothing when none is. */
     fun whenReady(who: Any, action: () -> Unit) {
         if (done.containsValue(null)) waiting[who] = action
+    }
+
+    /** A test that ends before its toll is worked out would leave it « being worked out » for the next one. */
+    @VisibleForTesting
+    internal fun forgetForTests() {
+        done.clear()
+        waiting.clear()
     }
 
     private fun estimate(context: Context, profile: DoubleArray, tollClass: TollClass?): TollEstimate? {

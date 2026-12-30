@@ -47,7 +47,7 @@ internal object VoltSpareCharge {
         lookedMs = now
         val spare = watch.update(find(context, trip), now)
         if (spare == null) {
-            VoltLiveAdvice.none(now)
+            VoltLiveAdvice.none(now, LiveTopic.CHARGE_USELESS)
             return withdraw()
         }
         val proposal = LiveProposal(LiveTopic.CHARGE_USELESS, spare.stop.station.id)

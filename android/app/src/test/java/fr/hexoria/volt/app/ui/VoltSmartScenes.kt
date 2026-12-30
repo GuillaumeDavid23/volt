@@ -2,9 +2,13 @@ package fr.hexoria.volt.app.ui
 
 import android.graphics.Bitmap
 import android.os.Looper
+import android.view.LayoutInflater
+import android.widget.FrameLayout
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
 import app.organicmaps.R
 import com.google.android.material.button.MaterialButtonToggleGroup
+import fr.hexoria.volt.app.VoltQuestionCard
 import fr.hexoria.volt.app.smart.VoltSmart
 import fr.hexoria.volt.app.smart.VoltSmartDetails
 import fr.hexoria.volt.app.smart.VoltSmartPanel
@@ -13,14 +17,18 @@ import fr.hexoria.volt.app.smart.VoltSmartStrip
 import fr.hexoria.volt.app.smart.VoltSmartStudies
 import fr.hexoria.volt.app.smart.VoltSmartText
 import fr.hexoria.volt.ev.ChargePlan
+import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.routing.TollInfo
 import fr.hexoria.volt.ev.smart.ChargeOption
 import fr.hexoria.volt.ev.smart.ChargeWay
 import fr.hexoria.volt.ev.smart.DepartureOption
 import fr.hexoria.volt.ev.smart.Headline
+import fr.hexoria.volt.ev.smart.LiveRoute
+import fr.hexoria.volt.ev.smart.LiveTopic
 import fr.hexoria.volt.ev.smart.RoadFigures
 import fr.hexoria.volt.ev.smart.RouteFigures
+import fr.hexoria.volt.ev.smart.Saving
 import fr.hexoria.volt.ev.smart.SpeedOption
 import fr.hexoria.volt.ev.smart.StudiedPlan
 import fr.hexoria.volt.ev.smart.TripAdvisor
@@ -48,7 +56,22 @@ object VoltSmartScenes {
         "63i-smart-charges" to { a -> scene(a, CHARGES) },
         "63j-smart-arrive-by" to ::arriveBy,
         "63h-smart-preferences" to ::preferences,
+        "63k-smart-other-route" to ::otherRoute,
     )
+
+    /** While driving: another route became faster. */
+    private fun otherRoute(a: AppCompatActivity): Bitmap {
+        val root = FrameLayout(a).apply { setBackgroundResource(R.drawable.bg_volt_sheet) }
+        val card = LayoutInflater.from(a).inflate(R.layout.volt_question_card, root, false)
+        root.addView(card)
+        a.setContentView(root)
+        val saving = Saving(8.4, 0.0, false)
+        val route = LiveRoute(1, LiveTopic.FASTER_ROUTE, 12 * M, saving, 19 * M, false, 14.0)
+        card.isVisible = true
+        VoltQuestionCard.show(card, DriverQuestion.OtherRoute(route)) {}
+        shadowOf(Looper.getMainLooper()).idle()
+        return VoltScreenshots.capture(card)
+    }
 
     private const val M = 60.0
     private val LATER_MS = System.currentTimeMillis() + 3_600_000L

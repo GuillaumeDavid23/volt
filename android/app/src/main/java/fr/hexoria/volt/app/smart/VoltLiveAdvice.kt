@@ -6,6 +6,7 @@ import androidx.preference.PreferenceManager
 import fr.hexoria.volt.app.VoltTripResume
 import fr.hexoria.volt.ev.smart.LiveAdvice
 import fr.hexoria.volt.ev.smart.LiveProposal
+import fr.hexoria.volt.ev.smart.LiveTopic
 
 /**
  * One quiet voice for what is optional during a trip: a proposal of the 6.2 is asked only when [LiveAdvice] agrees,
@@ -25,12 +26,16 @@ object VoltLiveAdvice {
     /** The proposal on the driver's screen: it stays there while it holds. */
     private var open: LiveProposal? = null
 
+    /** What each engine proposes now: one that has nothing to say must not start the others over. */
+    private val found = HashMap<LiveTopic, LiveProposal>()
+
     /** Whether [p] may be asked now, or stay asked. Always yes with the planner off. */
     fun mayAsk(context: Context, p: LiveProposal, nowMs: Long): Boolean {
         if (!VoltSmart.isOn(context)) return true
         load(context)
         if (open?.isSame(p) == true) return true
-        if (advice.next(listOf(p), nowMs) != p) return false
+        found[p.topic] = p
+        if (advice.next(found.values.toList(), nowMs) != p) return false
         open = p
         change(context) { asked(nowMs) }
         return true
@@ -40,12 +45,14 @@ object VoltLiveAdvice {
     fun reset() {
         trip = null
         open = null
+        found.clear()
     }
 
-    /** Nothing to propose any more. */
-    fun none(nowMs: Long) {
-        open = null
-        advice.next(emptyList(), nowMs)
+    /** Nothing to propose any more about [topic]. */
+    fun none(nowMs: Long, topic: LiveTopic) {
+        if (open?.topic == topic) open = null
+        found.remove(topic)
+        advice.next(found.values.toList(), nowMs)
     }
 
     fun refused(context: Context, p: LiveProposal, nowMs: Long) {

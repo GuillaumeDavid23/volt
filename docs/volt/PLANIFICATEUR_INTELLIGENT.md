@@ -6,7 +6,7 @@ Question posée : « Quel est le meilleur trajet pour moi, avec ma voiture, mon 
 
 | Moteur de la 6.2 | Repris tel quel | Ce que la 6.3 ajoute |
 |---|---|---|
-| Itinéraires, profils et alternatives (C++, `volt_route_choice`) | oui | Au-delà de 300 km à vol d'oiseau, la route sans péage est cherchée jusqu'à 500 km |
+| Itinéraires, profils et alternatives (C++, `volt_route_choice`) | oui | Au-delà de 300 km à vol d'oiseau, la route sans péage est cherchée jusqu'à 700 km |
 | Planificateur de recharges, contrôle tronçon par tronçon, réserves, fiabilité des bornes | oui | D'autres souhaits donnés au même planificateur |
 | Consommation électrique et thermique, météo, relief | oui | Rejouée à 110 et 120 km/h |
 | Péages, tarifs de recharge, énergie déjà payée (`EnergyLots`, premier entré premier sorti) | oui | Un seul coût par trajet, chaque euro à une seule place |
@@ -32,6 +32,7 @@ Pourquoi le mode économique de la 6.2 ne recommandait jamais rien de moins cher
 | `SpeedStudy` | Le même itinéraire à 110 ou 120 km/h sur autoroute |
 | `DepartureStudy`, `ArriveBy` | Heures de départ, « Arriver avant » |
 | `LiveAdvice` | Quand une proposition peut déranger le conducteur |
+| `LiveRoutes` | En roulant, compare la route suivie aux autres itinéraires du départ, avec les ralentissements mesurés |
 
 ## Classement
 
@@ -74,11 +75,24 @@ Seules les portions d'autoroute sont ralenties. Le moteur compte déjà 93 % de 
 
 « Arriver avant » cherche un départ avec 10 minutes d'avance, refait le trajet pour cette heure (météo, horaires des bornes, rues fermées) et corrige au plus trois fois. Si c'est trop tard, l'heure réelle d'arrivée est dite. Le trafic du moment n'est jamais prolongé vers une autre heure.
 
-« Partir plus tard », dans « Détails » d'une voiture électrique, refait le trajet pour 1, 2, 4 et 8 heures plus tard, à la demi-heure. Seules les heures qui changent la durée ou le coût sont montrées ; quand aucune ne change rien, une seule phrase le dit. Le calcul se sert de la météo prévue et des horaires déclarés des bornes, avec le même niveau de batterie. Sans prévision pour ces heures, la rubrique n'apparaît pas. Il passe en dernier, sur le fil à part, et s'arrête dès que le trajet change. Une borne hors service maintenant reste écartée, par prudence. Le trafic du moment n'est jamais prêté à une autre heure.
+« Partir plus tard », dans « Détails », refait le trajet pour 1, 2, 4 et 8 heures plus tard, à la demi-heure. Seules les heures qui changent la durée ou le coût sont montrées ; quand aucune ne change rien, une seule phrase le dit. Le calcul se sert de la météo prévue et des horaires déclarés des bornes, avec le même niveau de batterie. Pour une voiture à carburant, seule la météo joue, sur les litres. Elle suit le réglage « Météo en ligne » et n'est demandée qu'une fois par itinéraire. Sans prévision pour ces heures, la rubrique n'apparaît pas. Il passe en dernier, sur le fil à part, et s'arrête dès que le trajet change. Une borne hors service maintenant reste écartée, par prudence. Le trafic du moment n'est jamais prêté à une autre heure.
 
 ## En roulant
 
 `LiveAdvice` ne change jamais le trajet : il autorise ou non une question. Un gain doit durer 90 secondes (30 pour une recharge devenue inutile), valoir 5 minutes ou 3 €, et laisser 10 minutes de silence après la question précédente. Un refus tient jusqu'à la fin du trajet, sauf offre deux fois meilleure après 20 minutes. Une borne en panne ou une recharge nécessaire ne passe jamais par ce filtre.
+
+« Autre itinéraire : 12 min de moins » (`LiveRoutes`) reprend les itinéraires proposés au départ. Aucun nouvel itinéraire n'est cherché. La question n'est posée que si :
+
+- un ralentissement mesuré devant fait perdre au moins 5 minutes, et que l'autre route n'en perd pas autant ;
+- l'autre route fait gagner 5 minutes, ou 3 € sûrs sans durer 5 minutes de plus ;
+- les deux routes se séparent plus loin, à 90 secondes au moins ;
+- aucun arrêt ne reste sur le trajet, et l'autre route n'en demande pas.
+
+« Changer » demande cette route au moteur ; le guidage continue sur l'ancienne pendant le calcul, et la garde si le calcul échoue, ce qui est dit. Quand le trafic de l'autre route n'est pas mesuré, la question le dit. Limites : il faut le réglage expérimental des ralentissements mesurés, éteint par défaut, qui ne couvre que les routes nationales équipées de stations de comptage. Après une fermeture forcée de l'application, les autres itinéraires ne sont plus connus et rien n'est proposé.
+
+## Carte et choix
+
+La bulle de chaque itinéraire sur la carte porte la lettre et la durée totale de sa carte, « A · 2 h 05 ». Les lettres sont liées aux itinéraires pour lesquels elles ont été données : elles disparaissent dès que d'autres sont calculés. Un itinéraire sans carte garde sa seule durée.
 
 ## Interrupteur
 

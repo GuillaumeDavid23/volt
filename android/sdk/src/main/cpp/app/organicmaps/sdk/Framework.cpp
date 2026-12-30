@@ -1828,6 +1828,20 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeSelectRouteVariant(J
   return false;
 }
 
+// VoltNav: see RoutingManager::FollowVoltVariant. Order of nativeGetRouteVariants.
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeFollowVoltVariant(JNIEnv *, jclass, jint ordinal)
+{
+  auto & manager = frm()->GetRoutingManager();
+  auto const trip = manager.GetTripVariants();
+  if (!trip)
+    return false;
+  jint valid = 0;
+  for (size_t i = 0; i < trip->m_routes.size(); ++i)
+    if (trip->m_routes[i].IsValid() && valid++ == ordinal)
+      return manager.FollowVoltVariant(i);
+  return false;
+}
+
 // VoltNav: see RoutingManager::SetVoltRouteLabels. Order of nativeGetRouteVariants.
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVoltRouteLabels(JNIEnv * env, jclass, jobjectArray labels)
 {

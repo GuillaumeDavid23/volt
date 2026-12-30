@@ -10,14 +10,16 @@ Niveaux : **ordinateur** (tests automatiques), **image** (écran dessiné sur or
 |---|---|---|---|---|---|
 | Comparaison durée, coût, arrêts | Codée | `ada350465` | `TripAdvisorTest`, `SmartCampaignTest` | 440 configurations, aucune règle enfreinte | Réglages à confirmer par l'usage |
 | Styles et limites | Codés | `ada350465`, `3d54d99c6` | `TripAdvisorTest`, `VoltSmartPlannerTest` | Réussis | |
-| Route sans péage jusqu'à 500 km | Codée (C++) | `7b2c25cfc` | Tests du choix de route, banc de 5 longs trajets | 3 trajets sur 5 gagnent un itinéraire | Jusqu'à 47 s de calcul en plus sur Paris-Lyon ; Paris-Marseille reste seul |
+| Route sans péage jusqu'à 700 km | Codée (C++) | `7b2c25cfc`, suite du 30/12 | Tests du choix de route, banc de 5 longs trajets | Les 5 trajets gagnent un itinéraire | Jusqu'à 61 s de calcul en plus sur Paris-Marseille, sur ordinateur, après l'affichage du premier itinéraire ; temps et mémoire sur téléphone inconnus |
 | Stratégies de recharge | Codées | `ada350465`, `3d54d99c6` | `SmartCampaignTest`, `VoltSmartPlannerTest` | Réussis, 1,6 s au pire sur ordinateur | Temps sur téléphone |
 | Vitesse 110 et 120 km/h | Codée | `ada350465` | `SmartCampaignTest` | Réussis | Aucune mesure réelle |
-| Écran de préparation | Codé | `3d54d99c6` | `VoltSmartScenes` : jour, nuit, petit écran, grandes lettres, paysage | Images relues ; `flows/smart.yaml` réussi sur émulateur (cartes, autre itinéraire choisi, détails, préférences) | Geste et fluidité sur téléphone ; lettres de la carte à accorder |
+| Écran de préparation | Codé | `3d54d99c6` | `VoltSmartScenes` : jour, nuit, petit écran, grandes lettres, paysage | Images relues ; `flows/smart.yaml` réussi sur émulateur (cartes, autre itinéraire choisi, détails, préférences) | Geste et fluidité sur téléphone |
+| Lettres A, B, C sur la carte | Codées (C++ et application) | suite du 30/12 | `VoltSmartPlannerTest` | Réussis | Dessin sur la carte à voir sur émulateur |
 | « Arriver avant » | Codé | `3d54d99c6` | `ArriveByTest` | Réussis | Téléphone |
-| Comparer plusieurs heures de départ | Codé, électrique seulement | `93dc702e1` | `SmartCampaignTest`, `VoltSmartDeparturesTest` | Réussis | Seules la météo et les heures des bornes comptent |
+| Comparer plusieurs heures de départ | Codé, électrique et carburant | `93dc702e1`, suite du 30/12 | `SmartCampaignTest`, `VoltSmartDeparturesTest` | Réussis | Seules la météo et les heures des bornes comptent |
 | Android Auto | Codé | `3d54d99c6` | `VoltSmartPlannerTest` | Réussis sur ordinateur | Émulateur Automotive, DHU et voiture non essayés |
-| Recommandations en roulant | « Recharge inutile » seulement | `f6dda66a3` | `LiveAdviceTest`, `VoltEnergyCoherenceTest` | Réussis | Trajet plus rapide ou moins cher : non branché |
+| Recommandations en roulant | « Recharge inutile » | `f6dda66a3` | `LiveAdviceTest`, `VoltEnergyCoherenceTest` | Réussis | |
+| Autre itinéraire en roulant | Codé (C++ et application) | suite du 30/12 | `LiveRoutesTest`, `VoltLiveRoutesTest`, `TestFollowTripVariant` | Réussis, avec un moteur simulé dans les tests | Jamais vu avec le vrai moteur en guidage ; éteint tant que les ralentissements mesurés le sont |
 | Version à côté de la 6.2 | Compilée | `f6dda66a3` | Compilation, manifeste relu | Réussis | Installation sur téléphone |
 
 ## Version d'essai
@@ -28,8 +30,8 @@ Niveaux : **ordinateur** (tests automatiques), **image** (écran dessiné sur or
 
 Sur le code réuni avec la 6.2 figée :
 
-- `:libs:ev` : 2129 tests, aucun échec. `:libs:car` : 181 tests, aucun échec.
-- `:app` : 1085 tests, un échec (`PublicBuildSeparationTest`, écriture de l'option de compilation), corrigé et rejoué seul avec succès.
+- `:libs:ev` : 2142 tests, aucun échec. `:libs:car` : 181 tests, aucun échec.
+- `:app` : 1098 tests, aucun échec (30/12, avec la suite demandée ce jour-là).
 - Contrôles de style et d'analyse de `:app` et `:libs:ev` : réussis.
 - Contrôle Lint complet : échoue sur une vingtaine d'erreurs déjà présentes dans la 6.2 ; la seule due à la 6.3 est corrigée, Lint pas relancé.
 - GitHub : [PR 413](https://github.com/GuillaumeDavid23/volt/pull/413), brouillon vers `claude/voltnav-63-intelligence`.

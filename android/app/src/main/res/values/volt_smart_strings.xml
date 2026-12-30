@@ -108,4 +108,14 @@
   <string name="volt_arrive_by_line">Departure %1$s to arrive before %2$s</string>
   <string name="volt_arrive_by_late">Leaving now, you arrive at %1$s, after %2$s.</string>
   <string name="volt_arrive_by_note">The departure is worked out from the planned trip, 10 minutes early. Future traffic is not known and may delay you.</string>
+
+  <!-- While driving: another route of the trip became better. %1$s: a time or a price. -->
+  <string name="volt_route_other">Other route: %1$s less</string>
+  <string name="volt_route_other_why">Slowdown measured ahead: %1$s lost. Choice in %2$d km.</string>
+  <string name="volt_route_other_less">%1$s less.</string>
+  <string name="volt_route_other_more">%1$s more.</string>
+  <string name="volt_route_other_unmeasured">Traffic unknown on the other route.</string>
+  <string name="volt_route_change">Change</string>
+  <string name="volt_route_changing">Computing the other route. Guidance goes on.</string>
+  <string name="volt_route_not_changed">The other route could not be taken. The route does not change.</string>
 </resources>

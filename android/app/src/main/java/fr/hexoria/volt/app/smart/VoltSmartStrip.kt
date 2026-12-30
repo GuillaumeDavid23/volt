@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.TextView
+import androidx.annotation.VisibleForTesting
 import androidx.core.view.children
 import androidx.core.view.isVisible
 import app.organicmaps.R
@@ -21,6 +22,10 @@ import fr.hexoria.volt.ev.trip.TripOption
  * is worth taking. A tap, or a sideways swipe, shows another one on the map.
  */
 object VoltSmartStrip {
+    /** Replaced where a sheet is drawn without the engine. */
+    @VisibleForTesting
+    internal var toMap: (Array<String>) -> Unit = { Framework.nativeSetVoltRouteLabels(it) }
+
     /**
      * @param shown the variant on the map (or just asked for).
      * @param searching the router still looks for other routes: a single one says it instead of « the only one ».
@@ -56,7 +61,7 @@ object VoltSmartStrip {
         }
     }
 
-    /** The letter and the whole time of each card on the balloon of its route; a route without a card keeps its time. */
+    /** The letter and the time of each card on the balloon of its route; a route without a card keeps its time. */
     private fun nameOnMap(ctx: Context, advice: TripAdvice?) {
         val cards = advice?.cards.orEmpty().takeIf { it.size > 1 }.orEmpty()
         val labels = Array((cards.maxOfOrNull { it.id.variant } ?: -1) + 1) { "" }
@@ -64,7 +69,7 @@ object VoltSmartStrip {
             val time = VoltTripSheetView.duration(ctx, card.route.totalS)
             labels[card.id.variant] = ctx.getString(R.string.volt_smart_letter, letter(i), time)
         }
-        Framework.nativeSetVoltRouteLabels(labels)
+        toMap(labels)
     }
 
     private fun letter(at: Int) = ('A' + at).toString()

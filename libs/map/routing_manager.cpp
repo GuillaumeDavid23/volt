@@ -2145,6 +2145,33 @@ bool RoutingManager::PassVoltStop()
   return true;
 }
 
+bool RoutingManager::FollowVoltVariant(size_t idx)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ("FollowVoltVariant"));
+  auto const position = GetCarPosition();
+  if (!position || m_voltStop || !IsRoutingFollowing() || IsFollowingTrack())
+    return false;
+  std::vector<m2::PointD> points = {*position};
+  for (auto const & p : GetRoutePoints())
+    if (p.m_pointType != RouteMarkType::Start && !p.m_isPassed)
+      points.push_back(p.m_position);
+  if (points.size() < 2)
+    return false;
+  return m_routingSession.FollowTripVariant(idx, Checkpoints(std::move(points)),
+                                            [this](RoutesResult const & result, RouterResultCode code)
+  {
+    if (code == RouterResultCode::NoError)
+    {
+      // As after an added stop: the marks match the points of the new route.
+      RemovePassedRoutePoints();
+      HideRoutePoint(RouteMarkType::Start);
+      SetPointsFollowingMode(true /* enabled */);
+      SaveRoutePoints();
+    }
+    OnRebuildRouteReady(result, code);
+  });
+}
+
 bool RoutingManager::AddVoltStopWhileFollowing(RouteMarkData && stop, size_t position)
 {
   return StartVoltStop(std::move(stop), position, std::nullopt);

@@ -28,6 +28,7 @@ import fr.hexoria.volt.app.VoltNavTrip
 import fr.hexoria.volt.app.VoltStopAdder
 import fr.hexoria.volt.app.alerts.DrivingAlertCenter
 import fr.hexoria.volt.app.radar.SpeedAssistCenter
+import fr.hexoria.volt.app.smart.VoltLiveRoutes
 import fr.hexoria.volt.app.traffic.TrafficCenter
 import fr.hexoria.volt.ev.nav.GuidanceSignal
 import fr.hexoria.volt.ev.nav.NavDisplay
@@ -75,6 +76,7 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
         VoltEnRouteFuel.onNavigationUpdate(context, info)
         SpeedAssistCenter.onNavigationUpdate(context, info)
         TrafficCenter.onNavigationUpdate(context, info.totalTimeInSeconds)
+        VoltLiveRoutes.onNavigationUpdate(context.applicationContext)
     }
 
     override fun buildUpdate(
@@ -119,6 +121,7 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
         DrivingAlertCenter.reset()
         SpeedAssistCenter.reset()
         TrafficCenter.reset()
+        VoltLiveRoutes.reset()
         gate.reset()
         lastTurnResId = 0
         lastTurnBitmap = null

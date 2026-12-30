@@ -227,6 +227,13 @@ object TrafficCenter {
         return route.ahead(stretches, Framework.nativeGetRouteDistanceFromBeginM(), System.currentTimeMillis())
     }
 
+    /** What the stations measured last and where they are, to compare other routes; null without any. */
+    @MainThread
+    internal fun measures(context: Context): Pair<List<StationSpeed>, Map<String, TrafficLocation>>? {
+        val snap = speeds?.takeIf { isEnabled(context) && isMeasuredOn(context) } ?: return null
+        return snap.speeds.map { StationSpeed(it.siteId, it.speedKmh, it.measuredAtMs) } to speedSites
+    }
+
     /** Seconds the arrival time gains from slowdowns measured ahead; 0 when nothing measured says so. */
     @MainThread
     @JvmStatic

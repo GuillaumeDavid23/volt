@@ -231,6 +231,28 @@ void RoutingSession::RebuildThrough(Checkpoints const & checkpoints, ReadyCallba
   }, [onReady](RouterResultCode code) { onReady(nullptr, code); }, m_progressCallback, RouterDelegate::kNoTimeout);
 }
 
+bool RoutingSession::FollowTripVariant(size_t idx, Checkpoints const & checkpoints, ReadyCallback const & readyCallback)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  if (!m_isFollowing || IsTrackRoute() || !m_tripVariants || idx >= m_tripVariants->m_routes.size())
+    return false;
+  auto const tripId = m_tripVariants->m_routesId;
+  auto const former = m_tripVariants->m_activeIdx;
+  if (idx == former || !m_router->SelectTripVariant(tripId, idx))
+    return false;
+  m_tripVariants->m_activeIdx = idx;
+  RebuildThrough(checkpoints, [this, tripId, former, readyCallback](RoutesResult const & result, RouterResultCode code)
+  {
+    if (code != RouterResultCode::NoError && m_tripVariants && m_tripVariants->m_routesId == tripId &&
+        m_router->SelectTripVariant(tripId, former))
+    {
+      m_tripVariants->m_activeIdx = former;
+    }
+    readyCallback(result, code);
+  });
+  return true;
+}
+
 m2::PointD RoutingSession::GetEndPoint() const
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());

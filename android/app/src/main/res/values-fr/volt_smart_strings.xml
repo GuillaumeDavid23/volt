@@ -108,4 +108,14 @@
   <string name="volt_arrive_by_line">Départ %1$s pour arriver avant %2$s</string>
   <string name="volt_arrive_by_late">En partant maintenant, arrivée à %1$s, après %2$s.</string>
   <string name="volt_arrive_by_note">Le départ est calculé avec le trajet prévu et 10 minutes d\'avance. Le trafic à venir n\'est pas connu et peut vous retarder.</string>
+
+  <!-- En roulant -->
+  <string name="volt_route_other">Autre itinéraire : %1$s de moins</string>
+  <string name="volt_route_other_why">Ralentissement mesuré devant : %1$s perdues. Choix dans %2$d km.</string>
+  <string name="volt_route_other_less">%1$s de moins.</string>
+  <string name="volt_route_other_more">%1$s de plus.</string>
+  <string name="volt_route_other_unmeasured">Trafic inconnu sur l\'autre route.</string>
+  <string name="volt_route_change">Changer</string>
+  <string name="volt_route_changing">Calcul de l\'autre itinéraire. Le guidage continue.</string>
+  <string name="volt_route_not_changed">L\'autre itinéraire n\'a pas pu être pris. La route ne change pas.</string>
 </resources>

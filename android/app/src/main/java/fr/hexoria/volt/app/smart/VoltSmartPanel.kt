@@ -50,6 +50,7 @@ object VoltSmartPanel {
         val ctx = panel.context
         val on = VoltSmart.isOn(ctx) && compact.isVisible
         val advice = if (on) VoltSmartTrip.advice(ctx) else null
+        advice?.let(VoltLiveRoutes::remember)
         val searching = VoltRouteSearch.isSearching()
         val pricing = VoltTolls.isWorking()
         // Through a stop of the driver there is one route to speak of: nothing to compare it with.

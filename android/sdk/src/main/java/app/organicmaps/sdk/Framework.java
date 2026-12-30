@@ -443,6 +443,12 @@ public class Framework
   // Volt: makes the ordinal-th variant listed by nativeGetRouteVariants the active route.
   public static native boolean nativeSelectRouteVariant(int ordinal);
 
+  /**
+   * VoltNav: while following, takes the ordinal-th variant of the trip from the car. The present route goes on until
+   * the new one is ready, and stays when there is none.
+   */
+  public static native boolean nativeFollowVoltVariant(int ordinal);
+
   // Volt: what the balloon of each variant of the route on screen says, "" for the travel time.
   public static native void nativeSetVoltRouteLabels(@NonNull String[] labels);
 

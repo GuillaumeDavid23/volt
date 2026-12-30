@@ -446,6 +446,10 @@ public:
   /// the car to what follows. \returns false when no stop is ahead on a followed route. GUI thread.
   bool PassVoltStop();
 
+  /// VoltNav: takes the |idx|-th of GetTripVariants() while following, from the car. The present route goes on until
+  /// the new one is ready, and stays when there is none. False when it cannot be asked for now. GUI thread.
+  bool FollowVoltVariant(size_t idx);
+
 private:
   struct FollowSession;
 

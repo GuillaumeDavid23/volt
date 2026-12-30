@@ -94,6 +94,8 @@ object VoltQuestionCard {
 
         is DriverQuestion.MealStop -> R.drawable.ic_volt_meal
 
+        is DriverQuestion.OtherRoute -> R.drawable.ic_volt_route
+
         is DriverQuestion.ConfirmLevel,
         is DriverQuestion.CheckLevel,
         is DriverQuestion.LevelAfterCharge,

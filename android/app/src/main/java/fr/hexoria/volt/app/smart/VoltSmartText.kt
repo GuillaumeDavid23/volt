@@ -8,10 +8,14 @@ import fr.hexoria.volt.app.ui.VoltTripSheetView
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.smart.Headline
+import fr.hexoria.volt.ev.smart.LiveRoute
+import fr.hexoria.volt.ev.smart.LiveTopic
 import fr.hexoria.volt.ev.smart.Proposal
 import fr.hexoria.volt.ev.smart.Role
+import fr.hexoria.volt.ev.smart.Saving
 import fr.hexoria.volt.ev.smart.TripAdvice
 import fr.hexoria.volt.ev.smart.TripStyle
+import kotlin.math.abs
 
 /** The words of the smart planner. No figure is worked out here. */
 object VoltSmartText {
@@ -124,6 +128,32 @@ object VoltSmartText {
             Role.TOLL_FREE in other.roles -> R.string.volt_smart_vs_toll_free
             else -> null
         }?.let(ctx::getString)
+    }
+
+    /** « Autre itinéraire : 12 min de moins », or the money when it is what changes. */
+    fun otherRoute(ctx: Context, r: LiveRoute): String {
+        val saving = r.saving
+        val gain = if (r.topic == LiveTopic.CHEAPER_ROUTE && saving != null) {
+            euros(ctx, saving.eur, saving.estimated)
+        } else {
+            min(ctx, (r.savedS / S_PER_MIN).toInt())
+        }
+        return ctx.getString(R.string.volt_route_other, gain)
+    }
+
+    /** Why now, and what is not known of the other route. */
+    fun otherRouteDetail(ctx: Context, r: LiveRoute): String {
+        val lost = min(ctx, (r.lostS / S_PER_MIN).toInt())
+        val km = r.forkKm.toInt().coerceAtLeast(1)
+        val saving = r.saving?.takeIf { r.topic == LiveTopic.FASTER_ROUTE && abs(it.eur) >= Saving.WORTH_TELLING_EUR }
+        return listOfNotNull(
+            ctx.getString(R.string.volt_route_other_why, lost, km),
+            saving?.let {
+                val text = if (it.eur > 0) R.string.volt_route_other_less else R.string.volt_route_other_more
+                ctx.getString(text, euros(ctx, abs(it.eur), it.estimated))
+            },
+            if (r.measured) null else ctx.getString(R.string.volt_route_other_unmeasured),
+        ).joinToString(" ")
     }
 
     @StringRes

@@ -31,20 +31,20 @@ La 6.2 continue sa stabilisation de son côté. Ses branches ne sont jamais modi
 | Essence, diesel, hybrides | Fait | Ordinateur | Téléphone |
 | Simulation 110 et 120 km/h | Fait | Ordinateur | Mesure réelle |
 | Partir maintenant, à une heure choisie, arriver avant une heure | Fait | Ordinateur, image | Téléphone |
-| Comparer plusieurs heures de départ | Fait pour une voiture électrique : 1, 2, 4 et 8 h plus tard, dans « Détails » | Ordinateur | Voitures à carburant ; téléphone |
+| Comparer plusieurs heures de départ | Fait : 1, 2, 4 et 8 h plus tard, dans « Détails » | Ordinateur | Téléphone |
 | Écran de préparation : cartes, geste latéral, détails, jour, nuit, petit écran, grandes lettres | Fait | Émulateur (cartes, détails, préférences), image pour le reste | Fluidité et geste sur téléphone |
-| Choisir un itinéraire sur la carte | Repris de la 6.2 | | Lettres de la carte à accorder avec les cartes |
+| Choisir un itinéraire sur la carte | Repris de la 6.2, avec la lettre et la durée de chaque carte | Ordinateur | Émulateur, téléphone |
 | Android Auto : au plus trois itinéraires, même choix que le téléphone | Fait | Ordinateur | Émulateur Android Auto, DHU, voiture |
-| Recommandations en roulant : silence, durée, refus mémorisés | Fait pour « recharge inutile » | Ordinateur | Trajet plus rapide ou moins cher en roulant : non branché. Sans trafic en direct, éteint par défaut, rien ne change en route et la question n'aurait pas de raison d'être ; à reprendre avec le trafic |
+| Recommandations en roulant : silence, durée, refus mémorisés | Fait pour « recharge inutile » et pour un autre itinéraire plus rapide ou moins cher | Ordinateur | Émulateur, téléphone. L'autre itinéraire demande les ralentissements mesurés, éteints par défaut, et un trajet sans arrêt restant |
 | Interrupteur vers la préparation de la 6.2 | Fait | Ordinateur | |
 | Version installée à côté de la 6.2 | Voir [VALIDATION_6.3.md](VALIDATION_6.3.md) | | Installation sur téléphone |
 
 ## 3. Limites connues
 
-- Au-delà de 500 km à vol d'oiseau, aucun itinéraire de rechange n'est cherché.
+- Au-delà de 700 km à vol d'oiseau, aucun itinéraire de rechange n'est cherché.
 - La recherche sans péage d'un long trajet arrive bien après le premier itinéraire, qui reste utilisable pendant ce temps. Mesures : [BENCHMARK_PLANIFICATEUR.md](BENCHMARK_PLANIFICATEUR.md).
 - Sans consommation ou sans prix, aucun total n'est donné et aucun trajet n'est dit « le moins cher ».
-- Le trafic reste éteint par défaut : les durées sont celles sans bouchon.
+- Le trafic reste éteint par défaut : les durées sont celles sans bouchon, et aucun autre itinéraire n'est proposé en roulant.
 - Le coût du retour, l'usure et le stationnement ne sont pas comptés.
 
 ## 4. Pour contre-expertise

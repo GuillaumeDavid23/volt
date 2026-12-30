@@ -4,6 +4,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import androidx.appcompat.app.AppCompatActivity
 import app.organicmaps.R
+import fr.hexoria.volt.app.smart.VoltSmartStrip
 import java.io.File
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -70,6 +71,7 @@ class VoltPrepScreenshots {
         val dir = outDir
         assumeTrue("VOLT_SCREENSHOTS_DIR not set", dir != null)
         dir!!.mkdirs()
+        VoltSmartStrip.toMap = {}
         (VoltPrepScenes.scenes() + VoltSmartScenes.scenes()).filter {
             it.first.startsWith(only)
         }.forEach { (name, scene) ->

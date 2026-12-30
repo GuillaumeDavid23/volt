@@ -12,6 +12,7 @@ import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
+import fr.hexoria.volt.app.ui.VoltStayDialog
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.ask.DriverQuestions
@@ -19,6 +20,9 @@ import fr.hexoria.volt.ev.charge.ChargerFood
 import fr.hexoria.volt.ev.charge.FoodPlace
 import fr.hexoria.volt.ev.charge.MealKind
 import fr.hexoria.volt.ev.refuel.LocalTime
+import fr.hexoria.volt.ev.trip.DestinationCharge.Advice
+import fr.hexoria.volt.ev.trip.DestinationCharge.Return
+import fr.hexoria.volt.ev.trip.DestinationStay
 import fr.hexoria.volt.ev.trip.Meal
 import fr.hexoria.volt.ev.trip.MealPause
 import fr.hexoria.volt.ev.trip.MealStop
@@ -83,8 +87,8 @@ class VoltTripQuestionsTest {
         routing.close()
     }
 
-    private fun goingTo(lat: Double) {
-        val end = RouteMarkData("", "", RouteMarkType.Finish, 0, true, false, false, lat, 5.49)
+    private fun goingTo(lat: Double, name: String = "", type: String = "") {
+        val end = RouteMarkData(name, type, RouteMarkType.Finish, 0, true, false, false, lat, 5.49)
         framework.`when`<Array<RouteMarkData>> { Framework.nativeGetRoutePoints() }.thenReturn(arrayOf(end))
     }
 
@@ -144,6 +148,39 @@ class VoltTripQuestionsTest {
         assertEquals("not asked again on the sheet", VoltTripPrep.finishKey(), VoltDestinationCharge.passedFor)
         VoltTripQuestions.forget()
         assertNull("but on another day", VoltDestinationCharge.passedFor)
+    }
+
+    @Test
+    fun aTownIsAskedAboutTheWayBackNotAboutACharger() {
+        trip = trip.copy(departureKnown = true, arrivalAsked = true)
+        goingTo(47.09, "Dole", "Ville")
+        prepared()
+        assertEquals("Dole : faut-il prévoir le retour ?", question()?.replace('\u00a0', ' '))
+        tap("Oui")
+        assertNull(question())
+        goingTo(45.63, "Rue de la Gare, 12", "Adresse")
+        prepared()
+        assertEquals("Rue de la Gare, 12 : pouvez-vous recharger sur place ?", question()?.replace('\u00a0', ' '))
+    }
+
+    @Test
+    fun onlyTownsAndDistrictsAreNoPrecisePlace() {
+        fun town(type: String) = goingTo(47.09, "Dole", type).let { VoltDestinationCharge.isTown(anchor.context) }
+        listOf("Ville", "Village", "Hameau", "Quartier", "Ville • Mairie").forEach { assertTrue(it, town(it)) }
+        listOf("", "Restaurant", "Place", "Bâtiment", "En ligne", "Ferme").forEach { assertFalse(it, town(it)) }
+    }
+
+    @Test
+    fun theLineOfATownSpeaksOfTheWayBackOnly() {
+        fun line(stay: DestinationStay, back: Return) = VoltStayDialog.line(
+            anchor.context,
+            VoltDestinationCharge.Shown("", stay, Advice(15.0, null, back), town = true),
+        ).replace('\u00a0', ' ')
+        val unsaid = DestinationStay(returnPlanned = true)
+        assertEquals("Retour : faut-il le prévoir ? Touchez pour le dire", line(unsaid, Return.TO_CHECK))
+        assertEquals("assez d’énergie pour le retour", line(unsaid, Return.COVERED))
+        assertEquals("recharge à prévoir au retour", line(unsaid.answered(true), Return.NEEDS_CHARGE))
+        assertEquals("pas de retour prévu", line(unsaid.answered(false), Return.NONE))
     }
 
     @Test

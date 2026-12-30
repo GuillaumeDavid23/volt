@@ -51,7 +51,14 @@ object VoltQuestionText {
         is DriverQuestion.ChargeThere ->
             question.place?.let { context.getString(R.string.volt_a6_ask_charge_there, it) }
                 ?: context.getString(R.string.volt_a6_ask_charge_there_unnamed)
+
+        is DriverQuestion.WayBack -> wayBack(context, question.place)
     }
+
+    /** « Abbeville : faut-il prévoir le retour ? » */
+    internal fun wayBack(context: Context, place: String?): String = place?.takeIf { it.isNotEmpty() }
+        ?.let { context.getString(R.string.volt_ask_way_back, it) }
+        ?: context.getString(R.string.volt_ask_way_back_unnamed)
 
     /** What helps to answer, or null. */
     @JvmStatic

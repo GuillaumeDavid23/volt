@@ -22,6 +22,8 @@
   <string name="volt_a6_ask_after_charge">Avez-vous rechargé ? Quel niveau affiche la voiture ?</string>
   <string name="volt_a6_ask_charge_there">%1$s : pouvez-vous recharger sur place ?</string>
   <string name="volt_a6_ask_charge_there_unnamed">Pouvez-vous recharger sur place ?</string>
+  <string name="volt_ask_way_back">%1$s : faut-il prévoir le retour ?</string>
+  <string name="volt_ask_way_back_unnamed">Faut-il prévoir le retour ?</string>
   <string name="volt_a6_say_comfort">Recharge conseillée. Arrivée estimée à %1$d pour cent. Borne à %2$d kilomètres.</string>
   <string name="volt_a6_say_comfort_stop">Recharge conseillée avant le prochain arrêt. Borne à %1$d kilomètres.</string>
   <string name="volt_a6_say_risk">Attention, la batterie risque de ne pas suffire. Borne à %1$d kilomètres.</string>

@@ -62,6 +62,10 @@ La carte « Le moins cher » n'existe que si le prix de chaque itinéraire est c
 
 Mêmes bornes, mêmes réserves et même contrôle que le plan affiché. Une façon de recharger n'est proposée que si elle tient sa promesse : moins chère sur l'ensemble du trajet et moins à payer en route ; au moins 3 minutes gagnées ; un arrêt de moins. Une borne en panne ou inconnue garde les règles de la 6.2. Aucune disponibilité future n'est promise.
 
+## À destination
+
+« Pouvez-vous recharger sur place ? » n'est posée que pour un lieu précis : adresse, rue, commerce, point nommé. Pour une ville, un village, un quartier ou une région (type donné par la recherche), la question devient « Abbeville : faut-il prévoir le retour ? », seulement si la batterie à l'arrivée ne couvre pas le retour avec la réserve. Oui : le plan garde de quoi rentrer, ou de quoi atteindre une borne publique. Non : seule la réserve d'arrivée compte. La réponse vaut pour cette visite (24 heures) et se change dans « Détails ». Une ville trouvée seulement par la recherche en ligne n'a pas de type : elle garde l'ancienne question.
+
 ## Vitesse
 
 Seules les portions d'autoroute sont ralenties. Le moteur compte déjà 93 % de la limite ; la même part s'applique à la vitesse choisie. Durée, consommation, recharges, coût et arrivée sont tous recalculés. Rien n'est affiché si la vitesse n'apporte rien.

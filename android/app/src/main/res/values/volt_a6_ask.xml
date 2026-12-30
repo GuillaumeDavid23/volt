@@ -23,6 +23,8 @@
   <string name="volt_a6_ask_after_charge">Did you charge? What level does the dashboard show?</string>
   <string name="volt_a6_ask_charge_there">Can you charge at %1$s?</string>
   <string name="volt_a6_ask_charge_there_unnamed">Can you charge at your destination?</string>
+  <string name="volt_ask_way_back">%1$s: should the way back be planned?</string>
+  <string name="volt_ask_way_back_unnamed">Should the way back be planned?</string>
   <string name="volt_a6_say_comfort">Charge advised. Estimated arrival at %1$d percent. Charger in %2$d kilometres.</string>
   <string name="volt_a6_say_comfort_stop">Charge advised before the next stop. Charger in %1$d kilometres.</string>
   <string name="volt_a6_say_risk">Caution, the battery may not last. Charger in %1$d kilometres.</string>

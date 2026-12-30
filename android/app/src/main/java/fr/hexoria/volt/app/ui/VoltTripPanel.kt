@@ -45,7 +45,8 @@ import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.TopUpChoice
 import fr.hexoria.volt.ev.VoltVehicle
-import fr.hexoria.volt.ev.ask.DriverQuestion
+import fr.hexoria.volt.ev.ask.DriverQuestion.ChargeThere
+import fr.hexoria.volt.ev.ask.DriverQuestion.WayBack
 import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.charge.ChoiceReason
@@ -217,7 +218,7 @@ object VoltTripPanel {
             topUp = topUp(info, state, sheet),
             // Asked above (VoltQuestionCard): not a second time in the list.
             stay = VoltDestinationCharge.shown
-                ?.takeUnless { DriverQuestions.board.current is DriverQuestion.ChargeThere }
+                ?.takeUnless { DriverQuestions.board.current.let { it is ChargeThere || it is WayBack } }
                 ?.let { VoltStayDialog.line(ctx, it) },
             meal = VoltMealText.line(ctx),
             reservePercent = VoltTripPrep.prep.configured.arrivalMinSocPercent,
@@ -272,7 +273,7 @@ object VoltTripPanel {
         }
 
         override fun editStay() {
-            VoltDestinationCharge.shown?.let { VoltStayDialog.show(ctx, it.stay) }
+            VoltDestinationCharge.shown?.let { VoltStayDialog.show(ctx, it.stay, it.town) }
         }
 
         override fun editMeal() = VoltMealText.edit(ctx)

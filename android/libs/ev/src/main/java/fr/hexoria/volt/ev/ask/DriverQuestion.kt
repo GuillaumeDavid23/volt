@@ -117,6 +117,13 @@ sealed interface DriverQuestion {
         override val rank = 3
         override val choices = listOf(DriverChoice.YES, DriverChoice.NO, DriverChoice.DO_NOT_KNOW)
     }
+
+    /** « Faut-il prévoir le retour ? », asked for a town, where « sur place » is nowhere in particular. */
+    data class WayBack(val place: String?) : DriverQuestion {
+        override val id = "way-back"
+        override val rank = 3
+        override val choices = listOf(DriverChoice.YES, DriverChoice.NO)
+    }
 }
 
 /**

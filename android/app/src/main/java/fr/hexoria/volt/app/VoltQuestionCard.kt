@@ -87,6 +87,7 @@ object VoltQuestionCard {
         is DriverQuestion.DropCharge,
         is DriverQuestion.ReplaceCharge,
         is DriverQuestion.ChargeThere,
+        is DriverQuestion.WayBack,
         -> R.drawable.ic_volt_set_charging
 
         is DriverQuestion.AddFuel, is DriverQuestion.FuelFilled -> R.drawable.ic_volt_a451_fuel

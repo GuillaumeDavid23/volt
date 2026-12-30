@@ -80,6 +80,7 @@ object VoltPrepScenes {
         "82b-quick-departure" to { a -> quick(a, Shown.Departure) },
         "82c-quick-meal" to { a -> quick(a, Shown.Meal(setOf(MealKind.BAKERY))) },
         "82d-quick-arrival" to { a -> quick(a, Shown.Arrival("Dole")) },
+        "82i-quick-way-back" to { a -> quick(a, Shown.WayBack("Abbeville")) },
         "82g-quick-after" to { a -> quick(a, Shown.After) },
         "82h-quick-changed" to { a -> quick(a, Shown.Changed(listOf("Borne B"), listOf("Borne A"))) },
         "82e-quick-wait" to { a -> quick(a, Shown.Wait) },

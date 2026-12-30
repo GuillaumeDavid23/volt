@@ -51,10 +51,18 @@ Deuxième passage, `d37ad1955`, [exécution 52649291634](https://github.com/Guil
 
 - Trois trajets entiers (électrique, essence, sans véhicule) réussis jusqu'à l'arrivée : autre itinéraire choisi, coupure du réseau, application tuée puis reprise, sortie manquée, aucune fermeture.
 - Pauses de plus d'une seconde : électrique 13, la plus longue 2,1 s ; essence 6, 1,2 s ; sans véhicule 8, 1,7 s. La 6.2 en électrique : 6, 1,6 s.
-- Cause des pauses lue dans le journal : à chaque avancée de la recherche des autres itinéraires, toute la feuille était redessinée, deux fois. Ce défaut existe aussi en 6.2. Corrigé après ce passage dans `5755e5b80`, testé sur ordinateur ; effet sur émulateur à mesurer au troisième passage.
+- Cause des pauses lue dans le journal : à chaque avancée de la recherche des autres itinéraires, toute la feuille était redessinée, deux fois. Ce défaut existe aussi en 6.2. Corrigé après ce passage dans `5755e5b80`, testé sur ordinateur, confirmé au troisième passage.
 - `scenarios` : trajet électrique et redémarrage du téléphone réussis, coût en essence réussi. En échec comme en 6.2 : carburant restant après 20 km, fin du trajet en essence, une carte blanche au passage à la nuit.
 - Hybride rechargeable : les litres et la batterie sont justes, mais le parcours cherchait la question du carburant restant sans ouvrir « Détails », où la 6.3 la range. Parcours adapté, à rejouer.
 - `screens 2` : attente trop courte du parcours de recharge, allongée. `screens 1` et `interruptions` : seuls les échecs déjà vus en 6.2 restent.
+
+Troisième passage, `5755e5b80` (le code de la version d'essai 3), [exécution 52655773948](https://github.com/GuillaumeDavid23/volt/actions/runs/52655773948).
+
+- Trois trajets entiers réussis de nouveau. Tests de l'application, interruptions, mise à niveau, itinéraires et parcours de recharge (`screens 2`) réussis.
+- Correction des pauses confirmée : le journal du trajet électrique ne montre plus aucune pause venant du dessin de la feuille.
+- Il reste 11 pauses de plus d'une seconde en électrique, la plus longue de 2,1 s (3 en essence, 8 sans véhicule). Le journal montre surtout les lancements de l'application, la recherche et le dessin de l'écran par le système. La 6.2 en avait 6 en électrique, au plus 1,6 s : l'écart n'est pas entièrement expliqué.
+- « Carburant restant après 20 km » : l'essai avançait plus vite que la vitesse annoncée au téléphone, et l'application compte d'après cette vitesse. Essai refait à vitesse réelle, à rejouer, comme l'hybride rechargeable.
+- Restent en échec comme en 6.2 : la fiche d'une borne dans la recherche (`screens 1`), une capture de carte blanche sur 12 au passage du jour à la nuit.
 
 ## Protocole d'essai sur téléphone
 

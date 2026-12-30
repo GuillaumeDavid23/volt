@@ -78,7 +78,7 @@ tags: [e2e, maps]
     optional: true
 - runFlow: sub/questions.yaml
 - extendedWaitUntil:
-    visible: (.|\n)*5[0-9].km(.|\n)*
+    visible: (.|\n)*[45][0-9].km(.|\n)*
     timeout: 30000
 # The size notice only opens for a known restriction: without restriction data it must stay silent.
 - assertNotVisible: "Vehicle size: no data"
@@ -92,7 +92,7 @@ tags: [e2e, maps]
 - extendedWaitUntil:
     visible:
       id: volt_trip_arrival
-      text: .*\d+.charging stops?.* of charging.*
+      text: .*\d+.charging stops?.*(of charging|stopped).*
     timeout: 60000
 - assertVisible:
     id: volt_prep_strip

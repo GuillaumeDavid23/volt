@@ -4,6 +4,7 @@
   <string name="volt_smart_role_recommended">Recommended</string>
   <string name="volt_smart_role_fastest">Fastest</string>
   <string name="volt_smart_role_cheapest">Cheapest</string>
+  <string name="volt_smart_role_toll_free">Toll-free</string>
   <string name="volt_smart_role_chosen">Your choice</string>
   <string name="volt_smart_price_unknown">Price unknown</string>
   <string name="volt_smart_price_working">Price…</string>
@@ -37,6 +38,7 @@
   <string name="volt_smart_vs_recommended">Compared with the recommended route</string>
   <string name="volt_smart_vs_fastest">Compared with the fastest route</string>
   <string name="volt_smart_vs_cheapest">Compared with the cheapest route</string>
+  <string name="volt_smart_vs_toll_free">Compared with the toll-free route</string>
   <string name="volt_smart_limits_broken">No route keeps all your limits. This one comes closest.</string>
   <string name="volt_smart_toll_offer">With tolls: %1$s</string>
 

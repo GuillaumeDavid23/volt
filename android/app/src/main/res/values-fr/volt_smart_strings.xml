@@ -3,6 +3,7 @@
   <string name="volt_smart_role_recommended">Recommandé</string>
   <string name="volt_smart_role_fastest">Le plus rapide</string>
   <string name="volt_smart_role_cheapest">Le moins cher</string>
+  <string name="volt_smart_role_toll_free">Sans péage</string>
   <string name="volt_smart_role_chosen">Votre choix</string>
   <string name="volt_smart_price_unknown">Prix inconnu</string>
   <string name="volt_smart_price_working">Prix…</string>
@@ -37,6 +38,7 @@
   <string name="volt_smart_vs_recommended">Comparé à l\'itinéraire recommandé</string>
   <string name="volt_smart_vs_fastest">Comparé à l\'itinéraire le plus rapide</string>
   <string name="volt_smart_vs_cheapest">Comparé à l\'itinéraire le moins cher</string>
+  <string name="volt_smart_vs_toll_free">Comparé à l\'itinéraire sans péage</string>
   <string name="volt_smart_limits_broken">Aucun itinéraire ne respecte toutes vos limites. Celui-ci s\'en approche le plus.</string>
   <string name="volt_smart_toll_offer">Avec péage : %1$s</string>
 

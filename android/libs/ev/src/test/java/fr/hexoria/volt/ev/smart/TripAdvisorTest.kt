@@ -125,6 +125,32 @@ class TripAdvisorTest {
     }
 
     @Test
+    fun withoutAnyPriceTheTollFreeWayIsStillProposed() {
+        // Seen on the emulator without a vehicle: three routes on the map, a single one on the sheet.
+        val routes = arrayOf(
+            route(0, 113.0, null, toll = 12.0, km = 181.0),
+            route(1, 175.0, null, km = 175.0),
+            route(2, 190.0, null, km = 190.0),
+        )
+        val advice = advise(TripStyle.SMART, *routes)
+        assertEquals(listOf(0, 1), advice.cards.map { it.id.variant })
+        assertEquals(setOf(Role.TOLL_FREE), advice.cards[1].roles)
+        assertEquals(Headline.AvoidsToll(62), advice.cards[1].headline)
+        assertEquals(Headline.SavesTime(62, null, false), advice.cards[0].headline)
+        assertEquals(advice.cards[1].id, advice.cards[0].against)
+    }
+
+    @Test
+    fun aGainIsNeverToldAgainstARouteThatIsNotShown() {
+        val advice = advise(TripStyle.SMART, route(0, 113.0, null, toll = 12.0), route(1, 175.0, null, toll = 9.0))
+        assertEquals(1, advice.cards.size)
+        assertEquals(Headline.BestOfAll, advice.cards.single().headline)
+        assertNull(advice.cards.single().against)
+        assertFalse(advice.costComplete)
+        assertEquals(1, advice.others.size)
+    }
+
+    @Test
     fun smallRoadsAreNotTakenForAFewCents() {
         val main = route(0, 60.0, 6.0, minorKm = 1.0)
         val lanes = route(1, 60.0, 5.0, minorKm = 9.0)

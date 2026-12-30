@@ -50,13 +50,15 @@
     <androidx.appcompat.widget.SwitchCompat
       android:id="@+id/volt_smart_main_roads"
       style="@style/Volt.Row.Switch"
-      android:paddingHorizontal="@dimen/volt_space_xl"
+      android:paddingStart="@dimen/volt_space_xl"
+      android:paddingEnd="@dimen/volt_space_xl"
       android:text="@string/volt_smart_limit_main_roads" />
 
     <androidx.appcompat.widget.SwitchCompat
       android:id="@+id/volt_smart_enabled"
       style="@style/Volt.Row.Switch"
-      android:paddingHorizontal="@dimen/volt_space_xl"
+      android:paddingStart="@dimen/volt_space_xl"
+      android:paddingEnd="@dimen/volt_space_xl"
       android:text="@string/volt_smart_enabled" />
 
     <TextView

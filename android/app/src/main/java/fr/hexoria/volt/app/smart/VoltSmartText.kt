@@ -20,6 +20,7 @@ object VoltSmartText {
         Role.RECOMMENDED in roles -> R.string.volt_smart_role_recommended
         Role.CHEAPEST in roles -> R.string.volt_smart_role_cheapest
         Role.FASTEST in roles -> R.string.volt_smart_role_fastest
+        Role.TOLL_FREE in roles -> R.string.volt_smart_role_toll_free
         Role.CHOSEN in roles -> R.string.volt_smart_role_chosen
         else -> null
     }?.let(ctx::getString)
@@ -120,6 +121,7 @@ object VoltSmartText {
             Role.RECOMMENDED in other.roles -> R.string.volt_smart_vs_recommended
             Role.FASTEST in other.roles -> R.string.volt_smart_vs_fastest
             Role.CHEAPEST in other.roles -> R.string.volt_smart_vs_cheapest
+            Role.TOLL_FREE in other.roles -> R.string.volt_smart_vs_toll_free
             else -> null
         }?.let(ctx::getString)
     }

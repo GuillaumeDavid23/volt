@@ -7,7 +7,7 @@ import kotlin.math.abs
 import kotlin.math.max
 
 /** What a card is for. A route holds every role it earns: one card, never two for the same route. */
-enum class Role { RECOMMENDED, FASTEST, CHEAPEST, CHOSEN }
+enum class Role { RECOMMENDED, FASTEST, CHEAPEST, TOLL_FREE, CHOSEN }
 
 /**
  * One route proposed to the driver.
@@ -82,6 +82,7 @@ class TripAdvisor(private val style: TripStyle = TripStyle.SMART, private val li
             add(best to Role.RECOMMENDED)
             if (best.totalS - fastest.totalS >= WORTH_S || fastest == best) add(fastest to Role.FASTEST)
             if (cheapest != null && (cheapest == best || saves(cheapest, best))) add(cheapest to Role.CHEAPEST)
+            tollFree(distinct, best, cheapest)?.let { add(it to Role.TOLL_FREE) }
             usable.firstOrNull { it.id == chosen }?.let { add(it to Role.CHOSEN) }
         }
         val cards = picks.groupBy({ it.first }, { it.second }).entries
@@ -89,7 +90,7 @@ class TripAdvisor(private val style: TripStyle = TripStyle.SMART, private val li
             .let(::atMostThree)
         val shown = cards.map { it.first.id }.toSet()
         fun proposal(route: RouteFigures, roles: Set<Role>): Proposal {
-            val (headline, against) = headline(route, roles, best, fastest, cheapest, distinct)
+            val (headline, against) = headline(route, roles, Picks(best, fastest, cheapest, shown), distinct)
             return Proposal(route, roles, headline, against, broken.getValue(route.id))
         }
         return TripAdvice(
@@ -164,6 +165,13 @@ class TripAdvisor(private val style: TripStyle = TripStyle.SMART, private val li
         return priced.filter { eur(it) <= lowest + SAME_PRICE_EUR }.minWith(compareBy(thrifty::perceivedS, ::eur))
     }
 
+    /** Without prices nothing is « the cheapest », but a way without any toll is still worth a card. */
+    private fun tollFree(routes: List<RouteFigures>, best: RouteFigures, cheapest: RouteFigures?): RouteFigures? {
+        if (cheapest != null || best.tolled != true) return null
+        val longestS = routes.minOf { it.totalS } * LONGEST_CHEAP_RATIO
+        return routes.filter { it.tolled == false && it.totalS <= longestS }.minByOrNull(::perceivedS)
+    }
+
     private fun eur(route: RouteFigures) = (route.money.total as Money.Known).eur
 
     private fun saves(route: RouteFigures, other: RouteFigures) = route.money.savedOn(other.money)?.isReal() == true
@@ -175,22 +183,34 @@ class TripAdvisor(private val style: TripStyle = TripStyle.SMART, private val li
         return cards.filter { it in kept || it in (cards - kept.toSet()).take(MAX_CARDS - kept.size) }
     }
 
-    @Suppress("LongParameterList")
+    private class Picks(
+        val best: RouteFigures,
+        val fastest: RouteFigures,
+        val cheapest: RouteFigures?,
+        val shown: Set<TripOptionId>,
+    )
+
     private fun headline(
         route: RouteFigures,
         roles: Set<Role>,
-        best: RouteFigures,
-        fastest: RouteFigures,
-        cheapest: RouteFigures?,
+        picks: Picks,
         all: List<RouteFigures>,
     ): Pair<Headline, TripOptionId?> {
-        if (route != best) return Headline.of(route, best) to best.id
+        if (route != picks.best) return Headline.of(route, picks.best) to picks.best.id
+        val others = all.filter { it != route }
         val rival = when {
-            all.size < 2 -> return Headline.OnlyRoute to null
+            others.isEmpty() -> return Headline.OnlyRoute to null
+
             Role.FASTEST in roles && Role.CHEAPEST in roles -> return Headline.BestOfAll to null
-            Role.FASTEST !in roles -> fastest.takeIf { it != route }
-            else -> cheapest?.takeIf { it != route }
-        } ?: all.filter { it != route }.minBy(::perceivedS)
+
+            // Alone on the sheet: a gain on a route nobody sees says nothing.
+            picks.shown.size == 1 ->
+                return (if (others.none { saves(it, route) }) Headline.BestOfAll else Headline.OnlyRoute) to null
+
+            Role.FASTEST !in roles -> picks.fastest.takeIf { it != route }
+
+            else -> picks.cheapest?.takeIf { it != route }
+        } ?: others.minBy { perceivedS(it) + if (it.id in picks.shown) 0.0 else HIDDEN_S }
         return Headline.of(route, rival) to rival.id
     }
 
@@ -221,6 +241,9 @@ class TripAdvisor(private val style: TripStyle = TripStyle.SMART, private val li
 
         /** Two totals this close are the same price for the « cheapest » card. */
         const val SAME_PRICE_EUR = 1.0
+
+        /** A route on a card is compared before any other. */
+        private const val HIDDEN_S = 1e9
 
         private const val WORTH_S = Headline.WORTH_MINUTES * 60.0
         private const val TOLL_DOUBT_S = 5 * 60.0

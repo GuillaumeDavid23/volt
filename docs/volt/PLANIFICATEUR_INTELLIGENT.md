@@ -48,7 +48,7 @@ Protections, pour tous les styles, par rapport à l'itinéraire que le moteur me
 
 « Sans péage » et les limites personnelles (temps, péages, coût total, recharges, petites routes) sont des contraintes. Un prix inconnu ne respecte pas un budget. Si aucun itinéraire ne les respecte toutes, l'écran le dit. Le trajet avec péage n'est alors cité à part que s'il gagne au moins 15 minutes et 15 %.
 
-La carte « Le moins cher » n'existe que si le prix de chaque itinéraire est connu. À moins de 1 € d'écart, deux prix sont considérés comme égaux et le trajet le plus agréable l'emporte.
+La carte « Le moins cher » n'existe que si le prix de chaque itinéraire est connu. S'il manque un prix (aucun véhicule choisi, péage inconnu) et que l'itinéraire conseillé a un péage, la carte « Sans péage » prend cette place, tant que cette route ne dure pas plus de 1,8 fois la plus rapide. Un gain n'est jamais annoncé par rapport à un itinéraire que l'écran ne montre pas. À moins de 1 € d'écart, deux prix sont considérés comme égaux et le trajet le plus agréable l'emporte.
 
 ## Finance
 

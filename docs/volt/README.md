@@ -8,7 +8,7 @@ Premier véhicule visé : Peugeot e-208 2020, avec Android Auto filaire.
 
 ## État
 
-**État à jour (29/12/2026) : [CAHIER_DES_CHARGES_6.2.md](CAHIER_DES_CHARGES_6.2.md).** La 6.2 est en cours de stabilisation, vue sur émulateur seulement. Une version antérieure est entre les mains de testeurs, en test interne Google Play.
+**État à jour (30/12/2026) : [CAHIER_DES_CHARGES_6.2.md](CAHIER_DES_CHARGES_6.2.md).** La candidate finale 6.2 est construite, vue sur émulateur seulement. Une version antérieure est entre les mains de testeurs, en test interne Google Play.
 
 Premier état du projet, gardé pour l'historique : prototype. Batterie lue en OBD2 et affichée dans les réglages et dans Android Auto, avec un simulateur pour tester sans voiture. La planification des recharges est testée unitairement et branchée sur le calcul d'itinéraire voiture (arrêts ajoutés comme étapes), sans essai sur un vrai trajet. Pack de bornes IRVE hors ligne embarqué. Rien n'a encore été essayé dans la voiture. Détail : [ROADMAP.md](ROADMAP.md).
 

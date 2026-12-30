@@ -22,7 +22,7 @@ Niveaux : **ordinateur** (tests automatiques), **image** (écran dessiné sur or
 
 ## Version d'essai
 
-`VoltNav-6.3-essai-3.apk`, arm64, version 30522803, identifiant `fr.hexoria.volt.v63`, nom « VoltNav 6.3 » (identifiant et nom relus dans le fichier), SHA-256 `a634e35879c737183b77ce086ccc2cb43984142767119262b267096765f2dc6f`. Elle a ses propres réglages et ses propres cartes, et ne se met jamais à jour seule. Signée avec la clé d'essai : elle ne va pas sur Google Play. Faite sur `5755e5b80`, avec la 6.2 figée. Jamais installée sur un téléphone à ce jour.
+`VoltNav-6.3-essai-4.apk`, arm64, version 30523203, identifiant `fr.hexoria.volt.v63`, nom « VoltNav 6.3 » (identifiant et nom relus dans le fichier), SHA-256 `c0420e991eeb76ea8300e53c0d7ccc989b0f47b321f372413cebf3a779eaf73b`. Elle a ses propres réglages et ses propres cartes, et ne se met jamais à jour seule. Signée avec la clé d'essai : elle ne va pas sur Google Play. Faite sur `ea3eb2f17`, avec la 6.2 figée. Par rapport à la version 3, essayée sur émulateur, elle change seulement la question sur la recharge à destination (tests sur ordinateur et images). Jamais installée sur un téléphone à ce jour.
 
 ## Suites complètes
 

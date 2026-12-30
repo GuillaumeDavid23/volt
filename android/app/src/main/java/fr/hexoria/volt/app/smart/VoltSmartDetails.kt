@@ -54,6 +54,10 @@ object VoltSmartDetails {
             setOnClickListener { actions.preferences() }
         }
         val list = block.findViewById<ViewGroup>(R.id.volt_smart_sections)
+        // Refreshed at each step of the preparation, most often with nothing new to say.
+        val said = input to VoltArriveBy.targetMs
+        if (list.tag == said) return
+        list.tag = said
         list.removeAllViews()
         cost(list, input, actions)
         others(list, input.advice, actions)

@@ -140,6 +140,18 @@ class VoltSmartPlannerTest {
         framework.verify { Framework.nativeSelectRouteVariant(1) }
     }
 
+    /** The sheet is refreshed many times while a trip is prepared: the rows are not made again for nothing. */
+    @Test
+    fun aRefreshWithNothingNewKeepsTheRows() {
+        routes(79 to 80.0, 100 to 0.0)
+        VoltSmart.setStyle(app, TripStyle.FAST)
+        val shown = bind()
+        val rows = shown.panel.findViewById<ViewGroup>(R.id.volt_smart_sections)
+        val first = rows.getChildAt(1)
+        VoltSmartPanel.bind(shown.compact, shown.panel)
+        assertTrue(first === rows.getChildAt(1))
+    }
+
     @Test
     fun switchedOffThePreparationIsTheOneOfThe62() {
         routes(79 to 80.0, 100 to 0.0)

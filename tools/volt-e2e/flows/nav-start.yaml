@@ -39,6 +39,11 @@ tags: [reroute]
 # The size notice only opens for a known restriction: without restriction data it must stay silent.
 - assertNotVisible: "Vehicle size: no data"
 - runFlow: sub/level.yaml
+# The other routes are kept for the road: they are looked for first, as a driver who reads the sheet would let them.
+- extendedWaitUntil:
+    notVisible: ^Looking for other routes.*
+    timeout: 60000
+    optional: true
 - extendedWaitUntil:
     visible:
       id: start

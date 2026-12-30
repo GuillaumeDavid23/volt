@@ -233,6 +233,16 @@ class DriveTest(unittest.TestCase):
         self.assertFalse(self.timed(ElectricPhone(self.out), "added", lambda said: said | {"next": "D 1314"}))
         self.assertFalse(self.timed(ElectricPhone(self.out), "added", lambda said: said | {"stops": []}))
 
+    def test_the_other_route_is_seen_only_when_it_is_followed(self):
+        self.assertTrue(self.timed(ElectricPhone(self.out), "axis", lambda said: said))
+        self.assertTrue(self.timed(ElectricPhone(self.out), "rerouted no", lambda said: said))
+        self.assertFalse(self.timed(ElectricPhone(self.out), "rerouted", lambda said: said))
+        axis = self.out / drive.AXIS_FILE
+        axis.write_text(json.dumps([[lat + 0.01, lon + 0.01] for lat, lon in json.loads(axis.read_text())]))
+        self.assertTrue(self.timed(ElectricPhone(self.out), "rerouted", lambda said: said))
+        self.assertFalse(self.timed(ElectricPhone(self.out), "rerouted", lambda said: said | {"state": "none"}))
+        self.assertFalse(self.timed(ElectricPhone(self.out), "rerouted no", lambda said: said))
+
     def test_a_level_lost_before_the_charger_is_told(self):
         phone = ElectricPhone(self.out)
         real = phone.ask

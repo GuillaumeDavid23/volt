@@ -79,8 +79,12 @@ finish() {
   if ! grep -q "$VOLT_PKG" "$VOLT_OUT/logcat.txt" || ! grep -q "VoltTrip: end-of-trip" "$VOLT_OUT/logcat.txt"; then
     say "FAIL no whole log: whether the app always answered is not known"; fail=1
   elif [ "$anr" != 0 ]; then say "FAIL the app stopped answering $anr times"; fail=1; else say "PASS always answering"; fi
-  # More than a second without a frame. The CI emulator has no graphics card: a figure to compare, not a verdict.
-  late=$(grep -oE 'Choreographer: Skipped [0-9]+ frames' "$VOLT_OUT/logcat.txt" | awk '$3 >= 60 { n++; if ($3 > top) top = $3 } END { printf "%d, the longest %.1f s", n, top / 60 }')
+  # More than a second without a frame, in the app only: the system's own screens freeze too on the CI emulator, which
+  # has no graphics card. A figure to compare, not a verdict.
+  late=$(awk -v pkg="$VOLT_PKG" '
+    /ActivityManager: Start proc/ && index($0, ":" pkg "/") { split($0, a, "Start proc "); split(a[2], b, ":"); ours[b[1]] = 1 }
+    /Choreographer: Skipped/ && ($3 in ours) { split($0, a, "Skipped "); f = a[2] + 0; if (f >= 60) { n++; if (f > top) top = f } }
+    END { printf "%d, the longest %.1f s", n, top / 60 }' "$VOLT_OUT/logcat.txt")
   say "INFO freezes over 1 s: $late"
   say "INFO memory: $(awk 'NR > 1 { printf "%s %s MB, ", $1, $2 }' "$VOLT_OUT/memory.tsv" | sed 's/, $//')"
   ! grep -q "^FAIL" "$VOLT_OUT/summary.txt" || fail=1

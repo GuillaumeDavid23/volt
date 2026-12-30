@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.text.format.DateFormat
 import androidx.annotation.MainThread
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.R
@@ -431,7 +432,8 @@ object TrafficCenter {
         keepSpeeds(update.snapshot, update.speedLocations)
     }
 
-    private fun keepSpeeds(snap: TrafficSnapshot?, sites: Map<String, TrafficLocation>) {
+    @VisibleForTesting
+    internal fun keepSpeeds(snap: TrafficSnapshot?, sites: Map<String, TrafficLocation>) {
         if (snap == null || snap.speeds.isEmpty()) return
         if (sites.isNotEmpty()) speedSites = sites
         speeds = snap

@@ -29,9 +29,15 @@ tags: [reroute]
     commands:
       - tapOn: ^(Comparer les|Compare the) [0-9]+ .*
       - waitForAnimationToEnd
-- extendedWaitUntil:
-    visible: ${SAID}
-    timeout: 60000
+# The cards of the smart planner (6.3) say the total of each route: the tolls are in the details, looked at below.
+- runFlow:
+    when:
+      notVisible:
+        id: volt_smart_card_role
+    commands:
+      - extendedWaitUntil:
+          visible: ${SAID}
+          timeout: 60000
 # A trip with a charge brings back its own route only, without a comparison: the details are then the place to look.
 - runFlow:
     when:

@@ -8,7 +8,13 @@ tags: [reroute]
 - assertVisible:
     id: volt_route_cost_text
     text: "[0-9.]+.l planned · (.|\\n)*Battery first \\(about.[0-9.]+.kWh\\), then fuel(.|\\n)*"
-# The tank was not given in the garage: it is asked here.
+# The tank was not given in the garage: it is asked in the details, which the folded sheet keeps under its buttons.
+- runFlow:
+    when:
+      visible: ^Details$
+    commands:
+      - tapOn: ^Details$
+      - waitForAnimationToEnd
 - scrollUntilVisible:
     element: Enter the fuel left to see the range
 - tapOn: Enter the fuel left to see the range

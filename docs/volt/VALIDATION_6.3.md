@@ -22,7 +22,7 @@ Niveaux : **ordinateur** (tests automatiques), **image** (écran dessiné sur or
 
 ## Version d'essai
 
-`VoltNav-6.3-essai-2.apk`, arm64, version 30522705, identifiant `fr.hexoria.volt.v63`, nom « VoltNav 6.3 », SHA-256 `d29f26464595fa66fe7a4a9c111b8c21b39fbfd25fa46042353e0bb1b31b3008`. Elle a ses propres réglages et ses propres cartes, et ne se met jamais à jour seule. Signée avec la clé d'essai : elle ne va pas sur Google Play. Faite sur `93dc702e1`, avec la 6.2 figée. Jamais installée à ce jour.
+`VoltNav-6.3-essai-3.apk`, arm64, version 30522803, identifiant `fr.hexoria.volt.v63`, nom « VoltNav 6.3 » (identifiant et nom relus dans le fichier), SHA-256 `a634e35879c737183b77ce086ccc2cb43984142767119262b267096765f2dc6f`. Elle a ses propres réglages et ses propres cartes, et ne se met jamais à jour seule. Signée avec la clé d'essai : elle ne va pas sur Google Play. Faite sur `5755e5b80`, avec la 6.2 figée. Jamais installée sur un téléphone à ce jour.
 
 ## Suites complètes
 
@@ -46,6 +46,15 @@ Premier passage, `473ffe1ee`, [exécution 52640082252](https://github.com/Guilla
 - `route.yaml` attendait la distance de l'autre itinéraire : la 6.3 conseille ici la route sans péage. Parcours adapté.
 - `interruptions` : tout passe sauf une ligne de la recherche en ligne, déjà en échec en 6.2.
 - `trip/start.yaml` choisit maintenant un autre itinéraire dans les cartes. `scenarios/toll.yaml` cherche encore l'ancienne liste : à reprendre.
+
+Deuxième passage, `d37ad1955`, [exécution 52649291634](https://github.com/GuillaumeDavid23/volt/actions/runs/52649291634).
+
+- Trois trajets entiers (électrique, essence, sans véhicule) réussis jusqu'à l'arrivée : autre itinéraire choisi, coupure du réseau, application tuée puis reprise, sortie manquée, aucune fermeture.
+- Pauses de plus d'une seconde : électrique 13, la plus longue 2,1 s ; essence 6, 1,2 s ; sans véhicule 8, 1,7 s. La 6.2 en électrique : 6, 1,6 s.
+- Cause des pauses lue dans le journal : à chaque avancée de la recherche des autres itinéraires, toute la feuille était redessinée, deux fois. Ce défaut existe aussi en 6.2. Corrigé après ce passage dans `5755e5b80`, testé sur ordinateur ; effet sur émulateur à mesurer au troisième passage.
+- `scenarios` : trajet électrique et redémarrage du téléphone réussis, coût en essence réussi. En échec comme en 6.2 : carburant restant après 20 km, fin du trajet en essence, une carte blanche au passage à la nuit.
+- Hybride rechargeable : les litres et la batterie sont justes, mais le parcours cherchait la question du carburant restant sans ouvrir « Détails », où la 6.3 la range. Parcours adapté, à rejouer.
+- `screens 2` : attente trop courte du parcours de recharge, allongée. `screens 1` et `interruptions` : seuls les échecs déjà vus en 6.2 restent.
 
 ## Protocole d'essai sur téléphone
 

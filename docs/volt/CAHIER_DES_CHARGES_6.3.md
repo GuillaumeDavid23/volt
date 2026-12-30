@@ -2,7 +2,7 @@
 
 Dernière mise à jour : 30/12/2026. Demande de Guillaume du 29/12/2026 : planification intelligente et optimisation globale des trajets.
 
-**La 6.3 n'est pas livrée. Rien n'a été vu sur un téléphone, sur un émulateur, en voiture ou sur Android Auto.** Les preuves sont des essais automatiques sur ordinateur, des trajets calculés par le vrai moteur et des images des écrans dessinées sans téléphone.
+**La 6.3 n'est pas livrée. Rien n'a été vu sur un téléphone, en voiture ou sur Android Auto.** Les preuves sont des essais automatiques sur ordinateur, des trajets entiers simulés sur émulateur, des trajets calculés par le vrai moteur et des images des écrans dessinées sans téléphone.
 
 ## 1. Où lire le code
 
@@ -19,20 +19,20 @@ La 6.2 continue sa stabilisation de son côté. Ses branches ne sont jamais modi
 
 | Demande | État | Preuve la plus forte | Ce qui manque |
 |---|---|---|---|
-| Comparer les itinéraires sur durée, coût, distance, arrêts, arrivée, routes | Fait | Ordinateur, vrais trajets | Téléphone |
+| Comparer les itinéraires sur durée, coût, distance, arrêts, arrivée, routes | Fait | Émulateur | Téléphone |
 | Doublons et routes inutiles retirés, jamais trois itinéraires inventés | Fait | Ordinateur | |
 | Rapide, Intelligent, Économique, Confort | Fait | Ordinateur | Retour d'usage de Guillaume sur les réglages |
 | Sans péage, vraie contrainte | Fait, avec le réglage existant | Ordinateur | |
 | Limites : temps, péages, coût, recharges, petites routes | Fait | Ordinateur, image | |
 | Limites : arrivée minimale, pause après un temps de conduite, zones à éviter | Réglages existants de la 6.2, pas répétés dans la nouvelle feuille | | Les rassembler |
 | Phrases de gain compréhensibles | Fait | Ordinateur, image | |
-| Stratégies de recharge | Fait | Ordinateur | Téléphone |
+| Stratégies de recharge | Fait | Émulateur (cartes d'un trajet avec recharge) | Téléphone |
 | Coût détaillé, énergie consommée et dépense en route distinctes | Fait | Ordinateur, image | La valeur de l'énergie restante est calculée, pas affichée |
 | Essence, diesel, hybrides | Fait | Ordinateur | Téléphone |
 | Simulation 110 et 120 km/h | Fait | Ordinateur | Mesure réelle |
 | Partir maintenant, à une heure choisie, arriver avant une heure | Fait | Ordinateur, image | Téléphone |
 | Comparer plusieurs heures de départ | Fait pour une voiture électrique : 1, 2, 4 et 8 h plus tard, dans « Détails » | Ordinateur | Voitures à carburant ; téléphone |
-| Écran de préparation : cartes, geste latéral, détails, jour, nuit, petit écran, grandes lettres | Fait | Image | Fluidité et geste sur téléphone |
+| Écran de préparation : cartes, geste latéral, détails, jour, nuit, petit écran, grandes lettres | Fait | Émulateur (cartes, détails, préférences), image pour le reste | Fluidité et geste sur téléphone |
 | Choisir un itinéraire sur la carte | Repris de la 6.2 | | Lettres de la carte à accorder avec les cartes |
 | Android Auto : au plus trois itinéraires, même choix que le téléphone | Fait | Ordinateur | Émulateur Android Auto, DHU, voiture |
 | Recommandations en roulant : silence, durée, refus mémorisés | Fait pour « recharge inutile » | Ordinateur | Trajet plus rapide ou moins cher en roulant : non branché. Sans trafic en direct, éteint par défaut, rien ne change en route et la question n'aurait pas de raison d'être ; à reprendre avec le trafic |

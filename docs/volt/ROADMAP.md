@@ -4,7 +4,7 @@
 
 ## 6.3 : planification intelligente (en cours, branche `claude/voltnav-63-intelligence`)
 
-État, preuves et limites : [`CAHIER_DES_CHARGES_6.3.md`](CAHIER_DES_CHARGES_6.3.md). Rien n'est vu sur émulateur, téléphone, voiture ou Android Auto.
+État, preuves et limites : [`CAHIER_DES_CHARGES_6.3.md`](CAHIER_DES_CHARGES_6.3.md). Trajets entiers réussis sur émulateur ; rien n'est vu sur téléphone, voiture ou Android Auto.
 
 | Lot | État |
 |---|---|

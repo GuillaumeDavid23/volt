@@ -43,7 +43,8 @@ Premier passage, `473ffe1ee`, [exécution 52640082252](https://github.com/Guilla
 - Trajet électrique : 15 pauses de plus d'une seconde, la plus longue de 6,0 s, contre 6 et 1,6 s en 6.2, juste après la fin de la préparation. Cause non trouvée. Les études passent en tâche de fond du système et `VoltFreezeLog` (versions d'essai seulement) écrit dans le journal ce que fait l'écran pendant une pause : à lire au prochain passage.
 - En échec aussi en 6.2 : texte de la fiche d'une borne (`screens 1`) et temps de recharge (`screens 2`).
 - `route.yaml` attendait la distance de l'autre itinéraire : la 6.3 conseille ici la route sans péage. Parcours adapté.
-- `PICK=B` de `trip/start.yaml` et `scenarios/toll.yaml` cherchent encore l'ancienne liste : à reprendre.
+- `interruptions` : tout passe sauf une ligne de la recherche en ligne, déjà en échec en 6.2.
+- `trip/start.yaml` choisit maintenant un autre itinéraire dans les cartes. `scenarios/toll.yaml` cherche encore l'ancienne liste : à reprendre.
 
 ## Protocole d'essai sur téléphone
 

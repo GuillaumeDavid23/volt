@@ -783,14 +783,20 @@ void RoutingManager::CreateRouteAltMarks(routing::RoutesResult const & result)
     if (!hasAlternatives || m_routingSession.IsFollowing())
       return;
 
-    // Place each balloon up or down based on the midpoint's latitude relative to the others:
+    // Place each balloon up or down based on the midpoint's latitude relative to the nearest other one:
     // the northern midpoint (larger mercator y) gets the up balloon, the southern one goes down.
+    // Two routes that part and meet again side by side would otherwise hide each other's balloon.
     // +y in drape vertex-normal space is downward, so (0, -N) lifts the body above the pivot.
     float constexpr kAltMarkOffsetPx = 50.0f;
-    double avgY = 0.0;
-    for (auto const & info : infos)
-      avgY += info.m_pt.y;
-    avgY /= static_cast<double>(infos.size());
+    auto const isNorthern = [&infos](AltMarkInfo const & info)
+    {
+      AltMarkInfo const * nearest = nullptr;
+      for (auto const & other : infos)
+        if (&other != &info &&
+            (!nearest || info.m_pt.SquaredLength(other.m_pt) < info.m_pt.SquaredLength(nearest->m_pt)))
+          nearest = &other;
+      return !nearest || info.m_pt.y >= nearest->m_pt.y;
+    };
 
     auto es = m_bmManager->GetEditSession();
     for (auto const & info : infos)
@@ -801,7 +807,7 @@ void RoutingManager::CreateRouteAltMarks(routing::RoutesResult const & result)
       mark->SetEta(labelled ? m_voltRouteLabels[info.m_idx] : info.m_eta);
       mark->SetRouteIdx(info.m_idx);
       mark->SetIsActive(info.m_isActive);
-      float const sign = (info.m_pt.y >= avgY) ? -1.0f : 1.0f;
+      float const sign = isNorthern(info) ? -1.0f : 1.0f;
       mark->SetPixelOffset({0.0f, sign * kAltMarkOffsetPx});
     }
   });

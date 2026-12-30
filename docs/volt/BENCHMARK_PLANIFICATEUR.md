@@ -7,10 +7,11 @@ Rejouer : `volt_routing_bench --variants_dir` (avec `--long_trips` pour les long
 ## Ce que montrent les chiffres
 
 - En 6.2, le mode économique gardait l'itinéraire du moteur dans tous les cas sauf Amiens-Arras : un péage évité n'y comptait pas comme une économie.
-- En 6.3, le mode économique trouve un trajet moins cher sur 10 des 22 trajets avec l'e-208, pour 25 à 81 minutes de plus. Le mode Intelligent, celui par défaut, ne change que Paris-Rouen (25 minutes de plus, environ 15 € de moins) et Amiens-Arras.
+- En 6.3, le mode économique trouve un trajet moins cher sur 11 des 22 trajets avec l'e-208, pour 25 à 81 minutes de plus. Le mode Intelligent, celui par défaut, ne change que Paris-Rouen (25 minutes de plus, environ 15 € de moins) et Amiens-Arras.
 - Les autres trajets gardent l'itinéraire du moteur : aucune économie n'est inventée.
-- Les longs trajets sans péage (Paris-Lyon, Paris-Bordeaux, Lille-Strasbourg) existent mais durent 2 à 3 heures de plus. Ils sont montrés, jamais recommandés d'office.
-- Paris-Marseille et Nantes-Lyon n'ont qu'un itinéraire : ils dépassent 500 km à vol d'oiseau.
+- Les longs trajets sans péage (Paris-Lyon, Paris-Bordeaux, Lille-Strasbourg, Paris-Marseille) existent mais durent bien plus longtemps. Ils sont montrés, jamais recommandés d'office.
+- Nantes-Lyon sans péage : environ 109 € de moins pour 52 minutes de plus avec l'e-208, recharges comprises. Le mode économique le recommande.
+- La recherche s'arrête à 700 km à vol d'oiseau, soit environ 800 km de route. Au-delà (Lille-Nice, 1 160 km), la route sans péage trouvée dure 19 h 43 au lieu de 10 h 50 et demande plusieurs minutes de calcul.
 
 Colonnes « Économique » et « Intelligent » : écart avec l'itinéraire que le moteur met en tête.
 
@@ -25,10 +26,10 @@ Colonnes « Économique » et « Intelligent » : écart avec l'itinéraire que 
 | lachapelle-bercy | 19 min, 0,25 € | le même | le même | le même | 1 |
 | creteil-nanterre | 36 min, 1,23 € | le même | le même | le même | 1 |
 | paris-lyon | 359 min, 84,31 € | le même | le même | le même | 2 |
-| paris-marseille | 613 min, 148,90 € | le même | le même | le même | 1 |
+| paris-marseille | 613 min, 148,90 € | le même | le même | le même | 2 |
 | paris-bordeaux | 451 min, 113,17 € | le même | le même | le même | 2 |
 | lille-strasbourg | 415 min, 107,33 € | le même | le même | le même | 2 |
-| nantes-lyon | 537 min, 150,76 € | le même | le même | le même | 1 |
+| nantes-lyon | 537 min, 150,76 € | le même | le même | +52 min, -108,55 € | 2 |
 | brest-rennes | 175 min, 9,42 € | le même | le même | le même | 2 |
 | grenoble-briancon | 117 min, 4,39 € | le même | le même | le même | 1 |
 | metz-nancy | 48 min, 2,03 € | le même | le même | le même | 1 |
@@ -52,10 +53,10 @@ Colonnes « Économique » et « Intelligent » : écart avec l'itinéraire que 
 | lachapelle-bercy | 19 min, 0,30 € | le même | le même | le même | 1 |
 | creteil-nanterre | 36 min, 1,39 € | le même | le même | le même | 1 |
 | paris-lyon | 308 min, 76,95 € | le même | le même | le même | 2 |
-| paris-marseille | 516 min, 141,51 € | le même | le même | le même | 1 |
+| paris-marseille | 516 min, 141,51 € | le même | le même | le même | 2 |
 | paris-bordeaux | 387 min, 114,88 € | le même | le même | le même | 2 |
 | lille-strasbourg | 356 min, 103,40 € | le même | le même | le même | 2 |
-| nantes-lyon | 455 min, 138,34 € | le même | le même | le même | 1 |
+| nantes-lyon | 455 min, 138,34 € | le même | le même | le même | 2 |
 | brest-rennes | 160 min, 8,87 € | le même | le même | le même | 1 |
 | grenoble-briancon | 117 min, 5,09 € | le même | le même | le même | 1 |
 | metz-nancy | 48 min, 2,23 € | le même | le même | le même | 1 |
@@ -79,10 +80,10 @@ Colonnes « Économique » et « Intelligent » : écart avec l'itinéraire que 
 | lachapelle-bercy | 19 min, 1,17 € | le même | le même | le même | 1 |
 | creteil-nanterre | 36 min, 4,39 € | le même | le même | +8 min, -1,29 € | 2 |
 | paris-lyon | 272 min, 101,53 € | le même | le même | le même | 2 |
-| paris-marseille | 449 min, 168,43 € | le même | le même | le même | 1 |
+| paris-marseille | 449 min, 168,43 € | le même | le même | le même | 2 |
 | paris-bordeaux | 337 min, 136,77 € | le même | le même | le même | 2 |
 | lille-strasbourg | 309 min, 125,16 € | le même | le même | le même | 2 |
-| nantes-lyon | 392 min, 163,01 € | le même | le même | le même | 1 |
+| nantes-lyon | 392 min, 163,01 € | le même | le même | le même | 2 |
 | brest-rennes | 160 min, 26,45 € | le même | le même | le même | 2 |
 | grenoble-briancon | 117 min, 13,68 € | le même | le même | le même | 1 |
 | metz-nancy | 48 min, 6,76 € | le même | le même | le même | 1 |
@@ -113,10 +114,12 @@ Moteur C++, même machine, un passage. Le premier itinéraire s'affiche sans att
 | Trajet | Premier itinéraire | Avec la recherche sans péage | Itinéraires avant | Itinéraires après |
 |---|---|---|---|---|
 | Paris-Lyon | 9,5 s | 56,1 s | 1 | 2 |
-| Paris-Marseille | 17,5 s | 17,5 s (hors limite) | 1 | 1 |
+| Paris-Marseille | 18,2 s | 79,0 s | 1 | 2 |
 | Paris-Bordeaux | 11,7 s | 28,7 s | 1 | 2 |
 | Lille-Strasbourg | 8,0 s | 22,1 s | 1 | 2 |
-| Nantes-Lyon | 15,9 s | 15,9 s | 1 | 1 |
+| Nantes-Lyon | 15,1 s | 37,0 s | 1 | 2 |
+
+Mémoire et temps sur téléphone non mesurés.
 
 ## Campagne
 

@@ -17,9 +17,10 @@ namespace
 // Saved with a few decimals of a degree.
 double constexpr kSameFinishM = 10.0;
 
-// A phone looks for a route of a few hundred kilometers in tens of seconds, in the background.
+// A phone looks for a route of a few hundred kilometers in tens of seconds, in the background. Further than the second
+// limit (about 800 km of road) the toll-free route takes twice as long to drive and minutes to find.
 double constexpr kAllAlternativesM = 300'000.0;
-double constexpr kLongTripM = 500'000.0;
+double constexpr kLongTripM = 700'000.0;
 
 std::atomic<bool> g_longTripAlternatives = false;
 

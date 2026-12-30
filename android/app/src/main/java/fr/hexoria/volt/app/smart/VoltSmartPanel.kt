@@ -142,7 +142,7 @@ object VoltSmartPanel {
 
         override fun leave(departMs: Long) = VoltDeparture.set(departMs)
 
-        override fun prices() = VoltRouteCost.editPrices(ctx) { VoltTripPrep.notifyChanged() }
+        override fun prices() = VoltRouteCost.editPrices(ctx) { VoltTripPrep.onPricesChanged() }
 
         override fun preferences() {
             VoltSmartPrefsSheet.show(ctx) { onPreferences(ctx) }

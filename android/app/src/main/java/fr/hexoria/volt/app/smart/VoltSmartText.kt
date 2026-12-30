@@ -110,7 +110,7 @@ object VoltSmartText {
     }
 
     private fun costsMore(ctx: Context, h: Headline.CostsMore): String {
-        val eur = h.moreEur?.takeIf { it > 0 }?.let { euros(ctx, it, false) }
+        val eur = h.moreEur?.takeIf { it > 0 }?.let { euros(ctx, it, h.estimated) }
         return when {
             eur == null -> ctx.getString(R.string.volt_smart_costs_more_time, min(ctx, h.moreMinutes))
             h.moreMinutes <= 0 -> ctx.getString(R.string.volt_smart_costs_more_money, eur)

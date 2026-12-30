@@ -28,7 +28,11 @@ import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
 import fr.hexoria.volt.ev.cost.ChargerKind
+import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.garage.Provenance
+import fr.hexoria.volt.ev.garage.Sourced
+import fr.hexoria.volt.ev.garage.VehicleCatalog
 import fr.hexoria.volt.ev.routing.RouteStop
 import fr.hexoria.volt.ev.trip.BatteryInput
 import fr.hexoria.volt.ev.trip.PrepState
@@ -38,6 +42,7 @@ import fr.hexoria.volt.ev.trip.TripSnapshot
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -117,6 +122,23 @@ class VoltTripRepairTest {
 
     private fun read(field: String): Any? =
         VoltTripPrep::class.java.getDeclaredField(field).apply { isAccessible = true }.get(VoltTripPrep)
+
+    @Test
+    fun aPriceTheDriverChangesPlansTheTripAgain() {
+        fun key() = VoltTripInputs.keyFor(app, VoltTripInputs.asked(app)!!, BatteryInput.Ask(null, null), CORRIDOR)
+        val entry = VoltCatalog.get(app).entries.first { it.id == "openev:peugeot/e_208/2024/e_208" }
+        val car = VehicleCatalog.toVehicle(entry, "car")
+        fun price(eur: Double, atMs: Long) {
+            val home = Sourced(eur, Provenance.MANUAL, asOfMs = atMs)
+            VoltGarage.update(app) { it.put(car.copy(tariffs = EnergyTariffs(homeEurPerKwh = home))).select("car") }
+        }
+        price(0.20, 1)
+        val before = key()
+        price(0.20, 2)
+        assertEquals("the same price saved again", before, key())
+        price(0.30, 3)
+        assertNotEquals(before, key())
+    }
 
     /** A trip whose chargers were chosen: the router now builds the route through them. */
     private fun finalizing(plan: ChargePlan): Int {

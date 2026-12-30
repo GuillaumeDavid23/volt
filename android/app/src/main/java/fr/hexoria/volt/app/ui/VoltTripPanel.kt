@@ -282,7 +282,7 @@ object VoltTripPanel {
             VoltBatteryPicker.show(ctx) { VoltTripPrep.onInputsChanged() }
         }
 
-        override fun setPrices() = VoltRouteCost.editPrices(ctx) { VoltTripPrep.notifyChanged() }
+        override fun setPrices() = VoltRouteCost.editPrices(ctx) { VoltTripPrep.onPricesChanged() }
 
         override fun replaceCharger(stationId: String) = VoltReplaceDialog.show(ctx, stationId) { removeStop(it) }
 

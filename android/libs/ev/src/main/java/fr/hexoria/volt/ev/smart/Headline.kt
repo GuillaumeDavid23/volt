@@ -34,7 +34,7 @@ sealed interface Headline {
     data class FewerSmallRoads(val km: Int, val moreMinutes: Int) : Headline
 
     /** Nothing to gain: said plainly on a route the driver picked anyway. */
-    data class CostsMore(val moreMinutes: Int, val moreEur: Double?) : Headline
+    data class CostsMore(val moreMinutes: Int, val moreEur: Double?, val estimated: Boolean = false) : Headline
 
     /** No difference worth a word. */
     data object Equivalent : Headline
@@ -84,12 +84,14 @@ sealed interface Headline {
             val fewerStops = other.stopCount - route.stopCount
             val shorter = (other.distanceKm - route.distanceKm).roundToInt()
             val slower = if (sameTime) 0 else -faster
+            val more = moreEur(route, other)
+            val estimated = route.money.savedOn(other.money)?.estimated == true
             return when {
                 sameTime && fewerStops > 0 -> FewerStops(fewerStops)
                 avoidsToll(route, other) && sameTime && shorter >= WORTH_SHORTER_KM -> ShorterWithoutToll(shorter)
                 avoidsToll(route, other) -> AvoidsToll(slower)
                 -smallKm >= WORTH_SMALL_KM -> FewerSmallRoads(-smallKm, slower)
-                !sameTime || (moreEur(route, other) ?: 0.0) > 0 -> CostsMore(slower, moreEur(route, other))
+                !sameTime || (more ?: 0.0) > 0 -> CostsMore(slower, more, estimated)
                 else -> Equivalent
             }
         }

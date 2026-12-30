@@ -81,17 +81,17 @@ object VoltSmartStudies {
         val plan = ready.plan ?: return null
         found?.let { (key, value) -> if (key === plan) return value }
         if (asked !== plan) {
-            asked = plan
             work(context, ready.generation, plan, shown)
         }
         return null
     }
 
     private fun work(context: Context, generation: Int, plan: ChargePlan, shown: TripOption) {
-        val request = latest.incrementAndGet()
         val variant = VoltRouteAlternatives.variant(shown) ?: return
         val corridor = VoltRouteAlternatives.corridor(shown) ?: return
         val soc = (VoltTripPrep.batteryInput(VoltTripPrep.finishKey()) as? BatteryInput.Use)?.socPercent ?: return
+        asked = plan
+        val request = latest.incrementAndGet()
         val study = ElectricStudy(
             VoltTripPrep.profileOfPlan(),
             VoltVehicle.planningEstimator(),

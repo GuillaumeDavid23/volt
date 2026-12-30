@@ -25,6 +25,7 @@ import fr.hexoria.volt.app.VoltTolls
 import fr.hexoria.volt.app.VoltTripResume
 import fr.hexoria.volt.app.VoltWeather
 import fr.hexoria.volt.ev.cost.EnergyTariffs
+import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.energy.WeatherCell
 import fr.hexoria.volt.ev.energy.WeatherPoint
 import fr.hexoria.volt.ev.garage.FuelSpec
@@ -339,6 +340,10 @@ class VoltSmartPlannerTest {
             VoltSmartStudies.fuel(app, shown)
             VoltWeather.awaitIdle()
             assertEquals("the forecast is asked for once per route", once, asked)
+            fun price() = (VoltDriveRoutes.current(app).first { it.active }.energyCost as Money.Known).eur
+            val now = price()
+            VoltDeparture.set(late.departMs)
+            assertTrue("the price follows the departure chosen", price() > now)
         } finally {
             VoltWeather.download = real
             VoltWeather.onOnlineChanged(app, false)

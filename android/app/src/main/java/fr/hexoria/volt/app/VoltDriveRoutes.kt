@@ -36,6 +36,7 @@ object VoltDriveRoutes {
         val vehicle: GarageVehicle?,
         val soc: Int?,
         val weather: WeatherField?,
+        val departMs: Long?,
     )
 
     private var key: Key? = null
@@ -78,10 +79,15 @@ object VoltDriveRoutes {
 
     private fun priced(context: Context, variants: List<RouteVariant>): List<TripOption> {
         val soc = VoltVehicle.freshBattery()?.socPercent?.roundToInt()
-        val asked = Key(variants, VoltGarage.selected(context), soc, VoltVehicle.environment.weather)
+        val weather = VoltVehicle.environment.weather
+        val asked = Key(variants, VoltGarage.selected(context), soc, weather, VoltDeparture.plannedMs)
         if (asked != key) {
             key = asked
-            if (VoltSmart.isOn(context)) VoltRouteAlternatives.readShapes(variants)
+            if (VoltSmart.isOn(context)) {
+                VoltRouteAlternatives.readShapes(variants)
+                // The forecast of the hours of the trip, as an electric one has it.
+                VoltVehicle.setDeparture(VoltDeparture.atMs())
+            }
             options = options(context, variants)
         }
         // Outside the key: the tolls and the meal come a moment after the routes.

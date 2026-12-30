@@ -345,6 +345,9 @@ object VoltTripPrep {
         start(corridor, VoltAutoStops.ahead().isNotEmpty())
     }
 
+    /** The driver changed their prices or how they charge: an electric trip is planned again, any other one priced. */
+    internal fun onPricesChanged() = if (applies()) onInputsChanged() else notifyListeners()
+
     /** « Simuler un départ batterie pleine »: for this destination only. */
     @JvmStatic
     fun assumeFullBattery() {

@@ -1,6 +1,6 @@
 # Validation de la 6.3
 
-Mise à jour : 30/12/2026. Branche d'intégration `claude/voltnav-63-intelligence`, posée sur la 6.2 figée (`36d887f2c`). Travail sur `claude/voltnav-63-planificateur`, qui contient cette même 6.2.
+Mise à jour : 31/12/2026. Branche d'intégration `claude/voltnav-63-intelligence`, posée sur la 6.2 figée (`36d887f2c`). Travail sur `claude/voltnav-63-planificateur`, qui contient cette même 6.2.
 
 Niveaux : **ordinateur** (tests automatiques), **image** (écran dessiné sur ordinateur, sans téléphone), **émulateur**, **téléphone**, **voiture**. Rien n'a dépassé « émulateur » ; rien n'a été vu sur un téléphone, dans Android Auto ou en voiture.
 
@@ -83,6 +83,19 @@ Sixième passage, `55f25239e` (le code de la version d'essai 6), [exécution 527
 - Trois trajets entiers réussis, interruptions, itinéraires, recharge et mise à niveau aussi. Les bulles de A et de B se lisent toutes les deux.
 - Essence à vitesse réelle : 20 litres au départ, 19 après 12 km, comme attendu (capture). L'essai est pourtant rouge : il cherchait ce chiffre à un seul des deux endroits possibles. Parcours corrigé, pas rejoué.
 - En échec comme en 6.2 : la fiche d'une borne dans la recherche.
+
+## Relecture de la nuit du 30 au 31/12
+
+Tout le code ajouté par la 6.3 a été relu. Défauts trouvés et corrigés, testés sur ordinateur :
+
+- Trajet électrique : changer le prix de l'électricité dans « Détails » ne refaisait pas le calcul (en 6.2 aussi). `VoltTripRepairTest`.
+- Recherche : les noms de la liste étaient comparés de façon très lente, d'où une pause de l'écran. `SearchDedupFoldTest`.
+- « X € de plus » était dit comme certain alors que le prix de l'énergie était estimé : « environ » est ajouté. `TripAdvisorAnyRoutesTest`, qui vérifie aussi les phrases et les écarts annoncés sur 30 000 jeux d'itinéraires tirés au hasard.
+- Voiture à carburant : le coût ne suivait pas la météo de l'heure de départ choisie. `VoltSmartPlannerTest`.
+- Les études de vitesse et de recharge n'étaient plus demandées si les données du trajet manquaient au premier essai.
+- Le compteur de pauses des essais comptait aussi celles des applications d'Android : au sixième passage, 8 des 12 pauses étaient celles de VoltNav.
+
+Nouvel essai sur émulateur, `scenarios/reroute.sh` : un ralentissement inventé est posé sur la route suivie, « Garder » puis « Changer » sont joués avec le vrai moteur en guidage.
 
 ## Protocole d'essai sur téléphone
 

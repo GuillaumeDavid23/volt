@@ -1,9 +1,22 @@
-# Sourced by trip.sh, VOLT_STORY=energy: to the charger, a charge ended at VOLT_LEAVE_AT %, then ten minutes of road, all
-# at real speed (VOLT_REAL=yes): the level said at the end must stay the one planned when leaving the charger. Then the
-# rest of the way.
+# Sourced by trip.sh, VOLT_STORY=energy: to the last charger, a charge ended at VOLT_LEAVE_AT %, then ten minutes of
+# road, all at real speed (VOLT_REAL=yes): the level said at the end must stay the one planned when leaving the charger.
+# Then the rest of the way.
 # VOLT_SPARE=4 leaves with 4 points more than the rest of the plan takes, the route kept: the driver must be warned.
+# The wind can plan more charges than one: every one is taken, the checks are those of the last.
 drive plan || exit
 drive levels
+charges=$(python3 -c 'import json, sys; print(len(json.load(open(sys.argv[1]))))' "$VOLT_OUT/stops-before.json")
+while [ "$charges" -gt 1 ]; do
+  drive charge "${VOLT_PARK_M:-0}" || exit
+  flow "charge started, followed and corrected, $charges to take" scenarios/charge-begin.yaml || exit
+  flow "charge ended, level confirmed, $((charges - 1)) left" scenarios/charge-end.yaml LEVEL="${VOLT_LEAVE_AT:-80}" || exit
+  # What the rest of the way asks for now, from the level typed.
+  drive onward 1 && drive plan || exit
+  left=$(python3 -c 'import json, sys; print(len(json.load(open(sys.argv[1]))))' "$VOLT_OUT/stops-before.json")
+  [ "$left" -lt "$charges" ] || { say "FAIL $left charge(s) ahead after one of $charges was taken"; fail=1; exit; }
+  charges=$left
+done
+[ "$charges" = 1 ] || { say "FAIL no charge ahead: nothing is proven"; fail=1; exit; }
 drive charge "${VOLT_PARK_M:-0}" || exit
 weather charger
 flow "charge started, followed and corrected" scenarios/charge-begin.yaml || exit

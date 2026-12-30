@@ -4,6 +4,7 @@ import android.app.Application
 import app.organicmaps.BuildConfig
 import app.organicmaps.sdk.Router
 import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
+import fr.hexoria.volt.app.diagnostics.VoltFreezeLog
 import fr.hexoria.volt.app.notification.VoltChargeNotification
 import fr.hexoria.volt.app.places.VoltPlacesStore
 import fr.hexoria.volt.app.radar.SpeedAssistCenter
@@ -77,5 +78,6 @@ object VoltAppStart {
         VoltFuelPrices.update(app)
         fr.hexoria.volt.app.traffic.TrafficCenter.warmUp(app)
         VoltMapChargers.onCoreReady()
+        if (BuildConfig.DEBUG) VoltFreezeLog.start()
     }
 }

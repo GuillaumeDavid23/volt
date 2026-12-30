@@ -2,7 +2,7 @@
 
 Mise à jour : 30/12/2026. Branche d'intégration `claude/voltnav-63-intelligence`, posée sur la 6.2 figée (`36d887f2c`). Travail sur `claude/voltnav-63-planificateur`, qui contient cette même 6.2.
 
-Niveaux : **ordinateur** (tests automatiques), **image** (écran dessiné sur ordinateur, sans téléphone), **émulateur**, **téléphone**, **voiture**. Rien n'a dépassé « image ».
+Niveaux : **ordinateur** (tests automatiques), **image** (écran dessiné sur ordinateur, sans téléphone), **émulateur**, **téléphone**, **voiture**. Rien n'a dépassé « émulateur » ; rien n'a été vu sur un téléphone, dans Android Auto ou en voiture.
 
 ## État par fonction
 
@@ -13,7 +13,7 @@ Niveaux : **ordinateur** (tests automatiques), **image** (écran dessiné sur or
 | Route sans péage jusqu'à 500 km | Codée (C++) | `7b2c25cfc` | Tests du choix de route, banc de 5 longs trajets | 3 trajets sur 5 gagnent un itinéraire | Jusqu'à 47 s de calcul en plus sur Paris-Lyon ; Paris-Marseille reste seul |
 | Stratégies de recharge | Codées | `ada350465`, `3d54d99c6` | `SmartCampaignTest`, `VoltSmartPlannerTest` | Réussis, 1,6 s au pire sur ordinateur | Temps sur téléphone |
 | Vitesse 110 et 120 km/h | Codée | `ada350465` | `SmartCampaignTest` | Réussis | Aucune mesure réelle |
-| Écran de préparation | Codé | `3d54d99c6` | `VoltSmartScenes` : jour, nuit, petit écran, grandes lettres, paysage | Images relues | Geste et fluidité sur téléphone ; lettres de la carte à accorder |
+| Écran de préparation | Codé | `3d54d99c6` | `VoltSmartScenes` : jour, nuit, petit écran, grandes lettres, paysage | Images relues ; `flows/smart.yaml` réussi sur émulateur (cartes, autre itinéraire choisi, détails, préférences) | Geste et fluidité sur téléphone ; lettres de la carte à accorder |
 | « Arriver avant » | Codé | `3d54d99c6` | `ArriveByTest` | Réussis | Téléphone |
 | Comparer plusieurs heures de départ | Codé, électrique seulement | `93dc702e1` | `SmartCampaignTest`, `VoltSmartDeparturesTest` | Réussis | Seules la météo et les heures des bornes comptent |
 | Android Auto | Codé | `3d54d99c6` | `VoltSmartPlannerTest` | Réussis sur ordinateur | Émulateur Automotive, DHU et voiture non essayés |
@@ -36,7 +36,14 @@ Sur le code réuni avec la 6.2 figée :
 
 ## Émulateur
 
-Parcours `tools/volt-e2e/flows/smart.yaml` écrit, pas encore joué. Les parcours existants qui attendaient l'ancien choix d'itinéraire sont adaptés. `PICK=B` de `trip/start.yaml` et `scenarios/toll.yaml` cherchent encore l'ancienne liste : à reprendre.
+Premier passage, `473ffe1ee`, [exécution 52640082252](https://github.com/GuillaumeDavid23/volt/actions/runs/52640082252), comparé à la 6.2 figée sur les mêmes machines.
+
+- Réussis : démarrage, mise à niveau, calcul des itinéraires (pas plus lent que la 6.2), parcours du planificateur.
+- Trois trajets entiers en échec, réussis en 6.2 : sans prix connu, la feuille montrait un seul itinéraire et annonçait un gain par rapport à une route non proposée. Corrigé par la carte « Sans péage », testé sur ordinateur, à rejouer.
+- Trajet électrique : 15 pauses de plus d'une seconde, la plus longue de 6,0 s, contre 6 et 1,6 s en 6.2, juste après la fin de la préparation. Cause non trouvée. Les études passent en tâche de fond du système et `VoltFreezeLog` (versions d'essai seulement) écrit dans le journal ce que fait l'écran pendant une pause : à lire au prochain passage.
+- En échec aussi en 6.2 : texte de la fiche d'une borne (`screens 1`) et temps de recharge (`screens 2`).
+- `route.yaml` attendait la distance de l'autre itinéraire : la 6.3 conseille ici la route sans péage. Parcours adapté.
+- `PICK=B` de `trip/start.yaml` et `scenarios/toll.yaml` cherchent encore l'ancienne liste : à reprendre.
 
 ## Protocole d'essai sur téléphone
 

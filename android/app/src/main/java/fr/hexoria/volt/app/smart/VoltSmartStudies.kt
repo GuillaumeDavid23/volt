@@ -3,6 +3,7 @@ package fr.hexoria.volt.app.smart
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.util.Log
 import fr.hexoria.volt.app.VoltChargeAvailability
 import fr.hexoria.volt.app.VoltChargeTariffs
@@ -53,7 +54,13 @@ object VoltSmartStudies {
         val departures: List<DepartureOption> = emptyList(),
     )
 
-    private val worker = Executors.newSingleThreadExecutor()
+    /** In the background for the system too: the screen and the router come first. */
+    private val worker = Executors.newSingleThreadExecutor { work ->
+        Thread({
+            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+            work.run()
+        }, "volt-smart")
+    }
     private val main = Handler(Looper.getMainLooper())
     private val latest = AtomicInteger()
     private var asked: Any? = null

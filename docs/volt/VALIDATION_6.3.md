@@ -14,7 +14,7 @@ Niveaux : **ordinateur** (tests automatiques), **image** (écran dessiné sur or
 | Stratégies de recharge | Codées | `ada350465`, `3d54d99c6` | `SmartCampaignTest`, `VoltSmartPlannerTest` | Réussis, 1,6 s au pire sur ordinateur | Temps sur téléphone |
 | Vitesse 110 et 120 km/h | Codée | `ada350465` | `SmartCampaignTest` | Réussis | Aucune mesure réelle |
 | Écran de préparation | Codé | `3d54d99c6` | `VoltSmartScenes` : jour, nuit, petit écran, grandes lettres, paysage | Images relues ; `flows/smart.yaml` réussi sur émulateur (cartes, autre itinéraire choisi, détails, préférences) | Geste et fluidité sur téléphone |
-| Lettres A, B, C sur la carte | Codées (C++ et application) | suite du 30/12 | `VoltSmartPlannerTest` | Vues sur émulateur, pour B | La bulle de A était cachée par sa voisine : placement corrigé après l'essai, à revoir |
+| Lettres A, B, C sur la carte | Codées (C++ et application) | suite du 30/12 | `VoltSmartPlannerTest` | Vues sur émulateur, A et B | Téléphone |
 | « Arriver avant » | Codé | `3d54d99c6` | `ArriveByTest` | Réussis | Téléphone |
 | Comparer plusieurs heures de départ | Codé, électrique et carburant | `93dc702e1`, suite du 30/12 | `SmartCampaignTest`, `VoltSmartDeparturesTest` | Réussis | Seules la météo et les heures des bornes comptent |
 | Android Auto | Codé | `3d54d99c6` | `VoltSmartPlannerTest` | Réussis sur ordinateur | Émulateur Automotive, DHU et voiture non essayés |
@@ -24,7 +24,7 @@ Niveaux : **ordinateur** (tests automatiques), **image** (écran dessiné sur or
 
 ## Version d'essai
 
-`VoltNav-6.3-essai-5.apk`, arm64, version 30523322, identifiant `fr.hexoria.volt.v63`, nom « VoltNav 6.3 » (identifiant et nom relus dans le fichier), SHA-256 `4c9913c6ed8927a0fe9d7215e55af8d42bf0905dc2e44bead6d5b1085c907183`, faite sur `3cff6b44e`. Elle a ses propres réglages et ses propres cartes, et ne se met jamais à jour seule. Signée avec la clé d'essai : elle ne va pas sur Google Play. Jamais installée sur un téléphone à ce jour.
+`VoltNav-6.3-essai-6.apk`, arm64, version 30523402, identifiant `fr.hexoria.volt.v63`, nom « VoltNav 6.3 » (identifiant et nom relus dans le fichier), SHA-256 `0f3e6cbb1abbf54751cf139cd09dd00aff643faadb70fc167b919a8bf0aad61e`, faite sur `55f25239e`. Elle a ses propres réglages et ses propres cartes, et ne se met jamais à jour seule. Signée avec la clé d'essai : elle ne va pas sur Google Play. Jamais installée sur un téléphone à ce jour.
 
 ## Suites complètes
 
@@ -77,6 +77,12 @@ Cinquième passage, `3cff6b44e` (le code de la version d'essai 5), [exécution 5
 - Trajets entiers en essence et sans véhicule réussis ; pauses de plus d'une seconde : 10, la plus longue 1,4 s, et 12, 2,5 s. Interruptions, itinéraires, recharge, mise à niveau et parcours du planificateur réussis.
 - La carte montre la lettre et la durée totale de l'itinéraire B. Quand un troisième itinéraire est loin au sud, la bulle de A était cachée par celle de B : corrigé ensuite.
 - Le changement d'itinéraire en roulant n'est pas joué par ces essais : il demande des ralentissements mesurés.
+
+Sixième passage, `55f25239e` (le code de la version d'essai 6), [exécution 52739537778](https://github.com/GuillaumeDavid23/volt/actions/runs/52739537778).
+
+- Trois trajets entiers réussis, interruptions, itinéraires, recharge et mise à niveau aussi. Les bulles de A et de B se lisent toutes les deux.
+- Essence à vitesse réelle : 20 litres au départ, 19 après 12 km, comme attendu (capture). L'essai est pourtant rouge : il cherchait ce chiffre à un seul des deux endroits possibles. Parcours corrigé, pas rejoué.
+- En échec comme en 6.2 : la fiche d'une borne dans la recherche.
 
 ## Protocole d'essai sur téléphone
 

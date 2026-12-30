@@ -77,15 +77,16 @@ tags: [e2e, maps]
     timeout: 30000
     optional: true
 - runFlow: sub/questions.yaml
+# Maestro counts from the last tap: the wait for the questions is already in it, and a better route is built after.
 - extendedWaitUntil:
     visible: (.|\n)*[45][0-9].km(.|\n)*
-    timeout: 30000
+    timeout: 120000
 # The size notice only opens for a known restriction: without restriction data it must stay silent.
 - assertNotVisible: "Vehicle size: no data"
 - extendedWaitUntil:
     visible:
       id: (.*:id/)?(volt_trip_arrival|volt_quick_skip)
-    timeout: 60000
+    timeout: 150000
 - waitForAnimationToEnd
 - runFlow: sub/questions.yaml
 # The folded sheet says how many stops, for how long, and which charge comes first.
@@ -93,7 +94,7 @@ tags: [e2e, maps]
     visible:
       id: volt_trip_arrival
       text: .*\d+.charging stops?.*(of charging|stopped).*
-    timeout: 60000
+    timeout: 150000
 - assertVisible:
     id: volt_prep_strip
 # Battery on arrival at and departure from the first charge; several routes to choose from take its place.

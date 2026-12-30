@@ -1,6 +1,6 @@
 # VoltNav : cahier des charges 6.2
 
-Dernière mise à jour : 30/12/2026, 0 h 45 (Paris). **À lire en premier pour connaître l'état du projet.** La 6.1 reste décrite dans [CAHIER_DES_CHARGES_6.1.md](CAHIER_DES_CHARGES_6.1.md).
+Dernière mise à jour : 30/12/2026, 5 h 20 (Paris). **À lire en premier pour connaître l'état du projet.** La 6.1 reste décrite dans [CAHIER_DES_CHARGES_6.1.md](CAHIER_DES_CHARGES_6.1.md).
 
 **La candidate finale 30522612 est construite, et n'est pas publiée sur Google Play. Rien de la 6.2 n'a été validé sur un téléphone, en voiture ou sur le vrai Android Auto.** Les preuves citées viennent d'essais automatiques, de bancs sur ordinateur et de l'émulateur.
 
@@ -86,16 +86,16 @@ Une correction de la reprise après fermeture a été ajoutée quatre fois dans 
 
 | Commit | Joué sur émulateur |
 |---|---|
-| `c891eee10` | Deux longs trajets à vitesse réelle : 15 % calculés, 16 % annoncés, 16 % à la fin ; 41, 41 puis 42 %. Rejeu lancé sur `36d887f2c`. Borne acceptée gardée après une recharge (56, 26 et 15 % à chaque étape) |
+| `c891eee10` | Deux longs trajets à vitesse réelle : 15 % calculés, 16 % annoncés, 16 % à la fin ; 41, 41 puis 42 %. Rejoués sur `36d887f2c`, ligne ci-dessous. Borne acceptée gardée après une recharge (56, 26 et 15 % à chaque étape) |
 | `044de4bb8` | Reste de la campagne : trajets de référence, recharges, villes ajoutées |
 | `6519411f4` | États des bornes, arrêt ajouté près de la fin, recharge inutile |
-| `36d887f2c` | Fermetures en roulant de 15 km, puis 5, 15 et 20 km à la suite ; niveau saisi pendant le calcul ; voiture changée puis reprise ; niveau saisi 20 minutes avant ; ville ajoutée puis application tuée ; mises à jour ; écrans ; voiture simulée sur trois écrans |
+| `36d887f2c` | Fermetures en roulant de 15 km, puis 5, 15 et 20 km à la suite ; niveau saisi pendant le calcul ; voiture changée puis reprise ; niveau saisi 20 minutes avant ; ville ajoutée puis application tuée ; mises à jour ; écrans ; voiture simulée sur trois écrans ; niveau saisi avant la première position ; recharge entière avec 5 puis 10 minutes de plus ; serveur des bornes en panne, périmé ou contradictoire ; position, réseau et recherche en ligne perdus ; essence, hybrides, nuit et redémarrage. Longs trajets à vitesse réelle : 40 % prévus, 41 annoncés, 42 à la fin ; 30 prévus, 31 annoncés, 31 à la fin |
 
-Encore ouverts sur `36d887f2c` : scénarios (thermique, ville, nuit) en cours ; niveau saisi avant la première position, à rejouer car le script a échoué ; notification de recharge et pannes du serveur de bornes, à rejouer. L'essai « interruptions » est **rouge** sur la recherche avec un serveur muet : Android n'avait pas dessiné l'écran à 3 secondes ; à rejouer. La voiture simulée consomme selon notre propre calcul : ces essais prouvent la cohérence, pas l'exactitude.
+Tout ce qui restait ouvert à la remise a été joué dans la nuit, et aucune faute de l'application n'a été trouvée. Runs : 52625230340, 52625302904, 52640884050, 52640948850, 52640787262, 52637141751, 52657951650. Quelques essais ont d'abord échoué par erreur du script, puis réussi une fois réparés. Un essai reste **rouge** : la limite connue après une fermeture forcée (§6). Deux anciens rouges, vus une fois sur d'autres versions, n'ont pas de cause prouvée : une voiture non suivie au départ et une fiche de borne non affichée. La voiture simulée consomme selon notre propre calcul : ces essais prouvent la cohérence, pas l'exactitude.
 
 ## 4. Défauts bloquants trouvés le 29/12, corrigés dans la candidate finale
 
-Aucun défaut bloquant connu ne reste ouvert au 30/12, 0 h 45.
+Aucun défaut bloquant connu ne reste ouvert au 30/12, 5 h 20.
 
 | Défaut | Correction | Preuve |
 |---|---|---|
@@ -143,9 +143,12 @@ Un plantage à l'ouverture d'une liste des réglages est corrigé dans la 6.2 (`
 
 ## 6. Limites connues
 
-- Après une fermeture forcée, une petite recharge peut changer sans explication : l'arrivée annoncée passe par exemple de 17 à 22 %, ou de 20 à 16 %, au-dessus de la réserve.
+- Après une fermeture forcée, une petite recharge peut changer sans explication : l'arrivée annoncée passe par exemple de 17 à 22 %, de 20 à 16 % ou de 24 à 15 %, au-dessus de la réserve.
+- « Actualiser l'état des bornes » recalcule tout le trajet même sans changement, et « Démarrer » reste grisé pendant ce temps. Corrigé dans la PR 414, réussie sur émulateur, pas dans la 30522612.
+- En quittant une borne sous 30 km/h, l'arrivée disparaît quelques secondes si une autre recharge est prévue. Aucun chiffre faux.
+- Retirer une ville depuis sa fiche n'a pas été joué.
 - Les autres itinéraires proposés, seulement estimés, paraissent 2 à 5 % trop rapides face à l'itinéraire affiché. L'écart disparaît quand on les choisit.
-- « Position perdue » peut encore être dite après 67 secondes au lieu de 36, vu sur un écran simulé sur trois : Android rend une ancienne position que VoltNav croit neuve. Le guidage n'est pas touché, l'alerte vient plus tard.
+- « Position perdue » peut encore être dite après 67 secondes au lieu de 36, vu sur un écran simulé sur trois : Android rend une ancienne position que VoltNav croit neuve. Le guidage n'est pas touché, l'alerte vient plus tard. Corrigé dans la PR 415, cas exact prouvé sur ordinateur seulement, pas dans la 30522612.
 - Niveau saisi puis plus de 3 minutes sans position : il peut être baissé par prudence.
 - Au passage jour/nuit, les rues peuvent manquer jusqu'à 17 secondes sur l'émulateur. L'itinéraire, la voiture et les consignes restent. À vérifier sur téléphone.
 - Le niveau devient « Niveau inconnu », dit à l'écran, après plus de 12 minutes de route sans GPS, avec des positions sans vitesse ou après une longue pause sans GPS.

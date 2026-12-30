@@ -72,6 +72,9 @@ env:
 - assertNotVisible:
     id: volt_garage_manual_dc
 - takeScreenshot: ${ENERGY}-form
+# The form may be back at its top once the keyboard is closed.
+- scrollUntilVisible:
+    element: ^Save$
 - tapOn: ^Save$
 - extendedWaitUntil:
     visible:

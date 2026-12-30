@@ -42,6 +42,7 @@ Premier passage, `473ffe1ee`, [exécution 52640082252](https://github.com/Guilla
 - Trois trajets entiers en échec, réussis en 6.2 : sans prix connu, la feuille montrait un seul itinéraire et annonçait un gain par rapport à une route non proposée. Corrigé par la carte « Sans péage », testé sur ordinateur, à rejouer.
 - Trajet électrique : 15 pauses de plus d'une seconde, la plus longue de 6,0 s, contre 6 et 1,6 s en 6.2, juste après la fin de la préparation. Cause non trouvée. Les études passent en tâche de fond du système et `VoltFreezeLog` (versions d'essai seulement) écrit dans le journal ce que fait l'écran pendant une pause : à lire au prochain passage.
 - En échec aussi en 6.2 : texte de la fiche d'une borne (`screens 1`) et temps de recharge (`screens 2`).
+- `scenarios` : trajet électrique, jour et nuit et redémarrage comme en 6.2 ; les étapes « hybride rechargeable » et « coût en essence » sont en échec sur le parcours lui-même (bouton hors de l'écran, feuille repliée par le défilement), adaptées.
 - `route.yaml` attendait la distance de l'autre itinéraire : la 6.3 conseille ici la route sans péage. Parcours adapté.
 - `interruptions` : tout passe sauf une ligne de la recherche en ligne, déjà en échec en 6.2.
 - `trip/start.yaml` choisit maintenant un autre itinéraire dans les cartes. `scenarios/toll.yaml` cherche encore l'ancienne liste : à reprendre.

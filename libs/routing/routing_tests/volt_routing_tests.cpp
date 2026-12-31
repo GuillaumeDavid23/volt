@@ -13,6 +13,8 @@
 
 #include "platform/country_file.hpp"
 
+#include "base/scope_guard.hpp"
+
 #include <algorithm>
 #include <optional>
 #include <set>

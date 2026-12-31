@@ -86,6 +86,8 @@ object VoltNavTrip {
         val fuel: Fuel? = null,
         /** The battery level was lost on the road: no level is shown, now nor ahead, and it is said. */
         val levelLost: Boolean = false,
+        /** The next motorway area of a long trip and what is there, two lines ([VoltMotorwayAreas.banner]). */
+        val restArea: String? = null,
     ) {
         val hasEnergy: Boolean get() = energy != NavDisplay.EnergyLayout.NONE || fuel != null
     }
@@ -154,7 +156,7 @@ object VoltNavTrip {
         } else {
             panel(context, summary, battery, destination(info, summary), destinationName())
         }
-        return shown.copy(fuel = fuel)
+        return shown.copy(fuel = fuel, restArea = VoltMotorwayAreas.banner(context))
     }
 
     /** « Battery level unknown » where the level was: a figure that just goes away tells the driver nothing. */

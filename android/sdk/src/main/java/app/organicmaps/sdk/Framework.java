@@ -467,6 +467,14 @@ public class Framework
   public static native String[] nativeGetTollBoothsAlong(@NonNull double[] latLon);
 
   /**
+   * Volt: rest and service areas near a polyline given as flat [lat, lon, ...], in order, one line each as
+   * volt::ToLine writes them (read by fr.hexoria.volt.ev.nav.MotorwayAreas). Those of the other carriageway are among
+   * them. Not on the main thread.
+   */
+  @NonNull
+  public static native String[] nativeVoltMotorwayAreasAlong(@NonNull double[] latLon);
+
+  /**
    * Volt: flat [distM, lat, lon, motorway (0/1), limitKmh (NaN when unknown)] per speed camera on the route, or null
    * without a route. Only for building danger zones that hide camera positions.
    */

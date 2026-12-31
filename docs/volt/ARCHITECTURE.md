@@ -344,3 +344,7 @@ Conception : [PLANIFICATEUR_INTELLIGENT.md](PLANIFICATEUR_INTELLIGENT.md).
 ## Rendez-vous de l'agenda
 
 Conception : [AGENDA.md](AGENDA.md). Code Volt : `fr.hexoria.volt.ev.agenda` (libs/ev, pur : lecture du lieu, reconnaissance de l'adresse, choix des rendez-vous) et `fr.hexoria.volt.app.agenda` (lecture de `CalendarContract`, volet d'accueil, trajet). Points d'accroche upstream : `AndroidManifest.xml` et `app/build.gradle` (autorisation `READ_CALENDAR`), `prefs_main.xml` (interrupteur `volt_agenda`).
+
+## Aires d'autoroute annoncées
+
+Conception : [MOTORWAY_AREAS.md](MOTORWAY_AREAS.md). Code Volt : `libs/map/volt_motorway_areas.*` (aires de la carte le long de l'itinéraire), `fr.hexoria.volt.ev.nav.MotorwayAreas` et `MotorwayAreaWatch` (tri et moment de l'annonce), `fr.hexoria.volt.app.VoltMotorwayAreas`. Points d'accroche upstream : `Framework.java` et `Framework.cpp` (JNI `nativeVoltMotorwayAreasAlong`), `libs/map/CMakeLists.txt`, `xcode/map/map.xcodeproj`, `layout_nav_bottom.xml` (ligne `volt_nav_rest_area`, posée par `VoltNavPanelView`).

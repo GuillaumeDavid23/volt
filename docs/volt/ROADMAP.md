@@ -539,6 +539,11 @@ Demandé par Guillaume le 22/12/2026, en parallèle de l'Alpha 5. Description et
 - 🟡 Rendez-vous avec un lieu proposés dans le volet d'accueil, trajet direct quand l'adresse est reconnue ([AGENDA.md](AGENDA.md)) : codé, testé sur ordinateur seulement, jamais essayé sur téléphone
 - ⬜ Android Auto, iPhone
 
+## Aires d'autoroute annoncées (demandé le 31/12/2026)
+
+- 🟡 Sur un long trajet, prochaine aire à l'écran et à la voix, avec recharge, restauration, carburant et toilettes ([MOTORWAY_AREAS.md](MOTORWAY_AREAS.md)) : codé, testé sur ordinateur seulement, jamais essayé sur téléphone ni en voiture
+- ⬜ Écran Android Auto, iPhone
+
 ## Alpha 6 : testeurs Android par Google Play, télémétrie
 
 Préparation et actions de Guillaume : [`PLAY_INTERNAL_TEST_PREP.md`](PLAY_INTERNAL_TEST_PREP.md).

@@ -1,0 +1,114 @@
+name: VoltNav preparation bench
+# Temporary, for pull request 416: tools/volt-e2e/prep_bench.py on the same emulator for the commits before and after.
+on:
+  push:
+    branches: [claude/project-thread-tpz7bs]
+    paths: ['.github/workflows/volt-prep-bench.yaml', 'tools/volt-e2e/prep_bench.py']
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+env:
+  JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
+jobs:
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        include:
+          - { name: before, commit: ab6ed9c33a42fc33ce99be1edc67e41a46d8db15 }
+          - { name: engine, commit: 36f03560d1cc0fff87f612b88391886eb906b12a }
+          - { name: after, commit: 32efecf6314359c21d87ebe7ec7d5bb8766833df }
+    steps:
+      - uses: actions/cache@v6
+        id: built
+        with:
+          path: apk
+          key: prep-bench-${{ matrix.commit }}
+      - if: steps.built.outputs.cache-hit != 'true'
+        run: sudo apt-get update -y && sudo apt-get install -y ninja-build
+      - uses: actions/checkout@v6
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          fetch-depth: 200
+          ref: claude/project-thread-tpz7bs
+          clean: false
+      - if: steps.built.outputs.cache-hit != 'true'
+        run: git checkout -q ${{ matrix.commit }} && git submodule update --depth 1 --init --recursive --jobs=20
+      - uses: ./.github/actions/setup-gradle
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          cache-build-outputs: true
+      - uses: hendrikmuhs/ccache-action@v1.2.24
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          key: volt-google-debug-x86_64
+          save: false
+      - if: steps.built.outputs.cache-hit != 'true'
+        working-directory: android
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+        run: |
+          ./gradlew -Px86_64 -Pvolt.fastEngine assembleGoogleDebug
+          mkdir -p ../apk && mv app/build/outputs/apk/google/debug/*.apk ../apk/${{ matrix.name }}.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prep-bench-apk-${{ matrix.name }}
+          path: apk
+          retention-days: 5
+          compression-level: 1
+  bench:
+    name: Bench (${{ matrix.name }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: time, args: 'time before=apk/before.apk engine=apk/engine.apk after=apk/after.apk' }
+          - { name: time-weather, args: 'time --weather before=apk/before.apk engine=apk/engine.apk after=apk/after.apk' }
+          - { name: say, args: 'say before=apk/before.apk after=apk/after.apk' }
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            tools/volt-e2e
+            tools/volt
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: prep-bench-apk-*
+          merge-multiple: true
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install the emulator
+        run: |
+          . tools/volt-e2e/env.sh
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install platform-tools emulator "$VOLT_IMAGE" | grep -v '^\[' || true
+          tools/volt-e2e/emulator.sh create
+      - run: tools/volt-e2e/emulator.sh start --cold
+        env: { VOLT_MEMORY: 4096 }
+      - name: Bench
+        env:
+          VOLT_OUT: ${{ github.workspace }}/bench-out
+        run: |
+          . tools/volt-e2e/env.sh
+          export VOLT_OUT=$GITHUB_WORKSPACE/bench-out
+          status=0; python3 -u tools/volt-e2e/prep_bench.py ${{ matrix.args }} || status=$?
+          { echo '```'; cat bench-out/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: prep-bench-${{ matrix.name }}
+          path: bench-out
+          retention-days: 14

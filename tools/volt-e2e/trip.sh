@@ -86,6 +86,7 @@ finish() {
     /Choreographer: Skipped/ && ($3 in ours) { split($0, a, "Skipped "); f = a[2] + 0; if (f >= 60) { n++; if (f > top) top = f } }
     END { printf "%d, the longest %.1f s", n, top / 60 }' "$VOLT_OUT/logcat.txt")
   say "INFO freezes over 1 s: $late"
+  say "INFO motorway areas told: $(grep -ao "VoltAreas: Said: .*" "$VOLT_OUT/logcat.txt" | cut -d: -f3- | tr '\r\n' ' ;')"
   say "INFO memory: $(awk 'NR > 1 { printf "%s %s MB, ", $1, $2 }' "$VOLT_OUT/memory.tsv" | sed 's/, $//')"
   ! grep -q "^FAIL" "$VOLT_OUT/summary.txt" || fail=1
   say "TRIP $CAR RESULT $([ "$fail" = 0 ] && echo PASS || echo FAIL)"
@@ -99,6 +100,13 @@ adb logcat -b all -c
 adb logcat -b main,system,crash -v threadtime > "$VOLT_OUT/logcat.txt" 2> /dev/null &
 LOGCAT=$!
 trap finish EXIT
+# A picture of the guidance each time a motorway area is told (long trips only).
+( told=0
+  while kill -0 "$LOGCAT" 2> /dev/null; do
+    now=$(grep -ac "VoltAreas: Said" "$VOLT_OUT/logcat.txt")
+    if [ "$now" -gt "$told" ]; then told=$now; adb exec-out screencap -p > "$VOLT_OUT/area-$told.png"; fi
+    sleep 1
+  done ) &
 # Without -g: Android asks for the permissions as it does on a phone.
 timeout 300 adb install "${VOLT_OLD_APK:-$APK}" > /dev/null || { say "FAIL install"; fail=1; exit; }
 adb shell cmd locale set-app-locales "$VOLT_PKG" --locales "${VOLT_LANG:-fr-FR}" > /dev/null

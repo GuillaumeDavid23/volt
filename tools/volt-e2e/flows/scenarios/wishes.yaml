@@ -1,0 +1,65 @@
+# The trip of ev-plan.yaml again, its level kept: normal charging is asked for in the preferences and the plan follows.
+appId: fr.hexoria.volt.debug
+name: The kind of charge wanted changes the plan
+tags: [reroute]
+---
+- launchApp
+- runFlow: ../sub/home.yaml
+- runFlow: ../sub/locate.yaml
+- runFlow:
+    file: ../sub/search.yaml
+    env:
+      QUERY: Abbeville
+- extendedWaitUntil:
+    visible: Abbeville
+    timeout: 20000
+- tapOn:
+    text: Abbeville
+    index: 1
+- tapOn: ^Route$
+- extendedWaitUntil:
+    visible:
+      id: volt_quick_skip
+    timeout: 30000
+    optional: true
+- runFlow: ../sub/questions.yaml
+- extendedWaitUntil:
+    visible:
+      id: volt_trip_arrival
+      text: .*\d+.charging stops?.*(of charging|stopped).*
+    timeout: 150000
+- takeScreenshot: wishes-before
+- copyTextFrom:
+    id: volt_trip_arrival
+- evalScript: ${output.before = maestro.copiedText}
+- tapOn: ^Details$
+- scrollUntilVisible:
+    element:
+      id: volt_smart_prefs
+- tapOn:
+    id: volt_smart_prefs
+- scrollUntilVisible:
+    element: ^Plugs, kind of charge and brands$
+- tapOn: ^Plugs, kind of charge and brands$
+- scrollUntilVisible:
+    element: ^Normal \(22 kW or less\)$
+    centerElement: true
+- tapOn: ^Normal \(22 kW or less\)$
+- takeScreenshot: wishes-normal
+- tapOn: ^Save$
+- waitForAnimationToEnd
+- back
+- waitForAnimationToEnd
+- runFlow: ../sub/questions.yaml
+- extendedWaitUntil:
+    visible:
+      id: volt_trip_arrival
+      text: .*\d+.charging stops?.*(of charging|stopped).*
+    timeout: 150000
+- waitForAnimationToEnd
+- takeScreenshot: wishes-after
+- copyTextFrom:
+    id: volt_trip_arrival
+# Slower chargers: the time spent charging cannot be the same.
+- assertTrue: ${maestro.copiedText != output.before}
+- runFlow: ../sub/home.yaml

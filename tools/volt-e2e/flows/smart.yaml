@@ -64,5 +64,29 @@ tags: [e2e, maps]
 - takeScreenshot: smart-preferences
 - tapOn: ^Fast$
 - takeScreenshot: smart-fast-chosen
+# The plugs, the kind of charge and the liked shops of the car are kept, then taken off again for the flows after.
+- scrollUntilVisible:
+    element: ^Plugs, kind of charge and brands$
+- tapOn: ^Plugs, kind of charge and brands$
+- scrollUntilVisible:
+    element: ^Fast \(22 to 150 kW\)$
+    centerElement: true
+- tapOn: ^Fast \(22 to 150 kW\)$
+- assertVisible:
+    text: ^Fast \(22 to 150 kW\)$
+    checked: true
+- takeScreenshot: smart-charging
+- tapOn: ^Save$
+- scrollUntilVisible:
+    element: ^Plugs, kind of charge and brands$
+- tapOn: ^Plugs, kind of charge and brands$
+- scrollUntilVisible:
+    element: ^Fast \(22 to 150 kW\)$
+    centerElement: true
+- assertVisible:
+    text: ^Fast \(22 to 150 kW\)$
+    checked: true
+- tapOn: ^Fast \(22 to 150 kW\)$
+- tapOn: ^Save$
 - back
 - runFlow: sub/home.yaml

@@ -38,10 +38,19 @@ env:
           optional: true
       # A level typed more than 30 min ago is asked again.
       - runFlow: ../sub/level.yaml
+      # Grey, it is about to give way to the guidance: the tap would fall on the battery level drawn in its place.
       - tapOn:
           id: start
+          enabled: true
           optional: true
       - waitForAnimationToEnd
+      - runFlow:
+          when:
+            visible:
+              id: volt_battery_picker_value
+          commands:
+            - back
+            - waitForAnimationToEnd
 - assertVisible:
     id: nav_bottom_frame
 - takeScreenshot: resume-guiding

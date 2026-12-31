@@ -168,6 +168,13 @@ object GarageFile {
         c.arrivalReservePercent?.let { append(",\"arrivalReservePercent\":").append(it) }
         if (c.strictReserve) append(",\"strictReserve\":true")
         if (c.hideSlow) append(",\"hideSlow\":true")
+        if (c.favouriteStations.isNotEmpty()) {
+            append(",\"favouriteStations\":")
+            append(
+                c.favouriteStations.entries.sortedBy { it.key }
+                    .joinToString(",", "{", "}") { (id, name) -> "${MiniJson.quote(id)}:${MiniJson.quote(name)}" },
+            )
+        }
         append('}')
     }
 
@@ -256,6 +263,9 @@ object GarageFile {
             arrivalReservePercent = positive(m["arrivalReservePercent"]),
             strictReserve = m["strictReserve"] == true,
             hideSlow = m["hideSlow"] == true,
+            favouriteStations = (m["favouriteStations"] as? Map<*, *>)?.entries
+                ?.mapNotNull { (id, name) -> (id as? String)?.let { key -> (name as? String)?.let { key to it } } }
+                ?.toMap().orEmpty(),
         )
     }
 

@@ -17,6 +17,7 @@ import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.charge.ArrivalMargin
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargeStrategy
+import fr.hexoria.volt.ev.charge.FavouriteChargers
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -43,6 +44,8 @@ object VoltChargeChoiceDialog {
         val avoided = c.avoidedNetworks.toMutableSet()
         networks(form, R.string.volt_choice_preferred, preferred)
         networks(form, R.string.volt_choice_avoided, avoided)
+        val favourites = c.favouriteStations.toMutableMap()
+        favourites(form, favourites)
         val (reserve, strict) = reserveFields(form, c)
         val prices = pricesField(form, c)
         val limits = listOf(c.maxEurPerKwh, c.maxDetourMin, c.secondsPerEuro)
@@ -66,6 +69,7 @@ object VoltChargeChoiceDialog {
                     arrivalReservePercent = reserve.positive()?.coerceAtMost(MAX_RESERVE_PERCENT),
                     strictReserve = strict.isChecked,
                     hideSlow = hideSlow.isChecked,
+                    favouriteStations = favourites.toMap(),
                 )
                 VoltGarage.update(ctx) { garage ->
                     garage.edit(vehicle.id) { it.copy(chargeChoice = choice) }
@@ -169,6 +173,47 @@ object VoltChargeChoiceDialog {
                 .setPositiveButton(R.string.ok) { _, _ ->
                     chosen.clear()
                     all.filterIndexed { i, _ -> checked[i] }.forEach { chosen += it }
+                    refresh()
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+    }
+
+    /** The preferred chargers, to take off here; they are added from the map (« Préférer cette borne »). */
+    private fun favourites(form: LinearLayout, chosen: MutableMap<String, String>) {
+        val ctx = form.context
+        val button = VoltForm.opener(form, ctx.getString(R.string.volt_favourite_list))
+        VoltForm.note(
+            form,
+            ctx.getString(
+                R.string.volt_favourite_note,
+                VoltTripSheetView.duration(ctx, FavouriteChargers.MAX_EXTRA_S),
+            ),
+        )
+        val all = chosen.toList().sortedBy { it.second }
+        fun refresh() {
+            button.text = chosen.values.sorted().joinToString(", ")
+                .ifEmpty { ctx.getString(R.string.volt_favourite_none) }
+        }
+        refresh()
+        button.isEnabled = all.isNotEmpty()
+        button.tag = object : VoltTurnedForm.Held {
+            override var value: String
+                get() = chosen.keys.joinToString("\n")
+                set(ids) {
+                    chosen.keys.retainAll(ids.lines().toSet())
+                    refresh()
+                }
+        }
+        button.setOnClickListener {
+            val checked = BooleanArray(all.size) { all[it].first in chosen }
+            MaterialAlertDialogBuilder(ctx)
+                .setTitle(R.string.volt_favourite_list)
+                .setMultiChoiceItems(all.map { it.second }.toTypedArray(), checked) { _, i, on -> checked[i] = on }
+                .setPositiveButton(R.string.ok) { _, _ ->
+                    chosen.clear()
+                    all.filterIndexed { i, _ -> checked[i] }.forEach { (id, name) -> chosen[id] = name }
                     refresh()
                 }
                 .setNegativeButton(R.string.cancel, null)

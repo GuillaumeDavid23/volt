@@ -61,6 +61,8 @@ data class ChargeChoicePrefs(
     val strictReserve: Boolean = false,
     /** Chargers under 22 kW are left out of the lists while a faster one can be reached ([SlowChargers]). */
     val hideSlow: Boolean = false,
+    /** Chargers the driver prefers on every trip, name by station id ([FavouriteChargers]). */
+    val favouriteStations: Map<String, String> = emptyMap(),
 ) {
     val secondsPerEuroSaved: Double get() = secondsPerEuro ?: strategy.secondsPerEuro
 

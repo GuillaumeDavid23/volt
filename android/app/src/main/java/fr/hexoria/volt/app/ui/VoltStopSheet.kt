@@ -7,6 +7,7 @@ import android.content.ContextWrapper
 import android.view.View
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.VoltFavouriteChargers
 import fr.hexoria.volt.app.VoltTripPrep
 import fr.hexoria.volt.ev.AccessCheck
 import fr.hexoria.volt.ev.ChargeStop
@@ -39,9 +40,16 @@ internal object VoltStopSheet {
             .setTitle(step.name ?: ctx.getString(R.string.volt_charger_generic_name))
             .setMessage(VoltStyledText.sections(ctx, if (full) full(ctx, step) else short(ctx, step)))
             .setPositiveButton(android.R.string.ok, null)
-        if (!full) builder.setNeutralButton(R.string.volt_trip_more) { _, _ -> show(ctx, step, full = true) }
+        val station = step.stop.charge.stationOnRoute.station
+        if (!full) {
+            builder.setNeutralButton(R.string.volt_trip_more) { _, _ -> show(ctx, step, full = true) }
+        } else if (VoltFavouriteChargers.canPrefer(ctx, station)) {
+            builder.setNegativeButton(VoltFavouriteChargers.action(ctx, station)) { _, _ ->
+                VoltFavouriteChargers.toggle(ctx, station)
+            }
+        }
         val dialog = builder.create()
-        val mine = Open(step.stop.charge.stationOnRoute.station.id, full, dialog)
+        val mine = Open(station.id, full, dialog)
         open = mine
         dialog.show()
         val activity = ctx.hostActivity()
@@ -70,6 +78,7 @@ internal object VoltStopSheet {
         return listOf(
             null to charge(ctx, step),
             "" to listOfNotNull(
+                favourite(ctx, stop),
                 "${network(ctx, stop)} · ${power(ctx, stop)}",
                 points(ctx, stop),
                 VoltMealText.place(ctx, stop),
@@ -95,6 +104,7 @@ internal object VoltStopSheet {
             VoltAdviceText.backupOf(ctx, s.id),
         )
         val charger = listOfNotNull(
+            favourite(ctx, stop),
             power(ctx, stop),
             network(ctx, stop),
             points(ctx, stop),
@@ -125,6 +135,9 @@ internal object VoltStopSheet {
             listOfNotNull(levels, VoltTripPanel.stopCost(ctx, step)).joinToString(" · "),
         )
     }
+
+    private fun favourite(ctx: Context, stop: ChargeStop): String? = ctx.getString(R.string.volt_favourite_mine)
+        .takeIf { VoltFavouriteChargers.isPreferred(ctx, stop.stationOnRoute.station) }
 
     private fun network(ctx: Context, stop: ChargeStop): String =
         ChargerNames.operator(stop.stationOnRoute.station.network)

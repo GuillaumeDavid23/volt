@@ -4,6 +4,7 @@ import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.charge.ChargerFood
 import fr.hexoria.volt.ev.charge.ChargerHours
+import fr.hexoria.volt.ev.charge.FavouriteChargers
 import fr.hexoria.volt.ev.charge.PassingTimes
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.Money
@@ -274,6 +275,10 @@ data class ChargePlan(
     val topUp: TopUpChoice? = null,
     /** Meals the driver wished and no charge allows without a long detour. */
     val missedMeals: Set<Meal> = emptySet(),
+    /** Real time added to charge at the driver's preferred chargers ([FavouriteChargers]). */
+    val favouriteExtraS: Double = 0.0,
+    /** Preferred chargers near the route where stopping would cost too much, by id. */
+    val favouritesLeft: Set<String> = emptySet(),
 ) {
     /**
      * Real estimated trip time: driving, detours, charging from the curve and plugging in. The only duration to show,
@@ -321,10 +326,10 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         prefs: PlannerPreferences = PlannerPreferences(),
         conditions: TripConditions = TripConditions(),
     ): ChargePlan {
-        val plan = planOpen(route, startSocPercent, candidates, prefs, conditions)
-        return MealBreak.applied(plan, route, candidates, prefs) {
-            planOpen(route, startSocPercent, candidates, it, conditions)
-        }
+        fun planWith(wishes: PlannerPreferences) = planOpen(route, startSocPercent, candidates, wishes, conditions)
+        val plan = FavouriteChargers.applied(planWith(prefs), candidates, prefs, profile, ::planWith)
+        val fed = MealBreak.applied(plan, route, candidates, FavouriteChargers.holding(plan, prefs), ::planWith)
+        return fed.copy(favouriteExtraS = plan.favouriteExtraS, favouritesLeft = plan.favouritesLeft)
     }
 
     private fun planOpen(

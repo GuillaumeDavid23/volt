@@ -29,4 +29,12 @@
     <item quantity="one">Aucune borne compatible sous votre tarif souhaité sur une portion du trajet.</item>
     <item quantity="other">Aucune borne compatible sous votre tarif souhaité sur certaines portions du trajet.</item>
   </plurals>
+  <string name="volt_favourite_add">Préférer cette borne</string>
+  <string name="volt_favourite_remove">Ne plus préférer cette borne</string>
+  <string name="volt_favourite_mine">Une de vos bornes préférées</string>
+  <string name="volt_favourite_list">Bornes préférées</string>
+  <string name="volt_favourite_none">Aucune</string>
+  <string name="volt_favourite_note">Pour en ajouter une, touchez une borne sur la carte, puis « Préférer cette borne ». VoltNav s’y arrête si le trajet n’est pas rallongé de plus de %1$s, sans arrêt de plus.</string>
+  <string name="volt_reason_favourite">Recharger à votre borne préférée rallonge le trajet de %1$s.</string>
+  <string name="volt_reason_favourite_left">Votre borne préférée %1$s est près de la route, mais s’y arrêter rallongerait le trajet de plus de %2$s ou demanderait un arrêt de plus.</string>
 </resources>

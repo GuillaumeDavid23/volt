@@ -50,6 +50,7 @@ import fr.hexoria.volt.ev.ask.DriverQuestion.WayBack
 import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.charge.ChoiceReason
+import fr.hexoria.volt.ev.charge.FavouriteChargers
 import fr.hexoria.volt.ev.charge.PriceOrigin
 import fr.hexoria.volt.ev.charge.StationStatus
 import fr.hexoria.volt.ev.charge.StatusShown
@@ -524,6 +525,15 @@ object VoltTripPanel {
                 VoltTripSheetView.duration(ctx, it),
             )
         } ?: ctx.getString(R.string.volt_reason_preferred_impossible)
+
+        is ChoiceReason.FavouriteCosts ->
+            ctx.getString(R.string.volt_reason_favourite, VoltTripSheetView.duration(ctx, r.extraS))
+
+        is ChoiceReason.FavouriteLeft -> ctx.getString(
+            R.string.volt_reason_favourite_left,
+            r.name,
+            VoltTripSheetView.duration(ctx, FavouriteChargers.MAX_EXTRA_S),
+        )
 
         is ChoiceReason.OverPriceLimit -> ctx.resources.getQuantityString(R.plurals.volt_reason_over_limit, r.stops)
     }

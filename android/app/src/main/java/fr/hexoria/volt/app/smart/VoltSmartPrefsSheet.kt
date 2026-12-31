@@ -14,6 +14,9 @@ import androidx.core.view.isVisible
 import app.organicmaps.R
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import fr.hexoria.volt.app.VoltGarage
+import fr.hexoria.volt.app.VoltMealBreak
+import fr.hexoria.volt.app.ui.VoltChargeChoiceDialog
 import fr.hexoria.volt.ev.smart.TripLimits
 import fr.hexoria.volt.ev.smart.TripStyle
 
@@ -39,7 +42,10 @@ object VoltSmartPrefsSheet {
     }
 
     private fun state(context: Context) =
-        listOf(VoltSmart.isOn(context), VoltSmart.style(context), VoltSmart.limits(context))
+        listOf(VoltSmart.isOn(context), VoltSmart.style(context), VoltSmart.limits(context), charging(context))
+
+    private fun charging(context: Context) =
+        VoltGarage.selected(context).let { listOf(it?.chargeChoice, it?.battery?.connectors, VoltMealBreak.brands) }
 
     internal fun bind(view: View) {
         val ctx = view.context
@@ -50,6 +56,10 @@ object VoltSmartPrefsSheet {
             setOnCheckedChangeListener { _, on ->
                 VoltSmart.setLimits(ctx, VoltSmart.limits(ctx).copy(avoidSmallRoads = on))
             }
+        }
+        view.findViewById<View>(R.id.volt_smart_charging).apply {
+            isVisible = VoltGarage.selected(ctx)?.battery != null
+            setOnClickListener { VoltGarage.selected(ctx)?.let { VoltChargeChoiceDialog.show(ctx, it) } }
         }
         view.findViewById<SwitchCompat>(R.id.volt_smart_enabled).apply {
             isChecked = VoltSmart.isOn(ctx)

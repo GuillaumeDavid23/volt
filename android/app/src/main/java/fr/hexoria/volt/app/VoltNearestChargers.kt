@@ -27,12 +27,13 @@ object VoltNearestChargers {
 
     /** Main thread (the garage is read there). The selected vehicle, null without one or a described battery. */
     fun car(context: Context): ChargerChoice.Car? {
-        VoltGarage.selected(context)?.batteryProfile() ?: return null
+        val vehicle = VoltGarage.selected(context)?.takeIf { it.batteryProfile() != null } ?: return null
         return ChargerChoice.Car(
             VoltVehicle.planningProfile(),
             VoltVehicle.freshBattery()?.socPercent,
             VoltVehicle.estimator.segmentKwh(RouteSegment(1.0, SPEED_KMH)),
-            hideSlow = VoltGarage.selected(context)?.chargeChoice?.hideSlow == true,
+            hideSlow = vehicle.chargeChoice.hideSlow,
+            powers = vehicle.chargeChoice.powers,
         )
     }
 

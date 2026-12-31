@@ -8,6 +8,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import app.organicmaps.R
 import com.google.android.material.button.MaterialButtonToggleGroup
+import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltQuestionCard
 import fr.hexoria.volt.app.smart.VoltSmart
 import fr.hexoria.volt.app.smart.VoltSmartDetails
@@ -19,6 +20,9 @@ import fr.hexoria.volt.app.smart.VoltSmartText
 import fr.hexoria.volt.ev.ChargePlan
 import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.cost.Money
+import fr.hexoria.volt.ev.garage.Garage
+import fr.hexoria.volt.ev.garage.GarageEntries
+import fr.hexoria.volt.ev.garage.GarageFile
 import fr.hexoria.volt.ev.routing.TollInfo
 import fr.hexoria.volt.ev.smart.ChargeOption
 import fr.hexoria.volt.ev.smart.ChargeWay
@@ -37,6 +41,7 @@ import fr.hexoria.volt.ev.smart.TripStyle
 import fr.hexoria.volt.ev.toll.TollEstimate
 import fr.hexoria.volt.ev.trip.PlannedDeparture
 import fr.hexoria.volt.ev.trip.TripOption
+import java.io.File
 import java.time.ZoneId
 import org.robolectric.Shadows.shadowOf
 
@@ -177,9 +182,16 @@ object VoltSmartScenes {
     private fun preferences(a: AppCompatActivity): Bitmap {
         VoltSmart.avoidsTolls = { false }
         VoltSmart.setStyle(a, TripStyle.SMART)
+        val car = GarageEntries.manualElectric("e", "Peugeot e-208", 46.0, 100.0)
+        val garage = File(a.applicationContext.filesDir, GarageFile.FILE_NAME)
+        GarageFile.write(garage, Garage().put(car).select(car.id))
+        VoltGarage.resetForTests()
         val form = VoltSmartPrefsSheet.show(a) {}
         shadowOf(Looper.getMainLooper()).idle()
-        return VoltScreenshots.capture(form.rootView)
+        val image = VoltScreenshots.capture(form.rootView)
+        garage.delete()
+        VoltGarage.resetForTests()
+        return image
     }
 
     private fun arriveBy(a: AppCompatActivity): Bitmap {

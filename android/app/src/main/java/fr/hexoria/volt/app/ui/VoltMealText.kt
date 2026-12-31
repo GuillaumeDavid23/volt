@@ -11,11 +11,13 @@ import fr.hexoria.volt.app.VoltMealBreak
 import fr.hexoria.volt.app.VoltMealPause
 import fr.hexoria.volt.app.VoltTripPrep
 import fr.hexoria.volt.ev.ChargeStop
+import fr.hexoria.volt.ev.PlannerPreferences
+import fr.hexoria.volt.ev.charge.FoodPlace
 import fr.hexoria.volt.ev.charge.MealBrands
 import fr.hexoria.volt.ev.charge.MealKind
 import fr.hexoria.volt.ev.trip.MealPause
-import fr.hexoria.volt.ev.trip.MealStop
 import fr.hexoria.volt.ev.trip.MealTimes
+import fr.hexoria.volt.ev.trip.MealWish
 import fr.hexoria.volt.ev.trip.TripOption
 import java.util.Calendar
 import kotlin.math.abs
@@ -40,13 +42,21 @@ object VoltMealText {
     /** The time stopped is not all charging. */
     fun eats(option: TripOption): Boolean = option.mealS > 0 || option.stops.any { it.charge.meal != null }
 
-    /** « Boulangerie du Port, à environ 120 m, horaires inconnus » ; null without a meal. */
-    fun place(ctx: Context, stop: ChargeStop): String? = stop.meal?.let { place(ctx, it) }
+    /**
+     * « Boulangerie du Port, à environ 120 m, horaires inconnus » : the meal, else the fast food or shop the
+     * driver likes there; null without any.
+     */
+    fun place(ctx: Context, stop: ChargeStop): String? {
+        stop.meal?.let { return place(ctx, it.place, it.open) }
+        val prefs = PlannerPreferences(meal = MealWish(brands = VoltMealBreak.brands), food = VoltMealBreak.food)
+        val liked = prefs.likedPlace(stop.stationOnRoute.station, stop.arrivalAt) ?: return null
+        return place(ctx, liked, stop.arrivalAt?.let(liked::isOpen) == true)
+    }
 
-    private fun place(ctx: Context, meal: MealStop): String {
-        val metres = (meal.place.metres / ROUND_M).coerceAtLeast(1) * ROUND_M
-        val hours = if (meal.open) R.string.volt_meal_open else R.string.volt_meal_hours_unknown
-        return ctx.getString(R.string.volt_meal_place, meal.place.name, metres, ctx.getString(hours))
+    private fun place(ctx: Context, place: FoodPlace, open: Boolean): String {
+        val metres = (place.metres / ROUND_M).coerceAtLeast(1) * ROUND_M
+        val hours = if (open) R.string.volt_meal_open else R.string.volt_meal_hours_unknown
+        return ctx.getString(R.string.volt_meal_place, place.name, metres, ctx.getString(hours))
     }
 
     /** « Vers 12:40, à 85 km, environ 4 min de détour », then the hours, and the time it adds. */
@@ -81,8 +91,9 @@ object VoltMealText {
                 },
             )
         }
-        val brand = VoltMealBreak.brand?.takeIf { b -> b !in places && kinds.any { b in MealBrands.of(it) } }
-        return if (brand == null) text else "$text ${ctx.getString(R.string.volt_meal_line_no_brand, brand)}"
+        val brands = VoltMealBreak.brands.filter { b -> kinds.any { b in MealBrands.of(it) } }.sorted()
+        if (brands.isEmpty() || brands.any { it in places }) return text
+        return "$text ${ctx.getString(R.string.volt_meal_line_no_brand, brands.joinToString(", "))}"
     }
 
     /** What to eat on this trip, the chain preferred and the usual hours of the meals. */
@@ -91,21 +102,16 @@ object VoltMealText {
         val form = VoltForm.column(ctx)
         val wished = VoltMealBreak.current(ctx)?.ifEmpty { null } ?: VoltMealBreak.last(ctx)
         val toggles = MealKind.entries.map { it to VoltForm.toggle(form, ctx.getString(name(it)), it in wished) }
-        val brands = MealKind.entries.flatMap { MealBrands.of(it) }
-        val brand = VoltForm.select(
-            form,
-            ctx.getString(R.string.volt_meal_brand),
-            listOf(ctx.getString(R.string.volt_meal_brand_any)) + brands,
-            brands.indexOf(VoltMealBreak.brand) + 1,
-        )
+        val brands = brands(form)
         val times = VoltMealBreak.times
         val lunch = hour(form, R.string.volt_meal_lunch, LUNCHES, times.lunch)
         val dinner = hour(form, R.string.volt_meal_dinner, DINNERS, times.dinner)
         fun save(eats: Boolean) {
-            VoltMealBreak.brand = brands.getOrNull(brand.selectedItemPosition - 1)
+            VoltMealBreak.brands = brands.toSet()
             VoltMealBreak.times = MealTimes(LUNCHES[lunch.selectedItemPosition], DINNERS[dinner.selectedItemPosition])
-            val chosen = VoltMealBreak.brand?.let { b -> MealKind.entries.first { b in MealBrands.of(it) } }
-            val kinds = toggles.filter { it.second.isChecked }.map { it.first } + listOfNotNull(chosen)
+            // Chains alone say what to eat too.
+            val kinds = toggles.filter { it.second.isChecked }.map { it.first }
+                .ifEmpty { MealKind.entries.filter { k -> MealBrands.of(k).any { it in brands } } }
             VoltMealBreak.answer(ctx, if (eats) kinds.toSet() else emptySet())
         }
         val builder = MaterialAlertDialogBuilder(ctx)
@@ -113,6 +119,15 @@ object VoltMealText {
             .setPositiveButton(R.string.volt_form_save) { _, _ -> save(eats = true) }
             .setNegativeButton(R.string.volt_meal_no) { _, _ -> save(eats = false) }
         VoltForm.show(builder, form)
+    }
+
+    /** The fast food and shops preferred, to change; what is chosen is in the set returned. */
+    internal fun brands(form: LinearLayout): Set<String> {
+        val chosen = VoltMealBreak.brands.toMutableSet()
+        VoltForm.several(form, R.string.volt_meal_brand, R.string.volt_meal_brand_any, chosen) {
+            BRAND_KINDS.flatMap { MealBrands.of(it) }
+        }
+        return chosen
     }
 
     private fun hour(form: LinearLayout, label: Int, all: List<Int>, chosen: Int): Spinner = VoltForm.select(
@@ -133,6 +148,7 @@ object VoltMealText {
     private const val MIN_PER_H = 60
     private const val S_PER_MIN = 60.0
     private const val STEP = 15
+    private val BRAND_KINDS = listOf(MealKind.FAST_FOOD, MealKind.GROCERY, MealKind.BAKERY, MealKind.RESTAURANT)
     private val LUNCHES = (11 * MIN_PER_H..14 * MIN_PER_H step STEP).toList()
     private val DINNERS = (18 * MIN_PER_H..22 * MIN_PER_H step STEP).toList()
 

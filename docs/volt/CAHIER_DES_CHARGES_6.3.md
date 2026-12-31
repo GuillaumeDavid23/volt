@@ -28,6 +28,7 @@ La 6.2 continue sa stabilisation de son côté. Ses branches ne sont jamais modi
 | Phrases de gain compréhensibles | Fait | Ordinateur, image | |
 | Stratégies de recharge | Fait | Émulateur (cartes d'un trajet avec recharge) | Téléphone |
 | Prochaine aire d'autoroute sur un long trajet, avec ce qu'on y trouve ([MOTORWAY_AREAS.md](MOTORWAY_AREAS.md)) | Fait à l'écran du téléphone et à la voix | Ordinateur | Émulateur, téléphone, Android Auto |
+| Prises de la voiture, type de recharge voulu, fast-foods et magasins préférés | Fait | Ordinateur, image | Émulateur, téléphone |
 | Coût détaillé, énergie consommée et dépense en route distinctes | Fait | Ordinateur, image | La valeur de l'énergie restante est calculée, pas affichée |
 | Essence, diesel, hybrides | Fait | Ordinateur | Téléphone |
 | Simulation 110 et 120 km/h | Fait | Ordinateur | Mesure réelle |

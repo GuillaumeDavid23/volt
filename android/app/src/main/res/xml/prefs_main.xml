@@ -373,6 +373,12 @@
         android:summaryOn="@string/volt_online_search_on"
         android:summaryOff="@string/volt_online_search_off" />
       <SwitchPreferenceCompat
+        android:key="volt_agenda"
+        android:defaultValue="true"
+        android:title="@string/volt_agenda_setting"
+        android:summaryOn="@string/volt_agenda_setting_on"
+        android:summaryOff="@string/volt_agenda_setting_off" />
+      <SwitchPreferenceCompat
         android:key="@string/pref_search_history"
         android:title="@string/search_history_title"
         android:defaultValue="true" />

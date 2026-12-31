@@ -534,6 +534,11 @@ Demandé par Guillaume le 22/12/2026, en parallèle de l'Alpha 5. Description et
 | Pages du programme et de l'invitation | développées ; **non publiées**, texte de confidentialité à valider |
 | Bascule K1 et conservation des données entre versions | à faire sur le téléphone de Guillaume ; ne bloque plus les proches (Google Play) |
 
+## Rendez-vous de l'agenda (demandé le 31/12/2026)
+
+- 🟡 Rendez-vous avec un lieu proposés dans le volet d'accueil, trajet direct quand l'adresse est reconnue ([AGENDA.md](AGENDA.md)) : codé, testé sur ordinateur seulement, jamais essayé sur téléphone
+- ⬜ Android Auto, iPhone
+
 ## Alpha 6 : testeurs Android par Google Play, télémétrie
 
 Préparation et actions de Guillaume : [`PLAY_INTERNAL_TEST_PREP.md`](PLAY_INTERNAL_TEST_PREP.md).

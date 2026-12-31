@@ -105,6 +105,18 @@ Tout le code ajouté par la 6.3 a été relu. Défauts trouvés et corrigés, te
 
 Nouvel essai sur émulateur, `scenarios/reroute.sh` : un ralentissement inventé est posé sur la route suivie, « Garder » puis « Changer » sont joués avec le vrai moteur en guidage.
 
+## Optimisations du calcul (PR 416), 31/12
+
+Moteur `36f03560d`, application `06024796b`, correction de style `32efecf63`, comparés à `ab6ed9c33`. **Mêmes résultats partout, gain de temps non visible.** Les mesures sont dans [BENCHMARK_PLANIFICATEUR.md](BENCHMARK_PLANIFICATEUR.md#optimisations-de-la-pr-416).
+
+- Ordinateur : `:libs:ev` 2146 tests, aucun échec ; tests de l'application et 37 suites C++ réussis ; styles et analyse réussis après `32efecf63` (la PR dépassait la limite de complexité de `detekt`, ce qui arrêtait ses tests).
+- Émulateur, `06024796b`, [exécution 52925960895](https://github.com/GuillaumeDavid23/volt/actions/runs/52925960895) : trois trajets entiers, écrans, itinéraires, interruptions, mise à niveau, hybrides, essence à vitesse réelle, « Garder » puis « Changer » de route réussis. Pauses de plus d'une seconde : électrique 4, la plus longue 2,5 s ; essence 1, 1,0 s ; sans véhicule 9, 2,5 s. La fiche de borne et la recherche en ligne, corrigées après le huitième passage, sont réussies.
+- Seul rouge : une carte blanche sur 12 captures au passage de la nuit au jour, comme en 6.2.
+- Tapotements rapides B, A, B puis A et l'inverse, avec recharge, avant et après l'optimisation ([exécution 52934813321](https://github.com/GuillaumeDavid23/volt/actions/runs/52934813321)) : la feuille montre toujours l'itinéraire touché en dernier, aucun résultat d'une autre variante. Sans météo, Abbeville-Boulogne et Paris-Lille : cartes, prix, réserves et arrêts identiques une fois stabilisés, détails et vitesses 110/120 compris. Avec une météo inventée, Abbeville-Boulogne identique, à 1 centime près dans une phrase (la prévision suit l'heure). Planificateur éteint : identiques.
+- Pas comparé : Paris-Lille avec météo, la version d'avant n'avait pas fini de chercher ses autres itinéraires quand l'essai a lu l'écran. L'essai est donc rouge ; ses autres écarts viennent de cette recherche plus ou moins avancée à la première lecture, dans une version comme dans l'autre, et de la météo.
+- Vu dans les deux versions, sans rapport avec la PR : le prix d'une carte peut changer d'environ 1 € quand on choisit son itinéraire, et un péage « inconnu » devient connu après le choix de l'autre itinéraire.
+- Rien sur téléphone, dans Android Auto ou en voiture.
+
 ## Protocole d'essai sur téléphone
 
 1. Installer « VoltNav 6.3 ». L'application 6.2 doit rester en place, avec ses réglages.

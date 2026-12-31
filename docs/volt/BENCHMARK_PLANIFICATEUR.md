@@ -121,6 +121,53 @@ Moteur C++, même machine, un passage. Le premier itinéraire s'affiche sans att
 
 Mémoire et temps sur téléphone non mesurés.
 
+## Optimisations de la PR 416
+
+Avant `ab6ed9c33`, après `06024796b` (`32efecf63` sur émulateur : même calcul). Médiane, puis pire cas entre parenthèses.
+
+Moteur C++, machine de développement du cloud, cartes 261110, cinq passages, les deux versions en même temps :
+
+| Trajet | Premier itinéraire, avant | Après | Avec la recherche sans péage, avant | Après |
+|---|---|---|---|---|
+| Paris-Lyon | 11,9 s (16,8) | 11,9 s (16,5) | 72,5 s (82,3) | 72,6 s (82,4) |
+| Paris-Marseille | 16,0 s (18,8) | 16,3 s (19,0) | 71,7 s (88,8) | 77,0 s (88,9) |
+| Paris-Bordeaux | 12,9 s (15,7) | 12,9 s (15,9) | 29,9 s (36,2) | 30,0 s (36,2) |
+| Lille-Strasbourg | 8,5 s (10,3) | 8,5 s (10,1) | 23,3 s (29,5) | 22,9 s (28,8) |
+| Nantes-Lyon | 20,0 s (30,6) | 19,8 s (29,6) | 45,7 s (65,3) | 45,9 s (65,4) |
+
+Machine partagée avec d'autres calculs : à comparer entre colonnes, pas au tableau précédent. Durées, distances, péages et tracés identiques sur ces cinq trajets et sur les trajets de `tools/volt/routing_bench`. Mémoire : écart de 6 Mo au plus.
+
+Application sur émulateur GitHub, e-208, profil économique et planificateur ensemble, sans réseau, six passages après chauffe par version ([exécution 52926823986](https://github.com/GuillaumeDavid23/volt/actions/runs/52926823986)). « Moteur » est `36f03560d` : la colonne suivante ajoute l'application.
+
+| Étape | Météo | Trajet | Avant | Moteur | Après |
+|---|---|---|---|---|---|
+| Jusqu'à « Démarrer » | sans | Abbeville-Boulogne, 32 % | 7,7 s (10,3) | 7,8 s (9,9) | 7,9 s (9,3) |
+| | sans | Paris-Lille, 80 % | 43,9 s (48,8) | 46,0 s (51,8) | 42,7 s (45,2) |
+| | inventée | Abbeville-Boulogne | 8,9 s (11,3) | 9,4 s (10,4) | 9,4 s (11,8) |
+| | inventée | Paris-Lille | 48,5 s (52,0) | 47,2 s (51,5) | 46,2 s (51,0) |
+| Recherche des autres itinéraires | sans | Abbeville-Boulogne | 6,4 s (8,1) | 6,2 s (7,9) | 6,2 s (7,5) |
+| | sans | Paris-Lille | 58,0 s (72,7) | 60,6 s (73,4) | 53,0 s (57,6) |
+| | inventée | Abbeville-Boulogne | 7,8 s (8,4) | 7,6 s (8,0) | 7,5 s (8,8) |
+| | inventée | Paris-Lille | 67,0 s (75,4) | 63,4 s (69,7) | 62,8 s (73,8) |
+| Fin des études, depuis la demande | sans | Abbeville-Boulogne | 18,5 s (23,0) | 19,5 s (22,8) | 18,2 s (21,5) |
+| | sans | Paris-Lille | 52,7 s (59,3) | 54,6 s (61,0) | 51,1 s (53,3) |
+| | inventée | Abbeville-Boulogne | 23,6 s (24,5) | 22,8 s (24,2) | 23,5 s (25,2) |
+| | inventée | Paris-Lille | 66,0 s (71,0) | 65,6 s (69,2) | 63,9 s (71,0) |
+
+Les passages d'une même version varient autant que les versions entre elles : aucun gain n'est démontré. 108 préparations, aucun plantage, aucune pause de plus d'une seconde. Mémoire médiane de 496 à 538 Mo, sans écart net. Ces temps d'émulateur ne disent rien d'un téléphone.
+
+Études sur ordinateur, mêmes 1 000 configurations du corpus (six voitures, départ à 32 et 80 %, trois météos) et 3 000 bifurcations tirées au hasard, résultats identiques au caractère près :
+
+| Étude | Processeur, avant | Après | Mémoire allouée, avant | Après |
+|---|---|---|---|---|
+| Autres façons de recharger | 208 s | 195 s | 149,6 Go | 139,6 Go |
+| Vitesses 110 et 120 km/h | 55,5 s | 55,9 s | 40,6 Go | 40,6 Go |
+| Bifurcation en guidage | 79 ms | 55 ms | 152 Mo | 69 Mo |
+
+Un seul passage : 7 % de mémoire en moins pour les recharges et moitié moins pour la bifurcation sont sûrs, les temps sont indicatifs. L'arrêt des études périmées n'est pas chiffré.
+
+Script des mesures sur émulateur : `tools/volt-e2e/prep_bench.py`, sur la branche `claude/project-thread-tpz7bs`.
+
 ## Campagne
 
 `SmartCampaignTest` : 20 situations (voitures électriques, batterie usée, froid, chaleur, vent, pluie, essence, diesel, hybrides, prix absents, péage inconnu, aucune borne, réserve de 30 %) sur chacun des 22 trajets, soit 440 configurations, chacune avec les 4 styles et 5 limites. Règles vérifiées : chiffres jamais échangés entre itinéraires, réserve gardée, durée égale à la conduite plus les arrêts, économie annoncée égale à la différence des coûts, protections tenues, limites respectées ou dites, énergie conservée.

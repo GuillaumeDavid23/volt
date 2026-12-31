@@ -423,10 +423,26 @@ registerVoltPublicApkChecks(project)
 androidComponents {
   def adb = sdkComponents.adb
 
+  // Volt: the test APK installed beside the usual one is handed to people, so it is stripped even out of the CI.
+  final beside = findProperty('volt.beside')
+
   // Keep debug symbols in local debug builds for native debugging.
-  if (!rootProject.ext.CI) {
+  if (!rootProject.ext.CI && !beside) {
     onVariants(selector().withBuildType("debug")) { variant ->
       variant.packaging.jniLibs.keepDebugSymbols.add("**/liborganicmaps.so")
+    }
+  }
+
+  // Volt: its unstripped libraries go to a separate zip, the only way to read a native crash (docs/volt/BUILD.md).
+  if (beside) {
+    onVariants(selector().withBuildType("debug")) { variant ->
+      final variantCap = variant.name.capitalize()
+      final symbols = tasks.register("zip${variantCap}NativeSymbols", Zip) {
+        from(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_NATIVE_LIBS.INSTANCE)) { include '**/liborganicmaps.so' }
+        archiveFileName = "VoltNav-${android.defaultConfig.versionCode}-native-symbols.zip"
+        destinationDirectory = layout.buildDirectory.dir("outputs/native-symbols/${variant.name}")
+      }
+      tasks.matching { it.name == "assemble${variantCap}" }.configureEach { dependsOn symbols }
     }
   }
 

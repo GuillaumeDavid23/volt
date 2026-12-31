@@ -86,6 +86,8 @@ object VoltNavTrip {
         val fuel: Fuel? = null,
         /** The battery level was lost on the road: no level is shown, now nor ahead, and it is said. */
         val levelLost: Boolean = false,
+        /** The next rest area on the driver's side, « Aire de X · 12 km ». */
+        val restArea: String? = null,
     ) {
         val hasEnergy: Boolean get() = energy != NavDisplay.EnergyLayout.NONE || fuel != null
     }
@@ -154,7 +156,9 @@ object VoltNavTrip {
         } else {
             panel(context, summary, battery, destination(info, summary), destinationName())
         }
-        return shown.copy(fuel = fuel)
+        val remainingKm = VoltNavBattery.remainingKm(info)
+        val restArea = VoltRestAreas.line(context, remainingKm?.let(::corridor), remainingKm)
+        return shown.copy(fuel = fuel, restArea = restArea)
     }
 
     /** « Battery level unknown » where the level was: a figure that just goes away tells the driver nothing. */
@@ -447,11 +451,11 @@ object VoltNavTrip {
     private fun shownStop(stationId: String): TripStop? = VoltTripPrep.options.active?.takeIf { it.checked }
         ?.stops?.firstOrNull { it.charge.stationOnRoute.station.id == stationId }
 
-    private fun kmTo(p: RouteMarkData, remainingKm: Double): Double? {
-        val corridor = profile.corridor(generation, remainingKm) {
-            Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) }
-        }
-        return corridor?.kmAhead(p.mLat, p.mLon, remainingKm)
+    private fun kmTo(p: RouteMarkData, remainingKm: Double): Double? =
+        corridor(remainingKm)?.kmAhead(p.mLat, p.mLon, remainingKm)
+
+    private fun corridor(remainingKm: Double): RouteCorridor? = profile.corridor(generation, remainingKm) {
+        Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) }
     }
 
     private fun listen() {

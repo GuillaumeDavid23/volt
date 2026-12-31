@@ -35,6 +35,10 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
     val hasAltitudes: Boolean get() = lengthKm > 0 && climbKnownKm >= lengthKm * ALTITUDES_SHARE
     private var climbKnownKm = 0.0
 
+    /** The router's points from [fromKm] to [toKm], no two of them more than [chunkKm] apart. */
+    fun pointsBetween(fromKm: Double, toKm: Double): List<RoutePoint> =
+        dense.filter { it.distM >= fromKm * M_PER_KM && it.distM <= toKm * M_PER_KM }
+
     /** The segments still ahead with [remainingKm] to drive, the first one cut where the car is. */
     fun segmentsAhead(remainingKm: Double): List<RouteSegment> =
         fr.hexoria.volt.ev.charge.ChargeReplanner.remaining(chunks, (lengthKm - remainingKm).coerceAtLeast(0.0))
@@ -108,12 +112,25 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
      * on the router's own points, not on the 1 km samples, whose chords cut curves by more than that distance.
      */
     private fun side(k: Int, lat: Double, lon: Double, drivesOnRight: Boolean): Side {
-        val from = markAt[maxOf(0, k - 1)]
-        val to = markAt[minOf(markAt.lastIndex, k + 1)]
+        val pass = closest(markAt[maxOf(0, k - 1)], markAt[minOf(markAt.lastIndex, k + 1)], lat, lon) ?: return Side.OFF
+        return when {
+            pass.kmh < FAST_ROAD_KMH || pass.offM > ACCESS_CHECK_M -> Side.OFF
+            pass.offM <= FAR_SIDE_M && pass.left == drivesOnRight -> Side.FAR
+            else -> Side.NEAR
+        }
+    }
+
+    /** Where the route passes closest to a point: at [km], [offM] metres from it, driven there at [kmh]. */
+    data class Pass(val km: Double, val offM: Double, val left: Boolean, val kmh: Double) {
+        val onFastRoad: Boolean get() = kmh >= FAST_ROAD_KMH
+    }
+
+    /** The closest [Pass] of the whole route to ([lat], [lon]), measured on the router's own points. */
+    fun closestPass(lat: Double, lon: Double): Pass? = closest(0, dense.lastIndex, lat, lon)
+
+    private fun closest(from: Int, to: Int, lat: Double, lon: Double): Pass? {
         val cosLat = cos(Math.toRadians(lat))
-        var bestM = Double.MAX_VALUE
-        var bestLeft = false
-        var bestKmh = 0.0
+        var best: Pass? = null
         for (i in from until to) {
             val a = dense[i]
             val b = dense[i + 1]
@@ -122,22 +139,20 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
             val dx = (b.lon - a.lon) * M_PER_DEG * cosLat
             val dy = (b.lat - a.lat) * M_PER_DEG
             val l2 = dx * dx + dy * dy
-            if (l2 <= 0) continue
-            val t = (-(ax * dx + ay * dy) / l2).coerceIn(0.0, 1.0)
-            val m = hypot(ax + t * dx, ay + t * dy)
-            if (m < bestM) {
-                bestM = m
-                // Cross product of the travel direction with the vector to the station: positive on the left.
-                bestLeft = dx * -ay - dy * -ax > 0
-                val dt = b.timeS - a.timeS
-                bestKmh = if (dt > 0) (b.distM - a.distM) / dt * KMH_PER_MS else 0.0
-            }
+            val t = if (l2 > 0) (-(ax * dx + ay * dy) / l2).coerceIn(0.0, 1.0) else 0.0
+            // A point given twice says nothing of the direction nor of the speed.
+            val m = if (l2 > 0) hypot(ax + t * dx, ay + t * dy) else Double.MAX_VALUE
+            if (m >= (best?.offM ?: Double.MAX_VALUE)) continue
+            val dt = b.timeS - a.timeS
+            best = Pass(
+                km = (a.distM + t * (b.distM - a.distM)) / M_PER_KM,
+                offM = m,
+                // Cross product of the travel direction with the vector to the point: positive on the left.
+                left = dx * -ay - dy * -ax > 0,
+                kmh = if (dt > 0) (b.distM - a.distM) / dt * KMH_PER_MS else 0.0,
+            )
         }
-        return when {
-            bestKmh < FAST_ROAD_KMH || bestM > ACCESS_CHECK_M -> Side.OFF
-            bestM <= FAR_SIDE_M && bestLeft == drivesOnRight -> Side.FAR
-            else -> Side.NEAR
-        }
+        return best
     }
 
     /** Where a station lies from a fast road of the route: not by one, by it, or on the oncoming side. */

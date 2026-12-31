@@ -28,4 +28,8 @@
   <string name="volt_nav_back_continue">Continuer</string>
   <string name="volt_nav_back_stop">Terminer le trajet</string>
   <string name="volt_nav_back_keep">Arrêter et garder la destination</string>
+  <string name="volt_rest_area">Aire de repos</string>
+  <string name="volt_rest_services">Aire de services</string>
+  <string name="volt_rest_setting">Aires de repos sur la route</string>
+  <string name="volt_rest_setting_note">Pendant le guidage sur autoroute, la prochaine de votre côté, à partir de 20 km</string>
 </resources>

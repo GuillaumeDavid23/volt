@@ -33,4 +33,8 @@
   <string name="volt_nav_back_continue">Continue</string>
   <string name="volt_nav_back_stop">End</string>
   <string name="volt_nav_back_keep">Stop and keep the destination</string>
+  <string name="volt_rest_area">Rest area</string>
+  <string name="volt_rest_services">Service area</string>
+  <string name="volt_rest_setting">Rest areas on the way</string>
+  <string name="volt_rest_setting_note">During guidance on a motorway, the next one on your side, from 20 km away</string>
 </resources>

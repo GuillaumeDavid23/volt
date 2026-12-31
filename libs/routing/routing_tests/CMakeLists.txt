@@ -41,6 +41,7 @@ set(SRC
   volt_departure_tests.cpp
   volt_eta_tests.cpp
   volt_junction_view_tests.cpp
+  volt_rest_areas_tests.cpp
   volt_routing_tests.cpp
   routing_helpers_tests.cpp
   routing_options_tests.cpp

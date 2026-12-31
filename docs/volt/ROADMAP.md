@@ -11,6 +11,7 @@
 | Comparaison des itinéraires sur durée et coût complet, quatre styles, limites | 🟡 ordinateur |
 | Autres façons de recharger, vitesse 110 et 120 km/h | 🟡 ordinateur |
 | Bornes préférées, gardées pour tous les trajets | 🟡 ordinateur |
+| Prochaine aire de repos pendant le guidage, à l'écran du téléphone | 🟡 ordinateur |
 | Écran de préparation : cartes, détails, préférences, interrupteur | 🟡 images simulées |
 | « Arriver avant » | 🟡 ordinateur, comparaison de plusieurs heures comprise |
 | Android Auto : trois itinéraires au plus, même choix que le téléphone | 🟡 ordinateur |

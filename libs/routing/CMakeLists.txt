@@ -210,6 +210,8 @@ set(SRC
   volt_junction_view.hpp
   volt_eta.cpp
   volt_eta.hpp
+  volt_rest_areas.cpp
+  volt_rest_areas.hpp
   volt_route_choice.cpp
   volt_route_choice.hpp
   volt_route_profile.cpp

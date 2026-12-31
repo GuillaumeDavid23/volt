@@ -39,6 +39,7 @@ import org.robolectric.Shadows.shadowOf
  * VoltNavButtons, so overlaps show. Sample values worded by VoltNavTrip, not a capture of a drive.
  */
 object VoltNavScenes {
+    private const val REST_AREA = "Aire du Test · Aire de services · 12\u00A0km"
     internal const val LONG_NAME = "Auchan - Villers-Bretonneux"
 
     fun scenes(): List<Pair<String, (AppCompatActivity) -> Bitmap>> = listOf(
@@ -49,6 +50,7 @@ object VoltNavScenes {
         "64-nav-hybride-ouvert" to { a -> nav(a, expanded = true) { p -> fillPlugIn(p) } },
         "65-nav-essence" to { a -> nav(a) { p -> fillPlugIn(p, battery = false) } },
         "66-nav-long-name" to { a -> nav(a) { p -> fillRoyan(p, LONG_NAME) } },
+        "67-nav-rest-area" to { a -> nav(a) { p -> fillRoyan(p, restArea = REST_AREA) } },
     )
 
     internal fun nav(a: AppCompatActivity, expanded: Boolean = false, fill: (View) -> Unit): Bitmap {
@@ -123,7 +125,7 @@ object VoltNavScenes {
     )
 
     /** Royan: 7 h 25 of driving and 3 stops (2 h 17 of charging) left; the plan arrives with 15 %. */
-    internal fun fillRoyan(p: View, next: String = "Ionity Poitiers Sud") {
+    internal fun fillRoyan(p: View, next: String = "Ionity Poitiers Sud", restArea: String? = null) {
         val summary = NavTripSummary.compute(
             at1643(),
             7 * H + 25 * M,
@@ -140,7 +142,7 @@ object VoltNavScenes {
             obd(62.0),
             VoltNavTrip.Destination(15.0, planned = true, level = VoltNavBattery.Level.NORMAL),
             "Royan",
-        )
+        ).copy(restArea = restArea)
         show(p, panel, "612")
     }
 

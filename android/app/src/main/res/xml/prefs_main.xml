@@ -76,6 +76,11 @@
             <SwitchPreferenceCompat
               android:key="@string/pref_auto_night_in_navigation"
               android:title="@string/volt_set_dark_guidance" />
+            <SwitchPreferenceCompat
+              android:key="volt_rest_areas"
+              android:defaultValue="true"
+              android:title="@string/volt_rest_setting"
+              android:summary="@string/volt_rest_setting_note" />
           </androidx.preference.PreferenceCategory>
 
           <androidx.preference.PreferenceCategory

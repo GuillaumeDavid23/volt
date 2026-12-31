@@ -46,6 +46,7 @@
 #include "routing/routing_options.hpp"
 #include "routing/speed_camera_manager.hpp"
 #include "routing/volt_closures.hpp"
+#include "routing/volt_rest_areas.hpp"
 #include "routing/volt_route_choice.hpp"
 #include "routing/volt_route_profile.hpp"
 #include "routing/volt_stops.hpp"
@@ -1677,6 +1678,19 @@ JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeVoltCarRoadsArou
   std::vector<std::string> lines;
   routing::volt::ForEachCarRoadLine(frm()->GetDataSource(), rect,
                                     [&lines](std::string const & line) { lines.push_back(line); });
+  return jni::ToJavaStringArray(env, lines);
+}
+
+// Volt: rest and service areas in the box of two points, one routing::volt::ToLine each. Any thread.
+JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeVoltRestAreas(JNIEnv * env, jclass, jdouble lat1,
+                                                                              jdouble lon1, jdouble lat2, jdouble lon2)
+{
+  m2::RectD rect;
+  rect.Add(mercator::FromLatLon(lat1, lon1));
+  rect.Add(mercator::FromLatLon(lat2, lon2));
+  std::vector<std::string> lines;
+  for (auto const & area : routing::volt::GetRestAreas(frm()->GetDataSource(), rect))
+    lines.push_back(routing::volt::ToLine(area));
   return jni::ToJavaStringArray(env, lines);
 }
 

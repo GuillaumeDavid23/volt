@@ -416,6 +416,10 @@ public class Framework
   public static native String[] nativeVoltCarRoadsAround(double lat1, double lon1, double lat2, double lon2,
                                                          double marginM);
 
+  // Volt: rest and service areas in the box of two points, one line each (routing::volt::ToLine). Any thread.
+  @NonNull
+  public static native String[] nativeVoltRestAreas(double lat1, double lon1, double lat2, double lon2);
+
   // Volt: flat [active (0/1), distM, timeS, tollM, motorwayM] per variant of the latest route result, null without a
   // route.
   @Nullable

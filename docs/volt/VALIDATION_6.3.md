@@ -125,6 +125,14 @@ Les deux écarts vus pendant la validation de la PR 416 venaient du péage, pas 
 - Abbeville-Boulogne, 1 € d'écart : par la borne, la voiture entre à Abbeville-Est (10,30 €) et non à Abbeville-Nord (9,30 €). Le premier prix est une estimation sans le détour. Il peut encore changer au premier choix de la carte, une fois la route construite par la borne ; ensuite la carte garde ce vrai prix quand le conducteur regarde un autre itinéraire.
 - Vérifié sur ordinateur : `TollTariffFileTest` (deux trajets avec sortie et retour, tracés OSRM), `TollPricerTest`, `VoltTollsTest`. Pas rejoué sur émulateur. Absent de l'AAB 30524318 et de l'essai 7.
 
+## Rendez-vous de l'agenda et AAB 30524922, 31/12
+
+- Commit 78a0b2c3a, exécution 52966621456 : tests, bundle sans refus, écrans, itinéraires, interruptions, mise à niveau et trois trajets entiers réussis. Trajet électrique : 4 pauses de plus d'une seconde, la plus longue de 1,6 s.
+- Scénarios : conduite, hybride, redémarrage, autre itinéraire et chauffe réussis. Passage nuit et jour en échec : 1 capture blanche sur 12 dans chaque sens, comme en 6.2.
+- Agenda inventé, premier passage en échec : l'essai donnait toutes les autorisations au lancement et fermait mal la recherche. Rejoué seul sur la même application (exécution 52979244050).
+- Rejeu : question d'Android, rendez-vous affichés, adresse complète ouverte en un appui et heure de départ pour arriver avant le rendez-vous vus sur les captures. Raccourci sur la carte puis recherche pour un lieu sans adresse : réussi. L'essai de l'adresse reste rouge sur sa dernière ligne : il attendait « Leaving », l'écran dit « Departure … to arrive before … ». Corrigé, pas rejoué.
+- Jamais essayé sur téléphone, Android Auto ou voiture, ni avec un vrai agenda.
+
 ## Protocole d'essai sur téléphone
 
 1. Installer « VoltNav 6.3 ». L'application 6.2 doit rester en place, avec ses réglages.

@@ -36,7 +36,7 @@ tags: [reroute]
     timeout: 60000
 # Planned to be there for the hour of the appointment, so left later.
 - extendedWaitUntil:
-    visible: ^Leaving (?!now).*
+    visible: ^(Leaving (?!now)|Departure ).*
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: agenda-trip

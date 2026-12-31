@@ -1,0 +1,52 @@
+name: VoltNav replay on emulator
+# Throwaway, never merged: three checks alone, on the app already built by run 53002963979.
+on:
+  push:
+    branches: [claude/project-thread-3cbrip]
+    paths: [.github/workflows/volt-wishes-once.yaml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  replay:
+    name: Replay (${{ matrix.what }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [smart, wishes, interruptions]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: claude/voltnav-63-planificateur
+      - uses: actions/download-artifact@v8
+        with:
+          name: VoltNav-e2e-apk-44b100b171fab802b8eb23c3536bc6c88f2f8884
+          path: apk
+          run-id: 53002963979
+          github-token: ${{ github.token }}
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/volt-e2e/setup.sh
+      - run: tools/volt-e2e/emulator.sh start --cold
+      - env:
+          VOLT_OUT: ${{ github.workspace }}/e2e
+        run: |
+          case ${{ matrix.what }} in
+            smart) tools/volt-e2e/e2e.sh apk/*.apk tools/volt-e2e/flows/smart.yaml ;;
+            wishes) find tools/volt-e2e/scenarios -name '*.sh' ! -name wishes.sh -delete
+              tools/volt-e2e/e2e.sh apk/*.apk --part scenarios ;;
+            interruptions) tools/volt-e2e/e2e.sh apk/*.apk --part interruptions ;;
+          esac
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: replay-${{ matrix.what }}
+          path: e2e
+          retention-days: 7

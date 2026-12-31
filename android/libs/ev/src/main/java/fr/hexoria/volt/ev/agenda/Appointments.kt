@@ -1,6 +1,7 @@
 package fr.hexoria.volt.ev.agenda
 
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 
@@ -51,6 +52,9 @@ object Appointments {
         appointments.firstOrNull { !it.allDay && it.endMs > nowMs && it.startMs - nowMs <= SOON_MS }
 
     /** Calendars keep whole days at midnight UTC, whatever the time zone of the phone. */
-    private fun localDay(utcMs: Long, zone: ZoneId): Long =
-        Instant.ofEpochMilli(utcMs).atZone(ZoneOffset.UTC).toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli()
+    private fun localDay(utcMs: Long, zone: ZoneId): Long {
+        val day = Instant.ofEpochMilli(utcMs).atOffset(ZoneOffset.UTC)
+        val text = listOf(day.year, day.monthValue, day.dayOfMonth).joinToString("-") { it.toString().padStart(2, '0') }
+        return LocalDate.parse(text).atStartOfDay(zone).toInstant().toEpochMilli()
+    }
 }

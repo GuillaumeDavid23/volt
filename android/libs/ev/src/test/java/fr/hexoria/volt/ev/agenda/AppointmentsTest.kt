@@ -1,8 +1,7 @@
 package fr.hexoria.volt.ev.agenda
 
-import java.time.LocalDateTime
+import java.time.Instant
 import java.time.ZoneId
-import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -10,7 +9,9 @@ import org.junit.Test
 
 class AppointmentsTest {
     private val paris = ZoneId.of("Europe/Paris")
-    private fun ms(text: String) = LocalDateTime.parse(text).atZone(paris).toInstant().toEpochMilli()
+
+    /** A winter hour of Paris, with the only calls the iPhone build has too. */
+    private fun ms(text: String) = Instant.parse("$text:00Z").toEpochMilli() - 3_600_000L
     private fun address(text: String) = AppointmentPlace.parse(text) as AppointmentPlace.Address
 
     private val leclerc = "25 rue du Marechal Leclerc 62000 Arras"
@@ -140,7 +141,7 @@ class AppointmentsTest {
 
     @Test
     fun aWholeDayIsTheDayOfThePhone() {
-        fun utc(day: String) = LocalDateTime.parse("${day}T00:00").toInstant(ZoneOffset.UTC).toEpochMilli()
+        fun utc(day: String) = Instant.parse("${day}T00:00:00Z").toEpochMilli()
         val fair = CalendarEvent("Salon", "Lille Grand Palais", utc("2027-01-02"), utc("2027-01-03"), allDay = true)
         val now = ms("2027-01-01T12:00")
         val a = Appointments.upcoming(listOf(fair), now, paris).single()

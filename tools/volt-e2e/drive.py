@@ -223,6 +223,11 @@ class Drive:
         turn = self.said.get("turn_m", -1)
         if turn >= 0:  # in town, a fast step would jump over a turn, or over a charging stop
             by_m = min(by_m, max(turn / 2, ROAD_MPS))
+        # The turn told next to a stop is already the one after it: the car would leap over a stop it never reached.
+        here = self.route.place(self.m)
+        for stop in self.said.get("stops", []):
+            if not stop["passed"]:
+                by_m = min(by_m, max(metres(here, (stop["lat"], stop["lon"])) / 2, ROAD_MPS))
         now = time.time()
         late, self.last = min(max(now - self.last, 1.0), REAL_LATE_S), now
         if REAL and by_m > 0:
@@ -256,6 +261,8 @@ class Drive:
 
     def go(self, km):
         end = min(self.m + km * 1000, self.route.length - 1500)
+        if not self.step(0, FAST_KT):  # the turn and the stop ahead, before the first fast step
+            return False
         while self.m < end:
             if not self.step(min(FAST_M, end - self.m), FAST_KT):
                 return False

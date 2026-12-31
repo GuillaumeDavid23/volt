@@ -26,6 +26,7 @@
 #include "platform/settings.hpp"
 
 #include "geometry/any_rect2d.hpp"
+#include "geometry/distance_on_sphere.hpp"
 #include "geometry/mercator.hpp"
 #include "geometry/screenbase.hpp"
 

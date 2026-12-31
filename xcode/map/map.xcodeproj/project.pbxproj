@@ -23,7 +23,9 @@
 		3DA5723020C195ED007BDE27 /* viewport_search_callback.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 3DA5722C20C195EC007BDE27 /* viewport_search_callback.hpp */; };
 		3DA5723320C195ED007BDE27 /* viewport_search_callback.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3DA5722F20C195EC007BDE27 /* viewport_search_callback.cpp */; };
 		B0170B0000000000000000A2 /* volt_toll_booths.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B0170B0000000000000000A0 /* volt_toll_booths.hpp */; };
+		B0170B0000000000000100A2 /* volt_motorway_areas.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B0170B0000000000000100A0 /* volt_motorway_areas.hpp */; };
 		B0170B0000000000000000A3 /* volt_toll_booths.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0170B0000000000000000A1 /* volt_toll_booths.cpp */; };
+		B0170B0000000000000100A3 /* volt_motorway_areas.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0170B0000000000000100A1 /* volt_motorway_areas.cpp */; };
 		B0170B0000000000000000B2 /* volt_energy_route_style.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B0170B0000000000000000B0 /* volt_energy_route_style.hpp */; };
 		A6050000000000000000B0A2 /* volt_route_forks.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A6050000000000000000F0A2 /* volt_route_forks.hpp */; };
 		B0170B0000000000000000B3 /* volt_energy_route_style.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0170B0000000000000000B1 /* volt_energy_route_style.cpp */; };
@@ -184,7 +186,9 @@
 		3DA5722C20C195EC007BDE27 /* viewport_search_callback.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = viewport_search_callback.hpp; sourceTree = "<group>"; };
 		3DA5722F20C195EC007BDE27 /* viewport_search_callback.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = viewport_search_callback.cpp; sourceTree = "<group>"; };
 		B0170B0000000000000000A0 /* volt_toll_booths.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt_toll_booths.hpp; sourceTree = "<group>"; };
+		B0170B0000000000000100A0 /* volt_motorway_areas.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt_motorway_areas.hpp; sourceTree = "<group>"; };
 		B0170B0000000000000000A1 /* volt_toll_booths.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt_toll_booths.cpp; sourceTree = "<group>"; };
+		B0170B0000000000000100A1 /* volt_motorway_areas.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt_motorway_areas.cpp; sourceTree = "<group>"; };
 		B0170B0000000000000000B0 /* volt_energy_route_style.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt_energy_route_style.hpp; sourceTree = "<group>"; };
 		A6050000000000000000F0A2 /* volt_route_forks.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt_route_forks.hpp; sourceTree = "<group>"; };
 		B0170B0000000000000000B1 /* volt_energy_route_style.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt_energy_route_style.cpp; sourceTree = "<group>"; };
@@ -502,7 +506,9 @@
 				3DA5722F20C195EC007BDE27 /* viewport_search_callback.cpp */,
 				3DA5722C20C195EC007BDE27 /* viewport_search_callback.hpp */,
 				B0170B0000000000000000A1 /* volt_toll_booths.cpp */,
+				B0170B0000000000000100A1 /* volt_motorway_areas.cpp */,
 				B0170B0000000000000000A0 /* volt_toll_booths.hpp */,
+				B0170B0000000000000100A0 /* volt_motorway_areas.hpp */,
 				B0170B0000000000000000B1 /* volt_energy_route_style.cpp */,
 				A6050000000000000000F0A1 /* volt_route_forks.cpp */,
 				B0170B0000000000000000B0 /* volt_energy_route_style.hpp */,
@@ -558,6 +564,7 @@
 				45F6EE9D1FB1C77600019892 /* search_api.hpp in Headers */,
 				3DA5723020C195ED007BDE27 /* viewport_search_callback.hpp in Headers */,
 				B0170B0000000000000000A2 /* volt_toll_booths.hpp in Headers */,
+				B0170B0000000000000100A2 /* volt_motorway_areas.hpp in Headers */,
 				B0170B0000000000000000B2 /* volt_energy_route_style.hpp in Headers */,
 				A6050000000000000000B0A2 /* volt_route_forks.hpp in Headers */,
 				ACF95D482F74AD0A009D5D9A /* relation_track.hpp in Headers */,
@@ -749,6 +756,7 @@
 				674C38621BFF3095000D603B /* user_mark.cpp in Sources */,
 				3DA5723320C195ED007BDE27 /* viewport_search_callback.cpp in Sources */,
 				B0170B0000000000000000A3 /* volt_toll_booths.cpp in Sources */,
+				B0170B0000000000000100A3 /* volt_motorway_areas.cpp in Sources */,
 				B0170B0000000000000000B3 /* volt_energy_route_style.cpp in Sources */,
 				A6050000000000000000B0A1 /* volt_route_forks.cpp in Sources */,
 				675346641A4054E800A0A8C3 /* framework.cpp in Sources */,

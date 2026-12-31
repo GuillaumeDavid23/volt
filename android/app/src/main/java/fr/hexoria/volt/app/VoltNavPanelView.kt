@@ -114,6 +114,7 @@ object VoltNavPanelView {
         }
         root.findViewById<View>(R.id.line_frame)?.setTag(R.id.volt_a451_nav_panel, panel)
         applyLevel(root, panel, level(root))
+        bindRestArea(root, panel)
         bindStrip(root, panel)
         val next = panel?.nextName
         root.findViewById<View>(R.id.volt_nav_next_stop).visibility = if (next != null) View.VISIBLE else View.GONE
@@ -147,6 +148,7 @@ object VoltNavPanelView {
         R.id.volt_nav_fuel,
         R.id.volt_nav_fuel_open,
         R.id.volt_nav_strip,
+        R.id.volt_nav_rest_area,
         R.id.volt_nav_next_stop,
         R.id.navigation_progress,
     )
@@ -176,14 +178,23 @@ object VoltNavPanelView {
         header.setTag(R.id.volt_a451_nav_fit_key, key)
         val widthSpec = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY)
         val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        val rest = root.findViewById<View>(R.id.volt_nav_rest_area)
+        rest.setTag(R.id.volt_nav_rest_area, null)
+        bindRestArea(root, panel)
         fun first(levels: IntRange, limit: Int): Int? = levels.firstOrNull { level ->
             applyLevel(root, panel, level)
             header.measure(widthSpec, heightSpec)
             header.measuredHeight <= limit
         }
+        // The rest area is the first to give way: nothing else is shortened for it.
+        val room = if (open) maxHeight / 2 else maxHeight
+        if (panel.restArea != null && first(LEVEL_FULL..LEVEL_FULL, room) == null) {
+            rest.setTag(R.id.volt_nav_rest_area, NO_ROOM)
+            rest.visibility = View.GONE
+        }
         val chosen = if (panel.energy == NavDisplay.EnergyLayout.NONE) {
             // Only the fuel line can give way, to the commands part.
-            first(LEVEL_FULL..LEVEL_FULL, if (open) maxHeight / 2 else maxHeight) ?: LEVEL_SHORT
+            first(LEVEL_FULL..LEVEL_FULL, room) ?: LEVEL_SHORT
         } else {
             energyLevel(open, maxHeight, ::first)
         }
@@ -282,6 +293,15 @@ object VoltNavPanelView {
         }
     }
 
+    /** One plain line, left out where [fit] found no room for it. */
+    private fun bindRestArea(root: View, panel: VoltNavTrip.Panel?) {
+        val view = root.findViewById<TextView>(R.id.volt_nav_rest_area) ?: return
+        view.text = panel?.restArea
+        val noRoom = panel?.hasEnergy == true && view.getTag(R.id.volt_nav_rest_area) == NO_ROOM
+        val shown = panel?.restArea != null && !noRoom
+        view.visibility = if (shown) View.VISIBLE else View.GONE
+    }
+
     /** The drawing of what is left to drive, in the opened panel: the folded one keeps the map and the figures. */
     private fun bindStrip(root: View, panel: VoltNavTrip.Panel?) {
         val shown = panel?.energy == NavDisplay.EnergyLayout.TRIO &&
@@ -360,6 +380,7 @@ object VoltNavPanelView {
 
     private const val HALF_TURN = 180f
     private const val NO_LIMIT = -1
+    private const val NO_ROOM = "no room"
     private const val SMALL_ETA = 0.6f
     private const val OUTDATED_ALPHA = 0.5f
     private const val LEVEL_FULL = 0

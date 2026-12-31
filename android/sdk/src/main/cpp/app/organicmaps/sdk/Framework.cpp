@@ -15,6 +15,7 @@
 #include "map/place_page_info.hpp"
 #include "map/routing_mark.hpp"
 #include "map/user_mark.hpp"
+#include "map/volt_motorway_areas.hpp"
 #include "map/volt_toll_booths.hpp"
 
 #include "storage/country_info_getter.hpp"
@@ -1903,10 +1904,7 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetResumedRoutePick(JNIE
   routing::volt::SetResumedRoutePick(mercator::FromLatLon(lat, lon), resumed);
 }
 
-// Volt (A3-6): names of the toll booths on a polyline given as flat [lat, lon, ...], in order. Reads map data only,
-// so it may run off the main thread (the route itself is read on the main thread by nativeGetRouteEnergyProfile).
-JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetTollBoothsAlong(JNIEnv * env, jclass,
-                                                                                   jdoubleArray latLon)
+static std::vector<m2::PointD> ToPolyline(JNIEnv * env, jdoubleArray latLon)
 {
   jsize const size = env->GetArrayLength(latLon);
   std::vector<jdouble> values(static_cast<size_t>(size));
@@ -1915,7 +1913,25 @@ JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetTollBoothsAlo
   polyline.reserve(values.size() / 2);
   for (size_t i = 0; i + 1 < values.size(); i += 2)
     polyline.push_back(mercator::FromLatLon(values[i], values[i + 1]));
-  return jni::ToJavaStringArray(env, volt::GetTollBoothsAlong(frm()->GetDataSource(), polyline));
+  return polyline;
+}
+
+// Volt (A3-6): names of the toll booths on a polyline given as flat [lat, lon, ...], in order. Reads map data only,
+// so it may run off the main thread (the route itself is read on the main thread by nativeGetRouteEnergyProfile).
+JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetTollBoothsAlong(JNIEnv * env, jclass,
+                                                                                   jdoubleArray latLon)
+{
+  return jni::ToJavaStringArray(env, volt::GetTollBoothsAlong(frm()->GetDataSource(), ToPolyline(env, latLon)));
+}
+
+// Volt: rest and service areas along a polyline, one line each (volt::ToLine). Off the main thread, as above.
+JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeVoltMotorwayAreasAlong(JNIEnv * env, jclass,
+                                                                                       jdoubleArray latLon)
+{
+  std::vector<std::string> lines;
+  for (auto const & area : volt::GetMotorwayAreasAlong(frm()->GetDataSource(), ToPolyline(env, latLon)))
+    lines.push_back(volt::ToLine(area));
+  return jni::ToJavaStringArray(env, lines);
 }
 
 // Volt (planner D1): flat [lat, lon, routeM] per station -> access request id (0: no car route).

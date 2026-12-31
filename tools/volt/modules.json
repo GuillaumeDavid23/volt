@@ -305,6 +305,8 @@
         "app:ui/VoltHeading*",
         "app:ui/VoltA451Nav*",
         "app:VoltJunction*",
+        "app:VoltMotorwayAreas*",
+        "libs/map/volt_motorway_areas*",
         "app:ui/VoltJunction*",
         "android/libs/ev/src/test/resources/junctions/**",
         "android/libs/car/src/main/java/app/organicmaps/car/junction/**",

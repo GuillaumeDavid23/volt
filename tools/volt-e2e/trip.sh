@@ -9,6 +9,7 @@
 #   the APK installed over it.
 #   VOLT_STORY=update: VOLT_OLD_APK guides, and the APK is installed over it during the trip.
 #   VOLT_STORY=charge: the charging stop, played whole (charge-stop.sh). meal: leaves at 11:20, eats on the way.
+#   areas: VOLT_KM (90) of a trip of more than two hours by motorway, whose areas are told once each.
 #   restart: stopped after a charge with the destination kept, then started again (restart.sh).
 #   thirsty: a car that uses more than planned, whose stops change after the charge; stopped, started, killed, resumed.
 #   energy: to the charger and ten minutes after it, at real speed (charge-energy.sh). VOLT_START=100: 100 % at the start.
@@ -208,6 +209,15 @@ if [ "${VOLT_STORY:-}" = added ]; then
 fi
 if [ "${VOLT_STORY:-}" = restart ] || [ "${VOLT_STORY:-}" = thirsty ]; then . "$DIR/restart.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = charge ]; then . "$DIR/charge-stop.sh"; exit; fi
+if [ "${VOLT_STORY:-}" = areas ]; then
+  # A trip of more than two hours by motorway: its areas are told once each, with what is there.
+  drive go "${VOLT_KM:-90}"
+  told=$(grep -ao "VoltAreas: Said: .*" "$VOLT_OUT/logcat.txt" | tr -d '\r' | sort | uniq -c)
+  if [ -z "$told" ]; then say "FAIL no motorway area told"; fail=1
+  elif [ -n "$(awk '$1 > 1' <<< "$told")" ]; then say "FAIL an area told twice"; fail=1
+  else say "PASS motorway areas told, once each: $(wc -l <<< "$told")"; fi
+  exit
+fi
 if [ "${VOLT_STORY:-}" = meal ]; then drive via 1 && drive go 25; exit; fi
 if [ "${VOLT_PICK:-A}" = B ]; then
   drive go 10 && flow "guidance on the route chosen" interruptions/position-back.yaml

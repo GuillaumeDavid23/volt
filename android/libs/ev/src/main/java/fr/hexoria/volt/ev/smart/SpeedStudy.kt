@@ -74,13 +74,13 @@ class SpeedStudy(private val work: (List<RouteSegment>, Double) -> RouteFigures)
             var laterS = 0.0
             var km = 0.0
             val out = segments.mapIndexed { i, s ->
-                val at = if (laterS > 0) s.copy(startS = s.startS + laterS) else s
                 if (!motorway[i] || s.speedKmh <= real + NOISE_KMH) {
-                    at
+                    if (laterS > 0) s.copy(startS = s.startS + laterS) else s
                 } else {
+                    val start = if (laterS > 0) s.startS + laterS else s.startS
                     km += s.lengthKm
                     laterS += s.lengthKm * (1 / real - 1 / s.speedKmh) * S_PER_H
-                    at.copy(speedKmh = min(s.speedKmh, real))
+                    s.copy(startS = start, speedKmh = min(s.speedKmh, real))
                 }
             }
             return Slowed(out, km, laterS)

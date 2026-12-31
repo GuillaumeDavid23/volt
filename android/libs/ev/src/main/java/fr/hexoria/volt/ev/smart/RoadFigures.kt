@@ -40,10 +40,13 @@ data class RoadFigures(
          * From the router's flat arrays ([RouteShape.of]): [lat, lon, distM, timeS, altM] and [kind, inCity] a point.
          * Null when they do not describe the same points, or when the map leaves too much of the route unknown.
          */
-        fun of(profile: DoubleArray?, kinds: IntArray?): RoadFigures? {
-            val shape = RouteShape.of(profile, kinds) ?: return null
-            val minorKm = shape.minorKm
-            if (profile == null || kinds == null || minorKm == null) return null
+        fun of(profile: DoubleArray?, kinds: IntArray?): RoadFigures? =
+            fromShape(profile, kinds, RouteShape.of(profile, kinds))
+
+        /** [shape] must come from these same two arrays. */
+        fun fromShape(profile: DoubleArray?, kinds: IntArray?, shape: RouteShape?): RoadFigures? {
+            if (profile == null || kinds == null || shape?.minorKm == null) return null
+            if (kinds.size != profile.size / STRIDE * ROAD_STRIDE) return null
             val meters = DoubleArray(KINDS)
             for (i in 1 until profile.size / STRIDE) {
                 val length = profile[i * STRIDE + 2] - profile[(i - 1) * STRIDE + 2]

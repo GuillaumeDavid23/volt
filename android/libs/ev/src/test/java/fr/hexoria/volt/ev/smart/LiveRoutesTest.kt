@@ -84,6 +84,15 @@ class LiveRoutesTest {
     }
 
     @Test
+    fun theForkUsesEachRoutesOwnStartIndex() {
+        val routes = listOf(known(0, motorway, 20.0), known(1, national.drop(4), 10.0))
+        val expected = find(20.0).single()
+        val result = find(20.0, routes = routes).single()
+        assertEquals(expected.forkKm, result.forkKm, 0.001)
+        assertEquals(expected.savedS, result.savedS, 0.001)
+    }
+
+    @Test
     fun aSmallerJamLeavesTheMoney() {
         // 10 km at 45 km/h: 8 min 20 lost, against 6 min 40.
         val found = find(45.0).single()

@@ -124,10 +124,18 @@ object VoltRouteAlternatives {
         profiles = variants.indices.map { Framework.nativeGetRouteVariantEnergyProfile(it) }
         cached = variants.indices.map { i -> variants[i] to profiles[i]?.let { RouteCorridor.fromFlat(it) } }
         ways = waysOf(variants)
-        shapes = profiles.mapIndexed { i, profile -> VoltEconomyRoute.shape(i, profile) }
+        // Both profiles need the same native array and heading scan. Share only within this read.
         val smart = VoltTripPrep.appContext?.let(VoltSmart::isOn) == true
-        kinds = if (smart) variants.indices.map { Framework.nativeGetRouteVariantRoadProfile(it) } else emptyList()
-        roads = kinds.mapIndexed { i, k -> RoadFigures.of(profiles[i], k) }
+        val economic = VoltEconomyRoute.isOn()
+        val types = if (smart || economic) {
+            variants.indices.map { Framework.nativeGetRouteVariantRoadProfile(it) }
+        } else {
+            emptyList()
+        }
+        val geometry = types.mapIndexed { i, k -> RouteShape.of(profiles[i], k) }
+        shapes = if (economic) geometry else emptyList()
+        kinds = if (smart) types else emptyList()
+        roads = kinds.mapIndexed { i, k -> RoadFigures.fromShape(profiles[i], k, geometry[i]) }
     }
 
     /**

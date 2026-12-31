@@ -86,15 +86,20 @@ class LiveRoutes(private val speeds: List<StationSpeed>, private val sites: Map<
         companion object {
             /** Null when the other route does not go by the next points of the car, or goes elsewhere. */
             fun between(driven: List<RoutePoint>, next: Int, other: List<RoutePoint>): Fork? {
-                if (other.size < 2 || key(other.last()) != key(driven.last())) return null
-                val from = key(driven[next]).let { k -> other.indexOfFirst { key(it) == k } }
+                if (other.size < 2 || !samePoint(other.last(), driven.last())) return null
+                val start = driven[next]
+                val from = other.indexOfFirst { samePoint(it, start) }
                 if (from < 0) return null
-                val rest = other.subList(from, other.size)
-                val n = driven.subList(next, driven.size).zip(rest).takeWhile { (a, b) -> key(a) == key(b) }.size
+                // The first point matched. Walk only the common prefix, without zipping the entire trip.
+                val limit = minOf(driven.size - next, other.size - from)
+                var n = 1
+                while (n < limit && samePoint(driven[next + n], other[from + n])) n++
                 return Fork(next + n - 1, from, isTheSame = next + n == driven.size)
             }
 
-            private fun key(p: RoutePoint) = (p.lat * PER_DEG).roundToLong() to (p.lon * PER_DEG).roundToLong()
+            private fun samePoint(a: RoutePoint, b: RoutePoint) =
+                (a.lat * PER_DEG).roundToLong() == (b.lat * PER_DEG).roundToLong() &&
+                    (a.lon * PER_DEG).roundToLong() == (b.lon * PER_DEG).roundToLong()
 
             /** About one metre. */
             private const val PER_DEG = 1e5

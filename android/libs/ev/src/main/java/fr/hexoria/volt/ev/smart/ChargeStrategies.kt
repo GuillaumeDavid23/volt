@@ -43,16 +43,22 @@ class ChargeStrategies(private val study: ElectricStudy) {
      *
      * @param chargeAtDestination the driver said a charger waits at the destination.
      */
-    fun compare(road: RoadChoice, planned: StudiedPlan, chargeAtDestination: Boolean = false): List<ChargeOption> {
+    fun compare(
+        road: RoadChoice,
+        planned: StudiedPlan,
+        chargeAtDestination: Boolean = false,
+        wanted: () -> Boolean = { true },
+    ): List<ChargeOption> {
         if (!planned.plan.feasible || planned.plan.stops.isEmpty()) return emptyList()
         val seen = mutableSetOf(signature(planned.plan))
-        return ways(chargeAtDestination).mapNotNull { way ->
+        // Stop before planning the next strategy once the cards are full or the driver picked another route.
+        return ways(chargeAtDestination).asSequence().takeWhile { wanted() }.mapNotNull { way ->
             val studied = study.study(road, with = wishes(way))
             val usable = studied.figures.feasible || (way == ChargeWay.CHARGE_THERE && studied.plan.feasible)
             val headline = Headline.of(studied.figures, planned.figures)
             ChargeOption(way, studied, headline)
                 .takeIf { usable && seen.add(signature(studied.plan)) && brings(way, it, planned) }
-        }.take(MAX_OPTIONS)
+        }.take(MAX_OPTIONS).toList()
     }
 
     private fun ways(chargeAtDestination: Boolean) =

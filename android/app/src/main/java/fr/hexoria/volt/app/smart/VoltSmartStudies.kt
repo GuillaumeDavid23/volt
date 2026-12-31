@@ -108,6 +108,7 @@ object VoltSmartStudies {
         val kinds = VoltRouteAlternatives.kinds(shown)
         val departMs = VoltDeparture.atMs()
         worker.execute {
+            if (latest.get() != request) return@execute
             val t0 = System.nanoTime()
             val used = plan.stops.map { it.stationOnRoute.station.id }.toSet()
             val stations = VoltChargeAvailability.mark(
@@ -118,7 +119,7 @@ object VoltSmartStudies {
             // The very chargers of the plan, estimated as the other ways are.
             val planned = study.study(road, stations = stations.filter { it.station.id in used })
             if (!planned.figures.feasible || latest.get() != request) return@execute
-            val charges = ChargeStrategies(study).compare(road, planned)
+            val charges = ChargeStrategies(study).compare(road, planned) { latest.get() == request }
             if (latest.get() != request) return@execute
             val eta = variant.facts.totalTimeS
             val motorway = SpeedStudy.motorwayOf(corridor.segments, profile, kinds)
@@ -134,6 +135,7 @@ object VoltSmartStudies {
             // Last: the longest one, and the least often useful.
             val weather = study.estimator.environment.weather
             val times = DepartureStudy.times(departMs, corridor.segments, planned.figures.totalS, weather)
+            if (times.isEmpty() || latest.get() != request) return@execute
             val departures = DepartureStudy { study.at(it, weather, VoltChargeTariffs.clock(it)).study(road).figures }
                 .compare(study.study(road).figures, times) { latest.get() == request }
             Log.i(TAG, "studies and departures in ${(System.nanoTime() - t0) / NS_PER_MS} ms")
@@ -181,6 +183,7 @@ object VoltSmartStudies {
         // The garage and the tank are read here, on the main thread.
         val cars = (times + departMs).associateWith { VoltFuel.study(context, it) ?: return }
         worker.execute {
+            if (latest.get() != request) return@execute
             fun at(ms: Long) = cars.getValue(ms).study(road).figures
             val departures = DepartureStudy(::at).compare(at(departMs), times) { latest.get() == request }
             if (departures.isNullOrEmpty()) return@execute

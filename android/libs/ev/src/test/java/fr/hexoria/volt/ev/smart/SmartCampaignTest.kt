@@ -232,7 +232,17 @@ class SmartCampaignTest {
                 val road = trip.offered.first().road
                 val study = SmartCars.electricStudy(SmartCars.E208, percent)
                 val planned = study.study(road)
-                val options = ChargeStrategies(study).compare(road, planned)
+                val strategies = ChargeStrategies(study)
+                val options = strategies.compare(road, planned)
+                if (options.isNotEmpty()) {
+                    var checks = 0
+                    val cancelled = strategies.compare(road, planned) {
+                        checks++
+                        false
+                    }
+                    assertEquals(1, checks)
+                    assertTrue(cancelled.isEmpty())
+                }
                 assertTrue(options.size <= ChargeStrategies.MAX_OPTIONS)
                 if (planned.plan.stops.isEmpty()) assertTrue(trip.id, options.isEmpty())
                 for (o in options) {

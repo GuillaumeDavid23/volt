@@ -47,8 +47,9 @@ rows() {
   for i in $(seq 1 25); do
     adb shell input swipe 540 2000 540 700 300 > /dev/null 2>&1; sleep 1
     adb exec-out uiautomator dump /dev/tty > "$OUT/$1-end.xml" 2> /dev/null
-    cur=$(python3 "$DIR/online_rows.py" < "$OUT/$1-end.xml")
-    printf '%s\n' "$cur" >> "$OUT/$1-end.txt"
+    python3 "$DIR/online_rows.py" < "$OUT/$1-end.xml" >> "$OUT/$1-end.txt"
+    # Every text, not the titles alone: a list can show ten « Rue d'Abbeville » in a row, screen after screen.
+    cur=$(grep -o ' text="[^"]*"' "$OUT/$1-end.xml")
     python3 "$DIR/online_rows.py" errors < "$OUT/$1-end.xml" >> "$OUT/$1-errors.txt"
     [ "$cur" = "$prev" ] && break
     prev=$cur

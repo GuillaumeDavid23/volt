@@ -940,8 +940,20 @@ void IndexRouter::AddAlternatives(AlternativesRequest const & request, RouterDel
   // VoltNav route choice (volt_route_choice.hpp): a car route with tolls the user did not exclude gets two toll-free
   // routes instead of the other-strategy alternative, so the driver sees what the tolls gain. Only from the default
   // variant: once the user picked a route, rebuilds keep it.
+  auto const hasToll = [](Route const & route)
+  {
+    double prevM = 0.0;
+    for (auto const & rs : route.GetRouteSegments())
+    {
+      double const endM = rs.GetDistFromBeginningMeters();
+      if (endM > prevM && rs.GetRoadTypes().Has(RoutingOptions::Road::Toll))
+        return true;
+      prevM = endM;
+    }
+    return false;
+  };
   bool const tollChoice = m_vehicleType == VehicleType::Car && !request.m_userAvoidsTolls && !m_activeAvoidTolls &&
-                          m_activeStrategy == RoadRoutingStrategy::Normal && MakeRouteCandidate(active).m_tollM > 0;
+                          m_activeStrategy == RoadRoutingStrategy::Normal && hasToll(active);
   auto const budget = m_vehicleType == VehicleType::Car ? volt::GetAlternativesBudget(crowM, tollChoice)
                                                         : volt::AlternativesBudget::All;
   if (budget == volt::AlternativesBudget::None)
@@ -958,11 +970,11 @@ void IndexRouter::AddAlternatives(AlternativesRequest const & request, RouterDel
       // (penalty method). Its ETA stays real; ChooseRoutes decides if it is worth showing. Rebuilt without the
       // penalty: its adjust-cache keeps it while the driver follows it, a full rebuild after leaving it gives the
       // best toll-free route from there.
-      auto const penalized =
-          std::make_shared<Corridor>(Corridor{checkpoints.GetStart(), {}, GetVoltSegmentKeys(first->m_route)});
       tollFreeShown.push_back(std::move(*first));
       if (budget == volt::AlternativesBudget::All && !delegate.IsCancelled())
       {
+        auto const penalized = std::make_shared<Corridor>(
+            Corridor{checkpoints.GetStart(), {}, GetVoltSegmentKeys(tollFreeShown.front().m_route)});
         m_estimator->SetVoltPenalizedSegments(penalized->m_segments, kVoltSecondRoutePenalty);
         if (auto second = search({RoadRoutingStrategy::Normal, true /* avoidTolls */, nullptr, nullptr, penalized}))
         {
@@ -972,15 +984,16 @@ void IndexRouter::AddAlternatives(AlternativesRequest const & request, RouterDel
         m_estimator->SetVoltPenalizedSegments({}, 1.0);
       }
     }
-    std::vector<volt::RouteCandidate> tollFree;
-    for (auto const & s : tollFreeShown)
-      tollFree.push_back(MakeRouteCandidate(s.m_route));
-    // The active route stays first whatever the choice says: the app recommends the toll-free one when the tolls
-    // gain too little (same rule, energy included).
-    for (auto const & c : volt::ChooseRoutes(tollFree, {MakeRouteCandidate(active)}))
+    // The active route stays first regardless of ChooseRoutes' toll recommendation. A single
+    // toll-free result always qualifies. Only two results need ETA and overlap comparisons.
+    if (tollFreeShown.size() < 2)
+      shown = std::move(tollFreeShown);
+    else
     {
-      LOG(LINFO, ("VoltNav route choice:", DebugPrint(c.m_reason), c.m_fromTollAllowed, c.m_idx));
-      if (!c.m_fromTollAllowed)
+      std::vector<volt::RouteCandidate> tollFree;
+      for (auto const & s : tollFreeShown)
+        tollFree.push_back(MakeTollFreeCandidate(s.m_route));
+      for (auto const & c : volt::ChooseRoutes(tollFree, {}))
         shown.push_back(std::move(tollFreeShown[c.m_idx]));
     }
   }
@@ -2192,13 +2205,21 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
                                                                         ProgressPtrT const & progress,
                                                                         double progressCoef)
 {
-  auto itCache = m_cache.insert({{beg, end}, {}});
+  auto itCache = m_cache.try_emplace(std::make_pair(beg, end));
   auto * res = &itCache.first->second;
 
   // Actually, we can (should?) append/push-drop progress even if the route is already in cache,
   // but I'd like to avoid this unnecessary actions here.
   if (itCache.second)
   {
+    // Different leap candidates often use the same border crossings. Prefer any successful
+    // route already found, then skip a repeated failure in this exact graph mode.
+    auto const key = std::make_tuple(beg, end, m_starter.GetGraph().GetMode());
+    if (m_noPath.contains(key))
+    {
+      m_cache.erase(itCache.first);
+      return nullptr;
+    }
     LOG(LDEBUG, ("Calculating sub-route:", beg, end));
     progress->AppendSubProgress({m_starter.GetPoint(beg, true), m_starter.GetPoint(end, true), progressCoef});
 
@@ -2218,7 +2239,8 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
     RoutingResult<JointSegment, RouteWeight> route;
     using AlgoT = AStarAlgorithm<Vertex, Edge, Weight>;
 
-    if (AlgoT().FindPathBidirectional(params, route) == AlgoT::Result::OK)
+    auto const status = AlgoT().FindPathBidirectional(params, route);
+    if (status == AlgoT::Result::OK)
     {
       LOG(LDEBUG, ("Sub-route weight:", route.m_distance));
 
@@ -2231,6 +2253,8 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
     {
       progress->DropLastSubProgress();
 
+      if (status == AlgoT::Result::NoPath && !m_delegate.IsCancelled())
+        m_noPath.insert(key);
       m_cache.erase(itCache.first);
       return nullptr;
     }
@@ -2577,17 +2601,21 @@ bool IndexRouter::AreSpeedCamerasProhibited(NumMwmId mwmID) const
 std::unordered_set<uint64_t> IndexRouter::GetVoltSegmentKeys(Route const & route)
 {
   std::unordered_set<uint64_t> keys;
-  for (auto const & p : MakeRouteCandidate(route).m_pieces)
-    keys.insert(EdgeEstimator::VoltSegmentKey(p.m_key.m_mwmId, p.m_key.m_featureId, p.m_key.m_segmentIdx));
+  for (auto const & rs : route.GetRouteSegments())
+  {
+    auto const & seg = rs.GetSegment();
+    if (seg.IsRealSegment())
+      keys.insert(EdgeEstimator::VoltSegmentKey(seg.GetMwmId(), seg.GetFeatureId(), seg.GetSegmentIdx()));
+  }
   return keys;
 }
 
-volt::RouteCandidate IndexRouter::MakeRouteCandidate(Route const & route)
+volt::RouteCandidate IndexRouter::MakeTollFreeCandidate(Route const & route)
 {
   volt::RouteCandidate candidate;
   candidate.m_etaS = route.GetTotalTimeSec();
   candidate.m_distanceM = route.GetTotalDistanceMeters();
-  candidate.m_minorRoadsM = SummarizeRoute(route).m_minorRoadsM;
+  candidate.m_pieces.reserve(route.GetRouteSegments().size());
   double prevDistM = 0.0;
   for (auto const & rs : route.GetRouteSegments())
   {

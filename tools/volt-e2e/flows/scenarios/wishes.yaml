@@ -42,9 +42,9 @@ tags: [reroute]
     element: ^Plugs, kind of charge and brands$
 - tapOn: ^Plugs, kind of charge and brands$
 - scrollUntilVisible:
-    element: ^Normal \(22 kW or less\)$
+    element: ^Normal .22.kW.or.less.$
     centerElement: true
-- tapOn: ^Normal \(22 kW or less\)$
+- tapOn: ^Normal .22.kW.or.less.$
 - takeScreenshot: wishes-normal
 - tapOn: ^Save$
 - waitForAnimationToEnd

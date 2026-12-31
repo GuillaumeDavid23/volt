@@ -149,11 +149,14 @@ object VoltSmartPanel {
         }
     }
 
-    /** The driver changed what matters to them: the route is chosen again, their earlier pick included. */
+    /**
+     * The driver changed what matters to them: the route is chosen again, their earlier pick included. Plugs, kinds of
+     * charge and brands change the stops themselves: the charges are planned again, unless their inputs are the same.
+     */
     internal fun onPreferences(context: Context) {
         VoltTripVariants.preferencesChanged()
         if (!VoltTripPrep.applies()) VoltDriveRoutes.preferencesChanged(context)
-        VoltTripPrep.notifyChanged()
+        VoltTripPrep.onPricesChanged()
     }
 
     private const val MS = 1000

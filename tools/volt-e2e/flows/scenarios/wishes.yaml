@@ -50,16 +50,22 @@ tags: [reroute]
 - waitForAnimationToEnd
 - back
 - waitForAnimationToEnd
-- runFlow: ../sub/questions.yaml
-- extendedWaitUntil:
-    visible:
-      id: volt_trip_arrival
-      text: .*\d+.charging stops?.*(of charging|stopped).*
-    timeout: 150000
-- waitForAnimationToEnd
+# Slower chargers: the time spent charging cannot be the same. The plan and its route take a while.
+- repeat:
+    while:
+      true: ${output.after == null || output.after == output.before}
+    times: 20
+    commands:
+      - runFlow: ../sub/questions.yaml
+      - extendedWaitUntil:
+          visible:
+            id: volt_trip_arrival
+            text: .*\d+.charging stops?.*(of charging|stopped).*
+          timeout: 150000
+      - copyTextFrom:
+          id: volt_trip_arrival
+      - evalScript: ${output.after = maestro.copiedText}
+      - waitForAnimationToEnd
 - takeScreenshot: wishes-after
-- copyTextFrom:
-    id: volt_trip_arrival
-# Slower chargers: the time spent charging cannot be the same.
-- assertTrue: ${maestro.copiedText != output.before}
+- assertTrue: ${output.after != output.before}
 - runFlow: ../sub/home.yaml

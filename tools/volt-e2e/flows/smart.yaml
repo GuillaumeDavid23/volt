@@ -23,7 +23,8 @@ tags: [e2e, maps]
       id: volt_quick_skip
     timeout: 30000
     optional: true
-- runFlow: sub/questions.yaml
+# The level too, when no flow before gave one.
+- runFlow: sub/level.yaml
 - extendedWaitUntil:
     visible:
       id: volt_smart_sentence

@@ -54,6 +54,18 @@
       android:paddingEnd="@dimen/volt_space_xl"
       android:text="@string/volt_smart_limit_main_roads" />
 
+    <TextView
+      android:id="@+id/volt_smart_charging"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:background="?attr/selectableItemBackground"
+      android:gravity="center_vertical"
+      android:minHeight="@dimen/volt_touch_min"
+      android:paddingHorizontal="@dimen/volt_space_xl"
+      android:text="@string/volt_choice_open"
+      android:textAppearance="@style/Volt.TextAppearance.Body"
+      android:textColor="@color/volt_brand" />
+
     <androidx.appcompat.widget.SwitchCompat
       android:id="@+id/volt_smart_enabled"
       style="@style/Volt.Row.Switch"

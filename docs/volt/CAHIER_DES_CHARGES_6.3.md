@@ -27,6 +27,7 @@ La 6.2 continue sa stabilisation de son côté. Ses branches ne sont jamais modi
 | Limites : arrivée minimale, pause après un temps de conduite, zones à éviter | Réglages existants de la 6.2, pas répétés dans la nouvelle feuille | | Les rassembler |
 | Phrases de gain compréhensibles | Fait | Ordinateur, image | |
 | Stratégies de recharge | Fait | Émulateur (cartes d'un trajet avec recharge) | Téléphone |
+| Prises de la voiture, type de recharge voulu, fast-foods et magasins préférés | Fait | Ordinateur, image | Émulateur, téléphone |
 | Coût détaillé, énergie consommée et dépense en route distinctes | Fait | Ordinateur, image | La valeur de l'énergie restante est calculée, pas affichée |
 | Essence, diesel, hybrides | Fait | Ordinateur | Téléphone |
 | Simulation 110 et 120 km/h | Fait | Ordinateur | Mesure réelle |

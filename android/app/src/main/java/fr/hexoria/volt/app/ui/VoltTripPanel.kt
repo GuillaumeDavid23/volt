@@ -525,6 +525,8 @@ object VoltTripPanel {
             )
         } ?: ctx.getString(R.string.volt_reason_preferred_impossible)
 
+        is ChoiceReason.OtherPower -> ctx.resources.getQuantityString(R.plurals.volt_reason_other_power, r.stops)
+
         is ChoiceReason.OverPriceLimit -> ctx.resources.getQuantityString(R.plurals.volt_reason_over_limit, r.stops)
     }
 

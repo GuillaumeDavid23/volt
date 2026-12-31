@@ -17,6 +17,9 @@ sealed interface ChoiceReason {
 
     /** [stops] stops cost more per kWh than the driver's limit: nothing compatible under it on those legs. */
     data class OverPriceLimit(val stops: Int) : ChoiceReason
+
+    /** [stops] stops give another kind of charge than those wanted: the trip was impossible with these alone. */
+    data class OtherPower(val stops: Int) : ChoiceReason
 }
 
 object ChargeChoiceExplainer {
@@ -41,14 +44,21 @@ object ChargeChoiceExplainer {
         plan: ChargePlan,
     ): List<ChoiceReason> {
         if (plan.stops.isEmpty()) return emptyList()
-        val fastest = planner.plan(route, soc, stations, prefs.copy(choice = FASTEST))
+        val fastest = planner.plan(
+            route,
+            soc,
+            stations,
+            prefs.copy(choice = FASTEST.copy(powers = prefs.choice.powers)),
+        )
         val choice = prefs.choice
         val preferredOnly = if (choice.preferredNetworks.isEmpty()) {
             null
         } else {
             planner.plan(route, soc, stations.filter { choice.isPreferred(it.station.network) }, prefs)
         }
-        return explain(plan, fastest, preferredOnly, choice)
+        val other = plan.stops.count { !choice.wants(it.stationOnRoute.station, planner.profile) }
+        return explain(plan, fastest, preferredOnly, choice) +
+            listOfNotNull(ChoiceReason.OtherPower(other).takeIf { other > 0 })
     }
 
     /**

@@ -1,9 +1,11 @@
 package fr.hexoria.volt.ev
 
+import fr.hexoria.volt.ev.ChargerSummary.PowerClass
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.charge.ChargerFood
 import fr.hexoria.volt.ev.charge.ChargerHours
+import fr.hexoria.volt.ev.charge.FoodPlace
 import fr.hexoria.volt.ev.charge.PassingTimes
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.Money
@@ -74,7 +76,10 @@ data class PlannerPreferences(
      * ([ChargePlan.topUp]); null: skipped or kept as [TopUpChoice.skipped] says.
      */
     val keepLastTopUp: Boolean? = null,
-    /** What the driver wants to eat during a charge ([MealBreak]), no kind when nothing; needs [food]. */
+    /**
+     * What the driver wants to eat during a charge ([MealBreak]), no kind when nothing, and the chains they like to
+     * charge by; needs [food].
+     */
     val meal: MealWish = MealWish(),
     /** Places to eat next to the chargers, added when planning like [pricing]. */
     val food: ChargerFood? = null,
@@ -84,6 +89,15 @@ data class PlannerPreferences(
      */
     val startErrorPercent: Double = 0.0,
 ) {
+    /** The place of a chain the driver likes next to [station], nearest first; [at]: unless known closed then. */
+    fun likedPlace(station: ChargingStation, at: LocalTime? = null): FoodPlace? {
+        if (meal.brands.isEmpty()) return null
+        return food?.near(station.id)?.filter { it.name in meal.brands && (at == null || it.isOpen(at) != false) }
+            ?.minByOrNull { it.metres }
+    }
+
+    internal fun isByBrand(station: ChargingStation, at: LocalTime? = null): Boolean = likedPlace(station, at) != null
+
     /** When the car leaves; null when unknown: the hours of the chargers are then left out of the choice. */
     val departure: LocalTime? get() = departureWeekday?.let { d -> departureMinuteOfDay?.let { LocalTime(d, it) } }
 
@@ -168,7 +182,12 @@ data class PlannerPreferences(
          */
         @JvmStatic
         fun of(choice: ChargeChoicePrefs): PlannerPreferences {
-            val base = PlannerPreferences(choice = choice, strictArrivalReserve = choice.strictReserve)
+            val usual = PlannerPreferences(choice = choice, strictArrivalReserve = choice.strictReserve)
+            val base = if (PowerClass.NORMAL in choice.powers) {
+                usual.copy(minStationPowerKw = ChargeChoicePrefs.NORMAL_MIN_KW)
+            } else {
+                usual
+            }
             val reserve = choice.arrivalReservePercent ?: return base
             return base.copy(
                 arrivalMinSocPercent = reserve,
@@ -309,7 +328,7 @@ data class ChargePlan(
  * is explored too. A charger is only ever a stop where the car really charges: driving through one without
  * charging is the same as not stopping there. Arrival SoC is rounded down, so the plan is conservative.
  */
-class EVRoutePlanner(private val profile: VehicleProfile, private val estimator: EnergyConsumptionEstimator) {
+class EVRoutePlanner(internal val profile: VehicleProfile, private val estimator: EnergyConsumptionEstimator) {
     /**
      * A charger declared closed when the car would be there is left for another one. Declared hours can be wrong: when
      * the trip is impossible without it, or loses one the driver chose, it stays and [ChargeStop.closedThen] says so.
@@ -367,11 +386,15 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             .filter { it.station.powerForKw(profile) >= prefs.minStationPowerKw }
             .filter { it.station.availability != Availability.OUT_OF_SERVICE }
             .filter { it.routeKm in 0.0..routeProfile.lengthKm }
-        // A charger to confirm (ChargerDoubt) only when the confirmed ones do not make the trip, or when chosen.
-        val sure = usable.filter { !it.station.toConfirm || it.station.id in prefs.pinnedStationIds }
-        if (sure.size < usable.size) {
-            val surePlan = planUsable(routeProfile, startSocPercent, candidates.size, sure, prefs, conditions, t0)
-            if (surePlan.feasible && !surePlan.pinnedDropped) return surePlan
+
+        // A charger to confirm (ChargerDoubt) only when the confirmed ones do not make the trip, or when chosen. The
+        // same for a kind of charge the driver does not want.
+        fun chosen(s: StationOnRoute) = s.station.id in prefs.pinnedStationIds
+        val sure = usable.filter { !it.station.toConfirm || chosen(it) }
+        val wanted = sure.filter { prefs.choice.wants(it.station, profile) || chosen(it) }
+        for (among in listOf(wanted, sure).distinctBy { it.size }.filter { it.size < usable.size }) {
+            val plan = planUsable(routeProfile, startSocPercent, candidates.size, among, prefs, conditions, t0)
+            if (plan.feasible && !plan.pinnedDropped) return plan
         }
         return planUsable(routeProfile, startSocPercent, candidates.size, usable, prefs, conditions, t0)
     }
@@ -517,7 +540,10 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
                 // So does the best one with a checked access, when faster ones are all to confirm.
                 val checked = window.filter { it.access == AccessCheck.VERIFIED }
                     .minWithOrNull(compareBy<StationOnRoute> { rank(it) }.thenByDescending { usefulKw(it) })
-                (kept + listOfNotNull(cheapest, checked) + pinned).distinct()
+                // And the best one next to a place the driver likes.
+                val liked = window.filter { prefs.isByBrand(it.station) }
+                    .minWithOrNull(compareBy<StationOnRoute> { rank(it) }.thenByDescending { usefulKw(it) })
+                (kept + listOfNotNull(cheapest, checked, liked) + pinned).distinct()
             }
             .sortedBy { it.routeKm }
     }
@@ -530,6 +556,11 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         val conditions: TripConditions,
     ) {
         private val doubtful = StationAccess.doubtful(stations)
+
+        /** Chargers next to a place the driver likes, not known closed at about that time. */
+        private val byBrand = stations.filter {
+            prefs.isByBrand(it.station, prefs.departure?.plusSeconds(route.secondsBetween(0.0, it.routeKm)))
+        }.map { it.station.id }.toSet()
         private val nodeKm = listOf(0.0) + stations.map { it.routeKm } + route.lengthKm
         private val destination = nodeKm.size - 1
         private val best = HashMap<Long, Double>()
@@ -695,7 +726,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             st.farSide -> FAR_SIDE_PENALTY_S
             st.station.id in doubtful -> DOUBTFUL_ACCESS_PENALTY_S
             else -> 0.0
-        }
+        } + if (byBrand.isEmpty() || st.station.id in byBrand) 0.0 else ChargeChoicePrefs.NOT_PREFERRED_PENALTY_S
 
         private fun build(end: Long): ChargePlan {
             val stops = ArrayList<ChargeStop>()

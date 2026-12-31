@@ -11,8 +11,12 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import app.organicmaps.R
+import com.google.android.material.chip.Chip
 import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.VoltGarage
+import fr.hexoria.volt.app.VoltMealBreak
+import fr.hexoria.volt.ev.ChargerSummary.PowerClass
+import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.charge.ArrivalMargin
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
@@ -115,6 +119,30 @@ class VoltTurnedFormTest {
         val choice = VoltGarage.selected(app)!!.chargeChoice
         assertEquals(other, choice.strategy)
         assertEquals(setOf("Fastned"), choice.preferredNetworks)
+    }
+
+    /** The plugs come from the car, the rest is a wish; what is ticked survives a turn of the phone. */
+    @Test
+    fun thePlugsThePowersAndTheBrandsAreKept() {
+        VoltMealBreak.open(app)
+        val screen = Robolectric.buildActivity(Screen::class.java).setup()
+        VoltChargeChoiceDialog.show(screen.get(), car)
+        fun chip(value: Any) = views(dialog().window!!.decorView).first { it is Chip && it.tag == value } as Chip
+        assertTrue(chip(Connector.CCS).isChecked)
+        assertFalse(chip(Connector.CHADEMO).isChecked)
+        chip(Connector.CHADEMO).isChecked = true
+        chip(Connector.CCS).isChecked = false
+        chip(PowerClass.FAST).isChecked = true
+        val brands = views(dialog().window!!.decorView).last { it.tag is VoltTurnedForm.Held }
+        (brands.tag as VoltTurnedForm.Held).value = "Lidl\nKFC"
+
+        screen.recreate()
+        ok()
+        val saved = VoltGarage.selected(app)!!
+        assertEquals(setOf(Connector.TYPE2, Connector.CHADEMO), saved.battery!!.connectors)
+        assertEquals(setOf(PowerClass.FAST), saved.chargeChoice.powers)
+        assertEquals(setOf("Lidl", "KFC"), VoltMealBreak.brands)
+        VoltMealBreak.brands = emptySet()
     }
 
     @Test

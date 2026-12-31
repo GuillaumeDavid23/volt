@@ -1,5 +1,6 @@
 package fr.hexoria.volt.ev.garage
 
+import fr.hexoria.volt.ev.ChargerSummary.PowerClass
 import fr.hexoria.volt.ev.ChargingCurve
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.VehicleProfile
@@ -168,6 +169,7 @@ object GarageFile {
         c.arrivalReservePercent?.let { append(",\"arrivalReservePercent\":").append(it) }
         if (c.strictReserve) append(",\"strictReserve\":true")
         if (c.hideSlow) append(",\"hideSlow\":true")
+        if (c.powers.isNotEmpty()) append(",\"powers\":").append(names(c.powers.map { it.name }.toSet()))
         append('}')
     }
 
@@ -256,6 +258,7 @@ object GarageFile {
             arrivalReservePercent = positive(m["arrivalReservePercent"]),
             strictReserve = m["strictReserve"] == true,
             hideSlow = m["hideSlow"] == true,
+            powers = names(m["powers"]).mapNotNull { enumOrNull<PowerClass>(it) }.toSet(),
         )
     }
 

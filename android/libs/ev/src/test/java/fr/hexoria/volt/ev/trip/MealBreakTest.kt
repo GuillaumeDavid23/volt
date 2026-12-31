@@ -212,10 +212,10 @@ class MealBreakTest {
         val other = stations.first { it.routeKm in 100.0..200.0 && it.station.id != used.station.id }
         rows += "${other.station.id} F|50|0|Burger|24/7 F|60|0|KFC|24/7"
         val p = prefs(food(*rows.toTypedArray()))
-        val kfc = plan(p.copy(meal = p.meal.copy(brand = "KFC"))).mealStop()!!
+        val kfc = plan(p.copy(meal = p.meal.copy(brands = setOf("KFC")))).mealStop()!!
         assertEquals("KFC", kfc.meal!!.place.name)
         assertEquals(other.station.id, kfc.stationOnRoute.station.id)
-        assertEquals("Burger", plan(p.copy(meal = p.meal.copy(brand = "Quick"))).mealStop()!!.meal!!.place.name)
+        assertEquals("Burger", plan(p.copy(meal = p.meal.copy(brands = setOf("Quick")))).mealStop()!!.meal!!.place.name)
     }
 
     @Test
@@ -231,7 +231,7 @@ class MealBreakTest {
             route,
             stations,
             emptyList(),
-            p.copy(meal = p.meal.copy(brand = "Quick")),
+            p.copy(meal = p.meal.copy(brands = setOf("Quick"))),
             Meal.LUNCH,
         )
         assertEquals("Quick", quick.first().stop.place.name)

@@ -59,6 +59,7 @@ internal object VoltTripInputs {
                 VoltChargeTariffs.generated,
                 VoltChargeAvailability.planVersion,
                 prices(vehicle?.tariffs),
+                VoltVehicle.planningProfile().connectors.sorted().joinToString("+"),
             ).joinToString("/"),
         )
     }

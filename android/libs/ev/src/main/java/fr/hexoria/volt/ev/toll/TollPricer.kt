@@ -31,17 +31,33 @@ class TollPricer(private val grid: TollGrid) {
         departMs: Long,
         momentAt: (timeS: Double) -> TollMoment?,
     ): TollEstimate {
-        val passages = passages(route)
+        val visits = visits(route)
+        // The car leaves at a ramp to charge and comes back by the same one: two passages, read as one otherwise.
+        val twice = visits.fold(ArrayList<Visit>()) { kept, v ->
+            kept.apply { if (lastOrNull()?.let { it.station == v.station && it.number == v.number } != true) add(v) }
+        }.map { Passage(it.station, it.timeS) }
+        val passages = twice.fold(ArrayList<Passage>()) { kept, p ->
+            kept.apply { if (lastOrNull()?.station != p.station) add(p) }
+        }
         return when {
             passages.isEmpty() -> TollEstimate.fromMap(tolledInMap)
+
             tollClass == null -> TollEstimate.Unknown(TollEstimate.NO_CLASS)
-            else -> explain(passages, tollClass, departMs, momentAt)
+
+            else ->
+                twice.takeIf { it.size > passages.size }
+                    ?.let { explain(it, tollClass, departMs, momentAt) as? TollEstimate.Priced }
+                    ?: explain(passages, tollClass, departMs, momentAt)
         }
     }
 
-    /** The stations passed, in driving order; the lanes of one station count once. */
-    internal fun passages(route: List<RoutePoint>): List<Passage> {
-        val nearest = LinkedHashMap<TollGrid.Gate, Pair<Double, Double>>()
+    /** One gate passed; [number] grows each time the car comes back to a ramp [station]. */
+    private class Visit(val station: Int, val number: Int, val timeS: Double)
+
+    /** The gates passed, in driving order. */
+    private fun visits(route: List<RoutePoint>): List<Visit> {
+        val nearest = LinkedHashMap<Pair<TollGrid.Gate, Int>, Pair<Double, Double>>()
+        val lastSeen = HashMap<Int, Pair<Int, Double>>()
         for ((a, b) in route.zipWithNext()) {
             val perLon = M_PER_LAT * cos(a.lat * PI / HALF_TURN)
             val dx = (b.lon - a.lon) * perLon
@@ -53,14 +69,20 @@ class TollPricer(private val grid: TollGrid) {
                 val y = (gate.lat - a.lat) * M_PER_LAT
                 val t = ((x * dx + y * dy) / (length * length)).coerceIn(0.0, 1.0)
                 val far = hypot(x - t * dx, y - t * dy)
-                val best = nearest[gate]
-                if (far <= gate.toleranceM && (best == null || far < best.first)) {
-                    nearest[gate] = far to a.timeS + t * (b.timeS - a.timeS)
+                if (far > gate.toleranceM) continue
+                val atM = a.distM + t * (b.distM - a.distM)
+                val (number, seenM) = lastSeen[gate.station] ?: (0 to atM)
+                val back = atM - seenM > BACK_M && grid.stations[gate.station].kind == TollStation.Kind.RAMP
+                val visit = if (back) number + 1 else number
+                lastSeen[gate.station] = visit to maxOf(atM, seenM)
+                val best = nearest[gate to visit]
+                if (best == null || far < best.first) {
+                    nearest[gate to visit] = far to a.timeS + t * (b.timeS - a.timeS)
                 }
             }
         }
-        return nearest.entries.sortedBy { it.value.second }.map { Passage(it.key.station, it.value.second) }
-            .fold(ArrayList()) { kept, p -> kept.apply { if (lastOrNull()?.station != p.station) add(p) } }
+        return nearest.entries.sortedBy { it.value.second }
+            .map { (key, value) -> Visit(key.first.station, key.second, value.second) }
     }
 
     private fun gatesAround(a: RoutePoint, b: RoutePoint): List<TollGrid.Gate> {
@@ -139,5 +161,8 @@ class TollPricer(private val grid: TollGrid) {
         const val HALF_TURN = 180.0
         const val CELLS_PER_DEGREE = 50.0
         const val HALF_CENT = 0.005
+
+        /** Road driven between two passages at one ramp: its lanes are all within a few tens of metres. */
+        const val BACK_M = 300.0
     }
 }

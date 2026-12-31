@@ -48,6 +48,18 @@ object VoltTolls {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Request, TollEstimate?>) = size > KEPT
     }
     private const val LOAD = 0.75f
+
+    /** A proposed route, by its length and time without any stop, and the chargers on the way. */
+    private data class Through(val meters: Double, val seconds: Double, val stations: List<String>)
+
+    /**
+     * The routes built through their chargers, few and large. The toll can depend on where the car leaves to charge:
+     * once known, a card keeps it when the driver looks at another route.
+     */
+    private val built = object : LinkedHashMap<Through, DoubleArray>(KEPT_BUILT, LOAD, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Through, DoubleArray>) = size > KEPT_BUILT
+    }
+    private const val KEPT_BUILT = 6
     private val waiting = LinkedHashMap<Any, () -> Unit>()
 
     /** Toll of the route on display, tolled in the map; null while it is worked out. */
@@ -57,13 +69,17 @@ object VoltTolls {
     /** Toll of a proposed route, as [TripOption.tollPrice]: null while it is worked out or when nothing is known. */
     fun of(context: Context, option: TripOption): TollEstimate? {
         if (option.toll !is TollInfo.Tolled) return null
+        val direct = VoltRouteAlternatives.profile(option)
+        val through = direct?.takeIf { it.size >= STRIDE && option.stops.isNotEmpty() }?.let { p ->
+            val last = p.size - STRIDE
+            Through(p[last + DIST], p[last + TIME], option.stops.map { it.charge.stationOnRoute.station.id })
+        }
         val profile = when {
             // The route really built, charging stops included: leaving the motorway to charge can change the toll.
-            option.active && option.checked -> Framework.nativeGetRouteEnergyProfile()
+            option.active && option.checked ->
+                Framework.nativeGetRouteEnergyProfile()?.also { if (through != null) built[through] = it }
 
-            else ->
-                VoltRouteAlternatives.profile(option)
-                    ?: Framework.nativeGetRouteVariantEnergyProfile(option.variant)
+            else -> through?.let(built::get) ?: direct ?: Framework.nativeGetRouteVariantEnergyProfile(option.variant)
         }
         return profile?.let { estimate(context, it, VoltGarage.selected(context)?.effectiveTollClass()?.value) }
     }
@@ -80,6 +96,7 @@ object VoltTolls {
     @VisibleForTesting
     internal fun forgetForTests() {
         done.clear()
+        built.clear()
         waiting.clear()
     }
 

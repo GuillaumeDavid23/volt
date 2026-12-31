@@ -7,6 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from work import WORK
 import json
 import math
+import urllib.request
 from pricer import G
 
 ROUTES = [
@@ -27,6 +28,12 @@ ENGINE = {
     "Abbeville-LeHavre VoltNav": "abbeville-lehavre.txt",
     "LeHavre-Abbeville VoltNav": "lehavre-abbeville.txt",
 }
+# Leaving the motorway in the town in the middle, to charge, then coming back by the same station
+STOPS = {
+    "Paris-Roye-Lille": "2.3522,48.8566;2.7905,49.6995;3.0573,50.6292",
+    "Abbeville-Berck-Boulogne": "1.8340,50.1056;1.5700,50.4080;1.6138,50.7256",
+}
+OSRM = "https://router.project-osrm.org/route/v1/driving/%s?overview=full&geometries=geojson"
 
 
 def near(p):
@@ -34,7 +41,10 @@ def near(p):
 
 
 def osrm(r):
-    j = json.load(open(f"{WORK}/t/{r}.json"))["routes"][0]
+    if r in STOPS:
+        j = json.load(urllib.request.urlopen(OSRM % STOPS[r]))["routes"][0]
+    else:
+        j = json.load(open(f"{WORK}/t/{r}.json"))["routes"][0]
     line = [(y, x) for x, y in j["geometry"]["coordinates"]]
     v = j["distance"] / j["duration"]
     c = [0]
@@ -70,7 +80,7 @@ out = open(sys.argv[1], "w")
 out.write(
     "# Points of public routes between towns, near toll stations only: name, then lat lon distM timeS. Geometry: OpenStreetMap contributors (ODbL), OSRM; those named VoltNav come from the engine of the app.\n"
 )
-for r in ROUTES:
+for r in [*ROUTES, *STOPS]:
     write(r, osrm(r))
 for r, name in ENGINE.items():
     write(r, engine(name))

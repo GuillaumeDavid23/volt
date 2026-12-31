@@ -21,7 +21,8 @@ Dans l'APK : `android/app/src/main/assets/volt/`. Lu par `TollTariffFile`, qui r
 2. Système ouvert : la barrière a son prix. Système fermé : le prix va d'une gare à une autre ; une barrière peut finir un tronçon et commencer le suivant.
 3. On garde la lecture qui laisse le moins de gares sans explication, puis celle qui compte le moins de péages : un prix publié de A à C l'emporte sur A–B plus B–C. Rien n'est donc compté deux fois.
 4. Deux lectures aussi bonnes mais de prix différents : prix inconnu. Une partie seulement des gares a un prix : montant partiel, présenté comme tel.
-5. L'heure et la date retenues sont celles du passage à la gare.
+5. Sortir à une bretelle pour recharger et revenir par la même (plus de 300 m de route entre les deux) compte pour deux passages : un tronçon finit, un autre commence. Si cette lecture n'a pas de prix complet, celle à un seul passage est gardée.
+6. L'heure et la date retenues sont celles du passage à la gare.
 
 Classe du véhicule : celle que le conducteur choisit dans « Prix », sinon celle que donnent sa hauteur et son poids. Presque toutes les voitures du catalogue sont sans hauteur : une voiture ordinaire est alors comptée en classe 1, et le détail affiche « classe 1 supposée ». Les fourgons et camping-cars sans hauteur connue restent sans classe : l'application demande de la choisir, le prix reste inconnu.
 
@@ -48,7 +49,7 @@ A28 Alençon–Rouen (ALIS) : ses gares figurent dans la grille Cofiroute.
 - Dans chaque grille : classe 5 ≤ 1 ≤ 2 ≤ 3 ≤ 4, et le même prix dans les deux sens.
 - 143 trajets entre villes : 140 entièrement chiffrés, les autres passent par une gare sans tarif ou mal lue. Ces trajets viennent d'un autre calculateur (OSRM), pas du moteur de VoltNav.
 - 9 trajets à péage calculés par le moteur de VoltNav entre villes de la Somme, du Pas-de-Calais et de Normandie : tous chiffrés, dont Abbeville–Le Havre à 9,50 € dans les deux sens. Le reste du pays n'a pas été vérifié avec ce moteur.
-- `TollTariffFileTest` rejoue 13 de ces trajets avec le code de l'application. Référence : A29 de Saint-Saëns (A28) au Havre (A131), 9,50 € en classe 1 dans les deux sens.
+- `TollTariffFileTest` rejoue 13 de ces trajets avec le code de l'application, et deux trajets qui sortent recharger et reviennent par la même gare. Référence : A29 de Saint-Saëns (A28) au Havre (A131), 9,50 € en classe 1 dans les deux sens.
 
 Ces contrôles comparent les prix aux grilles, pas à un ticket de péage : aucun trajet réel n'a encore été vérifié.
 

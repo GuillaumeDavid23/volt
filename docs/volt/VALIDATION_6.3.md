@@ -117,6 +117,14 @@ Moteur `36f03560d`, application `06024796b`, correction de style `32efecf63`, co
 - Vu dans les deux versions, sans rapport avec la PR : le prix d'une carte peut changer d'environ 1 € quand on choisit son itinéraire, et un péage « inconnu » devient connu après le choix de l'autre itinéraire.
 - Rien sur téléphone, dans Android Auto ou en voiture.
 
+## Prix des cartes avec recharge, 31/12
+
+Les deux écarts vus pendant la validation de la PR 416 venaient du péage, pas de l'énergie.
+
+- Paris-Lille, péage « inconnu » : la voiture sort de l'A1 à Roye pour recharger et reprend l'autoroute à la même gare. Le calcul n'y voyait qu'un passage et ne trouvait aucun prix. Il compte maintenant Chamant-Roye puis Roye-Fresnes, 17,30 €, contre 18,90 € sans sortir. Le défaut existe aussi en 6.2.
+- Abbeville-Boulogne, 1 € d'écart : par la borne, la voiture entre à Abbeville-Est (10,30 €) et non à Abbeville-Nord (9,30 €). Le premier prix est une estimation sans le détour. Il peut encore changer au premier choix de la carte, une fois la route construite par la borne ; ensuite la carte garde ce vrai prix quand le conducteur regarde un autre itinéraire.
+- Vérifié sur ordinateur : `TollTariffFileTest` (deux trajets avec sortie et retour, tracés OSRM), `TollPricerTest`, `VoltTollsTest`. Pas rejoué sur émulateur. Absent de l'AAB 30524318 et de l'essai 7.
+
 ## Protocole d'essai sur téléphone
 
 1. Installer « VoltNav 6.3 ». L'application 6.2 doit rester en place, avec ses réglages.

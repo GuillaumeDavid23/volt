@@ -26,7 +26,7 @@ class SearchDedupFoldTest {
         val letters = "aZ09 -'’éÉçÇœßİıK\u0301\u030AÅ東Ωñ.,\t😀"
         val random = Random(63)
         repeat(20_000) {
-            val name = String(CharArray(random.nextInt(0, 14)) { letters[random.nextInt(letters.length)] })
+            val name = (0 until random.nextInt(0, 14)).map { letters.random(random) }.joinToString("")
             assertEquals(name, before(name), SearchDedup.fold(name))
         }
     }

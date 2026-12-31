@@ -1,0 +1,24 @@
+# The next appointment is on the bar of the map; a place without a number is left to the driver, in the search.
+appId: fr.hexoria.volt.debug
+name: An appointment with the name of a place
+tags: [reroute]
+---
+- launchApp
+- runFlow: ../sub/home.yaml
+- extendedWaitUntil:
+    visible: ^Workshop(.|\n)*
+    timeout: 15000
+- takeScreenshot: agenda-shortcut
+- tapOn:
+    id: volt_home_handle
+- extendedWaitUntil:
+    visible: ^Library$
+    timeout: 15000
+- tapOn: ^Library$
+- extendedWaitUntil:
+    visible: Bibliotheque Abbeville
+    timeout: 20000
+- assertNotVisible: ^To Library.*
+- takeScreenshot: agenda-search
+- back
+- runFlow: ../sub/home.yaml

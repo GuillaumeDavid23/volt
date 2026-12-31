@@ -2,7 +2,7 @@
 
 Demande de Guillaume du 31/12/2026 : lire l'agenda du téléphone et, quand un rendez-vous a un lieu noté, y aller directement.
 
-**État : codé, tests automatiques sur ordinateur seulement. Jamais essayé sur téléphone ni sur émulateur, avec un vrai agenda.**
+**État : codé, tests automatiques sur ordinateur. Essai sur émulateur écrit (`tools/volt-e2e/scenarios/agenda.sh`, agenda inventé), résultat dans `VALIDATION_6.3.md`. Jamais essayé sur téléphone, avec un vrai agenda.**
 
 ## Ce que voit le conducteur
 

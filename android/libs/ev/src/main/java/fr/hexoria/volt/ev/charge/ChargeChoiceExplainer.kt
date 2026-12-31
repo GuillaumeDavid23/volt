@@ -17,12 +17,6 @@ sealed interface ChoiceReason {
 
     /** [stops] stops cost more per kWh than the driver's limit: nothing compatible under it on those legs. */
     data class OverPriceLimit(val stops: Int) : ChoiceReason
-
-    /** Charging at the driver's own preferred chargers takes [extraS] more. */
-    data class FavouriteCosts(val extraS: Double) : ChoiceReason
-
-    /** The preferred charger [name] is near the route, but stopping there asks for too long, or for one more stop. */
-    data class FavouriteLeft(val name: String) : ChoiceReason
 }
 
 object ChargeChoiceExplainer {
@@ -86,12 +80,6 @@ object ChargeChoiceExplainer {
             val over = chosen.stops.count { s -> s.price?.takeIf { it.known }?.eurPerKwh?.let { it > limit } == true }
             if (over > 0) reasons += ChoiceReason.OverPriceLimit(over)
         }
-        return reasons + favourites(chosen, prefs)
-    }
-
-    private fun favourites(chosen: ChargePlan, prefs: ChargeChoicePrefs): List<ChoiceReason> {
-        val costs = ChoiceReason.FavouriteCosts(chosen.favouriteExtraS).takeIf { it.extraS >= MIN_S }
-        val left = chosen.favouritesLeft.mapNotNull { prefs.favouriteStations[it]?.let(ChoiceReason::FavouriteLeft) }
-        return listOfNotNull(costs) + left
+        return reasons
     }
 }

@@ -9,7 +9,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import app.organicmaps.R
 import app.organicmaps.sdk.bookmarks.data.MapObject
-import fr.hexoria.volt.app.VoltFavouriteChargers
 import fr.hexoria.volt.app.VoltRouteCharging
 import fr.hexoria.volt.app.VoltStationClock
 import fr.hexoria.volt.ev.ChargerNames
@@ -63,7 +62,6 @@ object VoltChargerCard {
         renderCompatibility(card.findViewById(R.id.volt_charger_compatibility), summary)
         renderVehicleLimit(card.findViewById(R.id.volt_charger_vehicle_limit), summary)
         renderOthers(card.findViewById(R.id.volt_charger_others), summary.others)
-        renderFavourite(card.findViewById(R.id.volt_charger_favourite), summary.station)
         val details = card.findViewById<TextView>(R.id.volt_charger_details)
         details.text = details(ctx, summary)
         details.isVisible = details.text.isNotEmpty()
@@ -71,16 +69,6 @@ object VoltChargerCard {
             ctx.getString(R.string.volt_charger_source)
         } else {
             ctx.getString(R.string.volt_charger_source_dated, packDate)
-        }
-    }
-
-    private fun renderFavourite(button: TextView, station: ChargingStation) {
-        val ctx = button.context
-        button.isVisible = VoltFavouriteChargers.canPrefer(ctx, station)
-        button.text = VoltFavouriteChargers.action(ctx, station)
-        button.setOnClickListener {
-            VoltFavouriteChargers.toggle(ctx, station)
-            renderFavourite(button, station)
         }
     }
 

@@ -66,21 +66,19 @@ class ChargeStrategies(private val study: ElectricStudy) {
 
     internal fun wishes(way: ChargeWay): PlannerPreferences {
         val base = study.prefs
-        // A way that promises time, money or no detour keeps that promise rather than the preferred chargers.
-        val free = base.choice.copy(favouriteStations = emptyMap())
         return when (way) {
             ChargeWay.PLANNED -> base
 
-            ChargeWay.QUICKEST -> base.copy(extraStopPenaltyS = 0.0, choice = free.copy(secondsPerEuro = 0.0))
+            ChargeWay.QUICKEST -> base.copy(extraStopPenaltyS = 0.0, choice = base.choice.copy(secondsPerEuro = 0.0))
 
             ChargeWay.FEWER_STOPS -> base.copy(extraStopPenaltyS = FEWER_STOPS_S)
 
             ChargeWay.CHEAPEST -> base.copy(
                 extraStopPenaltyS = CHEAP_STOP_S,
-                choice = free.copy(secondsPerEuro = TripStyle.ECONOMY.secondsPerEuro),
+                choice = base.choice.copy(secondsPerEuro = TripStyle.ECONOMY.secondsPerEuro),
             )
 
-            ChargeWay.NO_DETOUR -> base.copy(choice = free.copy(maxDetourMin = NO_DETOUR_MIN))
+            ChargeWay.NO_DETOUR -> base.copy(choice = base.choice.copy(maxDetourMin = NO_DETOUR_MIN))
 
             ChargeWay.CHARGE_THERE -> base.copy(
                 arrivalMinSocPercent = minOf(base.arrivalMinSocPercent, base.stationMinSocPercent),

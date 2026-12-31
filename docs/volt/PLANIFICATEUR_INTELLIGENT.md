@@ -63,18 +63,6 @@ La carte « Le moins cher » n'existe que si le prix de chaque itinéraire est c
 
 Mêmes bornes, mêmes réserves et même contrôle que le plan affiché. Une façon de recharger n'est proposée que si elle tient sa promesse : moins chère sur l'ensemble du trajet et moins à payer en route ; au moins 3 minutes gagnées ; un arrêt de moins. Une borne en panne ou inconnue garde les règles de la 6.2. Aucune disponibilité future n'est promise.
 
-## Bornes préférées
-
-« Préférer cette borne », sur la fiche d'une borne ou dans les détails d'un arrêt, la garde pour tous les trajets du véhicule (`ChargeChoicePrefs.favouriteStations`, dans le fichier du garage). La liste se corrige dans les préférences de recharge.
-
-- `FavouriteChargers` (libs/ev) fait d'abord le plan sans préférence, puis le refait en passant par la borne préférée. Elle est prise si le trajet ne demande aucun arrêt de plus et dure au plus 10 minutes de plus en tout. Les 10 minutes sont un choix de VoltNav.
-- Trois bornes préférées au plus sont essayées par trajet, les plus proches de la route.
-- « Remplacer » et « Retirer » l'emportent pour le trajet en cours. Une borne en panne, fermée à l'heure de passage ou située de l'autre côté de l'autoroute n'est pas prise.
-- Le temps ajouté est dit. Si la borne préférée est près de la route mais n'est pas prise, c'est dit aussi.
-- Les autres façons de recharger « plus rapide », « moins cher » et « sans détour » n'en tiennent pas compte : elles tiennent leur propre promesse.
-- Le bouton n'est pas proposé sous 40 kW utiles à la voiture : la préparation d'un trajet n'utilise jamais ces bornes.
-- Limite : la borne est reconnue par son identifiant IRVE. Si l'opérateur le change, il faut la choisir de nouveau.
-
 ## Aires de repos
 
 Pendant le guidage sur une route parcourue à 90 km/h ou plus, le panneau du bas montre la prochaine aire : « Aire du Test · 12 km ». Réglage « Aires de repos sur la route », allumé au départ.

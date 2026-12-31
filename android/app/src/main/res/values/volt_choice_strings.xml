@@ -29,12 +29,4 @@
     <item quantity="one">No compatible charger under your price limit on one part of the trip.</item>
     <item quantity="other">No compatible charger under your price limit on some parts of the trip.</item>
   </plurals>
-  <string name="volt_favourite_add">Prefer this charger</string>
-  <string name="volt_favourite_remove">No longer prefer this charger</string>
-  <string name="volt_favourite_mine">One of your preferred chargers</string>
-  <string name="volt_favourite_list">Preferred chargers</string>
-  <string name="volt_favourite_none">None</string>
-  <string name="volt_favourite_note">To add one, touch a charger on the map, then “Prefer this charger”. VoltNav stops there when the trip gets at most %1$s longer, without one more stop.</string>
-  <string name="volt_reason_favourite">Charging at your preferred charger makes the trip %1$s longer.</string>
-  <string name="volt_reason_favourite_left">Your preferred charger %1$s is near the route, but stopping there would take over %2$s more, or one more stop.</string>
 </resources>

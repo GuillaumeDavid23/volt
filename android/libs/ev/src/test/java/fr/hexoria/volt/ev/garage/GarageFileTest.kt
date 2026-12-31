@@ -91,7 +91,6 @@ class GarageFileTest {
             arrivalReservePercent = 20.0,
             strictReserve = true,
             hideSlow = true,
-            favouriteStations = mapOf("FR1" to "Aire \"du Test\"", "FR2" to "Parking"),
         )
         val back = GarageFile.parse(GarageFile.toJson(Garage().put(kona.copy(chargeChoice = choice))))
         assertEquals(choice, back.vehicle(kona.id)!!.chargeChoice)

@@ -2,7 +2,7 @@
 
 Demande de Guillaume du 31/12/2026, d'après un retour de testeur : annoncer les aires sur autoroute, seulement sur un long trajet, en disant si on peut y recharger, manger, etc.
 
-**État : codé, tests automatiques sur ordinateur et contrôle du bon côté sur de vraies cartes. Jamais essayé sur téléphone, Android Auto ou voiture.**
+**État : codé, tests automatiques sur ordinateur et contrôle du bon côté sur de vraies cartes, entendu et vu sur émulateur le 31/12 ([VALIDATION_6.3.md](VALIDATION_6.3.md)). Jamais essayé sur téléphone, Android Auto ou voiture.**
 
 ## Ce que voit et entend le conducteur
 

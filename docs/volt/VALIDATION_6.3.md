@@ -133,6 +133,17 @@ Les deux écarts vus pendant la validation de la PR 416 venaient du péage, pas 
 - Rejeu : question d'Android, rendez-vous affichés, adresse complète ouverte en un appui et heure de départ pour arriver avant le rendez-vous vus sur les captures. Raccourci sur la carte puis recherche pour un lieu sans adresse : réussi. L'essai de l'adresse reste rouge sur sa dernière ligne : il attendait « Leaving », l'écran dit « Departure … to arrive before … ». Corrigé, pas rejoué.
 - Jamais essayé sur téléphone, Android Auto ou voiture, ni avec un vrai agenda.
 
+## Aires d'autoroute et préférences de recharge (PR 421 et 420), 31/12
+
+- Ordinateur, les deux ensemble : 3079 tests Kotlin et Java, 210 tests Python, styles réussis ; 696 tests rejoués après la correction ci-dessous.
+- Émulateur, `44b100b17`, exécution 53002963979 : trois trajets entiers réussis. Amiens-Le Havre dure moins de 2 h : rien n'est dit sans véhicule ni en thermique. En électrique, avec une recharge, une aire est dite.
+- Lille-Paris, 130 km roulés plus vite que la réalité (exécution 53010476996) : quatre aires dites en thermique, trois en électrique, chacune une seule fois, à 10 km. La recharge n'est citée que pour la voiture électrique, le carburant que pour la thermique. Une aire de repos simple n'est montrée qu'à l'écran.
+- Défaut trouvé et corrigé : changer le type de recharge depuis la préparation du trajet ne recalculait pas les arrêts. Rejoué (exécution 53012847375) : « Normale » demandée, la recharge passe d'une borne de 100 kW (15 min) à une borne de 22 kW (1 h 05).
+- Reprise après coupure : premier passage en échec, l'essai appuyait sur « Démarrer » encore gris. Rejouée seule, réussie. Agenda, conduite, hybride, redémarrage, autre itinéraire et thermique réussis. Passage nuit et jour : une capture blanche sur 12 dans chaque sens, comme en 6.2.
+- L'essai de l'écran des préférences a réussi ses contrôles, puis a échoué en quittant l'écran, une feuille restant ouverte. Corrigé dans l'essai, pas rejoué.
+- Pas essayé sur émulateur : le choix des enseignes et celui des prises. Rien sur téléphone, Android Auto ou en voiture.
+- Absent de l'AAB 30524922. Présent dans l'APK d'essai 9 (30525232).
+
 ## Protocole d'essai sur téléphone
 
 1. Installer « VoltNav 6.3 ». L'application 6.2 doit rester en place, avec ses réglages.

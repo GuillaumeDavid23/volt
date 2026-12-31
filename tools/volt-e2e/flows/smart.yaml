@@ -89,5 +89,7 @@ tags: [e2e, maps]
     checked: true
 - tapOn: ^Fast .22.to.150.kW.$
 - tapOn: ^Save$
+- waitForAnimationToEnd
 - back
+- waitForAnimationToEnd
 - runFlow: sub/home.yaml

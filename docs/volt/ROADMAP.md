@@ -541,7 +541,7 @@ Demandé par Guillaume le 22/12/2026, en parallèle de l'Alpha 5. Description et
 
 ## Aires d'autoroute annoncées (demandé le 31/12/2026)
 
-- 🟡 Sur un long trajet, prochaine aire à l'écran et à la voix, avec recharge, restauration, carburant et toilettes ([MOTORWAY_AREAS.md](MOTORWAY_AREAS.md)) : codé, testé sur ordinateur seulement, jamais essayé sur téléphone ni en voiture
+- 🟡 Sur un long trajet, prochaine aire à l'écran et à la voix, avec recharge, restauration, carburant et toilettes ([MOTORWAY_AREAS.md](MOTORWAY_AREAS.md)) : codé, testé sur ordinateur et sur émulateur, jamais essayé sur téléphone ni en voiture
 - ⬜ Écran Android Auto, iPhone
 
 ## Alpha 6 : testeurs Android par Google Play, télémétrie

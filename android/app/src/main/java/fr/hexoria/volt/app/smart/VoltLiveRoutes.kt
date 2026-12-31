@@ -51,6 +51,9 @@ internal object VoltLiveRoutes {
     private var driven: List<RoutePoint>? = null
     private var lookedMs: Long? = null
     private var looking = false
+
+    /** What was found last, for the log. */
+    private var told = 0
     private var listening = false
 
     /** The route the driver just took, until it is there. */
@@ -86,6 +89,8 @@ internal object VoltLiveRoutes {
             main.post {
                 looking = false
                 // Built again meanwhile: this says nothing of the new route.
+                if (found.size != told) Log.i(TAG, "Of ${routes.size} routes, worth taking now: $found")
+                told = found.size
                 if (route === driven) propose(context, found, now) else none(now)
             }
         }

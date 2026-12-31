@@ -1,7 +1,7 @@
 ---
 title: "Politique de confidentialité"
 description: "Ce que VoltNav fait de vos données : ce qui reste sur votre téléphone, ce qui part vers des services tiers, vos droits."
-updated: 2026-12-29
+updated: 2026-12-31
 status: valide
 ---
 
@@ -12,6 +12,7 @@ status: valide
 - Vous pouvez, séparément, **participer à l'amélioration de VoltNav** en choisissant un par un les types de mesures envoyées à Hexoria. Tout est éteint au départ et se coupe à tout moment.
 - Ces données sont **pseudonymisées, pas anonymes** : Hexoria peut relier les mesures d'un téléphone à son profil.
 - Pour la météo, VoltNav envoie des zones approximatives (environ 10 km) le long de votre trajet à l'institut météorologique norvégien. Ce service se coupe dans les réglages.
+- À partir de la version 6.3, si vous l'autorisez, VoltNav lit l'**agenda** de votre téléphone pour vous proposer vos prochains rendez-vous comme destinations. Votre agenda n'est pas envoyé à Hexoria.
 - Toutes les connexions sont chiffrées (HTTPS). Ni publicité, ni traceur publicitaire, ni revente de données.
 - Pour toute demande, y compris la suppression de vos données : contact@hexoria.fr, ou la page [Supprimer vos données](/suppression-donnees).
 
@@ -46,6 +47,7 @@ Les données suivantes sont créées et gardées dans le stockage de l'applicati
 | Votre position | Afficher la carte, calculer l'itinéraire, vous guider. |
 | Vos lieux enregistrés (Domicile, Travail, favoris, listes) | Les retrouver et y aller rapidement. |
 | L'historique de recherche | Vous reproposer vos recherches récentes. Il reste sur le téléphone, même si la recherche sur Internet est activée. |
+| Vos prochains rendez-vous qui ont un lieu, si vous autorisez l'accès à l'agenda (voir section 4 bis) | Vous les proposer comme destinations. VoltNav les lit sans les copier ; seul un trajet que vous ouvrez garde le titre et le lieu du rendez-vous. |
 | Les traces que vous enregistrez | Seulement si vous lancez vous-même l'enregistrement d'une trace. |
 | Vos véhicules (modèle, capacité de batterie, type de chauffage, consommation, prix de l'électricité) | Les estimations d'énergie, de recharge et de coût. |
 | Le niveau de batterie saisi ou lu, la consommation apprise | Estimer l'autonomie et l'arrivée, et les améliorer au fil des trajets. La consommation apprise se remet à zéro depuis la fiche du véhicule. |
@@ -65,6 +67,16 @@ VoltNav demande l'accès à la position précise pour la carte et le guidage. Il
 La position est calculée par Android. Sur les téléphones équipés des services Google Play, elle peut être fournie par le service de localisation de Google (« Fused Location Provider »), que vous pouvez désactiver dans Réglages, Confidentialité, « Services de localisation de Google Play ». Le traitement fait par Google pour fournir ce service relève de la politique de confidentialité de Google.
 
 VoltNav n'envoie votre position à aucun serveur, sauf sous une forme approximative pour la météo et la recherche sur Internet (section 6), et si vous choisissez « Traces détaillées » ou joignez votre position à un signalement (section 12).
+
+## 4 bis. Agenda (à partir de la version 6.3)
+
+L'accès à l'agenda est facultatif. Android vous le demande seulement quand vous appuyez sur « Afficher mes rendez-vous ici ». Si vous refusez, VoltNav fonctionne de la même façon, sans vos rendez-vous.
+
+- **Ce que VoltNav lit** : dans les agendas affichés sur votre téléphone, le titre, le lieu, les heures et l'état (annulé, refusé) des événements en cours et des 14 prochains jours. Seuls ceux qui ont un lieu vous sont proposés. Ni la description ni la liste des participants ne sont lues.
+- **Ce que VoltNav n'en fait pas** : il ne modifie jamais votre agenda, n'en garde pas de copie et ne l'envoie pas à Hexoria.
+- **Quand vous ouvrez un rendez-vous** : son adresse est d'abord cherchée sur votre téléphone. Le trajet préparé suit ensuite les mêmes règles que les autres : il peut garder sur le téléphone le titre et le lieu du rendez-vous.
+- **Ce qui peut partir** : si l'adresse n'est pas reconnue avec certitude, ou si le lieu n'est qu'un nom, la recherche s'ouvre avec ce texte. Il est alors envoyé comme une recherche tapée, seulement si vous avez activé « Recherche sur Internet » (section 6). Comme pour tout trajet, un signalement ne contient la destination que si vous la joignez vous-même (section 12).
+- **Arrêter** : dans Réglages, Données et confidentialité, « Rendez-vous de l'agenda », ou en retirant l'autorisation dans les réglages Android. L'agenda n'est alors plus lu.
 
 ## 5. Données du véhicule et OBD2
 
@@ -91,7 +103,7 @@ Chaque connexion se fait en HTTPS. Chaque service contacté reçoit au minimum l
 | Prix des carburants | Au plus une fois par heure, seulement si le véhicule choisi consomme du carburant | Aucune position : fichier national. La demande porte l'identifiant d'accès du téléphone s'il en a un (invitation ou profil). Le service n'est fourni qu'aux testeurs invités : une demande sans invitation est refusée. | Serveur d'Hexoria (volt.hexoria.fr) |
 | Voix VoltNav Natural | Seulement si vous la téléchargez (éteinte par défaut) | Aucune donnée en dehors de l'adresse IP | GitHub et Hugging Face |
 | Fond satellite | Seulement si vous saisissez vous-même l'adresse d'un serveur | Coordonnées des tuiles de la zone affichée | Le serveur que vous avez choisi |
-| Recherche sur Internet | Pendant que vous tapez une recherche, seulement si vous l'avez activée | Le texte tapé et une zone approximative autour de vous (environ 5 km) ; aucun identifiant, aucun historique | Serveur d'Hexoria (volt.hexoria.fr), qui transmet le texte seul au service de géocodage de la Géoplateforme (IGN) |
+| Recherche sur Internet | Pendant que vous tapez une recherche, ou quand le lieu d'un rendez-vous s'ouvre dans la recherche, seulement si vous l'avez activée | Le texte de la recherche et une zone approximative autour de vous (environ 5 km) ; aucun identifiant, aucun historique | Serveur d'Hexoria (volt.hexoria.fr), qui transmet le texte seul au service de géocodage de la Géoplateforme (IGN) |
 
 Les noms de régions de cartes peuvent révéler une zone qui vous intéresse ; la zone météo indique approximativement votre trajet. Ni Hexoria ni ces services ne reçoivent de VoltNav votre position précise, votre nom ou vos lieux enregistrés.
 
@@ -109,6 +121,7 @@ Les noms de régions de cartes peuvent révéler une zone qui vous intéresse ; 
 |---|---|---|
 | Position et données locales | Faire fonctionner la carte, le guidage et les estimations que vous demandez | Exécution du service que vous utilisez (art. 6.1.b) ; ces données ne quittent pas votre téléphone |
 | Zone météo envoyée à MET Norway | Améliorer l'estimation de la batterie à l'arrivée | Intérêt légitime d'Hexoria à fournir des estimations fiables (art. 6.1.f) ; vous pouvez vous y opposer à tout moment en coupant « Météo en ligne ». |
+| Rendez-vous de l'agenda | Vous les proposer comme destinations | Consentement (art. 6.1.a), donné par l'autorisation Android et retirable à tout moment ; l'agenda ne quitte pas votre téléphone, sauf le texte d'un lieu ouvert dans la recherche sur Internet (section 4 bis) |
 | Recherche sur Internet | Trouver des adresses et des lieux absents du téléphone | Consentement (art. 6.1.a), retirable à tout moment |
 | Adresse IP reçue par les serveurs contactés | Acheminer la demande | Intérêt légitime (art. 6.1.f) ; chaque service est responsable de ses propres journaux |
 | Profil (pseudo, e-mail facultatif, accès des téléphones) | Vous reconnaître d'un téléphone à l'autre, vous permettre de participer et de gérer vos données | Exécution du service que vous demandez en créant le profil (art. 6.1.b) |
@@ -262,4 +275,4 @@ VoltNav est une application d'aide à la conduite automobile, destinée aux cond
 
 Cette politique sera mise à jour quand l'application ou ses services changent. La date de mise à jour figure en haut de la page. En cas de changement important, une information sera donnée dans l'application ou sur ce site.
 
-Dernière mise à jour : 29 décembre 2026.
+Dernière mise à jour : 31 décembre 2026.

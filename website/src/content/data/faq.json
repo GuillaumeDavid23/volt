@@ -91,7 +91,7 @@
   },
   {
     "q": "Quelles autorisations l'application demande-t-elle ?",
-    "a": "La localisation, les notifications, et le Bluetooth si vous utilisez un boîtier OBD2.\n\nLa localisation sert à la carte et au guidage, les notifications au guidage en cours. VoltNav ne demande pas la localisation en arrière-plan quand vous ne naviguez pas.",
+    "a": "La localisation, les notifications, le Bluetooth si vous utilisez un boîtier OBD2 et, à partir de la version 6.3, l'agenda si vous voulez voir vos rendez-vous comme destinations.\n\nLa localisation sert à la carte et au guidage, les notifications au guidage en cours. VoltNav ne demande pas la localisation en arrière-plan quand vous ne naviguez pas. Sans l'accès à l'agenda, l'application fonctionne de la même façon.",
     "category": "confidentialite"
   },
   {

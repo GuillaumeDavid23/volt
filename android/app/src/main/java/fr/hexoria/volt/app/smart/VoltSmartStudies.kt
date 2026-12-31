@@ -133,14 +133,25 @@ object VoltSmartStudies {
             }
             publish(Found(planned.figures, charges, speeds))
             // Last: the longest one, and the least often useful.
-            val weather = study.estimator.environment.weather
-            val times = DepartureStudy.times(departMs, corridor.segments, planned.figures.totalS, weather)
-            if (times.isEmpty() || latest.get() != request) return@execute
-            val departures = DepartureStudy { study.at(it, weather, VoltChargeTariffs.clock(it)).study(road).figures }
-                .compare(study.study(road).figures, times) { latest.get() == request }
+            val departures = later(study, road, planned.figures.totalS, departMs) { latest.get() == request }
             Log.i(TAG, "studies and departures in ${(System.nanoTime() - t0) / NS_PER_MS} ms")
             if (!departures.isNullOrEmpty()) publish(Found(planned.figures, charges, speeds, departures))
         }
+    }
+
+    /** [road] left later, null when no forecast tells of it or when [wanted] turns false: nothing is then planned. */
+    private fun later(
+        study: ElectricStudy,
+        road: RoadChoice,
+        totalS: Double,
+        departMs: Long,
+        wanted: () -> Boolean,
+    ): List<DepartureOption>? {
+        val weather = study.estimator.environment.weather
+        val times = DepartureStudy.times(departMs, road.segments, totalS, weather)
+        if (times.isEmpty() || !wanted()) return null
+        return DepartureStudy { study.at(it, weather, VoltChargeTariffs.clock(it)).study(road).figures }
+            .compare(study.study(road).figures, times, wanted)
     }
 
     /**

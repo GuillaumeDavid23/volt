@@ -3,7 +3,10 @@ appId: fr.hexoria.volt.debug
 name: An appointment with an address
 tags: [reroute]
 ---
-- launchApp
+# Maestro allows everything by default.
+- launchApp:
+    permissions:
+      calendar: deny
 - runFlow: ../sub/home.yaml
 - runFlow: ../sub/locate.yaml
 - tapOn:

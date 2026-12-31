@@ -18,7 +18,17 @@ tags: [reroute]
 - extendedWaitUntil:
     visible: Bibliotheque Abbeville
     timeout: 20000
+- extendedWaitUntil:
+    visible: .*Abbeville, Picardy.*
+    timeout: 20000
+    optional: true
 - assertNotVisible: ^To Library.*
 - takeScreenshot: agenda-search
-- back
+- repeat:
+    while:
+      notVisible:
+        id: volt_home_search
+    times: 3
+    commands:
+      - back
 - runFlow: ../sub/home.yaml

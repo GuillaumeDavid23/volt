@@ -150,7 +150,7 @@ object VoltSmartText {
             ctx.getString(R.string.volt_route_other_why, lost, km),
             saving?.let {
                 val text = if (it.eur > 0) R.string.volt_route_other_less else R.string.volt_route_other_more
-                ctx.getString(text, euros(ctx, abs(it.eur), it.estimated))
+                ctx.getString(text, euros(ctx, abs(it.eur), it.estimated)).replaceFirstChar(Char::uppercaseChar)
             },
             if (r.measured) null else ctx.getString(R.string.volt_route_other_unmeasured),
         ).joinToString(" ")

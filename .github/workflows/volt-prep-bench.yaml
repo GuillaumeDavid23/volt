@@ -5,7 +5,7 @@ on:
     branches: [claude/project-thread-tpz7bs]
     paths: ['.github/workflows/volt-prep-bench.yaml', 'tools/volt-e2e/prep_bench.py']
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-say
   cancel-in-progress: true
 permissions:
   contents: read
@@ -70,8 +70,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: time, args: 'time before=apk/before.apk engine=apk/engine.apk after=apk/after.apk' }
-          - { name: time-weather, args: 'time --weather before=apk/before.apk engine=apk/engine.apk after=apk/after.apk' }
           - { name: say, args: 'say before=apk/before.apk after=apk/after.apk' }
     steps:
       - uses: actions/checkout@v6

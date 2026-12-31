@@ -40,6 +40,7 @@ MAP_NAMES = (
     + ["France_Ile-de-France_" + n for n in ("Paris", "Hauts-de-Seine", "Seine-Saint-Denis", "Val-dOise", "Seine-et-Marne")]
 )
 QUIET_S = 7
+CLOCK_S = 1798711200  # any fixed hour
 CLOCK = re.compile(r"\b\d{1,2}[:h]\d{2}\b(\s?[AP]M)?", re.I)
 
 
@@ -250,18 +251,16 @@ def texts(found=None):
     return out
 
 
-def folded():
-    for _ in range(4):
-        if with_id(nodes(), "volt_smart_card_role") or any(attribute(n, "text") == "Details" for n in nodes()):
-            return
-        sh("input swipe 540 1100 540 2200 250")
-        time.sleep(1.5)
-
-
 def whole_sheet(shot):
     """Every text of the sheet, folded then opened, read from its top to its end."""
     said = texts()
-    details = [n for n in nodes() if attribute(n, "text") == "Details"]
+    for _ in range(4):
+        details = [n for n in nodes() if attribute(n, "text") == "Details"]
+        if details:
+            break
+        sh("input swipe 540 1900 540 1300 500")
+        time.sleep(1)
+        said += [t for t in texts() if t not in said]
     if details:
         tap(*centre(details[0]))
         time.sleep(2)
@@ -274,7 +273,6 @@ def whole_sheet(shot):
                 if t not in said:
                     said.append(t)
             if i in (0, 3):
-                adb("exec-out", "screencap", "-p")
                 with open(OUT / f"{shot}-{i}.png", "wb") as f:
                     subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f)
             previous = seen
@@ -283,81 +281,114 @@ def whole_sheet(shot):
     return said
 
 
-def quiet(limit=90):
-    end = time.time() + limit
-    while time.time() < end:
+WORKING = ("Building the route", "volt_trip_total=…")
+
+
+def quiet(limit=240):
+    """Waits until nothing is worked out, neither in the log nor on the sheet; the seconds it took, None when too long."""
+    begin = time.time()
+    while time.time() - begin < limit:
         time.sleep(1.5)
-        marks = [stamp(x) for x in log() if re.search(r"studies|VoltTripPrep|Route found|VoltNav alternatives|CalculateRoute", x)]
+        marks = [stamp(x) for x in log() if re.search(r"studies|VoltTripPrep|Route found|VoltNav alternatives|Calculate", x)]
         marks = [m for m in marks if m]
-        if not marks or float(sh("date +%s.%N")) - max(marks) > QUIET_S:
-            return
+        if marks and float(sh("date +%s.%N")) - max(marks) <= QUIET_S:
+            continue
+        if not any(w in t for t in texts() for w in WORKING):
+            return round(time.time() - begin)
+    return None
 
 
-def back_and_forth(cards, taps):
-    for i in taps:
-        tap(*cards[i])
-        time.sleep(0.25)
-    quiet()
+def cards():
+    """Where the card of each route is now, by its letter: the row moves when a route is chosen."""
+    return {attribute(n, "text")[:1]: centre(n) for n in with_id(nodes(), "volt_smart_card_role")}
+
+
+def choose(letter, others=()):
+    """Taps on [others] in a row without waiting, then on the card [letter]; reads the sheet once it is settled."""
+    where = cards()
+    for i in others:
+        if i in where:
+            tap(*where[i])
+            time.sleep(0.25)
+    if others:
+        where = cards()
+    if letter not in where:
+        sh("input swipe 300 {0} 900 {0} 200".format(next(iter(where.values()))[1]) if letter == "A" else "input swipe 900 {0} 300 {0} 200".format(next(iter(where.values()))[1]))
+        time.sleep(1)
+        where = cards()
+    tap(*where[letter])
+    took = quiet()
+    pass_questions()
+    return took, texts()
+
+
+def set_clock():
+    """The same hour for every build: the forecast and the prices depend on it."""
+    sh(f"settings put global auto_time 0; date @{CLOCK_S}")
+
+
+def shown(sheet):
+    """The letter of the route the sheet tells about, from its total; None when it matches no card."""
+    total = next((t.split("=")[1] for t in sheet if t.startswith("volt_trip_total=")), "")
+    roles = [t.split("=")[1][:1] for t in sheet if t.startswith("volt_smart_card_role=")]
+    times = [t.split("=")[1] for t in sheet if t.startswith("volt_smart_card_time=")]
+    return next((r for r, t in zip(roles, times) if t and total.startswith(t)), None)
 
 
 def say_everything(builds):
     said = {}
+    ok = True
     for name, apk in builds:
         install(apk, first=not said)
         for mode, weather, smart in (("plain", False, True), ("weather", True, True), ("planner-off", False, False)):
+            set_clock()
             configure(weather, smart)
             start_app()
             for trip in TRIPS:
                 follow.studies = smart
                 key = f"{trip}/{mode}"
+                set_clock()
                 lines, done = open_trip(trip)
                 pass_questions()
                 quiet()
-                sheets = {}
-                shot = f"{name}-{trip}-{mode}"
-                cards = [centre(n) for n in with_id(nodes(), "volt_smart_card_role")]
-                sheets["A"] = texts()
-                if len(cards) > 1:
-                    back_and_forth(cards, [1, 0, 1, 0])
-                    pass_questions()
-                    sheets["A after B, A, B, A"] = texts()
-                    back_and_forth(cards, [1])
-                    pass_questions()
-                    quiet()
-                    sheets["B"] = texts()
-                    back_and_forth(cards, [0, 1, 0, 1])
-                    sheets["B after A, B, A, B"] = texts()
-                    sheets["B, all"] = whole_sheet(shot + "-B")
-                    folded()
-                    back_and_forth(cards, [0])
-                    folded()
-                sheets["A, all"] = whole_sheet(shot + "-A")
-                m = measure(lines, done)
+                sheets = {"A": texts()}
+                took = {}
+                if len(cards()) > 1:
+                    # Both routes are worked out once, so that every later reading has the same knowledge.
+                    for label, letter, others in (("first B", "B", ()), ("A 2", "A", ()), ("B", "B", ()), ("A 3", "A", "BAB"), ("B 3", "B", "ABA")):
+                        took[label], sheets[label] = choose(letter, others)
+                        if shown(sheets[label]) != letter:
+                            ok = False
+                            say(f"FAIL {name} {key}, {label}: the sheet is about {shown(sheets[label])}, the last tap was on {letter}")
+                    with open(OUT / f"{name}-{trip}-{mode}-B.png", "wb") as f:
+                        subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f)
+                    took["A, all"], _ = choose("A")
+                sheets["A, all"] = whole_sheet(f"{name}-{trip}-{mode}-A")
+                crash = "FATAL EXCEPTION" in chr(10).join(log())
+                ok = ok and done and not crash and None not in took.values()
                 said.setdefault(key, {})[name] = sheets
-                say(f"READ {name} {key}: ready {done}, {len(cards)} cards, {sum(map(len, sheets.values()))} texts, crash {m['crash'] or 'FATAL EXCEPTION' in chr(10).join(log())}")
+                say(f"READ {name} {key}: ready {done}, {sum(map(len, sheets.values()))} texts, crash {crash}, seconds to settle {took}")
                 (OUT / "said.json").write_text(json.dumps(said, indent=1, ensure_ascii=False))
                 sh("input keyevent BACK")
             (OUT / f"log-{name}-{mode}.txt").write_text("\n".join(log()))
             sh(f"am force-stop {PKG}")
-    return judge(said)
+    return judge(said) and ok
 
 
 def judge(said):
     ok = True
     for key, by_build in said.items():
-        names = list(by_build)
+        first, *others = by_build
         for name, sheets in by_build.items():
-            for route in "AB":
-                now, then = sheets.get(route), next((v for k, v in sheets.items() if k.startswith(route + " after")), None)
-                if then is not None and sorted(set(now)) != sorted(set(then)):
+            for a, b in (("A 2", "A 3"), ("B", "B 3")):
+                if a in sheets and set(sheets[a]) != set(sheets[b]):
                     ok = False
-                    say(f"FAIL {name} {key}: route {route} after going back and forth: {sorted(set(now) ^ set(then))}")
-            if name != names[0]:
-                for sheet, seen in sheets.items():
-                    first = by_build[names[0]].get(sheet)
-                    if first is None or sorted(set(first)) != sorted(set(seen)):
-                        ok = False
-                        say(f"FAIL {name} against {names[0]}, {key}, {sheet}: {sorted(set(first or []) ^ set(seen))}")
+                    say(f"FAIL {name} {key}: {b} is not {a}: {sorted(set(sheets[a]) ^ set(sheets[b]))}")
+        for name in others:
+            for sheet, seen in by_build[name].items():
+                if set(by_build[first].get(sheet, [])) != set(seen):
+                    ok = False
+                    say(f"FAIL {name} against {first}, {key}, {sheet}: {sorted(set(by_build[first].get(sheet, [])) ^ set(seen))}")
     say(f"SAY RESULT {'PASS' if ok else 'FAIL'}")
     return ok
 

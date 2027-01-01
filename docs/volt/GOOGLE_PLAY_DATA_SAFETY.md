@@ -1,6 +1,6 @@
 # Google Play, « Sécurité des données » : réponses et preuves
 
-État au 01/01/2027. Relu pour la 6.3 (`78a0b2c3`, 30524922) : l’agenda est lu sur le téléphone et jamais envoyé ; la recherche en ligne reste fermée sur le serveur. État d’ensemble avant examen : [EXAMEN_GOOGLE.md](EXAMEN_GOOGLE.md). À mettre à jour en même temps que `tools/volt/data_safety/answers.json` (§9).
+État au 01/01/2027. Relu pour la 6.3 (`8037c2950`, 30526461) : l’agenda est lu sur le téléphone et jamais envoyé ; la recherche en ligne reste fermée sur le serveur. État d’ensemble avant examen : [EXAMEN_GOOGLE.md](EXAMEN_GOOGLE.md). À mettre à jour en même temps que `tools/volt/data_safety/answers.json` (§9).
 
 **À retenir**
 

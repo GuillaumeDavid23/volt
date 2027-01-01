@@ -1,6 +1,6 @@
 # Examen Google Play : prêt / pas prêt
 
-État au 01/01/2027, pour la 6.3 (`78a0b2c3`, versionCode 30524922). Ce bundle est construit et **non signé, non publié, jamais essayé sur téléphone, Android Auto ou en voiture**. La dernière version connue en test interne est la 30520596.
+État au 01/01/2027, pour la 6.3 (`8037c2950`, versionCode 30526461). Ce bundle est construit et **non signé, non publié, jamais essayé sur téléphone, Android Auto ou en voiture**. La dernière version connue en test interne est la 30520596.
 
 **En bref**
 
@@ -24,7 +24,7 @@ Statuts : **Prêt** (preuve citée), **En cours** (travail possible sans Guillau
 | Suppression demandée depuis l'application | Prêt | Prouvée le 01/01/2027 sur émulateur avec le vrai serveur, avec réseau puis en mode avion ([essai](https://github.com/GuillaumeDavid23/volt/actions/runs/53133281214)). Le serveur a confirmé et libéré le pseudo ; ses fichiers n'ont pas été relus |
 | Formulaire « Sécurité des données » | Guillaume | Rempli dans la Console le 28/12. Toujours juste pour la 6.3 : l'agenda n'est ni enregistré ni envoyé, la recherche en ligne est fermée sur le serveur. Peut être envoyé avec l'examen, sur accord de Guillaume. Détail : [GOOGLE_PLAY_DATA_SAFETY.md](GOOGLE_PLAY_DATA_SAFETY.md) |
 | Services de premier plan | Guillaume | Réponses au §3. Les 2 vidéos sont faites : les mettre sur YouTube en « Non répertoriée » et coller les liens |
-| Notification pendant le téléchargement d'une carte | Corrigé, à livrer | VoltNav demande maintenant l'autorisation au premier téléchargement. Testé sur ordinateur, **absent de la 30524922** |
+| Notification pendant le téléchargement d'une carte | Prêt | VoltNav demande l'autorisation au premier téléchargement, depuis la 30526461. Testé sur ordinateur, à voir sur un téléphone |
 | Localisation précise | Guillaume | Déclaration obligatoire à partir du 27/01/2027 ([règle](https://support.google.com/googleplay/android-developer/answer/17033915?hl=en)). Texte au §4 |
 | Accès pour l'examinateur | Guillaume | Texte au §5. L'espace testeur demande une invitation : en créer une pour Google demande son accord |
 | Publicité, public visé, classification | Guillaume | Aucune publicité. La politique vise les conducteurs, le programme de testeurs les 15 ans et plus : choisir un public adulte. Questionnaire à remplir dans la Console |
@@ -37,7 +37,7 @@ Statuts : **Prêt** (preuve citée), **En cours** (travail possible sans Guillau
 | Point | Statut | Preuve ou reste à faire |
 |---|---|---|
 | Règles Android Auto | En cours | Tous les critères obligatoires sont codés, aucun n'est entièrement prouvé à l'écran : [ANDROID_AUTO_CONFORMITE.md](ANDROID_AUTO_CONFORMITE.md) |
-| Carte claire ou sombre selon la voiture (MR-1) | Corrigé, à livrer | La carte pouvait redevenir claire la nuit. Corrigé dans la PR 423, testé sur ordinateur, **absent de la 30524922** |
+| Carte claire ou sombre selon la voiture (MR-1) | En cours | La carte pouvait redevenir claire la nuit. Corrigé dans la 30526461, vu en voiture simulée, pas encore sur Android Auto |
 | Essai complet en voiture, version installée par Google Play | Guillaume | Jamais fait avec la 6.3 |
 | Conditions Android Auto dans la Console | Guillaume | À accepter, catégorie navigation |
 | Examinateur hors de France | Pas prêt | L'examen peut se faire avec une position simulée, peut-être aux États-Unis. Les cartes et les recharges y sont à essayer |
@@ -89,7 +89,7 @@ La dernière phrase dit à Google qu'une zone est réservée. Il peut demander �
 ## 6. Ordre conseillé
 
 1. Joindre les vidéos et enregistrer la page des services de premier plan.
-2. Essayer la 6.3 sur téléphone, puis livrer un bundle qui contient la demande de notification.
+2. Essayer sur téléphone la 30526461, puis la publier en test interne.
 3. Envoyer « Sécurité des données » avec l'examen.
 4. Relire la fiche et déposer les captures.
 5. Ouvrir un **test fermé**.

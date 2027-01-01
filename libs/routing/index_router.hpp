@@ -94,6 +94,8 @@ public:
 
   bool FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
                                    EdgeProj & proj) override;
+  bool FindVoltRoadsAround(m2::PointD const & point, m2::PointD const & direction, double radiusM,
+                           volt::RoadsAround & roads) override;
 
   void SwapAltRouteToActive(size_t idx) override;
   void SetDeferAlternatives(bool defer) override { m_deferAlternatives = defer; }

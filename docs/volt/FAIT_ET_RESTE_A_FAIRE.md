@@ -24,6 +24,7 @@ Mise à jour : 01/01/2027. Une page à lire d'un coup d'œil ; le détail et les
 - [x] Aires d'autoroute annoncées sur un long trajet, avec ce qu'on y trouve (émulateur)
 - [x] « Changer » ou « Garder » quand un autre itinéraire devient meilleur (émulateur, ralentissement inventé)
 - [x] « Position perdue » dit à temps (ordinateur)
+- [x] Parking : moins de recalculs, sans annonce, « Rejoignez la route » affiché (ordinateur, voiture simulée sur de vraies cartes)
 - [x] Numéro de route écrit et dit une seule fois (ordinateur)
 - [x] Carte de la voiture sombre la nuit (voiture simulée)
 

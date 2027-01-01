@@ -109,6 +109,13 @@ bool AsyncRouter::FindClosestProjectionToRoad(m2::PointD const & point, m2::Poin
   return m_router->FindClosestProjectionToRoad(point, direction, radius, proj);
 }
 
+bool AsyncRouter::FindVoltRoadsAround(m2::PointD const & point, m2::PointD const & direction, double radiusM,
+                                      volt::RoadsAround & roads)
+{
+  lock_guard ul(m_guard);
+  return m_router && !m_isCalculating && m_router->FindVoltRoadsAround(point, direction, radiusM, roads);
+}
+
 void AsyncRouter::RouterDelegateProxy::OnProgress(float progress)
 {
   {

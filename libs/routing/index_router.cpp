@@ -487,6 +487,47 @@ bool IndexRouter::FindClosestProjectionToRoad(m2::PointD const & point, m2::Poin
   return true;
 }
 
+bool IndexRouter::FindVoltRoadsAround(m2::PointD const & point, m2::PointD const & direction, double radiusM,
+                                      volt::RoadsAround & roads)
+{
+  // A street counts as along the direction of travel up to 45 degrees.
+  double constexpr kMinCosine = 0.7;
+  // Aisles are short and many: enough edges to get to the street behind them.
+  uint32_t constexpr kEdges = 24;
+
+  std::vector<EdgeProjectionT> candidates;
+  m_roadGraph.FindClosestEdges(mercator::RectByCenterXYAndSizeInMeters(point, radiusM), kEdges, candidates);
+  auto const keepClosest = [](double & closestM, double distM)
+  {
+    if (closestM < 0.0 || distM < closestM)
+      closestM = distM;
+  };
+
+  roads = {};
+  auto const & service = classif().GetTypeByPath({"highway", "service"});
+  for (auto const & [edge, projection] : candidates)
+  {
+    double const distM = mercator::DistanceOnEarth(projection.GetPoint(), point);
+    if (distM > radiusM)
+      continue;
+    feature::TypesHolder types;
+    m_roadGraph.GetFeatureTypes(edge.GetFeatureId(), types);
+    if (types.HasWithSubclass(service))
+    {
+      keepClosest(roads.m_serviceM, distM);
+      continue;
+    }
+    keepClosest(roads.m_streetM, distM);
+    auto const along = edge.GetEndPoint() - edge.GetStartPoint();
+    if (direction.IsAlmostZero() ||
+        (!along.IsAlmostZero() && m2::DotProduct(along.Normalize(), direction.Normalize()) >= kMinCosine))
+    {
+      keepClosest(roads.m_streetAlongM, distM);
+    }
+  }
+  return true;
+}
+
 void IndexRouter::SetGuides(GuidesTracks && guides)
 {
   m_guides = GuidesConnections(std::move(guides));

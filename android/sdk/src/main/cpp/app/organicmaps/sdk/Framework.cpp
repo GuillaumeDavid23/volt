@@ -1615,6 +1615,12 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeIsArrivalProbable(JN
   return frm()->GetRoutingManager().RoutingSession().IsVoltArrivalProbable();
 }
 
+// Volt: looking for the way out of a car park, the route is kept and no instruction is given.
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeIsInCarPark(JNIEnv *, jclass)
+{
+  return frm()->GetRoutingManager().RoutingSession().IsVoltInCarPark();
+}
+
 // Volt: [distM, timeS, tollM] of the whole current route, to compare it with the next one.
 JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteSummary(JNIEnv * env, jclass)
 {

@@ -51,6 +51,7 @@ object VoltGuidanceSignal : LocationListener {
             // Asked only without an instruction: the guidance updates every second.
             building = !hasInstruction && Framework.nativeIsRouteBuilding(),
             followingTrack = RoutingController.get().isFollowingTrack,
+            inCarPark = !hasInstruction && Framework.nativeIsInCarPark(),
         )
     }
 
@@ -72,6 +73,7 @@ object VoltGuidanceSignal : LocationListener {
     fun title(context: Context, signal: GuidanceSignal): String = context.getString(
         when (signal) {
             GuidanceSignal.POSITION_LOST -> R.string.volt_nav_lost_title
+            GuidanceSignal.CAR_PARK -> R.string.volt_nav_car_park_title
             GuidanceSignal.RECALCULATING -> R.string.volt_nav_recalc_title
             else -> R.string.volt_nav_off_title
         },
@@ -85,6 +87,8 @@ object VoltGuidanceSignal : LocationListener {
         } else {
             context.getString(R.string.volt_nav_lost_approximate)
         }
+
+        GuidanceSignal.CAR_PARK -> context.getString(R.string.volt_nav_car_park_hint)
 
         GuidanceSignal.RECALCULATING -> context.getString(R.string.volt_nav_recalc_hint)
 

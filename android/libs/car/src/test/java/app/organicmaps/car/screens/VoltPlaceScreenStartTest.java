@@ -545,11 +545,18 @@ public class VoltPlaceScreenStartTest
   public static class Core
   {
     static RoutingInfo sInfo;
+    static boolean sInCarPark;
 
     @Implementation
     protected static RoutingInfo nativeGetRouteFollowingInfo()
     {
       return sInfo;
+    }
+
+    @Implementation
+    protected static boolean nativeIsInCarPark()
+    {
+      return sInCarPark;
     }
 
     @Implementation

@@ -487,6 +487,9 @@ public class Framework
   /** Volt (FB-029): stopped at or parked near the destination, arrival not confirmed (guidance goes on). */
   public static native boolean nativeIsArrivalProbable();
 
+  /** Volt: beside the route in a car park: the route is kept, without instructions until the next street. */
+  public static native boolean nativeIsInCarPark();
+
   /**
    * The elevation profile of the current route. A track preview charts the whole followed track instead, so its
    * distances, including the ones passed to {@link #nativeRouteSetElevationActivePoint}, count from the track start.

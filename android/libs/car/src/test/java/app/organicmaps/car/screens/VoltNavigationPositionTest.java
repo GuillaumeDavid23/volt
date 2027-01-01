@@ -1,6 +1,7 @@
 package app.organicmaps.car.screens;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
@@ -19,6 +20,8 @@ import androidx.car.app.model.ActionStrip;
 import androidx.car.app.model.Alert;
 import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.CarText;
+import androidx.car.app.navigation.model.MessageInfo;
+import androidx.car.app.navigation.model.NavigationTemplate;
 import androidx.car.app.navigation.model.Trip;
 import androidx.car.app.testing.ScreenController;
 import androidx.car.app.testing.TestAppManager;
@@ -36,6 +39,7 @@ import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationListener;
 import app.organicmaps.sdk.routing.RoutingController;
+import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.sound.TtsPlayer;
 import app.organicmaps.sdk.util.log.Logger;
 import fr.hexoria.volt.ev.ask.DriverAnswer;
@@ -150,6 +154,31 @@ public class VoltNavigationPositionTest
     mListener.onLocationUpdated(new Location("gps"));
     mListener.onLocationUnavailable();
     assertEquals(mContext.getString(R.string.volt_car_position_lost), lastText());
+  }
+
+  /// Nothing is being computed: a spinner for a minute would look stuck.
+  @Test
+  public void aCarParkIsSaidInsteadOfASpinner()
+  {
+    VoltPlaceScreenStartTest.Core.sInfo = mock(RoutingInfo.class);
+    try
+    {
+      mListener.onLocationUpdated(new Location("gps"));
+      assertTrue(navigationInfo() instanceof androidx.car.app.navigation.model.RoutingInfo);
+      VoltPlaceScreenStartTest.Core.sInCarPark = true;
+      final MessageInfo message = (MessageInfo) navigationInfo();
+      assertEquals(mContext.getString(R.string.volt_car_in_car_park), message.getTitle().toString());
+    }
+    finally
+    {
+      VoltPlaceScreenStartTest.Core.sInCarPark = false;
+      VoltPlaceScreenStartTest.Core.sInfo = null;
+    }
+  }
+
+  private NavigationTemplate.NavigationInfo navigationInfo()
+  {
+    return ((NavigationTemplate) mScreen.onGetTemplate()).getNavigationInfo();
   }
 
   @Test

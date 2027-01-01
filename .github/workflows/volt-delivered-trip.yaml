@@ -16,6 +16,7 @@ name: VoltNav delivered app
 # "delivered-live", the states of the chargers with a fake server;
 # "delivered-batch", the corrections about to enter the candidate, each by its own trial;
 # "delivered-replay", only the trials whose script was repaired after a frozen candidate;
+# "delivered-store", what Google Play asks for (store.sh): the deletion of a profile on the real server, the screenshots;
 # "delivered-freeze", a candidate frozen before its delivery: the battery, the charges, a new phone, the update.
 # The whole campaign of a frozen commit is "delivered-batch", "delivered-energy", "delivered-live" and "delivered-freeze",
 # with the label "e2e": no trial is in two of them. Labels put one after the other, each taken off before the next.
@@ -45,7 +46,7 @@ env:
   VOLT_PKG: fr.hexoria.volt
   # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
-  FIX: 36d887f2c69606634a7e26ca47c8f9ff21539f28
+  FIX: 690661625f98eca6a6e2acc2c5b6b7d1bba52341
   # Maps of the destinations, with their search packs: on the phone from the start, kept from one run to the next
   # (tools/volt-e2e/phone_data.py), but for the jobs with VOLT_FRESH, where the app downloads them all from our server.
   PHONE_MAPS: France_Upper Normandy,France_Lower Normandy_Calvados
@@ -77,6 +78,7 @@ jobs:
       || contains(github.event.pull_request.labels.*.name, 'delivered-live')
       || contains(github.event.pull_request.labels.*.name, 'delivered-replay')
       || contains(github.event.pull_request.labels.*.name, 'delivered-batch')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-store')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -311,9 +313,14 @@ jobs:
         env:
           VOLT_OUT: ${{ github.workspace }}/trip
         run: |
+          # The screens of the app played, when they are not those this branch was written for.
+          if [ -n "${FLOWS_OF_APP:-}" ]; then
+            git fetch -q --depth=1 origin "$FIX"
+            git checkout -q FETCH_HEAD -- tools/volt-e2e/flows/trip tools/volt-e2e/flows/sub tools/volt-e2e/flows/scenarios
+          fi
           grep -rl '^appId: fr.hexoria.volt.debug$' tools/volt-e2e/flows | xargs sed -i 's/^appId: fr.hexoria.volt.debug$/appId: fr.hexoria.volt/'
           status=0
-          tools/volt-e2e/trip.sh apk/new.apk "$CAR" || status=$?
+          "tools/volt-e2e/${SCRIPT:-trip.sh}" apk/new.apk "$CAR" || status=$?
           { echo "### $REPORT"; echo '```'; cat trip/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit $status
 
@@ -324,6 +331,30 @@ jobs:
           name: delivered-report-${{ env.REPORT }}
           path: trip
           retention-days: 14
+
+  store:
+    name: Delivered app, for Google Play, ${{ matrix.what }}
+    needs: new
+    if: contains(github.event.pull_request.labels.*.name, 'delivered-store')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { what: deletion }
+          # From the station of Rennes: no toll in Brittany, so no toll price on the screenshots.
+          - { what: shots, from: 48.1053 -1.6730, dest: Brest, start: 80 }
+    env:
+      SCRIPT: store.sh
+      FLOWS_OF_APP: 'yes'
+      CAR: ${{ matrix.what }}
+      VOLT_FROM: ${{ matrix.from }}
+      VOLT_DEST: ${{ matrix.dest }}
+      VOLT_START: ${{ matrix.start }}
+      VOLT_FRESH: everything
+      REPORT: store-${{ matrix.what }}
+    steps: *drive
 
   meal:
     name: Delivered app, stop to eat without a charge

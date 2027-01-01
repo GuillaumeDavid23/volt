@@ -1,0 +1,22 @@
+# The garage is open: the list of cars for QUERY.
+appId: fr.hexoria.volt.debug
+name: Choice of the car
+---
+- extendedWaitUntil:
+    visible:
+      id: volt_garage_add
+    timeout: 20000
+- takeScreenshot: 7-garage
+- tapOn:
+    id: volt_garage_add
+- extendedWaitUntil:
+    visible:
+      id: volt_picker_query
+    timeout: 10000
+- takeScreenshot: 7-cars-all
+- tapOn:
+    id: volt_picker_query
+- inputText: ${QUERY}
+- hideKeyboard
+- waitForAnimationToEnd
+- takeScreenshot: 7-cars

@@ -1,0 +1,13 @@
+# After the deletion: the same row says that no server holds anything of this phone.
+appId: fr.hexoria.volt.debug
+name: Nothing left on the server, says the app
+---
+- runFlow: open-privacy.yaml
+- scrollUntilVisible:
+    element: ^Supprimer mes données$
+- tapOn: ^Supprimer mes données$
+- extendedWaitUntil:
+    visible: (?s)^Aucune donnée liée à ce téléphone.*
+    timeout: 10000
+- takeScreenshot: deleted-${NAME}
+- back

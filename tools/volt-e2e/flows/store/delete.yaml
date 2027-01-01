@@ -1,0 +1,14 @@
+# Settings, « Supprimer mes données », « Tout supprimer ».
+appId: fr.hexoria.volt.debug
+name: Deletion asked in the app
+---
+- runFlow: open-privacy.yaml
+- scrollUntilVisible:
+    element: ^Supprimer mes données$
+- takeScreenshot: delete-row-${NAME}
+- tapOn: ^Supprimer mes données$
+- extendedWaitUntil:
+    visible: ^Tout supprimer$
+    timeout: 10000
+- takeScreenshot: delete-asked-${NAME}
+- tapOn: ^Tout supprimer$

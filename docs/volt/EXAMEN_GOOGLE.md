@@ -37,6 +37,7 @@ Statuts : **Prêt** (preuve citée), **En cours** (travail possible sans Guillau
 | Point | Statut | Preuve ou reste à faire |
 |---|---|---|
 | Règles Android Auto | En cours | Tous les critères obligatoires sont codés, aucun n'est entièrement prouvé à l'écran : [ANDROID_AUTO_CONFORMITE.md](ANDROID_AUTO_CONFORMITE.md) |
+| Carte claire ou sombre selon la voiture (MR-1) | Corrigé, à livrer | La carte pouvait redevenir claire la nuit. Corrigé dans la PR 423, testé sur ordinateur, **absent de la 30524922** |
 | Essai complet en voiture, version installée par Google Play | Guillaume | Jamais fait avec la 6.3 |
 | Conditions Android Auto dans la Console | Guillaume | À accepter, catégorie navigation |
 | Examinateur hors de France | Pas prêt | L'examen peut se faire avec une position simulée, peut-être aux États-Unis. Les cartes et les recharges y sont à essayer |

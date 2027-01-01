@@ -17,11 +17,9 @@ import app.organicmaps.downloader.OnmapDownloader;
 import app.organicmaps.editor.LanguagesFragment;
 import app.organicmaps.help.HelpActivity;
 import app.organicmaps.sdk.Framework;
-import app.organicmaps.sdk.Router;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.editor.data.Language;
 import app.organicmaps.sdk.location.LocationHelper;
-import app.organicmaps.sdk.routing.RoutingOptions;
 import app.organicmaps.sdk.search.SearchRecents;
 import app.organicmaps.sdk.settings.MapLanguageCode;
 import app.organicmaps.sdk.settings.UnitLocale;
@@ -89,22 +87,13 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
     pref.setSummary(locale.getDisplayLanguage());
   }
 
-  private void updateRoutingSettingsPrefsSummary()
-  {
-    final Preference pref = getPreference(getString(R.string.prefs_routing));
-    boolean hasOptions = RoutingOptions.isRouteOptimizationEnabled();
-    for (Router router : Router.values())
-      hasOptions |= RoutingOptions.hasAnyOptions(router);
-    pref.setSummary(hasOptions ? R.string.on : R.string.off);
-  }
-
   @Override
   public void onResume()
   {
     super.onResume();
 
     updateVoiceInstructionsPrefsSummary();
-    updateRoutingSettingsPrefsSummary();
+    fr.hexoria.volt.app.ui.VoltSettings.showVehicle(this);
     updateMapLanguageCodeSummary();
   }
 
@@ -121,8 +110,8 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
       }
       else if (key.equals(getString(R.string.pref_tts_screen)))
       {
-        getSettingsActivity().stackFragment(VoiceInstructionsSettingsFragment.class,
-                                            getString(R.string.pref_tts_enable_title), null);
+        getSettingsActivity().stackFragment(VoiceInstructionsSettingsFragment.class, getString(R.string.volt_set_voice),
+                                            null);
       }
       else if (key.equals(getString(R.string.pref_bg_tiles_screen)))
       {

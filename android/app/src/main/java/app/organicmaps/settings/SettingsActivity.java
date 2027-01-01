@@ -45,7 +45,7 @@ public class SettingsActivity
     getSupportFragmentManager().addOnBackStackChangedListener(this::syncTitleWithScreen);
 
     if (savedInstanceState == null && getIntent().getBooleanExtra(EXTRA_OPEN_VOICE_INSTRUCTIONS, false))
-      stackFragment(VoiceInstructionsSettingsFragment.class, getString(R.string.pref_tts_enable_title), null);
+      stackFragment(VoiceInstructionsSettingsFragment.class, getString(R.string.volt_set_voice), null);
   }
 
   @Override

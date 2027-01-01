@@ -10,7 +10,7 @@ env:
 - tapOn:
     id: menu_button
 - tapOn: Settings
-- tapOn: ^My garage$
+- tapOn: ^My car$
 - tapOn: My vehicles
 - scrollUntilVisible:
     element:

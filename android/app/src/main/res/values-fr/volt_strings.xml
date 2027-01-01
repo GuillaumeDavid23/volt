@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="volt_vehicle_title">Véhicule et énergie</string>
+  <string name="volt_vehicle_title">Batterie et autonomie</string>
   <string name="volt_vehicle_summary">Adaptateur OBD2, batterie, simulation</string>
   <string name="volt_allow_bluetooth">Autoriser l’accès Bluetooth</string>
   <string name="volt_simulation_mode">Mode simulation (données factices, pour les tests)</string>
@@ -20,9 +20,9 @@
   <string name="volt_stop_subtitle">%1$s %2$d kW · %3$d %% → %4$d %%</string>
   <string name="volt_stations_attribution">Bornes de recharge : fichier consolidé IRVE, transport.data.gouv.fr, Licence Ouverte 2.0 (données du %1$s). La disponibilité en temps réel n\'est pas connue.</string>
   <!-- Apparence de navigation -->
-  <string name="volt_nav_appearance_title">Apparence de navigation</string>
-  <string name="volt_nav_appearance_summary">Icône du véhicule, couleur et halo</string>
-  <string name="volt_map_theme_title">Thème de la carte</string>
+  <string name="volt_nav_appearance_title">Ma voiture sur la carte</string>
+  <string name="volt_nav_appearance_summary">Sa forme et sa couleur</string>
+  <string name="volt_map_theme_title">Couleurs de la carte</string>
   <string name="volt_map_theme_clarte">Clarté : grands axes colorés, équilibré</string>
   <string name="volt_map_theme_graphite">Graphite : tons d’ardoise, sobre</string>
   <string name="volt_map_theme_nature">Nature : verts et eau plus marqués</string>
@@ -80,7 +80,7 @@
   <string name="volt_stations_failed">La mise à jour a échoué : les bornes déjà sur ce téléphone sont gardées. Réessayez plus tard.</string>
   <string name="volt_stations_offline">Pas de connexion : les bornes déjà sur ce téléphone sont gardées.</string>
   <string name="volt_voice_lab_title">Laboratoire vocal (expérimental)</string>
-  <string name="volt_voice_lab_intro">Outil de mesure expérimental. Utilise les moteurs vocaux installés sur ce téléphone. Voix hors ligne en premier ; les voix marquées réseau demandent une connexion. Le choix de la voix de navigation se fait dans Paramètres › Voix de navigation.</string>
+  <string name="volt_voice_lab_intro">Outil de mesure expérimental. Utilise les moteurs vocaux installés sur ce téléphone. Voix hors ligne en premier ; les voix marquées réseau demandent une connexion. Le choix de la voix de navigation se fait dans Réglages avancés › Essais et dépannage.</string>
   <string name="volt_voice_lab_engine">Moteur</string>
   <string name="volt_voice_lab_voice">Voix française</string>
   <string name="volt_voice_lab_rate">Débit : %1$d %%</string>
@@ -129,7 +129,7 @@
   <string name="volt_voice_settings_last_trip">Dernière navigation avec ce réglage : %1$s</string>
   <!-- VoltNav Natural (voix intégrée expérimentale) -->
   <string name="volt_natural_title">VoltNav Natural (expérimental)</string>
-  <string name="volt_natural_intro">Essais de la voix française intégrée expérimentale (Pocket TTS de Kyutai). Le téléchargement, la mise à jour, la suppression et l\'interrupteur qui l\'utilise en navigation sont dans Paramètres › Voix de navigation ; la voix système reste celle par défaut. Ici : importer les fichiers du modèle depuis le téléphone, écouter, mesurer. Pas encore validée sur la route.</string>
+  <string name="volt_natural_intro">Essais de la voix française intégrée expérimentale (Pocket TTS de Kyutai). Le téléchargement, la mise à jour, la suppression et l\'interrupteur qui l\'utilise en navigation sont dans Réglages avancés › Essais et dépannage ; la voix système reste celle par défaut. Ici : importer les fichiers du modèle depuis le téléphone, écouter, mesurer. Pas encore validée sur la route.</string>
   <string name="volt_natural_unsupported">Android 7 ou plus récent requis.</string>
   <string name="volt_natural_state_missing">Voix non installée.</string>
   <string name="volt_natural_state_downloading">Installation en cours…</string>

@@ -1,10 +1,12 @@
 package fr.hexoria.volt.app.alerts
 
 import android.os.Bundle
+import android.view.View
 import androidx.fragment.app.Fragment
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import app.organicmaps.R
+import fr.hexoria.volt.app.ui.VoltSettingsCards
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.announce.DriverAnnouncements
 
@@ -25,6 +27,27 @@ class VoltAlertsFragment : PreferenceFragmentCompat() {
             if (value == false) DrivingAlertCenter.onDisabled(requireContext())
             true
         }
+        findPreference<Preference>(KEY_MORE)?.setOnPreferenceClickListener {
+            showDetails()
+            true
+        }
+        if (savedInstanceState?.getBoolean(KEY_MORE) == true) showDetails()
+    }
+
+    /** The row that opens the details gives its place to them. */
+    private fun showDetails() {
+        findPreference<Preference>(KEY_MORE)?.isVisible = false
+        DETAILS.forEach { findPreference<Preference>(it)?.isVisible = true }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_MORE, findPreference<Preference>(KEY_MORE)?.isVisible == false)
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        VoltSettingsCards.install(this)
     }
 
     override fun onResume() {
@@ -35,5 +58,10 @@ class VoltAlertsFragment : PreferenceFragmentCompat() {
             voice.isSelectable = false
             voice.setSummary(R.string.volt_alerts_voice_unavailable)
         }
+    }
+
+    companion object {
+        const val KEY_MORE = "volt_alerts_more"
+        val DETAILS = listOf("volt_alerts_more_battery", "volt_alerts_more_road", "volt_alerts_more_traffic")
     }
 }

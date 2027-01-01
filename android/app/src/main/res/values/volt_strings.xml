@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="volt_vehicle_title">Vehicle and energy</string>
+  <string name="volt_vehicle_title">Battery and range</string>
   <string name="volt_vehicle_summary">OBD2 adapter, battery, simulation</string>
   <string name="volt_allow_bluetooth">Allow Bluetooth access</string>
   <string name="volt_simulation_mode">Simulation mode (fake data, for tests)</string>
@@ -20,9 +20,9 @@
   <string name="volt_stop_subtitle">%1$s %2$d kW · %3$d %% → %4$d %%</string>
   <string name="volt_stations_attribution">Charging stations: IRVE consolidated file, transport.data.gouv.fr, Licence Ouverte 2.0 (data of %1$s). Real-time availability is not known.</string>
   <!-- Navigation appearance -->
-  <string name="volt_nav_appearance_title">Navigation appearance</string>
-  <string name="volt_nav_appearance_summary">Vehicle icon, color and halo</string>
-  <string name="volt_map_theme_title">Map theme</string>
+  <string name="volt_nav_appearance_title">My car on the map</string>
+  <string name="volt_nav_appearance_summary">Its shape and its color</string>
+  <string name="volt_map_theme_title">Colors of the map</string>
   <string name="volt_map_theme_clarte">Clarté: colored main roads, balanced</string>
   <string name="volt_map_theme_graphite">Graphite: slate tones, sober</string>
   <string name="volt_map_theme_nature">Nature: stronger greens and water</string>
@@ -80,7 +80,7 @@
   <string name="volt_stations_failed">The update failed: the chargers already on this phone are kept. Try again later.</string>
   <string name="volt_stations_offline">No connection: the chargers already on this phone are kept.</string>
   <string name="volt_voice_lab_title">Voice lab (experimental)</string>
-  <string name="volt_voice_lab_intro">Experimental measuring tool. Uses the speech engines installed on this phone. Offline voices first; voices marked network need a connection. Choose the navigation voice in Settings › Navigation voice.</string>
+  <string name="volt_voice_lab_intro">Experimental measuring tool. Uses the speech engines installed on this phone. Offline voices first; voices marked network need a connection. Choose the navigation voice in Settings › Advanced settings › Trials and repairs.</string>
   <string name="volt_voice_lab_engine">Engine</string>
   <string name="volt_voice_lab_voice">French voice</string>
   <string name="volt_voice_lab_rate">Speech rate: %1$d %%</string>
@@ -129,7 +129,7 @@
   <string name="volt_voice_settings_last_trip">Last navigation with this setting: %1$s</string>
   <!-- VoltNav Natural (experimental built-in voice) -->
   <string name="volt_natural_title">VoltNav Natural (experimental)</string>
-  <string name="volt_natural_intro">Tests of the experimental built-in French voice (Pocket TTS by Kyutai). Download, update, deletion and the switch that uses it for navigation are in Settings › Navigation voice; the system voice stays the default. Here: import the model files from the phone, listen, measure. Not yet validated on the road.</string>
+  <string name="volt_natural_intro">Tests of the experimental built-in French voice (Pocket TTS by Kyutai). Download, update, deletion and the switch that uses it for navigation are in Settings › Advanced settings › Trials and repairs; the system voice stays the default. Here: import the model files from the phone, listen, measure. Not yet validated on the road.</string>
   <string name="volt_natural_unsupported">Needs Android 7 or later.</string>
   <string name="volt_natural_state_missing">Voice not installed.</string>
   <string name="volt_natural_state_downloading">Installing…</string>

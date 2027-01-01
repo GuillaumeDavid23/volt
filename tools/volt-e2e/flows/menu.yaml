@@ -17,14 +17,40 @@ tags: [e2e]
 - tapOn:
     id: menu_button
 - tapOn: Settings
-- tapOn: ^My garage$
+- assertVisible: ^Advanced settings$
+- takeScreenshot: settings-hub
+- tapOn: ^My car$
 - assertVisible: My vehicles
-- tapOn: Vehicle and energy
+- tapOn: Battery and range
 - takeScreenshot: settings-ev
 - back
 - back
-- tapOn: ^Navigation and voice$
+- tapOn: ^Voice and alerts$
 - takeScreenshot: settings-voice
+- tapOn: ^The voice$
+- assertVisible: ^Talk to me while driving$
+- takeScreenshot: settings-voice-screen
+- back
+# One switch per kind of alert; the details take the place of their row.
+- tapOn: ^Alerts$
+- assertVisible: ^Traffic information$
+- assertNotVisible: ^Battery to keep on arrival$
+- takeScreenshot: settings-alerts
+- tapOn: ^Choose in detail$
+- scrollUntilVisible:
+    element: ^Battery to keep on arrival$
+- takeScreenshot: settings-alerts-detail
+- back
+- back
+- tapOn: ^The map$
+- assertVisible: ^Colors of the map$
+- takeScreenshot: settings-map
+- back
+- tapOn: ^Advanced settings$
+- takeScreenshot: settings-advanced
+- tapOn: ^While driving$
+- assertVisible: ^Automatic zoom$
+- back
 - back
 - back
 - assertVisible:

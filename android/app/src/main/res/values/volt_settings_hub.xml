@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings categories: one colour each, at least 4.5:1 with the white pictogram, by day and by night. -->
+<resources>
+  <dimen name="volt_hub_tile">48dp</dimen>
+  <dimen name="volt_hub_tile_inset">11dp</dimen>
+  <color name="volt_hub_blue">#FF0A6ADB</color>
+  <color name="volt_hub_green">#FF15803D</color>
+  <color name="volt_hub_orange">#FFC2410C</color>
+  <color name="volt_hub_teal">#FF0F766E</color>
+  <color name="volt_hub_violet">#FF7C3AED</color>
+  <color name="volt_hub_pink">#FFBE185D</color>
+  <color name="volt_hub_gray">#FF475569</color>
+  <style name="Volt.TextAppearance.HubTitle" parent="Volt.TextAppearance.RowTitle">
+    <item name="android:textSize">18sp</item>
+    <item name="android:textStyle">bold</item>
+  </style>
+</resources>

@@ -19,6 +19,8 @@ import app.organicmaps.downloader.DownloaderActivity
 import app.organicmaps.sdk.MapTheme
 import fr.hexoria.volt.app.VehicleAppearanceActivity
 import fr.hexoria.volt.app.VoltVehicleActivity
+import fr.hexoria.volt.app.alerts.VoltAlertsFragment
+import fr.hexoria.volt.app.obd.ObdSetupActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -202,24 +204,46 @@ class SettingsInteractionTest {
 
         fun target(key: String) = hub.findPreference<Preference>(key)!!.intent?.component?.className
         assertEquals(VoltVehicleActivity::class.java.name, target("volt_vehicle"))
-        assertEquals(VoltVehicleActivity::class.java.name, target("volt_obd"))
+        assertEquals("no adapter yet: the guided setup", ObdSetupActivity::class.java.name, target("volt_obd"))
         assertEquals(VoltVehicleActivity::class.java.name, target("volt_charging"))
         assertEquals(VehicleAppearanceActivity::class.java.name, target("volt_nav_appearance"))
         assertEquals(VoltAboutActivity::class.java.name, target("volt_about"))
         assertEquals(DownloaderActivity::class.java.name, target("volt_manage_maps"))
         assertNotNull(hub.findPreference<Preference>("volt_system_notifications")!!.intent)
-        val sections = listOf("volt_vehicle", "volt_obd", "volt_charging").map {
+        val sections = listOf("volt_vehicle", "volt_charging").map {
             hub.findPreference<Preference>(it)!!.intent!!.getStringExtra("volt_section")
         }
         assertEquals(
-            listOf(
-                VoltVehicleActivity.Section.VEHICLE,
-                VoltVehicleActivity.Section.OBD,
-                VoltVehicleActivity.Section.CHARGING,
-            )
-                .map { it.name },
+            listOf(VoltVehicleActivity.Section.VEHICLE, VoltVehicleActivity.Section.CHARGING).map { it.name },
             sections,
         )
+    }
+
+    /** Paired while the settings stay open: the next tap opens the screen of the adapter, not the setup again. */
+    @Test
+    fun aPairedAdapterOpensItsOwnScreen() {
+        val row = boundHub(FakeRoutingProfile("fast")).findPreference<Preference>("volt_obd")!!
+        prefs.edit().putString("volt_obd_address", "00:00:00:00:00:00").commit()
+        row.performClick()
+        assertEquals(VoltVehicleActivity.Section.OBD.name, row.intent!!.getStringExtra("volt_section"))
+    }
+
+    /** « Choisir en détail » gives its place to the details, which stay there after a rotation. */
+    @Test
+    fun alertDetailsOpenInPlace() {
+        val controller = Robolectric.buildActivity(AppCompatActivity::class.java)
+        controller.get().setTheme(R.style.MwmTheme)
+        val activity = controller.setup().get()
+        val alerts = VoltAlertsFragment()
+        activity.supportFragmentManager.beginTransaction().add(android.R.id.content, alerts).commitNow()
+        val details = VoltAlertsFragment.DETAILS.map { alerts.findPreference<Preference>(it)!! }
+        val more = alerts.findPreference<Preference>(VoltAlertsFragment.KEY_MORE)!!
+        assertTrue(details.none { it.isVisible })
+        more.performClick()
+        assertTrue(details.all { it.isVisible })
+        assertFalse(more.isVisible)
+        val saved = Bundle().also(alerts::onSaveInstanceState)
+        assertTrue(saved.getBoolean(VoltAlertsFragment.KEY_MORE))
     }
 
     class HubFragment : PreferenceFragmentCompat() {

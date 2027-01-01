@@ -326,6 +326,8 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
 
   private void updateGoogleTtsInfoSummary(@StringRes int textResId)
   {
+    // VoltNav: this help is only for a phone without a voice; the rest of the time the screen stays short.
+    mTtsLangInfo.setVisible(textResId == R.string.prefs_languages_information_off);
     final String gpText = "Google Play";
     final String text = getString(textResId);
     final int gpTextStart = text.indexOf(gpText);

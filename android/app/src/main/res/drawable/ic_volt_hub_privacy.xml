@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings category: white pictogram on its own colour (volt_preference_hub). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item>
+    <shape android:shape="rectangle">
+      <size
+        android:width="@dimen/volt_hub_tile"
+        android:height="@dimen/volt_hub_tile" />
+      <corners android:radius="@dimen/volt_radius_m" />
+      <solid android:color="@color/volt_hub_violet" />
+    </shape>
+  </item>
+  <item
+    android:drawable="@drawable/ic_volt_set_privacy"
+    android:bottom="@dimen/volt_hub_tile_inset"
+    android:left="@dimen/volt_hub_tile_inset"
+    android:right="@dimen/volt_hub_tile_inset"
+    android:top="@dimen/volt_hub_tile_inset" />
+</layer-list>

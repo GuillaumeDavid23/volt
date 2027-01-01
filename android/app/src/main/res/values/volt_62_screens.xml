@@ -9,7 +9,7 @@
   <string name="volt_set_lock_screen">Guidance on the lock screen</string>
   <string name="volt_set_lock_screen_note">Follow the trip without unlocking the phone</string>
   <string name="volt_set_storage_note">Phone memory or SD card</string>
-  <string name="volt_set_light_dark">Light or dark mode</string>
+  <string name="volt_set_light_dark">Day or night</string>
   <string name="volt_set_latin">Foreign names in Latin letters</string>
   <string name="volt_set_place_names">Names of your places on the map</string>
   <string name="volt_set_place_names_note">With many places, the map may slow down</string>

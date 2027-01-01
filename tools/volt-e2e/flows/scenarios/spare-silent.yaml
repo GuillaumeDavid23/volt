@@ -1,0 +1,15 @@
+# For 75 seconds, nobody says that the charge is useless.
+appId: fr.hexoria.volt.debug
+name: A charge that stays without a question
+tags: [reroute]
+---
+- repeat:
+    times: 5
+    commands:
+      - extendedWaitUntil:
+          visible: this text never comes
+          timeout: 15000
+          optional: true
+      - assertNotVisible: (?s).*(Charge no longer needed|Recharge plus nécessaire).*
+- assertVisible:
+    id: nav_bottom_frame

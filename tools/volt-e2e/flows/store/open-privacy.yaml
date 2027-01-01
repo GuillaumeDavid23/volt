@@ -1,0 +1,18 @@
+# Subflow, from anywhere in the app: the settings, « Données et confidentialité ».
+appId: fr.hexoria.volt.debug
+---
+- repeat:
+    while:
+      notVisible:
+        id: volt_home_search
+    times: 6
+    commands:
+      - back
+      - waitForAnimationToEnd
+- tapOn:
+    id: menu_button
+- tapOn: ^Paramètres$
+- scrollUntilVisible:
+    element: ^Données et confidentialité$
+- tapOn: ^Données et confidentialité$
+- waitForAnimationToEnd

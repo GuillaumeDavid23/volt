@@ -13,6 +13,8 @@ drive cruise 4
 drive go 25 || exit
 drive leave || exit
 drive levels
+# The arrival time follows a longer charge: to compare with level-corrected.png.
+adb exec-out screencap -p > "$VOLT_OUT/level-before.png"
 flow "level now corrected, 4 points less" scenarios/level.yaml DROP=4 || exit
 drive levels lower
 kill_app
@@ -22,14 +24,16 @@ drive plan kept || exit
 memory resumed
 
 drive charge "${VOLT_PARK_M:-0}" || exit
-flow "charge started, followed and corrected" scenarios/charge-begin.yaml || exit
+flow "charge started, followed and corrected" scenarios/charge-begin.yaml SLIDERS=yes || exit
 drive charging
+. "$DIR/charge-note.sh"
 drive walk 150
 if [ "${VOLT_CHARGE_KILL:-yes}" = yes ]; then
   kill_app
   flow "trip and charge resumed" scenarios/charge-resumed.yaml || exit
 fi
-flow "the charger of this stop is not ahead any more" scenarios/charge-not-ahead.yaml
+flow "the charger of this stop is not ahead any more" scenarios/charge-not-ahead.yaml \
+  STOPS="$(python3 -c 'import json, sys; print(len(json.load(open(sys.argv[1]))))' "$VOLT_OUT/stops-before.json")"
 flow "charge ended, level confirmed" scenarios/charge-end.yaml LEVEL="${VOLT_LEAVE_AT:-70}" || exit
 drive levels
 drive go 25

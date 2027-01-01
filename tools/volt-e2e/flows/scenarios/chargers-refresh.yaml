@@ -1,0 +1,75 @@
+# « Refresh the state of the chargers » pressed in the details of the trip: whatever the server does, the button is
+# usable again within 45 seconds, and the trip can be started all along. NAME: the screenshots.
+appId: fr.hexoria.volt.debug
+name: State of the chargers asked for again
+tags: [reroute]
+---
+# A window about a stop may have been left open.
+- runFlow:
+    when:
+      visible:
+        id: android:id/button1
+        text: ^OK$
+    commands:
+      - tapOn:
+          id: android:id/button1
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible:
+        id: volt_trip_check_availability
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: volt_trip_more
+          direction: DOWN
+          timeout: 40000
+          optional: true
+      - runFlow:
+          when:
+            visible: ^(Plus de détails|More details)$
+          commands:
+            - tapOn:
+                id: volt_trip_more
+      - scrollUntilVisible:
+          element:
+            id: volt_trip_check_availability
+          direction: DOWN
+          timeout: 40000
+- tapOn:
+    id: volt_trip_check_availability
+    retryTapIfNoChange: false
+# NEW=yes: newer states come, and the trip is planned again with them; the button of the details goes meanwhile.
+- runFlow:
+    when:
+      true: ${typeof NEW === 'undefined' || NEW != 'yes'}
+    commands:
+      - assertVisible:
+          id: start
+          enabled: true
+# 45 s, and what Maestro takes to read the screen.
+- extendedWaitUntil:
+    notVisible:
+      id: volt_trip_check_availability
+      enabled: false
+    timeout: 52000
+- takeScreenshot: ${NAME}
+- extendedWaitUntil:
+    visible:
+      id: start
+      enabled: true
+    timeout: 120000
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: ^(Plus de détails|More details)$
+    commands:
+      - tapOn:
+          id: volt_trip_more
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: volt_trip_check_availability
+      enabled: true
+    direction: DOWN
+    timeout: 40000

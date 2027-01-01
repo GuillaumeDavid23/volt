@@ -2,7 +2,7 @@
 import struct
 import unittest
 
-from guidance_look import is_blank, missing
+from guidance_look import is_bare, is_blank, missing
 
 W, H = 108, 240
 LAND, LINE, DOT = (238, 240, 238, 255), (23, 108, 198, 255), (40, 150, 240, 255)
@@ -51,6 +51,13 @@ class GuidanceLookTest(unittest.TestCase):
         self.assertTrue(is_blank(screen(dark, *controls(180))))
         self.assertFalse(is_blank(screen(dark, ROUTE, *controls(180))))
         self.assertFalse(is_blank(screen(ROUTE, *controls(180))))
+
+    def test_streets_only_far_away(self):
+        far = [((x, 44, x + 3, 70), WHITE) for x in range(0, W, 9)]
+        near = [((x, 76, x + 3, 113), WHITE) for x in range(0, W, 9)]
+        self.assertTrue(is_bare(screen(*far, *controls(180))))
+        self.assertFalse(is_blank(screen(*far, *controls(180))))
+        self.assertFalse(is_bare(screen(*far, *near, *controls(180))))
 
 
 if __name__ == "__main__":

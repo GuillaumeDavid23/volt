@@ -92,7 +92,7 @@ tags: [e2e, maps]
 - extendedWaitUntil:
     visible:
       id: volt_trip_arrival
-      text: .*\d+.charging stops?.* of charging.*
+      text: .*\d+.charging stops?.* (of charging|stopped).*
     timeout: 60000
 - assertVisible:
     id: volt_prep_strip

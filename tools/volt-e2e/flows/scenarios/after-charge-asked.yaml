@@ -1,0 +1,10 @@
+# Nobody said whether the car charged: the level goes on, said « to confirm ». An empty battery is told before the
+# question is asked again.
+appId: fr.hexoria.volt.debug
+name: The question after a probable charge still waits
+tags: [reroute]
+---
+- extendedWaitUntil:
+    visible: (Avez-vous rechargé|Did you charge|.*à confirmer|.*to confirm).*
+    timeout: 30000
+- takeScreenshot: after-charge-asked

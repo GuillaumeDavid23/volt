@@ -1,0 +1,25 @@
+# No network: a search in the maps of the phone.
+appId: fr.hexoria.volt.debug
+name: Search without a network
+---
+- tapOn:
+    id: my_position
+    optional: true
+- waitForAnimationToEnd
+- tapOn:
+    id: volt_home_search
+- inputText: ${QUERY}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: fr\.hexoria\.volt.*:id/title
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 5-offline-${SHOT}
+- repeat:
+    while:
+      notVisible:
+        id: volt_home_search
+    times: 4
+    commands:
+      - back

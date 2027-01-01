@@ -1,0 +1,20 @@
+# Settings > My garage > My vehicles: the car is there after an update.
+appId: fr.hexoria.volt.debug
+name: The garage opens with its car
+tags: [reroute]
+---
+- runFlow: ../sub/home.yaml
+- tapOn:
+    id: menu_button
+- tapOn: ^(Settings|Réglages|Paramètres)$
+- tapOn: ^(My garage|Mon garage)$
+- tapOn: ^(My vehicles|Mes véhicules)$
+- extendedWaitUntil:
+    visible:
+      id: volt_garage_name
+      text: .*${CAR}.*
+    timeout: 20000
+- takeScreenshot: garage-after-update
+- back
+- back
+- back

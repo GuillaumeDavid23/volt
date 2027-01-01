@@ -1,0 +1,39 @@
+# First run of someone who refuses the position and skips the car and the maps: the map opens all the same.
+appId: fr.hexoria.volt.debug
+name: First run without the position
+tags: [reroute]
+---
+- extendedWaitUntil:
+    visible:
+      id: volt_first_run_main
+    timeout: 120000
+- tapOn:
+    id: volt_first_run_main
+- extendedWaitUntil:
+    visible:
+      id: volt_first_run_back
+    timeout: 20000
+- tapOn:
+    id: volt_first_run_second
+- waitForAnimationToEnd
+- tapOn:
+    id: volt_first_run_main
+- extendedWaitUntil:
+    visible:
+      id: .*permission_deny_button
+    timeout: 20000
+- tapOn:
+    id: .*permission_deny_button
+- extendedWaitUntil:
+    visible:
+      id: volt_first_run_main
+    timeout: 20000
+- takeScreenshot: position-refused
+- tapOn:
+    id: volt_first_run_second
+- extendedWaitUntil:
+    visible:
+      id: volt_home_search
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: first-map-without-position

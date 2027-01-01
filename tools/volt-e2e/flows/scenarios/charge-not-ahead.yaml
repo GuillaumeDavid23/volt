@@ -10,9 +10,34 @@ tags: [reroute]
     commands:
       - tapOn:
           id: volt_nav_charge_follow
-- extendedWaitUntil:
-    visible: ^(Batterie à l.arrivée|Battery on arrival|Batterie à la prochaine recharge|Battery at the next charge).*
+# Under « Quand repartir ? », folded under « Régler autrement » while the departures are shown.
+- scrollUntilVisible:
+    element:
+      id: .*:id/volt_charge_(tune|arrival_title)
+    direction: DOWN
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: volt_charge_tune
+    commands:
+      - tapOn:
+          id: volt_charge_tune
+- scrollUntilVisible:
+    element: ^(Batterie à l.arrivée|Battery on arrival|Batterie à la prochaine recharge|Battery at the next charge).*
+    direction: DOWN
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: charge-not-ahead
-- assertNotVisible: ^(Batterie à la prochaine recharge|Battery at the next charge).*
+# With another charge planned after this one, the next one is that one.
+- runFlow:
+    when:
+      true: ${typeof STOPS === 'undefined' || STOPS == '1'}
+    commands:
+      - assertNotVisible: ^(Batterie à la prochaine recharge|Battery at the next charge).*
+# As it was found: the state of the charge is at the top.
+- scrollUntilVisible:
+    element:
+      id: volt_charge_state
+    direction: UP
+    timeout: 60000

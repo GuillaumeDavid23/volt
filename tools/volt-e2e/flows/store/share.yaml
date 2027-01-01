@@ -1,0 +1,28 @@
+# From the profile: what is shared. All five are off, then « Stabilité de l'application » is chosen.
+appId: fr.hexoria.volt.debug
+name: One level shared
+---
+- scrollUntilVisible:
+    element: ^Ce que je partage$
+- tapOn: ^Ce que je partage$
+- extendedWaitUntil:
+    visible:
+      id: volt_share_tech
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: share-all-off
+- assertVisible:
+    id: volt_share_tech
+    checked: false
+- tapOn:
+    id: volt_share_tech
+- assertVisible:
+    id: volt_share_tech
+    checked: true
+- scrollUntilVisible:
+    element:
+      id: volt_share_save
+- takeScreenshot: share-one-on
+- tapOn:
+    id: volt_share_save
+- waitForAnimationToEnd

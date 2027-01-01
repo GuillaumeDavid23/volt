@@ -1,0 +1,22 @@
+# The shade is open: « + MINUTES min » pressed in the notification of the charge, unfolded first when it is folded.
+appId: fr.hexoria.volt.debug
+name: More minutes from the notification of the charge
+tags: [reroute]
+---
+- extendedWaitUntil:
+    visible: ^(Recharge|Charging|Charge) ?:.*%.*
+    timeout: 15000
+- runFlow:
+    when:
+      notVisible: ^\+ ?${MINUTES} min$
+    commands:
+      - tapOn:
+          id: android:id/expand_button
+          rightOf: ^(Recharge|Charging|Charge) ?:.*%.*
+          retryTapIfNoChange: false
+      - waitForAnimationToEnd:
+          timeout: 3000
+- takeScreenshot: note-open-${MINUTES}
+- tapOn:
+    text: ^\+ ?${MINUTES} min$
+    retryTapIfNoChange: false

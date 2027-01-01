@@ -1,0 +1,12 @@
+# ANSWER to the charge no longer needed: the question leaves, the guidance stays.
+appId: fr.hexoria.volt.debug
+name: Answer to a charge no longer needed
+tags: [reroute]
+---
+- tapOn: ^(${ANSWER})$
+- extendedWaitUntil:
+    notVisible: (?s).*(Charge no longer needed|Recharge plus nécessaire).*
+    timeout: 30000
+- assertVisible:
+    id: nav_bottom_frame
+- takeScreenshot: spare-answered

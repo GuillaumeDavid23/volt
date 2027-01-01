@@ -1,0 +1,23 @@
+# The guidance started from the trip prepared.
+appId: fr.hexoria.volt.debug
+name: Guidance started
+---
+- repeat:
+    while:
+      notVisible:
+        id: nav_bottom_frame
+    times: 4
+    commands:
+      - tapOn:
+          id: start
+          optional: true
+      - waitForAnimationToEnd
+      - tapOn:
+          text: ^(Accepter|Accept)$
+          optional: true
+      - tapOn:
+          id: .*permission_allow_button
+          optional: true
+      - waitForAnimationToEnd
+- assertVisible:
+    id: nav_bottom_frame

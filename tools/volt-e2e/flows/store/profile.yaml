@@ -1,0 +1,43 @@
+# The profile made without an invitation, from the settings. NAME: its name. The recovery code is never captured.
+appId: fr.hexoria.volt.debug
+name: A profile made from the settings
+---
+- runFlow: open-privacy.yaml
+- scrollUntilVisible:
+    element: ^Mon profil$
+- tapOn: ^Mon profil$
+- extendedWaitUntil:
+    visible:
+      id: volt_profile_name
+    timeout: 20000
+- takeScreenshot: profile-before-${NAME}
+- tapOn:
+    id: volt_profile_name
+- inputText: ${NAME}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: volt_profile_age
+    centerElement: true
+- tapOn:
+    id: volt_profile_age
+- scrollUntilVisible:
+    element:
+      id: volt_profile_save
+- tapOn:
+    id: volt_profile_save
+- extendedWaitUntil:
+    visible:
+      id: volt_profile_code_done
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: volt_profile_code_done
+- tapOn:
+    id: volt_profile_code_done
+- extendedWaitUntil:
+    visible:
+      id: volt_profile_hello
+      text: ${NAME}
+    timeout: 20000
+- takeScreenshot: profile-made-${NAME}

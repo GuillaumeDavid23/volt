@@ -29,6 +29,15 @@ tags: [reroute]
     timeout: 60000
     optional: true
 - takeScreenshot: charge-rest-of-the-trip
+# What it says of the arrival is compared with the guidance (restart.sh).
+- runFlow:
+    when:
+      visible:
+        id: android:id/message
+    commands:
+      - copyTextFrom:
+          id: android:id/message
+      - evalScript: ${console.log('WINDOW ' + maestro.copiedText)}
 # UNDER=yes: the chargers around decide. Either one is proposed, by its name, or the reserve that is not kept is said.
 - runFlow:
     when:
@@ -56,6 +65,17 @@ tags: [reroute]
     id: android:id/button1
     optional: true
 - takeScreenshot: charge-after-the-answer
+# STAYS=yes: the app was not closed during the charge, so the guidance is there at once, without « Démarrer ».
+- runFlow:
+    when:
+      true: ${typeof STAYS !== 'undefined' && STAYS == 'yes'}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: nav_bottom_frame
+          timeout: 15000
+      - assertNotVisible:
+          id: start
 # A trip taken up during its charge is prepared first: the guidance then waits for « Démarrer ».
 - repeat:
     while:

@@ -1,0 +1,11 @@
+# During the guidance the next charger is reported out of service: another one is proposed, with the two answers.
+appId: fr.hexoria.volt.debug
+name: The next charger broke down
+tags: [reroute]
+---
+- extendedWaitUntil:
+    visible: (?s).*Prochaine borne signalée hors service.*La remplacer.*
+    timeout: 480000
+- assertVisible: ^Remplacer$
+- assertVisible: ^Garder$
+- takeScreenshot: swap-asked

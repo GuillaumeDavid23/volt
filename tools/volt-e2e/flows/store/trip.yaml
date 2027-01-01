@@ -1,0 +1,62 @@
+# The trip prepared by routes.yaml: the whole route, then its stops, its choices and its details.
+appId: fr.hexoria.volt.debug
+name: The trip prepared
+---
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: 1-trip
+- tapOn:
+    text: ^Détails$
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 2-details
+- swipe:
+    start: 50%, 75%
+    end: 50%, 45%
+- waitForAnimationToEnd
+- takeScreenshot: 2-details-b
+- swipe:
+    start: 50%, 75%
+    end: 50%, 45%
+- waitForAnimationToEnd
+- takeScreenshot: 2-details-c
+- swipe:
+    start: 50%, 75%
+    end: 50%, 45%
+- waitForAnimationToEnd
+# The stop touched opens under its line: its power and the state of its points.
+- scrollUntilVisible:
+    element:
+      id: volt_trip_stop_line2
+    speed: 15
+    visibilityPercentage: 100
+- tapOn:
+    id: volt_trip_stop_line2
+- scrollUntilVisible:
+    element:
+      id: volt_trip_stop_details
+    speed: 15
+    visibilityPercentage: 100
+- waitForAnimationToEnd
+- takeScreenshot: 2-stop
+- swipe:
+    start: 50%, 75%
+    end: 50%, 68%
+    duration: 1500
+- waitForAnimationToEnd
+- takeScreenshot: 2-stop-b
+- swipe:
+    start: 50%, 75%
+    end: 50%, 68%
+    duration: 1500
+- waitForAnimationToEnd
+- takeScreenshot: 2-stop-c
+- repeat:
+    while:
+      notVisible: ^Détails$
+    times: 5
+    commands:
+      - swipe:
+          start: 50%, 45%
+          end: 50%, 90%
+      - waitForAnimationToEnd

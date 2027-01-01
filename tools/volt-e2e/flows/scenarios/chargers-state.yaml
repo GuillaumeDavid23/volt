@@ -1,0 +1,107 @@
+# The state of the chargers asked for from the details of the trip, or only looked at again (ASK=no): what the first stop
+# says of it is EXPECT, whatever the service answers. NAME: the screenshots.
+appId: fr.hexoria.volt.debug
+name: State of the chargers
+tags: [reroute]
+---
+# A window about a stop may have been left open.
+- runFlow:
+    when:
+      visible:
+        id: android:id/button1
+        text: ^OK$
+    commands:
+      - tapOn:
+          id: android:id/button1
+      - waitForAnimationToEnd
+# Hours later the level is asked for again.
+- tapOn:
+    text: ^(Pas rechargé|Not charged)$
+    optional: true
+# The steps are open since the first time: « Details » is then the button of a stop, and opens a window over them.
+- runFlow:
+    when:
+      notVisible:
+        id: volt_trip_stop_line2
+      true: ${ASK == 'no'}
+    commands:
+      - tapOn:
+          text: ^(Détails|Details)$
+          optional: true
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      true: ${ASK != 'no'}
+    commands:
+      # Already behind when the details were left open.
+      - scrollUntilVisible:
+          element:
+            id: volt_trip_more
+          direction: DOWN
+          timeout: 20000
+          optional: true
+      - runFlow:
+          when:
+            visible: ^(Plus de détails|More details)$
+          commands:
+            - tapOn:
+                id: volt_trip_more
+      - scrollUntilVisible:
+          element:
+            id: volt_trip_check_availability
+          direction: DOWN
+          timeout: 40000
+      - tapOn:
+          id: volt_trip_check_availability
+      - takeScreenshot: ${NAME + '-asked'}
+      # No answer at all: the app gives up by itself, and the trip can be started all along. A real answer may come at once
+      # and change the plan: the trip can then be started once it is ready again.
+      - runFlow:
+          when:
+            true: ${NAME != 'real'}
+          commands:
+            - assertVisible:
+                id: start
+                enabled: true
+      # An answer may change the plan: the sheet is then back at its top, without the button.
+      - extendedWaitUntil:
+          notVisible:
+            id: volt_trip_check_availability
+            enabled: false
+          timeout: 180000
+      - extendedWaitUntil:
+          visible:
+            id: start
+            enabled: true
+          timeout: 120000
+      - waitForAnimationToEnd
+# From the top of the steps: the first stop found is then the next one, wherever the list was left.
+- scrollUntilVisible:
+    element:
+      text: ^(Départ|Start|Departure) · .*
+    direction: UP
+    timeout: 20000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: volt_trip_stop_line2
+    direction: DOWN
+    timeout: 40000
+    centerElement: true
+- waitForAnimationToEnd
+# A stop touched opens its lines, the state is on the last one.
+- repeat:
+    times: 2
+    while:
+      notVisible: (?s).*([Dd]isponibilité inconnue|signalée|statut|vailability unknown|reported|status).*
+    commands:
+      - tapOn:
+          id: volt_trip_stop_line2
+          index: 0
+          retryTapIfNoChange: false # a second tap opens the window of the stop
+      - waitForAnimationToEnd
+- takeScreenshot: ${NAME + '-said'}
+- copyTextFrom:
+    text: (?s).*([Dd]isponibilité inconnue|signalée|statut|vailability unknown|reported|status).*
+- evalScript: ${console.log('CHARGER ' + maestro.copiedText)}
+- assertTrue: ${new RegExp(EXPECT).test(maestro.copiedText)}

@@ -96,6 +96,14 @@ class DriveTest(unittest.TestCase):
         self.assertEqual([True] * 3, self.drive(Phone(self.out), "go 3", "exit", "arrive"))
         self.assertIn("3D view prepared, 3 lanes", self.said())
 
+    def test_a_charging_stop_ahead_is_never_jumped_over(self):
+        start = (self.out / "pos").read_text()
+        for way in ("go 4.3", "arrive"):
+            (self.out / "pos").write_text(start)
+            phone = ElectricPhone(self.out)
+            self.drive(phone, way)
+            self.assertTrue(phone.passed, way)
+
     def test_the_pace_is_the_one_of_the_route(self):
         with mock.patch.multiple(drive, GPS=self.out, app_route=lambda: Phone(self.out).route):
             car = drive.Drive()
@@ -137,6 +145,16 @@ class DriveTest(unittest.TestCase):
         phone.charging = 1
         self.assertEqual([True, True], self.drive(phone, "walk 150", "charging"))
         self.assertEqual([False], self.drive(phone, "plan"))
+
+    def test_without_a_stop_left_only_the_level_now_must_fall(self):
+        phone = ElectricPhone(self.out)
+        with mock.patch.object(drive, "OUT", self.out):
+            before = {"now": "60%", "next": "Hesdin", "dest": "48%"}
+            for level, result in (("56%", True), ("60%", False)):
+                (self.out / drive.LEVELS_FILE).write_text(json.dumps(before))
+                trip = mock.Mock(said=before | {"now": level})
+                with mock.patch.object(drive, "say", self.say):
+                    self.assertEqual(result, drive.Drive.levels(trip, "lower"))
 
     def test_a_charge_closed_by_a_walk_is_a_failure(self):
         phone = ElectricPhone(self.out, closes_at=100)
@@ -233,6 +251,81 @@ class DriveTest(unittest.TestCase):
         self.assertFalse(self.timed(ElectricPhone(self.out), "added", lambda said: said | {"next": "D 1314"}))
         self.assertFalse(self.timed(ElectricPhone(self.out), "added", lambda said: said | {"stops": []}))
 
+    def test_the_route_chosen_is_kept_but_around_the_charge(self):
+        phone = ElectricPhone(self.out)
+        self.assertTrue(self.timed(phone, "axis", lambda said: said))
+        self.assertTrue(self.timed(phone, "kept 1", lambda said: said), self.said())
+        self.assertFalse(self.timed(phone, "kept 0", lambda said: said))
+        self.assertTrue(self.timed(phone, "kept 0", lambda said: said | {"stops": []}))
+        # Another way to the same place.
+        phone.route = drive.Route([POINTS[0], (49.03, 2.06), POINTS[-1]])
+        self.assertFalse(self.timed(phone, "kept 0", lambda said: said | {"stops": []}))
+        self.assertRegex(self.said(), r"FAIL route kept: \d+% of the way")
+
+    def test_a_charger_replaced_is_another_one_on_the_way(self):
+        phone = ElectricPhone(self.out)
+        self.assertTrue(self.timed(phone, "plan", lambda said: said))
+        lat, lon = phone.route.place(6000)
+        other = {"lat": lat, "lon": lon, "passed": False}
+        for stops, result, why in (([other], True, "another charger"), ([], False, "0 charge.s. for 1"),
+                                   (None, False, "still there"), ([other | {"lat": lat + 0.01}], False, "misses it")):
+            change = lambda said, stops=stops: said | ({} if stops is None else {"stops": stops})
+            self.assertEqual(result, self.timed(phone, "replaced", change), self.said())
+            self.assertRegex(self.said(), why)
+
+    def test_the_way_driven_with_the_app_closed_is_counted(self):
+        for km, now, result in ((5, "88 %", True), (5, "90 %", False), (5, None, False), (15, "84 %", True),
+                                (15, "88 %", False), (15, "70 %", False)):
+            phone, asked = ElectricPhone(self.out), []
+            change = lambda said, now=now, asked=asked: (asked.append(1), said | {"now": now if len(asked) > drive.SAVED_S else "90 %"})[1]
+            with mock.patch.object(drive, "adb", return_value=b"") as adb:
+                self.assertTrue(self.timed(phone, f"carried {km}", change))
+                self.assertIn("force-stop", adb.call_args_list[0].args)
+            self.assertEqual(drive.SAVED_S, len(asked))  # asking would start the app
+            self.assertEqual(result, self.timed(phone, "fallen", change), self.said())
+
+    def test_a_slow_start_must_not_give_the_arrival_back(self):
+        for by, result in ((0.0, True), (0.05, True), (0.2, False)):
+            phone, asked = ElectricPhone(self.out), []
+            change = lambda said, by=by, asked=asked: (asked.append(1), said | {"dest": f"{11 + int(by * len(asked))} %"})[1]
+            self.assertEqual(result, self.timed(phone, "steady 1", change), self.said())
+
+    def test_a_charge_nobody_confirms_keeps_its_level(self):
+        for now, left_s, result in (("12 %", 700, True), (None, 700, False), ("12 %", 100, False)):
+            phone = ElectricPhone(self.out)
+
+            def drained(car, *_, left_s=left_s):
+                car.left = drive.time.time() - left_s
+                return True
+
+            with mock.patch.object(drive.Drive, "drain", drained):
+                self.assertEqual(result, self.timed(phone, "unanswered 3 330", lambda said, now=now: said | {"now": now}),
+                                 self.said())
+
+    def test_a_stop_gone_by_unseen_is_behind(self):
+        for forgets, result in ((True, True), (False, False)):
+            phone = ElectricPhone(self.out)
+            (self.out / "pos").write_text("49.0 2.0\n")
+            change = lambda said: said | {"stops": [s | {"passed": forgets and phone.route.nearest(phone.places[-1])[0] > 4000}
+                                                    for s in said["stops"]]}
+            with mock.patch.object(drive, "gps"), mock.patch.object(drive, "adb", return_value=b"Location[gps vel=28.0 bear=90.0]"):
+                self.assertEqual(result, self.timed(phone, "beyond", change), self.said())
+            self.assertIn("90 degrees from the north, the phone received ['Location[gps vel=28.0 bear=90.0]']", self.said())
+            self.assertRegex((self.out / "pos").read_text(), r" 54 90$")
+
+    def test_vague_positions_followed_are_a_failure(self):
+        for leap, result in ((0, True), (9000, False)):
+            asked = iter(range(10_000))
+            change = lambda said: said | {"left_m": 15_000 - (leap if next(asked) else 0)}
+            with mock.patch.object(drive, "adb"):
+                self.assertEqual(result, self.timed(ElectricPhone(self.out), "vague 5", change), self.said())
+
+    def test_a_level_corrected_upwards_is_told_higher(self):
+        for there, result in (("30 %", True), ("16 %", False)):
+            self.timed(ElectricPhone(self.out), "levels", lambda said: said | {"now": "20 %", "next": "16 %"})
+            change = lambda said, there=there: said | {"now": "28 %", "next": there}
+            self.assertEqual(result, self.timed(ElectricPhone(self.out), "levels higher", change), self.said())
+
     def test_a_level_lost_before_the_charger_is_told(self):
         phone = ElectricPhone(self.out)
         real = phone.ask
@@ -265,6 +358,37 @@ class DriveTest(unittest.TestCase):
 
     def test_no_new_route_is_a_failure(self):
         self.assertEqual([False], self.drive(Phone(self.out, reroutes=False), "miss"))
+
+    def test_a_missed_exit_along_the_real_motorway(self):
+        # Two motorway pieces going on to the east where the route turns north, the other carriageway and the exit.
+        east = [{"type": "node", "id": i, "lat": 49.0, "lon": 2.13 + i * 0.01} for i in range(6)]
+        back = [{"type": "node", "id": 10 + i, "lat": 49.0001, "lon": 2.18 - i * 0.01} for i in range(6)]
+        ways = [([0, 1, 2], "motorway"), ([2, 3, 4, 5], "motorway"), (list(range(10, 16)), "motorway"),
+                ([1, 12], "motorway_link")]
+        osm = east + back + [{"type": "way", "id": 90 + i, "nodes": n, "tags": {"highway": h}}
+                             for i, (n, h) in enumerate(ways)]
+        with mock.patch.object(drive, "osm_around", lambda place: []):
+            self.assertEqual([False], self.drive(Phone(self.out), "miss road"))
+        self.assertIn("nothing is proven", self.said())
+        with mock.patch.object(drive, "osm_around", lambda place: osm):
+            self.assertEqual([True], self.drive(Phone(self.out), "miss road"))
+        self.assertRegex(self.said(), r"seen after \d+ s and \d+ m at 30 m/s")
+
+    def test_the_level_reached_is_the_one_told(self):
+        phone = ElectricPhone(self.out)
+        self.assertEqual([True, True, False], self.drive(phone, "go 9", "reached 34 3", "reached 60 3"))
+        self.assertEqual([False], self.drive(phone, "reached nan 3"))
+
+    def test_a_car_park_close_to_the_destination(self):
+        class Parked(Phone):
+            def ask(self, what):
+                still = self.places[-20:]
+                if what != "route" and len(still) == 20 and len(set(still)) == 1:
+                    return '{"state":"none"}'
+                return super().ask(what)
+
+        self.assertEqual([True], self.drive(Parked(self.out, reroutes=False), "near"))
+        self.assertRegex(self.said(), r"parked 1\d\d m from the destination, 45 m aside: the guidance ended")
 
     def test_an_arrival_never_said_is_a_failure(self):
         self.assertEqual([False], self.drive(Phone(self.out, arrives=False), "arrive"))

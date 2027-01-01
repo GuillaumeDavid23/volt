@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <set>
+#include <string_view>
 #include <tuple>
 #include <utility>
 
@@ -487,6 +488,38 @@ void Route::GetNextNextTurnStreetName(RouteSegment::RoadNameInfo & roadNameInfo)
 // Handling of incomplete data or non-standard data:
 // - We go trough 400m to find first segment with existing data.
 // But for link we go through all segments till we reach non-link segment,
+// Volt: some roads have their number as name or as destination too, or their number twice ("N 1012;N 1012"): shown
+// and announced once.
+void DropRepeatedNumbers(RouteSegment::RoadNameInfo & info)
+{
+  // "N 1012", "N1012" and "n-1012" are one number, whatever the network before the slash ("fr:N-road/N 1012").
+  auto const condensed = [](std::string_view s)
+  {
+    if (auto const slash = s.find('/'); slash != std::string_view::npos)
+      s.remove_prefix(slash + 1);
+    std::string res(s);
+    while (strings::ReplaceFirst(res, "\xC2\xA0", ""))
+      ;
+    std::erase_if(res, [](char c) { return c == '-' || strings::IsASCIISpace(c); });
+    strings::AsciiToLower(res);
+    return res;
+  };
+
+  auto & ref = info.HasExitInfo() ? info.m_destination_ref : info.m_ref;
+  std::set<std::string> numbers;
+  std::string once;
+  strings::Tokenize(ref, ";", [&](std::string_view number)
+  {
+    if (auto key = condensed(number); !key.empty() && numbers.insert(std::move(key)).second)
+      once.append(once.empty() ? "" : ";").append(number);
+  });
+  ref = std::move(once);
+
+  for (auto * text : {&info.m_destination, &info.m_name})
+    if (numbers.contains(condensed(*text)))
+      text->clear();
+}
+
 // This is for really long links (e.g. 1km+ in USA) which have no tags.
 // - Normally for link both destination and destination:ref tags exist together.
 // But sometimes only |destination| tag exists for link. And |destination:ref| can be calculated
@@ -546,6 +579,7 @@ void Route::GetClosestStreetNameAfterIdx(size_t segIdx, RouteSegment::RoadNameIn
     if (!roadNameInfoNext.m_name.empty())
       roadNameInfo.m_name = roadNameInfoNext.m_name;
   }
+  DropRepeatedNumbers(roadNameInfo);
 }
 
 void Route::GetClosestTurnAfterIdx(size_t segIdx, TurnItem & turn) const

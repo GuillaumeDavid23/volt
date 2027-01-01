@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -124,6 +125,47 @@ public class OnmapDownloaderTest
       storage.onStatusChanged(List.of(
           new MapManager.StorageCallbackData(country.id, CountryItem.STATUS_PROGRESS, CountryItem.ERROR_NONE, true)));
       maps.verify(() -> MapManager.getOverallProgressBytes(any(String[].class)), times(2));
+    }
+  }
+
+  @Test
+  public void aDownloadAsksForItsNotificationOnceAndNeverWhileDriving() throws Exception
+  {
+    Field asked = OnmapDownloader.class.getDeclaredField("sNotificationsAsked");
+    asked.setAccessible(true);
+    asked.set(null, false);
+    MwmActivity activity = mock(MwmActivity.class);
+    View frame = mock(View.class);
+    View controls = mock(View.class);
+    when(frame.findViewById(R.id.downloader_controls_frame)).thenReturn(controls);
+    when(controls.findViewById(R.id.wheel_downloader_progress)).thenReturn(mock(WheelProgressView.class));
+    when(controls.findViewById(R.id.downloader_button)).thenReturn(mock(Button.class));
+    RoutingController guidance = mock(RoutingController.class);
+
+    try (var routing = mockStatic(RoutingController.class); var insets = mockStatic(ViewCompat.class))
+    {
+      routing.when(RoutingController::get).thenReturn(guidance);
+      OnmapDownloader downloader = new OnmapDownloader(activity, frame);
+      Field field = OnmapDownloader.class.getDeclaredField("mStorageCallback");
+      field.setAccessible(true);
+      var storage = (MapManager.StorageCallback) field.get(downloader);
+      var started = List.of(
+          new MapManager.StorageCallbackData("France_Nice", CountryItem.STATUS_PROGRESS, CountryItem.ERROR_NONE, true));
+
+      storage.onStatusChanged(List.of(
+          new MapManager.StorageCallbackData("France_Nice", CountryItem.STATUS_DONE, CountryItem.ERROR_NONE, true)));
+      when(guidance.isNavigating()).thenReturn(true);
+      storage.onStatusChanged(started);
+      verify(activity, never()).requestPostNotificationsPermission();
+
+      when(guidance.isNavigating()).thenReturn(false);
+      storage.onStatusChanged(started);
+      storage.onStatusChanged(started);
+      verify(activity, times(1)).requestPostNotificationsPermission();
+    }
+    finally
+    {
+      asked.set(null, false);
     }
   }
 }

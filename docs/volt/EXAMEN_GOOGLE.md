@@ -79,10 +79,11 @@ VoltNav is a turn-by-turn car navigation app. Precise location is required to pl
 
 ```text
 No account is needed. Skip the invitation step: navigation, search, maps, route planning and Android Auto work without signing in. Download the map offered on first launch, search for a city inside that map, tap "Route", then "Start". A mock location can be used.
+An optional profile (Settings, "My profile") can be created and deleted without an invitation.
 An optional tester programme, reached only with a personal invitation, adds traffic, fuel prices, feedback reports and voluntary diagnostics.
 ```
 
-La seconde partie dit à Google qu'une zone est réservée. Il peut demander à y entrer : il faudra alors une invitation dédiée.
+La dernière phrase dit à Google qu'une zone est réservée. Il peut demander à y entrer : il faudra alors une invitation dédiée.
 
 ## 6. Ordre conseillé
 

@@ -46,8 +46,8 @@ Mise à jour : 01/01/2027. Une page à lire d'un coup d'œil ; le détail et les
 
 ### Dans le code, avant une version stable
 
-- [ ] Refaire tous les essais sur émulateur avec le code du 01/01, dont le choix des enseignes et des prises
-- [ ] Refaire le bundle Google Play : le dernier (30524922) n'a ni les aires, ni les préférences de recharge, ni les corrections du 01/01
+- [x] Essais sur émulateur rejoués et bundle Google Play refait (30526461, non publié) avec le code du 01/01
+- [ ] Voir sur émulateur le choix des enseignes et des prises
 - [ ] Choix de l'itinéraire dans Android Auto : le voir dans la voiture simulée, puis sur le simulateur de Google (DHU)
 - [ ] Carte blanche un court instant, une capture sur douze, au passage entre le jour et la nuit (présent aussi en 6.2)
 - [ ] Quelques pauses de l'écran de plus d'une seconde : cause en partie seulement trouvée

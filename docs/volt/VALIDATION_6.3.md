@@ -148,8 +148,11 @@ Les deux écarts vus pendant la validation de la PR 416 venaient du péage, pas 
 
 - Réunis : PR 422 (réglages simplifiés), 415 (« Position perdue » à temps), 332 (notification au premier téléchargement d'une carte), 423 (carte de la voiture sombre la nuit, vue dans la voiture simulée, exécution 53144010590 de cette PR).
 - Trois défauts vus sur les captures de la fiche Google Play, corrigés : numéro de route deux fois dans l'instruction (`Volt_RoadNumberIsShownOnce`), un grand parc proposé cinq fois (`VoltPlaces_ALargeParkIsOneRow`), « 1 régions » (`VoltNearbyMapsTest`).
-- Ordinateur seulement pour ces trois corrections. Le lot réuni n'a pas été joué sur émulateur.
-- Absent de l'AAB 30524922 et de l'essai 9.
+- Émulateur, `8037c2950`, [exécution 53151123445](https://github.com/GuillaumeDavid23/volt/actions/runs/53151123445) : trois trajets entiers, écrans, itinéraires, interruptions, mise à niveau, agenda, conduite, hybrides, redémarrage, essence, autre itinéraire et type de recharge réussis. Trajet électrique : 5 pauses de plus d'une seconde, la plus longue de 1,3 s.
+- Seul échec, connu depuis la 6.2 : une carte blanche sur 12 captures au retour du jour.
+- Les scénarios sont partagés entre deux machines, 44 et 56 minutes : ils tiennent dans la limite de GitHub.
+- Ordinateur seulement pour les trois corrections, le choix des enseignes et celui des prises.
+- Remis : essai 10 (30526445, `17e07e05a`, même application) et AAB 30526461, non signé, non publié. Ils remplacent l'essai 9 et l'AAB 30524922.
 
 ## Protocole d'essai sur téléphone
 

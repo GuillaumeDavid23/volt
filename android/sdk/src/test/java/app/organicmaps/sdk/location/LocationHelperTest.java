@@ -297,6 +297,47 @@ public class LocationHelperTest
     verify(listener, times(2)).onLocationUpdateTimeout();
   }
 
+  /** VoltNav: seen on the emulator, the native provider repeats the lost position as soon as it starts. */
+  @Test
+  public void theOldPositionRepeatedByTheNativeProviderDoesNotHideTheLoss()
+  {
+    final LocationListener listener = mock(LocationListener.class);
+    mHelper.addListener(listener);
+    final Provider google = startFused(BaseLocationProvider.StartupPhase.REGISTERED);
+    advance(1000);
+    final long taken = SystemClock.elapsedRealtime() - 500;
+    google.emit(location(taken, 5));
+    verify(listener).onLocationUpdated(any(Location.class));
+
+    // Repeated just before the timeout: the loss is still told on time.
+    advance(LocationHelper.LOCATION_UPDATE_TIMEOUT_MS - 100);
+    final Provider phone = mNativeProviders.get(0);
+    phone.emit(location(taken, 5));
+    advance(101);
+    verify(listener).onLocationUpdateTimeout();
+
+    // Repeated after it: nothing says that the position is back.
+    phone.emit(location(taken, 5));
+    verify(listener).onLocationUpdated(any(Location.class));
+
+    phone.emit(freshLocation(5));
+    verify(listener, times(2)).onLocationUpdated(any(Location.class));
+  }
+
+  @Test
+  public void aRepeatedPositionIsKeptWithApproximateLocationOnly()
+  {
+    mUtils.when(() -> LocationUtils.checkFineLocationPermission(mContext)).thenReturn(false);
+    final LocationListener listener = mock(LocationListener.class);
+    mHelper.addListener(listener);
+    mHelper.start();
+    final long taken = SystemClock.elapsedRealtime();
+    mProviders.get(0).emit(location(taken, 1000));
+    mProviders.get(0).mListener.onFusedLocationFailure();
+    mNativeProviders.get(0).emit(location(taken, 1000));
+    verify(listener, times(2)).onLocationUpdated(any(Location.class));
+  }
+
   @Test
   public void theNativeProviderHasItsFullTimeWhenGoogleNeverGaveAPosition()
   {

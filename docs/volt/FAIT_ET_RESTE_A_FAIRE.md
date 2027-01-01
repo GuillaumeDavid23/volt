@@ -51,7 +51,6 @@ Mise à jour : 01/01/2027. Une page à lire d'un coup d'œil ; le détail et les
 - [ ] Choix de l'itinéraire dans Android Auto : le voir dans la voiture simulée, puis sur le simulateur de Google (DHU)
 - [ ] Carte blanche un court instant, une capture sur douze, au passage entre le jour et la nuit (présent aussi en 6.2)
 - [ ] Quelques pauses de l'écran de plus d'une seconde : cause en partie seulement trouvée
-- [ ] Raccourcir les essais « scénarios », trop longs pour GitHub
 
 ### Plus tard, ou avec un accord
 

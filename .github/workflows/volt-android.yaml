@@ -697,7 +697,7 @@ jobs:
 
   # Level 2 of E2E_TESTS.md: search, charging plan, guidance, reroute, GPS and network cuts, resume. After each merge into
   # the candidate, on a manual run (e2e) or on a pull request with the label "e2e". Not required to merge: it is long.
-  # Four emulators share the same checks: the longest share sets the wait.
+  # Several emulators share the same checks: the longest share sets the wait.
   e2e:
     name: Trips on emulator (${{ matrix.name }})
     needs: [plan, e2e-apk]
@@ -710,7 +710,8 @@ jobs:
           - { part: flows-1/2, name: screens 1 }
           - { part: flows-2/2, name: screens 2 }
           - { part: routing, name: routes }
-          - { part: scenarios, name: scenarios }
+          - { part: scenarios-1/2, name: scenarios 1 }
+          - { part: scenarios-2/2, name: scenarios 2 }
           - { part: interruptions, name: interruptions }
     steps:
       - uses: actions/checkout@v6

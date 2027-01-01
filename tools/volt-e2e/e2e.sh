@@ -2,8 +2,8 @@
 # Level 2, functional E2E: smoke --lifecycle, then the Maestro flows of tools/volt-e2e/flows.
 #   e2e.sh <apk> [--from <older apk>] [--part PART] [--keep] [flow.yaml ...]
 # --part runs a share of it, so that several emulators do the whole in parallel: flows-1/2, flows-2/2 (every other flow
-# in alphabetical order: a new one always has a place), routing, scenarios, interruptions (with online.sh), online,
-# voice. No part: all of these.
+# in alphabetical order: a new one always has a place), routing, scenarios or scenarios-1/2 and scenarios-2/2 (shared
+# the same way), interruptions (with online.sh), online, voice. No part: all of these.
 # --part builtin: a trip said by the built-in voice, then slowed down on purpose (voice.sh).
 # --keep: while writing. No smoke test, the app keeps its data, and is installed only if the APK changed.
 # Not run on every commit: integration merges, release candidates and manual runs (docs/volt/E2E_TESTS.md).
@@ -28,11 +28,16 @@ else
   # Those tagged reroute are steps of routing.sh and interruptions.sh.
   mapfile -t FLOWS < <(grep -LE '^tags: .*\b(voice|reroute)\b' "$DIR"/flows/*.yaml | LC_ALL=C sort)
   WANT="${PART:-flows routing scenarios interruptions voice}"
+  STORIES=("$DIR"/scenarios/*.sh)
   case "$PART" in
     flows-*/*)
       n=${PART#flows-}; of=${n#*/}; n=${n%/*}; share=()
       for i in "${!FLOWS[@]}"; do [ $((i % of + 1)) = "$n" ] && share+=("${FLOWS[$i]}"); done
       FLOWS=("${share[@]}"); WANT=flows ;;
+    scenarios-*/*)
+      n=${PART#scenarios-}; of=${n#*/}; n=${n%/*}; share=()
+      for i in "${!STORIES[@]}"; do [ $((i % of + 1)) = "$n" ] && share+=("${STORIES[$i]}"); done
+      STORIES=("${share[@]}"); WANT=scenarios ;;
     "" | routing | scenarios | interruptions | online | voice | builtin) ;;
     *) echo "Unknown part $PART"; exit 2 ;;
   esac
@@ -129,7 +134,7 @@ if want routing; then
 fi
 # Whole stories, one script each, still offline.
 if want scenarios; then
-  for s in "$DIR"/scenarios/*.sh; do
+  for s in "${STORIES[@]}"; do
     t0=$(date +%s); told=pass
     "$s" || { flows=1; told=fail; }
     printf 'scenario-%s\t%s\t%s\n' "$(basename "$s" .sh)" "$(( $(date +%s) - t0 ))" "$told" >> "$VOLT_OUT/timings.tsv"

@@ -9,7 +9,7 @@ Demande de Guillaume du 31/12/2026 : lire l'agenda du téléphone et, quand un r
 - Volet d'accueil, rubrique « Rendez-vous » : les 3 prochains événements qui ont un lieu, sur 14 jours. Avant l'autorisation, une seule ligne la demande, avec « Masquer » pour ne plus la voir.
 - Barre de la carte : un raccourci vers le prochain rendez-vous, 12 heures avant et jusqu'à sa fin.
 - Un appui prépare le trajet. Avec le planificateur 6.3 allumé, l'arrivée demandée est l'heure du rendez-vous ; un événement commencé ou d'une journée entière part de maintenant.
-- Réglages, Données et confidentialité, « Rendez-vous de l'agenda » : éteint, l'agenda n'est plus lu.
+- Réglages, Confidentialité, « Rendez-vous de l'agenda » : éteint, l'agenda n'est plus lu.
 
 ## Trouver le lieu
 

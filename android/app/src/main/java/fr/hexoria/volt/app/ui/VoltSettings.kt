@@ -16,13 +16,16 @@ import app.organicmaps.sdk.MapTheme
 import app.organicmaps.sdk.util.Config
 import fr.hexoria.volt.app.VehicleAppearanceActivity
 import fr.hexoria.volt.app.VoltAvoidAreasActivity
+import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
+import fr.hexoria.volt.app.VoltSetup
 import fr.hexoria.volt.app.VoltVehicleActivity
 import fr.hexoria.volt.app.VoltVehicleSizeActivity
 import fr.hexoria.volt.app.VoltWeather
 import fr.hexoria.volt.app.alerts.VoltAlertsActivity
 import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
+import fr.hexoria.volt.app.obd.ObdSetupActivity
 import fr.hexoria.volt.app.places.VoltPlacesActivity
 import fr.hexoria.volt.app.telemetry.VoltTelemetryActivity
 import fr.hexoria.volt.app.testers.TesterStore
@@ -76,10 +79,9 @@ object VoltSettings {
         val context = fragment.requireContext()
         val intents = mapOf(
             "volt_garage" to VoltGarageActivity.intent(context),
-            "volt_energy_prices" to VoltGarageActivity.intent(context),
             "volt_trip_feedback" to fr.hexoria.volt.app.VoltTripFeedbackActivity.intent(context),
             "volt_vehicle" to VoltVehicleActivity.intent(context, VoltVehicleActivity.Section.VEHICLE),
-            "volt_obd" to VoltVehicleActivity.intent(context, VoltVehicleActivity.Section.OBD),
+            "volt_obd" to obdScreen(context),
             "volt_charging" to VoltVehicleActivity.intent(context, VoltVehicleActivity.Section.CHARGING),
             "volt_nav_appearance" to Intent(context, VehicleAppearanceActivity::class.java),
             "volt_nav_voice" to Intent(context, VoiceSettingsActivity::class.java),
@@ -108,9 +110,18 @@ object VoltSettings {
             VoltDataDeletion.ask(fragment.requireActivity())
             true
         }
+        // Read at each tap: the adapter may have been paired since the screen was drawn.
+        fragment.findPreference<Preference>("volt_obd")?.setOnPreferenceClickListener {
+            it.intent = obdScreen(it.context)
+            false
+        }
+        fragment.findPreference<Preference>("volt_charge_wishes")?.setOnPreferenceClickListener {
+            VoltGarage.selected(it.context)?.let { car -> VoltChargeChoiceDialog.show(fragment.requireActivity(), car) }
+            true
+        }
+        showVehicle(fragment)
         bindRoutingProfile(fragment, routingProfile)
         bindMapTheme(fragment, mapTheme)
-        bindDataDates(fragment)
         val weather = fragment.findPreference<SwitchPreferenceCompat>(VoltWeather.KEY_ONLINE)
         weather?.setOnPreferenceChangeListener { pref, on ->
             VoltWeather.onOnlineChanged(pref.context, on as Boolean)
@@ -124,6 +135,25 @@ object VoltSettings {
         // Private updates likewise: a public build is updated by its store only.
         if (!BuildConfig.VOLT_UPDATES_ALLOWED) remove(fragment, "volt_updates")
         addAttribution(fragment)
+    }
+
+    /** Rows that depend on the car of the day, read again on return from the garage. */
+    @JvmStatic
+    fun showVehicle(fragment: PreferenceFragmentCompat) {
+        val powertrain = VoltGarage.selected(fragment.requireContext())?.powertrain
+        fragment.findPreference<Preference>("volt_charge_wishes")?.isVisible = powertrain?.hasBattery == true
+        val fuelOnly = powertrain?.hasBattery == false
+        fragment.findPreference<Preference>("volt_vehicle")?.apply {
+            setTitle(if (fuelOnly) R.string.volt_a6_vehicle_title else R.string.volt_vehicle_title)
+            setSummary(if (fuelOnly) R.string.volt_set_fuel_note else R.string.volt_set_vehicle_note)
+        }
+    }
+
+    /** The guided setup first, the screen of the adapter once there is one. */
+    private fun obdScreen(context: Context): Intent = if (VoltSetup.obdAddress(context) == null) {
+        ObdSetupActivity.intent(context)
+    } else {
+        VoltVehicleActivity.intent(context, VoltVehicleActivity.Section.OBD)
     }
 
     /** « My profile » and the testers' programme: who is known here, or what became of the access. */
@@ -143,18 +173,12 @@ object VoltSettings {
         }
     }
 
-    /** Section of the test builds only (test telemetry, private updates). */
-    const val KEY_TEST_TOOLS = "volt_test_tools"
-
     /** Key of the map data attribution at the end of the settings hub. */
     const val KEY_ATTRIBUTION = "volt_attribution"
 
     private fun remove(fragment: PreferenceFragmentCompat, key: String) {
         val pref = fragment.findPreference<Preference>(key) ?: return
-        val parent = pref.parent ?: return
-        parent.removePreference(pref)
-        // The section of the programme disappears with its last row: a public build shows no empty section.
-        if (parent.preferenceCount == 0 && parent.key == KEY_TEST_TOOLS) parent.parent?.removePreference(parent)
+        pref.parent?.removePreference(pref)
     }
 
     /**
@@ -215,17 +239,6 @@ object VoltSettings {
             setting.set(MapTheme.valueOf(value as String))
             true
         }
-    }
-
-    /** Reads the packs off the main thread; the row stays without a summary if the screen is gone by then. */
-    private fun bindDataDates(fragment: PreferenceFragmentCompat) {
-        val row = fragment.findPreference<Preference>("volt_data_dates") ?: return
-        val app = fragment.requireContext().applicationContext
-        val main = android.os.Handler(android.os.Looper.getMainLooper())
-        Thread({
-            val text = runCatching { fr.hexoria.volt.app.data.VoltDataDates.summary(app) }.getOrNull()
-            main.post { if (text != null && fragment.isAdded) row.summary = text }
-        }, "VoltDataDates").start()
     }
 
     private fun notificationSettings(packageName: String): Intent =

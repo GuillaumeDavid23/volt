@@ -4,10 +4,10 @@ appId: fr.hexoria.volt.debug
 - tapOn:
     id: menu_button
 - tapOn: Settings
-- tapOn: ^Navigation and voice$
 - scrollUntilVisible:
     element: ^Advanced settings$
 - tapOn: ^Advanced settings$
+- tapOn: ^Trials and repairs$
 - tapOn: ^New route calculation$
 - tapOn: ^Routing profile$
 - tapOn: ^Economical.*

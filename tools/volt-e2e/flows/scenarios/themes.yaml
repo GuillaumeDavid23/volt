@@ -8,11 +8,11 @@ tags: [reroute]
     id: menu_button
 - tapOn: ^(Settings|Paramètres)$
 - scrollUntilVisible:
-    element: ^(Maps and display|Cartes et affichage)$
-- tapOn: ^(Maps and display|Cartes et affichage)$
+    element: ^(The map|La carte)$
+- tapOn: ^(The map|La carte)$
 - scrollUntilVisible:
-    element: ^(Map theme|Thème de la carte)$
-- tapOn: ^(Map theme|Thème de la carte)$
+    element: ^(Colors of the map|Couleurs de la carte)$
+- tapOn: ^(Colors of the map|Couleurs de la carte)$
 - assertVisible: Clarté.*
 - assertVisible: Graphite.*
 - assertVisible: Nature.*

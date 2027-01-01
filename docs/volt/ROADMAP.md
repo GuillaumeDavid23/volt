@@ -14,6 +14,7 @@
 | « Arriver avant » | 🟡 ordinateur, comparaison de plusieurs heures comprise |
 | Android Auto : trois itinéraires au plus, même choix que le téléphone | 🟡 ordinateur |
 | Recommandations en roulant | 🟡 recharge inutile seulement ; trajet plus rapide ou moins cher : ⬜ |
+| Réglages simplifiés ([`SETTINGS.md`](SETTINGS.md)) | 🟡 ordinateur et émulateur |
 | Reprise de la 6.2 figée (`36d887f2c`) | 🟡 ordinateur |
 
 ## 6.2 : trajet plus fiable (en cours, branche `claude/voltnav-62-candidate`)

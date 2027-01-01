@@ -1,43 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- VoltNav UI 2.0 strings (kept apart from volt_strings.xml to avoid conflicts with parallel work). -->
 <resources>
-  <string name="volt_settings_group_drive">Driving</string>
-  <string name="volt_settings_group_map">Map</string>
-  <string name="volt_settings_group_system">System</string>
-  <string name="volt_cat_vehicle_summary">Battery, range, data source</string>
-  <string name="volt_cat_navigation">Navigation</string>
-  <string name="volt_cat_navigation_summary">Routes, guidance, screen</string>
-  <string name="volt_cat_voice">Voice and announcements</string>
-  <string name="volt_cat_voice_summary">Spoken instructions and language</string>
-  <string name="volt_cat_display">Map and display</string>
-  <string name="volt_cat_display_summary">Theme, vehicle icon, units, labels</string>
-  <string name="volt_cat_charging">Charging</string>
-  <string name="volt_cat_charging_summary">Charging station database</string>
-  <string name="volt_cat_notifications">Notifications</string>
-  <string name="volt_cat_notifications_summary">Guidance notification, lock screen</string>
-  <string name="volt_cat_connectivity">Connectivity and OBD2</string>
-  <string name="volt_cat_connectivity_summary">OBD2 adapter, mobile data</string>
-  <string name="volt_cat_offline">Offline maps</string>
-  <string name="volt_cat_offline_summary">Downloads, storage, updates</string>
-  <string name="volt_cat_privacy">Privacy</string>
-  <string name="volt_cat_privacy_summary">History, backup, account, diagnostics</string>
+  <string name="volt_cat_voice">Voice and alerts</string>
+  <string name="volt_cat_voice_summary">What VoltNav tells you on the way</string>
   <string name="volt_cat_about">About VoltNav</string>
   <string name="volt_cat_about_summary">Version, licenses, attributions</string>
-  <string name="volt_section_route">Route</string>
-  <string name="volt_section_guidance">Guidance</string>
-  <string name="volt_section_screen">Screen</string>
-  <string name="volt_section_appearance">Appearance</string>
-  <string name="volt_section_labels">Labels and units</string>
-  <string name="volt_section_layers">Map layers</string>
-  <string name="volt_section_downloads">Downloads</string>
-  <string name="volt_section_data">Data</string>
-  <string name="volt_section_diagnostics">Diagnostics</string>
   <string name="volt_diagnostics_export">Share crash reports</string>
-  <string name="volt_diagnostics_export_summary">Why VoltNav stopped (crash, freeze, memory), kept on this phone only. Nothing is sent without you.</string>
+  <string name="volt_diagnostics_export_summary">If VoltNav stopped by itself. Nothing is sent without you.</string>
   <string name="volt_diagnostics_none">No crash recorded on this phone.</string>
-  <string name="volt_section_device">Phone</string>
-  <string name="volt_section_vehicle">Vehicle</string>
-  <string name="volt_section_network">Network</string>
   <string name="volt_system_notifications_title">Android notification settings</string>
   <string name="volt_system_notifications_summary">Permission, sound, lock screen display</string>
   <string name="volt_manage_maps_title">Manage maps</string>
@@ -161,7 +131,7 @@
   <string name="volt_avoid_cities">Avoid big cities</string>
   <string name="volt_avoid_cities_summary">Paris, Lyon, Marseille, Lille and eight others. VoltNav goes around them when the detour stays reasonable, unless you start, stop or arrive there.</string>
   <string name="volt_avoid_title">Areas to avoid</string>
-  <string name="volt_avoid_summary">Go around a town centre or a sector</string>
+  <string name="volt_avoid_summary">A town centre, a neighbourhood</string>
   <string name="volt_avoid_intro">A forbidden area is used only if no other road exists, or if a stop or the destination is inside it. An area to avoid if possible is left when the detour stays reasonable. Each change rebuilds the planned route.</string>
   <string name="volt_avoid_add">Add an area around the map centre</string>
   <string name="volt_avoid_empty">No area yet. Centre the map on the place to avoid, then add an area.</string>
@@ -205,29 +175,16 @@
     <item quantity="one">Trip with %d charging stop</item>
     <item quantity="other">Trip with %d charging stops</item>
   </plurals>
-  <string name="volt_cat_garage">My garage</string>
-  <string name="volt_cat_garage_summary">Vehicles, battery, OBD2, trip feedback</string>
-  <string name="volt_cat_navigation_voice">Navigation and voice</string>
-  <string name="volt_cat_navigation_voice_summary">Routes, guidance, voice, alerts</string>
-  <string name="volt_cat_charging_costs">Charging and costs</string>
-  <string name="volt_cat_charging_costs_summary">Energy prices, charging station database</string>
-  <string name="volt_energy_prices_title">Energy prices</string>
-  <string name="volt_energy_prices_summary">Home electricity, public chargers: set per vehicle in My garage</string>
-  <string name="volt_cat_maps_display">Maps and display</string>
-  <string name="volt_cat_maps_display_summary">Offline maps, offline search, theme, units</string>
-  <string name="volt_cat_data_privacy">Data and privacy</string>
-  <string name="volt_cat_data_privacy_summary">Online weather, history, mobile data, diagnostics</string>
-  <string name="volt_cat_about_support">About and support</string>
-  <string name="volt_cat_about_support_summary">Version, diagnostic to send, licenses</string>
-  <string name="volt_section_test_tools">Your profile and the test</string>
-  <string name="volt_about_row_title">Version and licenses</string>
-  <string name="volt_data_dates_title">Data dates</string>
-  <string name="volt_data_dates">Maps: version of %1$s\nAddresses (BAN): batch of %2$s\nPlaces: pack of %3$s\nChargers (IRVE): file of %4$s</string>
+  <string name="volt_cat_garage">My car</string>
+  <string name="volt_cat_garage_summary">Choose it, connect it, pick its color</string>
+  <string name="volt_cat_data_privacy">Privacy</string>
+  <string name="volt_cat_data_privacy_summary">What stays here and what is sent</string>
+  <string name="volt_cat_about_support">Help and updates</string>
+  <string name="volt_cat_about_support_summary">Something wrong? Something new?</string>
   <string name="volt_data_date_none">none</string>
-  <string name="volt_advanced_section">For the curious</string>
   <string name="volt_advanced_title">Advanced settings</string>
-  <string name="volt_advanced_summary">Route calculation, vehicle size, energy colors</string>
-  <string name="volt_advanced_trying">Still being tried</string>
+  <string name="volt_advanced_summary">VoltNav works well without touching them</string>
+  <string name="volt_advanced_trying">Trials and repairs</string>
 
   <!-- My trips (VoltSavedTrips). -->
   <string name="volt_trips_title">My trips</string>

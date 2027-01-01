@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="volt_garage_title">Mes véhicules</string>
-  <string name="volt_garage_summary">Le véhicule utilisé pour l\'autonomie, les recharges et les coûts</string>
+  <string name="volt_garage_summary">La voiture que vous conduisez, sa batterie, le prix de l’énergie</string>
   <string name="volt_garage_intro">Le véhicule actif sert à toutes les estimations. Vous pouvez ajouter plusieurs véhicules, électriques ou non. VoltNav fonctionne aussi sans véhicule.</string>
   <string name="volt_garage_add">Ajouter un véhicule</string>
   <string name="volt_garage_empty">Aucun véhicule pour l\'instant. La navigation fonctionne normalement ; la batterie et l\'autonomie demandent un véhicule électrique.</string>

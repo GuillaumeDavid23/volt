@@ -649,7 +649,7 @@
       android:label="@string/place_description_title"/>
     <activity
       android:name="app.organicmaps.settings.DrivingOptionsActivity"
-      android:label="@string/driving_options_title"/>
+      android:label="@string/volt_set_avoid_roads"/>
     <activity
         android:name="app.organicmaps.MapPlaceholderActivity"/>
     <activity

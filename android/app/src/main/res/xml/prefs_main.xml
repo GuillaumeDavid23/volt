@@ -1,206 +1,283 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- VoltNav settings hub (Alpha 5: six entries, docs/volt/reviews). Former UI 2.0 hub: Each category row opens either a nested screen below (shown by
-     SettingsActivity.onPreferenceStartScreen) or a Volt activity. All upstream keys are kept, only moved;
-     SettingsPrefsFragment finds them in the whole tree whatever screen is shown. -->
+<!-- VoltNav settings (docs/volt/SETTINGS.md): five everyday subjects, the help, then everything else under Advanced
+     settings. Each category row opens a nested screen below (SettingsActivity.onPreferenceStartScreen) or a Volt
+     activity (VoltSettings). Upstream keys are kept; SettingsPrefsFragment finds them in the whole tree whatever
+     screen is shown. A new setting goes to Advanced unless most drivers need it. -->
 <androidx.preference.PreferenceScreen
   xmlns:android="http://schemas.android.com/apk/res/android"
-  xmlns:app="http://schemas.android.com/apk/res-auto"
-  xmlns:tools="http://schemas.android.com/tools">
+  xmlns:app="http://schemas.android.com/apk/res-auto">
 
   <androidx.preference.PreferenceScreen
     android:key="volt_cat_garage"
-    android:icon="@drawable/ic_volt_set_vehicle"
+    android:layout="@layout/volt_preference_hub"
+    android:icon="@drawable/ic_volt_hub_car"
     android:title="@string/volt_cat_garage"
-    android:summary="@string/volt_cat_garage_summary"
-    app:iconSpaceReserved="true">
-    <androidx.preference.PreferenceCategory
-      android:key="volt_garage_main"
-      android:title="@string/volt_cat_garage">
-      <Preference
-        android:key="volt_garage"
-        android:title="@string/volt_garage_title"
-        android:summary="@string/volt_garage_summary"
-        android:widgetLayout="@layout/volt_preference_chevron" />
-      <Preference
-        android:key="volt_vehicle"
-        android:title="@string/volt_vehicle_title"
-        android:summary="@string/volt_cat_vehicle_summary"
-        android:widgetLayout="@layout/volt_preference_chevron" />
-      <Preference
-        android:key="volt_trip_feedback"
-        android:title="@string/volt_feedback_settings_title"
-        android:summary="@string/volt_feedback_settings_summary"
-        android:widgetLayout="@layout/volt_preference_chevron" />
-    </androidx.preference.PreferenceCategory>
-    <androidx.preference.PreferenceCategory
-      android:key="volt_connectivity_vehicle"
-      android:title="@string/volt_section_vehicle">
-      <Preference
-        android:key="volt_obd"
-        android:title="@string/volt_obd_title"
-        android:summary="@string/volt_obd_summary"
-        android:widgetLayout="@layout/volt_preference_chevron" />
-    </androidx.preference.PreferenceCategory>
+    android:summary="@string/volt_cat_garage_summary">
+    <Preference
+      android:key="volt_garage"
+      android:title="@string/volt_garage_title"
+      android:summary="@string/volt_garage_summary"
+      android:widgetLayout="@layout/volt_preference_chevron" />
+    <Preference
+      android:key="volt_vehicle"
+      android:title="@string/volt_vehicle_title"
+      android:summary="@string/volt_set_vehicle_note"
+      android:widgetLayout="@layout/volt_preference_chevron" />
+    <Preference
+      android:key="volt_obd"
+      android:title="@string/volt_set_obd"
+      android:summary="@string/volt_set_obd_note"
+      android:widgetLayout="@layout/volt_preference_chevron" />
+    <Preference
+      android:key="volt_nav_appearance"
+      android:title="@string/volt_nav_appearance_title"
+      android:summary="@string/volt_nav_appearance_summary"
+      android:widgetLayout="@layout/volt_preference_chevron" />
   </androidx.preference.PreferenceScreen>
 
   <androidx.preference.PreferenceScreen
     android:key="volt_cat_navigation"
-    android:icon="@drawable/ic_volt_set_navigation"
-    android:title="@string/volt_cat_navigation_voice"
-    android:summary="@string/volt_cat_navigation_voice_summary"
-    app:iconSpaceReserved="true">
-
-          <androidx.preference.PreferenceCategory
-            android:key="@string/pref_navigation"
-            android:title="@string/volt_section_route">
-            <PreferenceScreen
-              android:key="@string/prefs_routing"
-              android:title="@string/driving_options_title"
-              android:widgetLayout="@layout/volt_preference_chevron" />
-            <Preference
-              android:key="volt_avoid_areas"
-              android:title="@string/volt_avoid_title"
-              android:summary="@string/volt_avoid_summary"
-              android:widgetLayout="@layout/volt_preference_chevron" />
-          </androidx.preference.PreferenceCategory>
-
-          <androidx.preference.PreferenceCategory
-            android:key="volt_nav_guidance"
-            android:title="@string/volt_section_guidance">
-            <SwitchPreferenceCompat
-              android:key="@string/pref_auto_zoom"
-              android:title="@string/pref_map_auto_zoom" />
-            <SwitchPreferenceCompat
-              android:key="@string/pref_3d"
-              android:title="@string/pref_map_3d_title" />
-            <SwitchPreferenceCompat
-              android:key="@string/pref_auto_night_in_navigation"
-              android:title="@string/volt_set_dark_guidance" />
-          </androidx.preference.PreferenceCategory>
-
-          <androidx.preference.PreferenceCategory
-            android:key="volt_nav_screen"
-            android:title="@string/volt_section_screen">
-            <SwitchPreferenceCompat
-              android:key="@string/pref_keep_screen_on"
-              android:title="@string/volt_set_screen_on"
-              android:summary="@string/volt_set_screen_on_note"
-              android:defaultValue="false" />
-            <ListPreference
-              android:key="@string/pref_power_management"
-              android:title="@string/volt_set_power"
-              android:summary="@string/volt_set_power_note"
-              android:entries="@array/power_management_scheme"
-              android:entryValues="@array/power_management_scheme_values" />
-          </androidx.preference.PreferenceCategory>
-    <androidx.preference.PreferenceCategory
-      android:key="volt_voice_main"
-      android:title="@string/volt_cat_voice">
-      <Preference
-        android:key="volt_nav_voice"
-        android:title="@string/volt_voice_settings_title"
-        android:summary="@string/volt_voice_settings_summary"
-        android:widgetLayout="@layout/volt_preference_chevron" />
-      <Preference
-        android:key="@string/pref_tts_screen"
-        android:title="@string/pref_tts_enable_title"
-        android:persistent="false"
-        android:widgetLayout="@layout/volt_preference_chevron" />
-    </androidx.preference.PreferenceCategory>
-    <androidx.preference.PreferenceCategory
-      android:key="volt_notifications_main"
-      android:title="@string/volt_cat_notifications">
-      <Preference
-        android:key="volt_nav_alerts"
-        android:title="@string/volt_alerts_title"
-        android:summary="@string/volt_alerts_enabled_summary"
-        android:widgetLayout="@layout/volt_preference_chevron" />
-      <Preference
-        android:key="volt_system_notifications"
-        android:title="@string/volt_system_notifications_title"
-        android:summary="@string/volt_system_notifications_summary"
-        android:widgetLayout="@layout/volt_preference_chevron" />
-      <SwitchPreferenceCompat
-        android:key="@string/pref_show_on_lock_screen"
-        android:title="@string/volt_set_lock_screen"
-        android:summary="@string/volt_set_lock_screen_note"
-        android:defaultValue="true" />
-    </androidx.preference.PreferenceCategory>
-    <!-- 6.1: what is still being tried on the road, out of the way of the everyday settings. -->
-    <androidx.preference.PreferenceCategory
-      android:key="volt_nav_advanced"
-      android:title="@string/volt_advanced_section">
-      <androidx.preference.PreferenceScreen
-        android:key="volt_cat_advanced"
-        android:title="@string/volt_advanced_title"
-        android:summary="@string/volt_advanced_summary">
-        <androidx.preference.PreferenceCategory
-          android:key="volt_advanced_main"
-          android:title="@string/volt_advanced_trying">
-            <SwitchPreferenceCompat
-              android:key="volt_route_engine2"
-              android:persistent="false"
-              android:title="@string/volt_route_engine2_title"
-              android:summary="@string/volt_route_engine2_summary" />
-            <ListPreference
-              android:key="volt_route_profile"
-              android:persistent="false"
-              android:dependency="volt_route_engine2"
-              android:title="@string/volt_route_profile_title"
-              android:entries="@array/volt_route_profile_entries"
-              android:entryValues="@array/volt_route_profile_values"
-              app:useSimpleSummaryProvider="true" />
-            <Preference
-              android:key="volt_vehicle_size"
-              android:title="@string/volt_size_title"
-              android:summary="@string/volt_size_summary"
-              android:widgetLayout="@layout/volt_preference_chevron" />
-            <SwitchPreferenceCompat
-              android:key="volt_energy_coloring"
-              android:defaultValue="false"
-              android:title="@string/volt_energycolor_title"
-              android:summary="@string/volt_energycolor_summary" />
-        </androidx.preference.PreferenceCategory>
-      </androidx.preference.PreferenceScreen>
-    </androidx.preference.PreferenceCategory>
+    android:layout="@layout/volt_preference_hub"
+    android:icon="@drawable/ic_volt_hub_road"
+    android:title="@string/volt_cat_road"
+    android:summary="@string/volt_cat_road_summary">
+    <PreferenceScreen
+      android:key="@string/prefs_routing"
+      android:title="@string/volt_set_avoid_roads"
+      android:summary="@string/volt_set_avoid_roads_note"
+      android:widgetLayout="@layout/volt_preference_chevron" />
+    <Preference
+      android:key="volt_avoid_areas"
+      android:title="@string/volt_avoid_title"
+      android:summary="@string/volt_avoid_summary"
+      android:widgetLayout="@layout/volt_preference_chevron" />
+    <!-- Only for a vehicle that plugs in (VoltSettings). -->
+    <Preference
+      android:key="volt_charge_wishes"
+      android:title="@string/volt_set_charges"
+      android:summary="@string/volt_set_charges_note"
+      android:persistent="false"
+      android:widgetLayout="@layout/volt_preference_chevron" />
   </androidx.preference.PreferenceScreen>
 
   <androidx.preference.PreferenceScreen
-    android:key="volt_cat_charging"
-    android:icon="@drawable/ic_volt_set_charging"
-    android:title="@string/volt_cat_charging_costs"
-    android:summary="@string/volt_cat_charging_costs_summary"
-    app:iconSpaceReserved="true">
+    android:key="volt_cat_voice"
+    android:layout="@layout/volt_preference_hub"
+    android:icon="@drawable/ic_volt_hub_voice"
+    android:title="@string/volt_cat_voice"
+    android:summary="@string/volt_cat_voice_summary">
     <Preference
-      android:key="volt_energy_prices"
-      android:title="@string/volt_energy_prices_title"
-      android:summary="@string/volt_energy_prices_summary"
+      android:key="@string/pref_tts_screen"
+      android:title="@string/volt_set_voice"
+      android:persistent="false"
       android:widgetLayout="@layout/volt_preference_chevron" />
     <Preference
-      android:key="volt_charging"
-      android:title="@string/volt_cat_charging"
-      android:summary="@string/volt_cat_charging_summary"
+      android:key="volt_nav_alerts"
+      android:title="@string/volt_alerts_title"
+      android:summary="@string/volt_set_alerts_note"
       android:widgetLayout="@layout/volt_preference_chevron" />
   </androidx.preference.PreferenceScreen>
 
   <androidx.preference.PreferenceScreen
     android:key="volt_cat_display"
-    android:icon="@drawable/ic_volt_set_offline"
-    android:title="@string/volt_cat_maps_display"
-    android:summary="@string/volt_cat_maps_display_summary"
-    app:iconSpaceReserved="true">
-    <androidx.preference.PreferenceCategory
-      android:key="volt_offline_downloads"
-      android:title="@string/volt_section_downloads">
+    android:layout="@layout/volt_preference_hub"
+    android:icon="@drawable/ic_volt_hub_map"
+    android:title="@string/volt_cat_map"
+    android:summary="@string/volt_cat_map_summary">
+    <ListPreference
+      android:key="@string/pref_map_appearance"
+      android:title="@string/volt_set_light_dark"
+      android:entries="@array/map_appearance" />
+    <ListPreference
+      android:key="volt_map_theme"
+      android:title="@string/volt_map_theme_title"
+      app:useSimpleSummaryProvider="true"
+      android:persistent="false" />
+    <SwitchPreferenceCompat
+      android:key="@string/pref_3d_buildings"
+      android:title="@string/volt_set_buildings" />
+    <SwitchPreferenceCompat
+      android:key="@string/pref_large_fonts_size"
+      android:title="@string/volt_set_big_text"
+      android:defaultValue="false" />
+    <Preference
+      android:key="volt_nearby_maps"
+      android:title="@string/volt_set_download"
+      android:summary="@string/volt_set_download_note"
+      android:widgetLayout="@layout/volt_preference_chevron" />
+  </androidx.preference.PreferenceScreen>
+
+  <androidx.preference.PreferenceScreen
+    android:key="volt_cat_privacy"
+    android:layout="@layout/volt_preference_hub"
+    android:icon="@drawable/ic_volt_hub_privacy"
+    android:title="@string/volt_cat_data_privacy"
+    android:summary="@string/volt_cat_data_privacy_summary">
+    <SwitchPreferenceCompat
+      android:key="volt_online_search"
+      android:defaultValue="false"
+      android:title="@string/volt_online_search_title"
+      android:summaryOn="@string/volt_online_search_on"
+      android:summaryOff="@string/volt_online_search_off" />
+    <SwitchPreferenceCompat
+      android:key="volt_weather_online"
+      android:defaultValue="true"
+      android:title="@string/volt_weather_online_title"
+      android:summary="@string/volt_weather_online_summary" />
+    <SwitchPreferenceCompat
+      android:key="@string/pref_play_services"
+      android:title="@string/google_play_services"
+      android:summary="@string/volt_set_location_note"
+      android:defaultValue="true" />
+    <SwitchPreferenceCompat
+      android:key="volt_agenda"
+      android:defaultValue="true"
+      android:title="@string/volt_agenda_setting"
+      android:summaryOn="@string/volt_agenda_setting_on"
+      android:summaryOff="@string/volt_agenda_setting_off" />
+    <SwitchPreferenceCompat
+      android:key="@string/pref_search_history"
+      android:title="@string/volt_set_history"
+      android:summary="@string/volt_set_history_note"
+      android:defaultValue="true" />
+    <Preference
+      android:key="volt_delete_my_data"
+      android:title="@string/volt_delete_data_title"
+      android:summary="@string/volt_delete_data_summary"
+      android:persistent="false"
+      android:widgetLayout="@layout/volt_preference_chevron" />
+    <Preference
+      android:key="volt_privacy_policy"
+      android:title="@string/volt_privacy_policy_title"
+      android:summary="@string/volt_privacy_policy_summary"
+      android:persistent="false"
+      android:widgetLayout="@layout/volt_preference_chevron">
+      <intent
+        android:action="android.intent.action.VIEW"
+        android:data="@string/volt_privacy_policy_url" />
+    </Preference>
+  </androidx.preference.PreferenceScreen>
+
+  <androidx.preference.PreferenceScreen
+    android:key="volt_cat_about"
+    android:layout="@layout/volt_preference_hub"
+    android:icon="@drawable/ic_volt_hub_help"
+    android:title="@string/volt_cat_about_support"
+    android:summary="@string/volt_cat_about_support_summary">
+    <Preference
+      android:key="volt_update_center"
+      android:title="@string/volt_center_title"
+      android:summary="@string/volt_center_entry"
+      android:persistent="false"
+      android:widgetLayout="@layout/volt_preference_chevron" />
+    <Preference
+      android:key="volt_profile"
+      android:title="@string/volt_profile_title"
+      android:summary="@string/volt_profile_entry"
+      android:persistent="false"
+      android:widgetLayout="@layout/volt_preference_chevron" />
+    <Preference
+      android:key="volt_testers"
+      android:title="@string/volt_testers_title"
+      android:summary="@string/volt_testers_entry"
+      android:persistent="false"
+      android:widgetLayout="@layout/volt_preference_chevron" />
+    <Preference
+      android:key="volt_crash_reports"
+      android:title="@string/volt_diagnostics_export"
+      android:summary="@string/volt_diagnostics_export_summary"
+      android:persistent="false"
+      android:widgetLayout="@layout/volt_preference_chevron" />
+    <Preference
+      android:key="volt_about"
+      android:title="@string/volt_cat_about"
+      android:summary="@string/volt_cat_about_summary"
+      android:widgetLayout="@layout/volt_preference_chevron" />
+  </androidx.preference.PreferenceScreen>
+
+  <androidx.preference.PreferenceScreen
+    android:key="volt_cat_advanced"
+    android:layout="@layout/volt_preference_hub"
+    android:icon="@drawable/ic_volt_hub_advanced"
+    android:title="@string/volt_advanced_title"
+    android:summary="@string/volt_advanced_summary">
+
+    <androidx.preference.PreferenceScreen
+      android:key="volt_adv_guidance"
+      android:layout="@layout/volt_preference_hub"
+      android:icon="@drawable/ic_volt_hub_road"
+      android:title="@string/volt_adv_guidance"
+      android:summary="@string/volt_adv_guidance_summary">
+      <SwitchPreferenceCompat
+        android:key="@string/pref_auto_zoom"
+        android:title="@string/volt_set_auto_zoom"
+        android:summary="@string/volt_set_auto_zoom_note" />
+      <SwitchPreferenceCompat
+        android:key="@string/pref_3d"
+        android:title="@string/volt_set_perspective"
+        android:summary="@string/volt_set_perspective_note" />
+      <SwitchPreferenceCompat
+        android:key="@string/pref_auto_night_in_navigation"
+        android:title="@string/volt_set_dark_guidance" />
+      <SwitchPreferenceCompat
+        android:key="volt_energy_coloring"
+        android:defaultValue="false"
+        android:title="@string/volt_energycolor_title"
+        android:summary="@string/volt_energycolor_summary" />
       <Preference
-        android:key="volt_data_dates"
-        android:title="@string/volt_data_dates_title"
+        android:key="volt_vehicle_size"
+        android:title="@string/volt_size_title"
+        android:summary="@string/volt_size_summary"
+        android:widgetLayout="@layout/volt_preference_chevron" />
+    </androidx.preference.PreferenceScreen>
+
+    <androidx.preference.PreferenceScreen
+      android:key="volt_adv_map"
+      android:layout="@layout/volt_preference_hub"
+      android:icon="@drawable/ic_volt_hub_map"
+      android:title="@string/volt_adv_map"
+      android:summary="@string/volt_adv_map_summary">
+      <SwitchPreferenceCompat
+        android:key="@string/pref_show_zoom_buttons"
+        android:title="@string/pref_zoom_title" />
+      <ListPreference
+        android:key="@string/pref_munits"
+        android:title="@string/volt_set_units"
+        android:entries="@array/measument_units"
+        android:entryValues="@array/measument_units_values"
+        app:useSimpleSummaryProvider="true" />
+      <Preference
+        android:key="@string/pref_map_locale"
+        android:title="@string/change_map_locale"
         android:persistent="false"
-        android:selectable="false" />
+        android:widgetLayout="@layout/volt_preference_chevron" />
+      <SwitchPreferenceCompat
+        android:key="@string/pref_transliteration"
+        android:title="@string/volt_set_latin"
+        android:defaultValue="false" />
+      <ListPreference
+        android:key="@string/pref_bookmarks_text_placement"
+        android:title="@string/volt_set_place_names"
+        android:summary="@string/volt_set_place_names_note"
+        android:entries="@array/bookmarks_text_placement_options"
+        android:entryValues="@array/bookmarks_text_placement_values" />
       <Preference
-        android:key="volt_nearby_maps"
-        android:title="@string/volt_nearby_title"
-        android:summary="@string/volt_nearby_summary"
+        android:key="@string/pref_bg_tiles_screen"
+        android:title="@string/pref_bg_tiles_title"
+        android:persistent="false"
+        android:widgetLayout="@layout/volt_preference_chevron" />
+    </androidx.preference.PreferenceScreen>
+
+    <androidx.preference.PreferenceScreen
+      android:key="volt_adv_downloads"
+      android:layout="@layout/volt_preference_hub"
+      android:icon="@drawable/ic_volt_hub_download"
+      android:title="@string/volt_adv_downloads"
+      android:summary="@string/volt_adv_downloads_summary">
+      <Preference
+        android:key="volt_manage_maps"
+        android:title="@string/volt_manage_maps_title"
+        android:summary="@string/volt_manage_maps_summary"
         android:widgetLayout="@layout/volt_preference_chevron" />
       <Preference
         android:key="volt_places"
@@ -208,140 +285,95 @@
         android:summary="@string/volt_places_summary"
         android:widgetLayout="@layout/volt_preference_chevron" />
       <Preference
-        android:key="volt_manage_maps"
-        android:title="@string/volt_manage_maps_title"
-        android:summary="@string/volt_manage_maps_summary"
+        android:key="volt_charging"
+        android:title="@string/volt_set_stations"
+        android:summary="@string/volt_set_stations_note"
         android:widgetLayout="@layout/volt_preference_chevron" />
       <SwitchPreferenceCompat
         android:key="@string/pref_autodownload"
-        android:title="@string/autodownload" />
+        android:title="@string/volt_set_autodownload"
+        android:summary="@string/volt_set_autodownload_note" />
       <SwitchPreferenceCompat
         android:key="@string/pref_show_downloaded_regions"
         android:title="@string/show_downloaded_regions"
         android:defaultValue="true" />
-    </androidx.preference.PreferenceCategory>
-    <androidx.preference.PreferenceCategory
-      android:key="volt_offline_storage"
-      android:title="@string/volt_section_device">
       <Preference
         android:key="@string/pref_storage"
         android:title="@string/maps_storage"
         android:summary="@string/volt_set_storage_note"
         android:widgetLayout="@layout/volt_preference_chevron" />
-    </androidx.preference.PreferenceCategory>
+    </androidx.preference.PreferenceScreen>
 
-          <androidx.preference.PreferenceCategory
-            android:key="@string/pref_settings_general"
-            android:title="@string/volt_section_appearance">
-            <Preference
-              android:key="volt_nav_appearance"
-              android:title="@string/volt_nav_appearance_title"
-              android:summary="@string/volt_nav_appearance_summary"
-              android:widgetLayout="@layout/volt_preference_chevron" />
-            <ListPreference
-              android:key="volt_map_theme"
-              android:title="@string/volt_map_theme_title"
-              app:useSimpleSummaryProvider="true"
-              android:persistent="false" />
-            <ListPreference
-              android:key="@string/pref_map_appearance"
-              android:title="@string/volt_set_light_dark"
-              android:entries="@array/map_appearance" />
-            <SwitchPreferenceCompat
-              android:key="@string/pref_3d_buildings"
-              android:title="@string/pref_map_3d_buildings_title" />
-            <SwitchPreferenceCompat
-              android:key="@string/pref_show_zoom_buttons"
-              android:title="@string/pref_zoom_title" />
-            <SwitchPreferenceCompat
-              android:key="@string/pref_emulate_bad_external_storage"
-              android:title="@string/setting_emulate_bad_storage"
-              android:defaultValue="false"
-              app:isPreferenceVisible="false" />
-          </androidx.preference.PreferenceCategory>
-
-          <androidx.preference.PreferenceCategory
-            android:key="volt_display_labels"
-            android:title="@string/volt_section_labels">
-            <ListPreference
-              android:key="@string/pref_munits"
-              android:title="@string/measurement_units"
-              android:summary="@string/measurement_units_summary"
-              android:entries="@array/measument_units"
-              android:entryValues="@array/measument_units_values" />
-            <SwitchPreferenceCompat
-              android:key="@string/pref_large_fonts_size"
-              android:title="@string/big_font"
-              android:defaultValue="false" />
-            <Preference
-              android:key="@string/pref_map_locale"
-              android:title="@string/change_map_locale"
-              android:persistent="false"
-              android:widgetLayout="@layout/volt_preference_chevron" />
-            <SwitchPreferenceCompat
-              android:key="@string/pref_transliteration"
-              android:title="@string/volt_set_latin"
-              android:defaultValue="false" />
-            <ListPreference
-              android:key="@string/pref_bookmarks_text_placement"
-              android:title="@string/volt_set_place_names"
-              android:summary="@string/volt_set_place_names_note"
-              android:entries="@array/bookmarks_text_placement_options"
-              android:entryValues="@array/bookmarks_text_placement_values" />
-          </androidx.preference.PreferenceCategory>
-
-          <androidx.preference.PreferenceCategory
-            android:key="volt_display_layers"
-            android:title="@string/volt_section_layers">
-            <Preference
-              android:key="@string/pref_bg_tiles_screen"
-              android:title="@string/pref_bg_tiles_title"
-              android:persistent="false"
-              android:widgetLayout="@layout/volt_preference_chevron" />
-          </androidx.preference.PreferenceCategory>
-  </androidx.preference.PreferenceScreen>
-
-  <Preference
-    android:key="volt_update_center"
-    android:icon="@drawable/ic_volt_set_updates"
-    android:title="@string/volt_center_title"
-    android:summary="@string/volt_center_entry"
-    android:persistent="false"
-    app:iconSpaceReserved="true" />
-
-  <androidx.preference.PreferenceScreen
-    android:key="volt_cat_privacy"
-    android:icon="@drawable/ic_volt_set_privacy"
-    android:title="@string/volt_cat_data_privacy"
-    android:summary="@string/volt_cat_data_privacy_summary"
-    app:iconSpaceReserved="true">
-    <Preference
-      android:key="volt_privacy_policy"
-      android:title="@string/volt_privacy_policy_title"
-      android:summary="@string/volt_privacy_policy_summary"
-      android:persistent="false">
-      <intent
-        android:action="android.intent.action.VIEW"
-        android:data="@string/volt_privacy_policy_url" />
-    </Preference>
-    <Preference
-      android:key="volt_delete_my_data"
-      android:title="@string/volt_delete_data_title"
-      android:summary="@string/volt_delete_data_summary"
-      android:persistent="false" />
-    <androidx.preference.PreferenceCategory
-      android:key="volt_test_tools"
-      android:title="@string/volt_section_test_tools">
+    <androidx.preference.PreferenceScreen
+      android:key="volt_adv_phone"
+      android:layout="@layout/volt_preference_hub"
+      android:icon="@drawable/ic_volt_hub_phone"
+      android:title="@string/volt_adv_phone"
+      android:summary="@string/volt_adv_phone_summary">
+      <SwitchPreferenceCompat
+        android:key="@string/pref_keep_screen_on"
+        android:title="@string/volt_set_screen_on"
+        android:summary="@string/volt_set_screen_on_note"
+        android:defaultValue="false" />
+      <SwitchPreferenceCompat
+        android:key="@string/pref_show_on_lock_screen"
+        android:title="@string/volt_set_lock_screen"
+        android:summary="@string/volt_set_lock_screen_note"
+        android:defaultValue="true" />
+      <ListPreference
+        android:key="@string/pref_power_management"
+        android:title="@string/volt_set_power"
+        android:summary="@string/volt_set_power_note"
+        android:entries="@array/power_management_scheme"
+        android:entryValues="@array/power_management_scheme_values" />
       <Preference
-        android:key="volt_profile"
-        android:title="@string/volt_profile_title"
-        android:summary="@string/volt_profile_entry"
-        android:persistent="false" />
+        android:key="volt_system_notifications"
+        android:title="@string/volt_system_notifications_title"
+        android:summary="@string/volt_system_notifications_summary"
+        android:widgetLayout="@layout/volt_preference_chevron" />
       <Preference
-        android:key="volt_testers"
-        android:title="@string/volt_testers_title"
-        android:summary="@string/volt_testers_entry"
-        android:persistent="false" />
+        android:key="@string/pref_bookmarks_backup"
+        android:title="@string/volt_set_backup"
+        android:summary="@string/volt_set_backup_note"
+        android:persistent="false"
+        android:widgetLayout="@layout/volt_preference_chevron" />
+    </androidx.preference.PreferenceScreen>
+
+    <androidx.preference.PreferenceScreen
+      android:key="volt_adv_trying"
+      android:layout="@layout/volt_preference_hub"
+      android:icon="@drawable/ic_volt_hub_lab"
+      android:title="@string/volt_advanced_trying"
+      android:summary="@string/volt_advanced_trying_summary">
+      <SwitchPreferenceCompat
+        android:key="volt_route_engine2"
+        android:persistent="false"
+        android:title="@string/volt_route_engine2_title"
+        android:summary="@string/volt_route_engine2_summary" />
+      <ListPreference
+        android:key="volt_route_profile"
+        android:persistent="false"
+        android:dependency="volt_route_engine2"
+        android:title="@string/volt_route_profile_title"
+        android:entries="@array/volt_route_profile_entries"
+        android:entryValues="@array/volt_route_profile_values"
+        app:useSimpleSummaryProvider="true" />
+      <Preference
+        android:key="volt_nav_voice"
+        android:title="@string/volt_voice_settings_title"
+        android:summary="@string/volt_voice_settings_summary"
+        android:widgetLayout="@layout/volt_preference_chevron" />
+      <Preference
+        android:key="volt_trip_feedback"
+        android:title="@string/volt_feedback_settings_title"
+        android:summary="@string/volt_feedback_settings_summary"
+        android:widgetLayout="@layout/volt_preference_chevron" />
+      <SwitchPreferenceCompat
+        android:key="@string/pref_enable_logging"
+        android:title="@string/enable_logging"
+        android:summary="@string/volt_a451_coherence_logging_summary"
+        android:defaultValue="false" />
+      <!-- Test builds only. -->
       <Preference
         android:key="volt_test_telemetry"
         android:title="@string/volt_telemetry_title"
@@ -352,78 +384,20 @@
         android:title="@string/volt_update_title"
         android:summary="@string/volt_update_entry_summary"
         android:persistent="false" />
-    </androidx.preference.PreferenceCategory>
-    <androidx.preference.PreferenceCategory
-      android:key="@string/pref_privacy"
-      android:title="@string/volt_section_data">
-      <SwitchPreferenceCompat
-        android:key="@string/pref_play_services"
-        android:title="@string/google_play_services"
-        android:summary="@string/volt_set_location_note"
-        android:defaultValue="true" />
-      <SwitchPreferenceCompat
-        android:key="volt_weather_online"
-        android:defaultValue="true"
-        android:title="@string/volt_weather_online_title"
-        android:summary="@string/volt_weather_online_summary" />
-      <SwitchPreferenceCompat
-        android:key="volt_online_search"
-        android:defaultValue="false"
-        android:title="@string/volt_online_search_title"
-        android:summaryOn="@string/volt_online_search_on"
-        android:summaryOff="@string/volt_online_search_off" />
-      <SwitchPreferenceCompat
-        android:key="volt_agenda"
-        android:defaultValue="true"
-        android:title="@string/volt_agenda_setting"
-        android:summaryOn="@string/volt_agenda_setting_on"
-        android:summaryOff="@string/volt_agenda_setting_off" />
-      <SwitchPreferenceCompat
-        android:key="@string/pref_search_history"
-        android:title="@string/search_history_title"
-        android:defaultValue="true" />
-      <Preference
-        android:key="@string/pref_bookmarks_backup"
-        android:title="@string/volt_set_backup"
-        android:summary="@string/volt_set_backup_note"
-        android:persistent="false" />
-    </androidx.preference.PreferenceCategory>
-    <androidx.preference.PreferenceCategory
-      android:key="volt_privacy_diagnostics"
-      android:title="@string/volt_section_diagnostics">
-      <SwitchPreferenceCompat
-        android:key="@string/pref_enable_logging"
-        android:title="@string/enable_logging"
-        android:summary="@string/volt_a451_coherence_logging_summary"
-        android:defaultValue="false" />
-    </androidx.preference.PreferenceCategory>
-    <androidx.preference.PreferenceCategory
-      android:key="volt_connectivity_network"
-      android:title="@string/volt_section_network">
-      <ListPreference
-        android:key="@string/pref_use_mobile_data"
-        android:title="@string/volt_set_note_images"
-        android:summary="@string/volt_set_note_images_note"
-        android:entries="@array/mobile_data_options"
-        android:entryValues="@array/mobile_data_options_values" />
-    </androidx.preference.PreferenceCategory>
-  </androidx.preference.PreferenceScreen>
+    </androidx.preference.PreferenceScreen>
 
-  <androidx.preference.PreferenceScreen
-    android:key="volt_cat_about"
-    android:icon="@drawable/ic_volt_set_about"
-    android:title="@string/volt_cat_about_support"
-    android:summary="@string/volt_cat_about_support_summary"
-    app:iconSpaceReserved="true">
-    <Preference
-      android:key="volt_about"
-      android:title="@string/volt_about_row_title"
-      android:summary="@string/volt_cat_about_summary"
-      android:widgetLayout="@layout/volt_preference_chevron" />
-    <Preference
-      android:key="volt_crash_reports"
-      android:title="@string/volt_diagnostics_export"
-      android:summary="@string/volt_diagnostics_export_summary"
-      android:persistent="false" />
+    <!-- Bound by SettingsPrefsFragment, never shown: no driver needs them. -->
+    <ListPreference
+      android:key="@string/pref_use_mobile_data"
+      android:title="@string/volt_set_note_images"
+      android:summary="@string/volt_set_note_images_note"
+      android:entries="@array/mobile_data_options"
+      android:entryValues="@array/mobile_data_options_values"
+      app:isPreferenceVisible="false" />
+    <SwitchPreferenceCompat
+      android:key="@string/pref_emulate_bad_external_storage"
+      android:title="@string/setting_emulate_bad_storage"
+      android:defaultValue="false"
+      app:isPreferenceVisible="false" />
   </androidx.preference.PreferenceScreen>
 </androidx.preference.PreferenceScreen>

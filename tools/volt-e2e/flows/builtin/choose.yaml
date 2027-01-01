@@ -9,7 +9,10 @@ tags: [builtin]
 - tapOn:
     id: menu_button
 - tapOn: Settings
-- tapOn: ^Navigation and voice$
+- scrollUntilVisible:
+    element: ^Advanced settings$
+- tapOn: ^Advanced settings$
+- tapOn: ^Trials and repairs$
 - scrollUntilVisible:
     element: Navigation voice.*
 - tapOn: Navigation voice.*
@@ -38,6 +41,7 @@ tags: [builtin]
 - assertVisible:
     id: volt_voice_in_navigation
     checked: true
+- back
 - back
 - back
 - back

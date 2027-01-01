@@ -14,7 +14,7 @@ API=https://volt.hexoria.fr/testeurs/api/v1 PREFS="/data/data/$VOLT_PKG/shared_p
 FROM="${VOLT_FROM:-49.8941 2.2957}"
 mkdir -p "$VOLT_OUT/shots"; : > "$VOLT_OUT/summary.txt"; export VOLT_OUT VOLT_PKG
 fail=0
-say() { echo "$*" | tee -a "$VOLT_OUT/summary.txt"; [ "${1:-}" != FAIL ] || fail=1; }
+say() { echo "$*" | tee -a "$VOLT_OUT/summary.txt"; case "$*" in FAIL*) fail=1 ;; esac; }
 flow() { # flow <what> <file> [KEY=value ...]
   local what=$1 file=$2 kv args=(); shift 2
   for kv in "$@"; do args+=(-e "$kv"); done
@@ -58,6 +58,7 @@ timeout 300 adb install "$APK" > /dev/null || { say "FAIL install"; exit; }
 adb shell cmd locale set-app-locales "$VOLT_PKG" --locales fr-FR
 # The permissions of Android are on two of the screens: French too.
 adb shell settings put system system_locales fr-FR > /dev/null
+adb shell settings put system time_12_24 24
 adb shell cmd alarm set-timezone Europe/Paris > /dev/null
 "$DIR/gps.sh" start $FROM
 bar; open_app
@@ -118,8 +119,9 @@ guided() { # guided <name> <pictures>: one picture every 8 s while the car drive
 shots() {
   # The real status bar: the demonstration mode does not draw the airplane.
   airplane enable; plain_bar
-  flow "search without a network" store/offline.yaml QUERY="${VOLT_PLACE:-Parc du Thabor}" SHOT=place
-  flow "another search without a network" store/offline.yaml QUERY="${VOLT_KIND:-musée}" SHOT=kind
+  flow "search without a network" store/offline.yaml QUERY="Parc du Thabor" SHOT=park
+  flow "a street without a network" store/offline.yaml QUERY="Place des Lices" SHOT=street
+  flow "a monument without a network" store/offline.yaml QUERY="Parlement de Bretagne" SHOT=monument
   airplane disable; bar
   start fr.hexoria.volt.app.VoltGarageActivity; flow "choice of the car" store/cars.yaml QUERY="peugeot 208"
   bar; start fr.hexoria.volt.app.maps.VoltNearbyMapsActivity; flow "maps around" store/maps.yaml

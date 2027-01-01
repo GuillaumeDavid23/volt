@@ -26,6 +26,8 @@ import java.util.List;
 public class OnmapDownloader
 {
   private static boolean sAutodownloadLocked;
+  // Once per process: asked again while its dialog is open, Android answers as if it were refused.
+  private static boolean sNotificationsAsked;
 
   private final Context mContext;
   private final View mFrame;
@@ -44,6 +46,7 @@ public class OnmapDownloader
     @Override
     public void onStatusChanged(List<MapManager.StorageCallbackData> data)
     {
+      askNotifications(data);
       if (mCurrentCountry == null)
         return;
 
@@ -90,6 +93,20 @@ public class OnmapDownloader
           updateState(true);
         }
       };
+
+  // VoltNav: a download goes on once the app is left, and its notification shows and cancels it. Never while driving.
+  private void askNotifications(List<MapManager.StorageCallbackData> data)
+  {
+    if (sNotificationsAsked || !(mContext instanceof MwmActivity activity) || RoutingController.get().isNavigating())
+      return;
+    for (MapManager.StorageCallbackData item : data)
+      if (item.newStatus == CountryItem.STATUS_PROGRESS)
+      {
+        sNotificationsAsked = true;
+        activity.requestPostNotificationsPermission();
+        return;
+      }
+  }
 
   private static boolean isMapDownloading(@Nullable CountryItem country)
   {

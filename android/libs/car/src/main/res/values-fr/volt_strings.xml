@@ -95,6 +95,8 @@
   <string name="volt_car_trip_changed">Le trajet vient de changer. Vérifiez-le, puis démarrez.</string>
   <string name="volt_car_start_anyway">Partir quand même</string>
   <string name="volt_car_level_enter">Indiquer la batterie</string>
+  <string name="volt_car_in_car_park">Rejoignez la route</string>
+  <string name="volt_car_in_car_park_hint">Les indications reprennent dès la prochaine rue.</string>
   <string name="volt_car_position_lost">Position perdue</string>
   <string name="volt_car_position_lost_toast">Position perdue. Le guidage reprendra dès son retour.</string>
   <string name="volt_car_options_next_route">Options enregistrées. Elles s’appliqueront au prochain calcul d’itinéraire.</string>

@@ -867,6 +867,95 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltMissedExitInsideTh
   TEST(checkSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
 }
 
+// Router knowing the aisles of a car park, until the car is |m_onStreet|.
+class CarParkRouter : public DummyRouter
+{
+public:
+  CarParkRouter(size_t & buildCount, bool const & onStreet) : DummyRouter(buildCount), m_onStreet(onStreet) {}
+
+  bool FindVoltRoadsAround(m2::PointD const &, m2::PointD const &, double, volt::RoadsAround & roads) override
+  {
+    roads = m_onStreet ? volt::RoadsAround{40.0, 2.0, 2.0} : volt::RoadsAround{2.0, 40.0, 40.0};
+    return true;
+  }
+
+private:
+  bool const & m_onStreet;
+};
+
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltCarParkKeepsTheRoute)
+{
+  TimedSignal builtSignal;
+  size_t counter = 0;
+  bool onStreet = false;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<CarParkRouter>(counter, onStreet), nullptr);
+    m_session->SetRoutingCallbacks([&builtSignal](RoutesResult const &, RouterResultCode) {
+      builtSignal.Signal();
+    }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
+    m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(builtSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+
+  TimedSignal checkSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]
+  {
+    double t = 1000.0;
+    // One second at 15 km/h, |eastM| from the route.
+    auto const drive = [&](double eastM, double northM)
+    {
+      auto info = VoltFix(mercator::GetSmPoint(kTestRoute.front(), eastM, northM), 4.2, t += 1.0);
+      info.m_bearing = 0.0;
+      return m_session->OnLocationPositionChanged(info);
+    };
+    auto const hasTurn = [this]
+    {
+      FollowingInfo info;
+      m_session->GetRouteFollowingInfo(info);
+      TEST(info.m_distToTarget.IsValid(), ("What is left stays known"));
+      return info.m_distToTurn.IsValid();
+    };
+
+    TEST(m_session->EnableFollowMode(), ());
+    TEST_EQUAL(drive(0.0, 0.0), SessionState::OnRoute, ());
+    TEST(hasTurn(), ());
+    TEST(!m_session->IsVoltInCarPark(), ());
+
+    // Up and down the aisles, 80 m from the route.
+    for (int i = 0; i < 40; ++i)
+      TEST_EQUAL(drive(80.0, i % 20 * 4.0), SessionState::OnRoute, (i));
+    TEST(m_session->IsVoltInCarPark(), ());
+    TEST(!hasTurn(), ());
+    location::GpsInfo drawn = VoltFix(mercator::GetSmPoint(kTestRoute.front(), 30.0, 0.0), 4.2, t);
+    location::RouteMatchingInfo matching;
+
+    // Within the 50 m that count as on the route, its next turn is told.
+    TEST_EQUAL(drive(30.0, 0.0), SessionState::OnRoute, ());
+    TEST(hasTurn(), ());
+    TEST(!m_session->IsVoltInCarPark(), ());
+    TEST(!m_session->MatchLocationToRoute(drawn, matching), ("Not drawn on the street beside"));
+    TEST_EQUAL(drive(2.0, 0.0), SessionState::OnRoute, ());
+    TEST(hasTurn(), ());
+    TEST(m_session->MatchLocationToRoute(drawn, matching), ());
+
+    // Out of the car park by another street: another route as soon as the car is known to be there.
+    for (int i = 0; i < 6; ++i)
+      TEST_EQUAL(drive(80.0, i % 20 * 4.0), SessionState::OnRoute, (i));
+    onStreet = true;
+    auto state = SessionState::OnRoute;
+    int seconds = 0;
+    for (; state == SessionState::OnRoute && seconds < 30; ++seconds)
+      state = drive(80.0 + seconds * 4.0, 0.0);
+    TEST_EQUAL(state, SessionState::RouteNeedRebuild, ());
+    TEST_LESS_OR_EQUAL(seconds, 4, ());
+    TEST(!m_session->IsVoltInCarPark(), ());
+    checkSignal.Signal();
+  });
+  TEST(checkSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
+}
+
 // A position met during the preview (near the destination, before the car is back at the start) must not make guidance
 // start at the end of the route: progress never goes back, so only a rebuild would have ended it.
 UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltPreviewPositionDoesNotStartGuidanceAtTheEnd)

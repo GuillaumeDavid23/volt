@@ -78,6 +78,9 @@ public:
 
   bool FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
                                    EdgeProj & proj);
+  /// VoltNav: see IRouter. False too while a route is being calculated.
+  bool FindVoltRoadsAround(m2::PointD const & point, m2::PointD const & direction, double radiusM,
+                           volt::RoadsAround & roads);
 
 private:
   /// Worker thread function

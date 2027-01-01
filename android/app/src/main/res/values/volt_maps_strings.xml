@@ -12,9 +12,18 @@
   <string name="volt_nearby_allow_location">Allow location</string>
   <string name="volt_nearby_last_position">Last known position, %1$s ago.</string>
   <string name="volt_nearby_none">No map region within %1$d km.</string>
-  <string name="volt_nearby_all_present">All %1$d regions within %2$d km are already on this phone.</string>
-  <string name="volt_nearby_coming">%1$d regions within %2$d km, %3$d being downloaded.</string>
-  <string name="volt_nearby_found">%1$d regions within %2$d km, %3$d already on this phone.</string>
+  <plurals name="volt_nearby_all_present">
+    <item quantity="one">%1$d region within %2$d km, already on this phone.</item>
+    <item quantity="other">All %1$d regions within %2$d km are already on this phone.</item>
+  </plurals>
+  <plurals name="volt_nearby_coming">
+    <item quantity="one">%1$d region within %2$d km, %3$d being downloaded.</item>
+    <item quantity="other">%1$d regions within %2$d km, %3$d being downloaded.</item>
+  </plurals>
+  <plurals name="volt_nearby_found">
+    <item quantity="one">%1$d region within %2$d km, %3$d already on this phone.</item>
+    <item quantity="other">%1$d regions within %2$d km, %3$d already on this phone.</item>
+  </plurals>
   <string name="volt_nearby_row">%1$s · %2$s · %3$s</string>
   <string name="volt_nearby_here">here</string>
   <string name="volt_nearby_proposed">suggested for you</string>

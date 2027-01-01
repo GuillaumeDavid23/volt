@@ -567,11 +567,8 @@
 "volt_garage_a45_maps_offered" = "Around you";
 "volt_garage_a45_maps_queued" = "In progress";
 "volt_garage_a45_maps_row" = "%1$@ · %2$@";
-"volt_nearby_all_present" = "All %1$ld regions within %2$ld km are already on this phone.";
 "volt_nearby_allow_location" = "Allow location";
-"volt_nearby_coming" = "%1$ld regions within %2$ld km, %3$ld being downloaded.";
 "volt_nearby_download_none" = "Nothing to download";
-"volt_nearby_found" = "%1$ld regions within %2$ld km, %3$ld already on this phone.";
 "volt_nearby_here" = "here";
 "volt_nearby_hint_voltnav" = "Nothing is downloaded before you press the button. OpenStreetMap data.";
 "volt_nearby_installed" = "on this phone";
@@ -997,6 +994,12 @@
 "volt_nearby_download.other" = "Download %1$ld maps (%2$@)";
 "volt_nearby_outside.one" = "This map is no longer offered. You can still look at it, but VoltNav does not guide there and it will not be updated.";
 "volt_nearby_outside.other" = "These maps are no longer offered. You can still look at them, but VoltNav does not guide there and they will not be updated.";
+"volt_nearby_all_present.one" = "%1$ld region within %2$ld km, already on this phone.";
+"volt_nearby_all_present.other" = "All %1$ld regions within %2$ld km are already on this phone.";
+"volt_nearby_coming.one" = "%1$ld region within %2$ld km, %3$ld being downloaded.";
+"volt_nearby_coming.other" = "%1$ld regions within %2$ld km, %3$ld being downloaded.";
+"volt_nearby_found.one" = "%1$ld region within %2$ld km, %3$ld already on this phone.";
+"volt_nearby_found.other" = "%1$ld regions within %2$ld km, %3$ld already on this phone.";
 "volt_places_count.one" = "%1$ld pack used in search results.";
 "volt_places_count.other" = "%1$ld packs used in search results.";
 "volt_cat_navigation_voice" = "Navigation and voice";

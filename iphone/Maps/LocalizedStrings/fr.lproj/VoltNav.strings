@@ -567,11 +567,8 @@
 "volt_garage_a45_maps_offered" = "Autour de vous";
 "volt_garage_a45_maps_queued" = "En cours";
 "volt_garage_a45_maps_row" = "%1$@ · %2$@";
-"volt_nearby_all_present" = "Les %1$ld régions à moins de %2$ld km sont déjà sur ce téléphone.";
 "volt_nearby_allow_location" = "Autoriser la localisation";
-"volt_nearby_coming" = "%1$ld régions à moins de %2$ld km, dont %3$ld en téléchargement.";
 "volt_nearby_download_none" = "Rien à télécharger";
-"volt_nearby_found" = "%1$ld régions à moins de %2$ld km, dont %3$ld déjà sur ce téléphone.";
 "volt_nearby_here" = "ici";
 "volt_nearby_hint_voltnav" = "Rien n’est téléchargé avant l’appui sur le bouton. Données OpenStreetMap.";
 "volt_nearby_installed" = "sur ce téléphone";
@@ -997,6 +994,12 @@
 "volt_nearby_download.other" = "Télécharger %1$ld cartes (%2$@)";
 "volt_nearby_outside.one" = "Cette carte n’est plus proposée. Vous pouvez encore la consulter, mais VoltNav n’y guide pas et elle ne sera plus mise à jour.";
 "volt_nearby_outside.other" = "Ces cartes ne sont plus proposées. Vous pouvez encore les consulter, mais VoltNav n’y guide pas et elles ne seront plus mises à jour.";
+"volt_nearby_all_present.one" = "%1$ld région à moins de %2$ld km, déjà sur ce téléphone.";
+"volt_nearby_all_present.other" = "Les %1$ld régions à moins de %2$ld km sont déjà sur ce téléphone.";
+"volt_nearby_coming.one" = "%1$ld région à moins de %2$ld km, dont %3$ld en téléchargement.";
+"volt_nearby_coming.other" = "%1$ld régions à moins de %2$ld km, dont %3$ld en téléchargement.";
+"volt_nearby_found.one" = "%1$ld région à moins de %2$ld km, dont %3$ld déjà sur ce téléphone.";
+"volt_nearby_found.other" = "%1$ld régions à moins de %2$ld km, dont %3$ld déjà sur ce téléphone.";
 "volt_places_count.one" = "%1$ld pack utilisé dans la recherche.";
 "volt_places_count.other" = "%1$ld packs utilisés dans la recherche.";
 "volt_cat_navigation_voice" = "Navigation et voix";

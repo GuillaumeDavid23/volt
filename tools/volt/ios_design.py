@@ -266,8 +266,8 @@ volt_first_run_maps_other volt_first_run_maps_proposed volt_first_run_maps_refus
 volt_first_run_maps_text volt_first_run_maps_title volt_first_run_privacy
 volt_first_run_progress volt_first_run_start volt_first_run_text volt_first_run_title volt_first_run_vehicle_chosen
 volt_first_run_vehicle_other volt_first_run_vehicle_text volt_garage_a45_maps_downloaded volt_garage_a45_maps_offered
-volt_garage_a45_maps_queued volt_garage_a45_maps_row volt_nearby_all_present volt_nearby_allow_location
-volt_nearby_coming volt_nearby_download_none volt_nearby_found volt_nearby_here volt_nearby_hint_voltnav
+volt_garage_a45_maps_queued volt_garage_a45_maps_row volt_nearby_allow_location
+volt_nearby_download_none volt_nearby_here volt_nearby_hint_voltnav
 volt_nearby_installed volt_nearby_km volt_nearby_last_position volt_nearby_locating volt_nearby_no_location
 volt_nearby_no_space volt_nearby_none volt_nearby_offline volt_nearby_outside_title volt_nearby_over_limit_confirm
 volt_nearby_over_limit_hint volt_nearby_over_limit_message volt_nearby_over_limit_title volt_nearby_proposed
@@ -363,7 +363,8 @@ volt_a6_stop_not_added volt_a6_stop_partly_added volt_nav_next_km
 FOUND_PLURALS = ["volt_trip_stops", "volt_charger_others", "volt_fuel_price_days", "volt_nearest_chargers_n",
                  "volt_nearest_fuel_n", "volt_nearest_stale", "volt_trip_delta_stops_more",
                  "volt_trip_delta_stops_less", "volt_a451_soc_more", "volt_a451_soc_less", "volt_nearby_download",
-                 "volt_nearby_outside", "volt_places_count"]
+                 "volt_nearby_outside", "volt_nearby_all_present", "volt_nearby_coming", "volt_nearby_found",
+                 "volt_places_count"]
 
 # Texts of Android Auto, read by CarPlay: all in volt_strings.xml of libs/car.
 CAR_TEXTS = (

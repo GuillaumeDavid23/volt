@@ -77,11 +77,11 @@ final class VoltNearbyMaps: NSObject, ObservableObject {
     let text = if found == 0 {
       VoltString("volt_nearby_none", radius)
     } else if core.isAnyOffered {
-      VoltString("volt_nearby_found", found, radius, Int(core.presentCount))
+      VoltPlural("volt_nearby_found", found, radius, Int(core.presentCount))
     } else if queued > 0 {
-      VoltString("volt_nearby_coming", found, radius, queued)
+      VoltPlural("volt_nearby_coming", found, radius, queued)
     } else {
-      VoltString("volt_nearby_all_present", found, radius)
+      VoltPlural("volt_nearby_all_present", found, radius)
     }
     let old = position.oldMinutes.map { VoltString("volt_nearby_last_position", "\($0) min") }
     return VoltTexts.lines([old, text]) ?? text

@@ -111,6 +111,22 @@ class VoltNearbyMapsTest {
         assertFalse(screen().findViewById<View>(R.id.volt_nearby_download).isEnabled)
     }
 
+    @Test
+    @Config(qualifiers = "fr")
+    fun oneRegionIsNotSaidInThePlural() {
+        val resources = RuntimeEnvironment.getApplication().resources
+        for (text in listOf(
+            R.plurals.volt_nearby_found,
+            R.plurals.volt_nearby_coming,
+            R.plurals.volt_nearby_all_present,
+        )) {
+            val one = resources.getQuantityString(text, 1, 1, 25, 0)
+            assertTrue(one, one.startsWith("1 région à moins de 25 km"))
+            val two = resources.getQuantityString(text, 2, 2, 25, 1)
+            assertTrue(two, "2 régions à moins de 25 km" in two)
+        }
+    }
+
     /** Without any position, the maps named by the invitation are there, ticked, and only the button asks for them. */
     @Test
     fun theInvitationProposesItsMaps() {

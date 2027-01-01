@@ -1,6 +1,6 @@
 # Réglages de VoltNav
 
-État au 01/01/2027. Demande : comprendre en un instant à quoi sert chaque catégorie, même pour un enfant, et n'y trouver que l'essentiel. Vu en images simulées ; rien n'est vu sur téléphone.
+État au 01/01/2027. Demande : comprendre en un instant à quoi sert chaque catégorie, même pour un enfant, et n'y trouver que l'essentiel. Vu en images simulées et sur émulateur ; rien n'est vu sur téléphone.
 
 ## L'arbre
 

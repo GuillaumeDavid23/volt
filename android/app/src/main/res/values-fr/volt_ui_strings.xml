@@ -179,7 +179,6 @@
   <string name="volt_cat_data_privacy_summary">Ce qui reste ici et ce qui est envoyé</string>
   <string name="volt_cat_about_support">Aide et mises à jour</string>
   <string name="volt_cat_about_support_summary">Un problème ? Une nouveauté ?</string>
-  <string name="volt_data_dates">Cartes : version du %1$s\nAdresses (BAN) : lot du %2$s\nLieux : pack du %3$s\nBornes (IRVE) : fichier du %4$s</string>
   <string name="volt_data_date_none">absent</string>
   <string name="volt_advanced_title">Réglages avancés</string>
   <string name="volt_advanced_summary">VoltNav marche très bien sans y toucher</string>

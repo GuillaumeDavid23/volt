@@ -181,7 +181,6 @@
   <string name="volt_cat_data_privacy_summary">What stays here and what is sent</string>
   <string name="volt_cat_about_support">Help and updates</string>
   <string name="volt_cat_about_support_summary">Something wrong? Something new?</string>
-  <string name="volt_data_dates">Maps: version of %1$s\nAddresses (BAN): batch of %2$s\nPlaces: pack of %3$s\nChargers (IRVE): file of %4$s</string>
   <string name="volt_data_date_none">none</string>
   <string name="volt_advanced_title">Advanced settings</string>
   <string name="volt_advanced_summary">VoltNav works well without touching them</string>

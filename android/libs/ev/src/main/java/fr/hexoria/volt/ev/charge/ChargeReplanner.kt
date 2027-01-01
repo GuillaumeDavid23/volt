@@ -15,6 +15,7 @@ import fr.hexoria.volt.ev.trip.DestinationCharge
 import fr.hexoria.volt.ev.trip.MealBreak
 import fr.hexoria.volt.ev.trip.MealStop
 import fr.hexoria.volt.ev.trip.PlanCheck
+import kotlin.math.roundToInt
 
 /**
  * What the rest of the trip needs once the driver confirmed the battery level after a charge (A3-4, recalcul après
@@ -26,6 +27,12 @@ sealed interface Replan {
     val arrivalSocPercent: Double?
 
     /**
+     * The usual reserve, when the arrival is under it: a charge for a few points just before arriving is not proposed
+     * ([ChargePlan.topUp]), but the driver is told.
+     */
+    val underReservePercent: Double? get() = null
+
+    /**
      * The planned stops ahead are all still needed; [stops] carry the new arrival and charge targets.
      *
      * @param forWayBack the way out alone would do without one of them: it is kept for the way back.
@@ -34,6 +41,7 @@ sealed interface Replan {
         val stops: List<ChargeStop>,
         override val arrivalSocPercent: Double,
         val forWayBack: Boolean = false,
+        override val underReservePercent: Double? = null,
     ) : Replan
 
     /** The stops ahead in [kept] are enough: [skipped] are no longer needed (more charged than planned). */
@@ -42,6 +50,7 @@ sealed interface Replan {
         val skipped: List<StationOnRoute>,
         override val arrivalSocPercent: Double,
         val forWayBack: Boolean = false,
+        override val underReservePercent: Double? = null,
     ) : Replan
 
     /**
@@ -49,7 +58,11 @@ sealed interface Replan {
      * on the same route, keeping the planned ones it still uses; [replaced] are the planned ones it drops. Changing the
      * stops is the driver's choice.
      */
-    data class NewStops(val plan: ChargePlan, val replaced: List<StationOnRoute>) : Replan {
+    data class NewStops(
+        val plan: ChargePlan,
+        val replaced: List<StationOnRoute>,
+        override val underReservePercent: Double? = null,
+    ) : Replan {
         override val arrivalSocPercent: Double get() = plan.arrivalSocPercent
     }
 
@@ -112,10 +125,17 @@ class ChargeReplanner(private val planner: EVRoutePlanner) {
                 replan(trip.route, trip.travelledKm, trip.socPercent, stations, trip.planned, prefs)
             }
         val found = tries.firstOrNull { it !is Replan.Infeasible } ?: tries.first()
-        return when (val chosen = (found as? Replan.FewerStops)?.let { keptForWayBack(trip, it) } ?: found) {
-            is Replan.OnTrack -> chosen.copy(stops = trip.withMeals(chosen.stops))
-            is Replan.FewerStops -> chosen.copy(kept = trip.withMeals(chosen.kept))
-            is Replan.NewStops -> chosen.copy(plan = chosen.plan.copy(stops = trip.withMeals(chosen.plan.stops)))
+        val chosen = (found as? Replan.FewerStops)?.let { keptForWayBack(trip, it) } ?: found
+        val reserve = trip.usual.arrivalMinSocPercent
+        val under = reserve.takeIf { chosen.arrivalSocPercent?.let { it.roundToInt() < reserve.roundToInt() } == true }
+        return when (chosen) {
+            is Replan.OnTrack -> chosen.copy(stops = trip.withMeals(chosen.stops), underReservePercent = under)
+
+            is Replan.FewerStops -> chosen.copy(kept = trip.withMeals(chosen.kept), underReservePercent = under)
+
+            is Replan.NewStops ->
+                chosen.copy(chosen.plan.copy(stops = trip.withMeals(chosen.plan.stops)), underReservePercent = under)
+
             is Replan.Infeasible -> chosen
         }
     }
@@ -152,26 +172,60 @@ class ChargeReplanner(private val planner: EVRoutePlanner) {
         prefs: PlannerPreferences = PlannerPreferences(),
         conditions: TripConditions = TripConditions(),
     ): Replan {
-        val rest = remaining(route, travelledKm)
+        val rest = fromNow(remaining(route, travelledKm))
         val planned = ahead(plannedAhead, travelledKm)
-        val keep = planner.plan(rest, socPercent, planned, prefs, conditions)
-        if (keep.feasible) {
-            val used = keep.stops.map { it.stationOnRoute.station.id }.toSet()
-            val skipped = planned.filter { it.station.id !in used }.map { it.shiftBy(travelledKm) }
-            return if (skipped.isEmpty()) {
-                Replan.OnTrack(keep.stops.map { it.shiftBy(travelledKm) }, keep.arrivalSocPercent)
-            } else {
-                Replan.FewerStops(keep.stops.map { it.shiftBy(travelledKm) }, skipped, keep.arrivalSocPercent)
-            }
+        fun planWith(on: List<StationOnRoute>, p: PlannerPreferences) =
+            planner.plan(rest, socPercent, on, p, conditions)
+        val keep = planWith(planned, prefs)
+        val plan = keep.takeIf { it.feasible } ?: lasting(ahead(stations, travelledKm), prefs, ::planWith)
+        if (!plan.feasible) return Replan.Infeasible(socPercent)
+        val stops = plan.stops.map { it.shiftBy(travelledKm) }
+        val used = stops.map { it.stationOnRoute.station.id }.toSet()
+        val unused = planned.filter { it.station.id !in used }.map { it.shiftBy(travelledKm) }
+        return when {
+            // Also when every station was looked at: one just before arriving, not worth stopping at, lets the car go
+            // on directly. Nothing is then new, and an empty list of chargers was proposed.
+            planned.map { it.station.id }.containsAll(used) ->
+                if (unused.isEmpty()) {
+                    Replan.OnTrack(stops, plan.arrivalSocPercent)
+                } else {
+                    Replan.FewerStops(stops, unused, plan.arrivalSocPercent)
+                }
+
+            else -> Replan.NewStops(plan.copy(stops = stops), unused)
         }
-        val all = planner.plan(rest, socPercent, ahead(stations, travelledKm), prefs, conditions)
-        if (!all.feasible) return Replan.Infeasible(socPercent)
-        val shifted = all.copy(stops = all.stops.map { it.shiftBy(travelledKm) })
-        val used = all.stops.map { it.stationOnRoute.station.id }.toSet()
-        return Replan.NewStops(shifted, planned.filter { it.station.id !in used }.map { it.shiftBy(travelledKm) })
     }
 
+    /**
+     * New stops the driver accepts, then the route is built through them and checked: a kilometre more than estimated
+     * refused chargers that were the very limit. When others leave [ROOM_POINTS] more on arriving, without one more
+     * stop nor much more time, they are proposed instead, with their usual figures.
+     */
+    private fun lasting(
+        stations: List<StationOnRoute>,
+        prefs: PlannerPreferences,
+        plan: (List<StationOnRoute>, PlannerPreferences) -> ChargePlan,
+    ): ChargePlan {
+        val first = plan(stations, prefs)
+        if (!first.feasible || first.stops.isEmpty()) return first
+        val raised = prefs.copy(
+            stationMinSocPercent = prefs.stationMinSocPercent + ROOM_POINTS,
+            marginRaisePercent = prefs.marginRaisePercent + ROOM_POINTS,
+        )
+        val roomy = plan(stations, raised)
+        if (!roomy.feasible || roomy.stops.size > first.stops.size) return first
+        val same = plan(roomy.stops.map { it.stationOnRoute }, prefs)
+        val lasts = same.feasible && same.stops.size == roomy.stops.size
+        return same.takeIf { lasts && it.timeS <= first.timeS + ROOM_MAX_S } ?: first
+    }
+
+    private val ChargePlan.timeS get() = driveTimeS + chargeTimeS
+
     companion object {
+        /** More than what the road really built through a charger costs over its estimate, 1 to 2 km. */
+        private const val ROOM_POINTS = 2.0
+        private const val ROOM_MAX_S = 600.0
+
         /** A station this close ahead is the one the car is leaving, not a next stop. */
         const val LEAVING_KM = 1.0
 
@@ -184,7 +238,7 @@ class ChargeReplanner(private val planner: EVRoutePlanner) {
         fun kept(trip: Trip, profile: VehicleProfile, estimator: EnergyConsumptionEstimator): Kept {
             val planned = ahead(trip.planned, trip.travelledKm).sortedBy { it.routeKm }
             val check = PlanCheck.run(
-                remaining(trip.route, trip.travelledKm),
+                fromNow(remaining(trip.route, trip.travelledKm)),
                 planned.map { it.routeKm },
                 planned.map { ChargeStop(it, 0.0, 0.0, 0.0) },
                 trip.socPercent,
@@ -230,6 +284,12 @@ class ChargeReplanner(private val planner: EVRoutePlanner) {
                 km = end
             }
             return out
+        }
+
+        /** [rest] with its times counted from its start: the car leaves now, whatever the trip planned. */
+        private fun fromNow(rest: List<RouteSegment>): List<RouteSegment> {
+            val start = rest.firstOrNull()?.startS?.takeIf { it.isFinite() && it != 0.0 } ?: return rest
+            return rest.map { it.copy(startS = it.startS - start) }
         }
 
         /**

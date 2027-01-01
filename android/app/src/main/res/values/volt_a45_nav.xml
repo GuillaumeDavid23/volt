@@ -4,6 +4,7 @@
   <string name="volt_nav_then">Then</string>
   <!-- Banner and notification when the guidance has nothing current to say (VoltGuidanceSignal). -->
   <string name="volt_nav_lost_title">Position lost</string>
+  <string name="volt_nav_lost_approximate">Allow the precise location to be guided</string>
   <string name="volt_nav_lost_hint">Waiting for the GPS signal</string>
   <string name="volt_nav_lost_last">Last instruction: %1$s</string>
   <string name="volt_nav_recalc_title">New route…</string>

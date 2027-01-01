@@ -123,4 +123,9 @@ std::string_view DebugPrint(Message::Type msgType)
   }
   UNREACHABLE();
 }
+
+bool IsObsoleteAfterStyleSwitch(Message const & message)
+{
+  return message.ContainsRenderState() || message.GetType() == Message::Type::FinishTileRead;
+}
 }  // namespace df

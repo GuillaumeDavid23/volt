@@ -1,5 +1,7 @@
 # État du projet VoltNav
 
+> **État à jour au 29/12/2026 : [CAHIER_DES_CHARGES_6.2.md](CAHIER_DES_CHARGES_6.2.md).** Ce document s'arrête au 24/12/2026 (Alpha 6) et reste pour l'historique.
+
 Document tenu à la main par le fil principal (« VoltNav : application, produit et infrastructure »). Mis à jour à chaque livraison. Dernière mise à jour : 24/12/2026 matin, version livrée `e4f7c0c1` : état détaillé, suite de la deuxième contre-expertise, campagne émulateur et défauts connus dans [`reviews/ALPHA6_ETAT_24DEC.md`](reviews/ALPHA6_ETAT_24DEC.md) (à lire en premier). Avant : 23/12/2026 soir, correctif Alpha 6 en cours (tête `71add8a4`) ; avant : 22/12/2026 soir, lancement de l'Alpha 6 (plan et audit : [`ALPHA6_PLAN.md`](ALPHA6_PLAN.md)). Les sections 0 à 7 plus bas datent d'avant le 22/12 et sont gardées comme historique ; la section « Convergence Alpha 6 » fait foi.
 
 L'ancien tableau généré par `docs/volt/status/status.py` (Alpha 3) est désormais écrit dans `docs/volt/status/AVANCEMENT_GENERE.md`.

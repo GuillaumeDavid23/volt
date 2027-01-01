@@ -1,5 +1,6 @@
 package fr.hexoria.volt.ev.search
 
+import java.text.Normalizer
 import java.util.Locale
 
 /** A result of the optional online search complement (docs/volt/ONLINE_SEARCH.md). */
@@ -13,7 +14,20 @@ data class OnlineResult(
     val source: String,
     /** Date of the source batch, null if the provider gives none. */
     val sourceDate: String?,
-)
+) {
+    /**
+     * The commune itself, not an address nor a place in it: « Abbeville, 80100 » or « Abbeville, 80100 Abbeville »
+     * as the IGN writes them. The service does not say it otherwise.
+     */
+    val isTown: Boolean
+        get() = !exact && POSTCODE.matchEntire(address.trim())?.let { m ->
+            m.groupValues[1].let { it.isEmpty() || it.equals(name.trim(), ignoreCase = true) }
+        } == true
+
+    private companion object {
+        val POSTCODE = Regex("""\d{5}(?:\s+(.*))?""")
+    }
+}
 
 /** A result the local engines (map, address and place packs) already show. */
 data class LocalPoint(val name: String, val lat: Double, val lon: Double)
@@ -39,11 +53,12 @@ object SearchDedup {
 
     fun same(a: LocalPoint, b: LocalPoint): Boolean {
         val d = distanceM(a.lat, a.lon, b.lat, b.lon)
+        if (d > SAME_PLACE_M) return false
         val numberA = houseNumber(a.name)
         val numberB = houseNumber(b.name)
         return when {
             numberA != null || numberB != null -> numberA == numberB && d <= SAME_ADDRESS_M
-            else -> d <= SAME_PLACE_M && fold(a.name) == fold(b.name)
+            else -> fold(a.name) == fold(b.name)
         }
     }
 
@@ -87,11 +102,26 @@ object SearchDedup {
         return candidates.firstOrNull { it.isNotEmpty() && it.first().isDigit() }?.lowercase(Locale.ROOT)
     }
 
-    fun fold(s: String): String = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
-        .replace(Regex("\\p{M}+"), "")
-        .lowercase(Locale.ROOT)
-        .replace(Regex("[^a-z0-9]+"), " ")
-        .trim()
+    /** Letters and digits without accents, in lower case, one space between words. Called for every row of a list. */
+    fun fold(s: String): String {
+        val plain = if (s.all { it < ACCENTED }) s else Normalizer.normalize(s, Normalizer.Form.NFD).replace(MARKS, "")
+        return buildString(plain.length) {
+            var gap = false
+            for (c in plain) {
+                val low = c.lowercaseChar()
+                if (low in 'a'..'z' || low in '0'..'9') {
+                    if (gap && isNotEmpty()) append(' ')
+                    gap = false
+                    append(low)
+                } else {
+                    gap = true
+                }
+            }
+        }
+    }
+
+    private const val ACCENTED = '\u0080'
+    private val MARKS = Regex("\\p{M}+")
 
     fun distanceM(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
         val r = 6_371_000.0

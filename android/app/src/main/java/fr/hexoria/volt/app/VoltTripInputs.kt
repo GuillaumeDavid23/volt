@@ -7,6 +7,7 @@ import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
+import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.trip.BatteryInput
 import fr.hexoria.volt.ev.trip.FirstCharger
 import fr.hexoria.volt.ev.trip.TripKey
@@ -51,14 +52,22 @@ internal object VoltTripInputs {
             prefs = PlannerPreferences.of(vehicle?.chargeChoice ?: ChargeChoicePrefs())
                 .copy(keepLastTopUp = VoltTopUp.keeps(asked.finish))
                 .let { VoltDestinationCharge.applied(it, asked.finish) }
-                .copy(meal = VoltMealBreak.wish(ctx, asked.finish)),
+                .copy(meal = VoltMealBreak.wish(ctx, asked.finish))
+                .startingFrom(VoltVehicle.freshBattery().takeUnless { soc == null || soc.assumedFull }),
             stationsVersion = listOf(
                 VoltRouteCharging.packDate,
                 VoltChargeTariffs.generated,
-                VoltChargeAvailability.fetchedAtMs,
+                VoltChargeAvailability.planVersion,
+                prices(vehicle?.tariffs),
+                VoltVehicle.planningProfile().connectors.sorted().joinToString("+"),
             ).joinToString("/"),
         )
     }
+
+    /** The prices of the driver, which the choice of chargers and the cost of the trip come from. */
+    internal fun prices(t: EnergyTariffs?): String =
+        listOf(t?.homeEurPerKwh, t?.homeOffPeakEurPerKwh, t?.publicAcEurPerKwh, t?.publicDcEurPerKwh)
+            .joinToString(" ", postfix = " ${t?.offPeakShare}") { "${it?.value}" }
 
     /** No plan from this level: a fast charger near the departure the car can still reach, to go there first. */
     fun firstCharger(

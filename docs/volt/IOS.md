@@ -54,7 +54,7 @@ Règle à tenir : `@Synchronized` ne protège rien sur iOS. L'app iPhone appelle
 - Une poussée remplace la compilation du simulateur, mais laisse finir celle de l'iPhone.
 - Économie des Mac, tous gratuits mais peu nombreux. Une PR brouillon ne lance que les contrôles et les tests Kotlin natifs, sous
   Linux. L'étiquette `ios-build` ajoute le simulateur, `ios-device` l'app iPhone et les tests Kotlin sur Mac. Une PR prête à
-  relire lance tout. Une poussée de documentation seule ne compile rien.
+  relire lance tout, sauf vers la candidate 6.1 : les Mac y compilent une fois par lot de fusions. Une poussée de documentation seule ne compile rien.
 - Cache de compilation de Xcode 26 gardé d'une exécution à l'autre (une copie par jour, 4 Go au plus) : gain à mesurer.
 - Une PR en conflit avec sa base ne lance aucune compilation, sans le dire : fusionner la base d'abord.
 - Machines `xcode-27` de GitHub : standard, donc **gratuites et sans quota** sur un dépôt public (3 cœurs, 7 Go, 14 Go de

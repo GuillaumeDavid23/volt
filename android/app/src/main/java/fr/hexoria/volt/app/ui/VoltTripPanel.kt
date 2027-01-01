@@ -33,21 +33,25 @@ import fr.hexoria.volt.app.VoltRouteChoice
 import fr.hexoria.volt.app.VoltRouteFailure
 import fr.hexoria.volt.app.VoltTolls
 import fr.hexoria.volt.app.VoltTopUp
+import fr.hexoria.volt.app.VoltTripAdvice
 import fr.hexoria.volt.app.VoltTripPrep
 import fr.hexoria.volt.app.VoltUnknownArea
 import fr.hexoria.volt.app.VoltWeather
 import fr.hexoria.volt.app.maps.VoltNoMap
+import fr.hexoria.volt.app.smart.VoltSmartPanel
 import fr.hexoria.volt.ev.Availability
 import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.TopUpChoice
 import fr.hexoria.volt.ev.VoltVehicle
-import fr.hexoria.volt.ev.ask.DriverQuestion
+import fr.hexoria.volt.ev.ask.DriverQuestion.ChargeThere
+import fr.hexoria.volt.ev.ask.DriverQuestion.WayBack
 import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.charge.ChoiceReason
 import fr.hexoria.volt.ev.charge.PriceOrigin
+import fr.hexoria.volt.ev.charge.StationStatus
 import fr.hexoria.volt.ev.charge.StatusShown
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.EnergyTariffs
@@ -82,10 +86,11 @@ object VoltTripPanel {
         if (!show) panel.findViewById<View>(R.id.volt_trip_energy).isVisible = false
         // Kept while a route is built again (a charging stop added): the sheet does not jump.
         compact.isVisible = electric && RoutingController.get().endPoint != null
-        if (!compact.isVisible) return false
+        if (!electric && VoltSmartPanel.hasDriveSheet(panel.context)) VoltSmartPanel.bindDrive(compact, info)
+        if (!electric || !compact.isVisible) return false
         val state = VoltTripPrep.state()
         if (info != null) {
-            val input = input(panel.context, info, state)
+            val input = advised(panel.context, input(panel.context, info, state))
             VoltTripSheetView.bind(compact, panel, input, Actions(panel))
             VoltStopSheet.restore(panel, input.sheet)
         } else {
@@ -110,6 +115,7 @@ object VoltTripPanel {
             R.id.volt_prep_first,
             R.id.volt_trip_compare,
             R.id.volt_trip_topup,
+            R.id.volt_trip_slower,
         ).forEach { compact.findViewById<View>(it).isVisible = false }
     }
 
@@ -143,7 +149,8 @@ object VoltTripPanel {
         }
         val choice = (state as? PrepState.Ready)?.plan?.topUp ?: return null
         val shown = sheet?.shown?.takeIf { it.checked && it.id.generation == state.generation }
-        return choice.copy(extraS = VoltTopUp.extraS(choice, finish, shown?.totalS, shown?.stopCount ?: 0))
+        val withoutMealS = shown?.let { it.totalS - it.mealS }
+        return choice.copy(extraS = VoltTopUp.extraS(choice, finish, withoutMealS, shown?.stopCount ?: 0))
     }
 
     internal data class Departure(val socPercent: Double?, val note: String? = null, val origin: String? = null)
@@ -157,6 +164,21 @@ object VoltTripPanel {
             battery?.let { VoltBatteryUi.shortProvenance(ctx) },
             battery?.takeIf { it.origin == DataOrigin.ESTIMATED || it.origin == DataOrigin.SIMULATED }
                 ?.let { ctx.getString(VoltNavTrip.sourceLabel(it)) },
+        )
+    }
+
+    /** [input] with what [VoltTripAdvice] found of its plan. */
+    private fun advised(ctx: Context, input: VoltTripSheetView.Input): VoltTripSheetView.Input {
+        val advice = VoltTripAdvice.of(input.state as? PrepState.Ready) ?: return input
+        return input.copy(
+            // The route really built may need fewer stops than the plan the advice was made on.
+            slower = advice.slower?.takeIf { it.planned.stops.size == input.sheet?.shown?.stopCount }
+                ?.let { VoltAdviceText.slower(ctx, it) },
+            // One that exists is in the sheet of the stop: the list stays short.
+            noBackup = { step ->
+                ctx.getString(R.string.volt_advice_no_backup)
+                    .takeIf { step.stop.charge.stationOnRoute.station.id in advice.alone }
+            },
         )
     }
 
@@ -196,14 +218,14 @@ object VoltTripPanel {
             topUp = topUp(info, state, sheet),
             // Asked above (VoltQuestionCard): not a second time in the list.
             stay = VoltDestinationCharge.shown
-                ?.takeUnless { DriverQuestions.board.current is DriverQuestion.ChargeThere }
+                ?.takeUnless { DriverQuestions.board.current.let { it is ChargeThere || it is WayBack } }
                 ?.let { VoltStayDialog.line(ctx, it) },
             meal = VoltMealText.line(ctx),
             reservePercent = VoltTripPrep.prep.configured.arrivalMinSocPercent,
             stopCost = { step -> stopCost(ctx, step) },
             availability = { step ->
                 val along = step.stop.charge.stationOnRoute
-                availability(ctx, along.station.id, along.routeKm.roundToInt())
+                availability(ctx, along.station.id, along.routeKm.roundToInt(), brief = true)
             },
             accessNote = { step ->
                 listOfNotNull(
@@ -251,7 +273,7 @@ object VoltTripPanel {
         }
 
         override fun editStay() {
-            VoltDestinationCharge.shown?.let { VoltStayDialog.show(ctx, it.stay) }
+            VoltDestinationCharge.shown?.let { VoltStayDialog.show(ctx, it.stay, it.town) }
         }
 
         override fun editMeal() = VoltMealText.edit(ctx)
@@ -260,7 +282,7 @@ object VoltTripPanel {
             VoltBatteryPicker.show(ctx) { VoltTripPrep.onInputsChanged() }
         }
 
-        override fun setPrices() = VoltRouteCost.editPrices(ctx) { VoltTripPrep.notifyChanged() }
+        override fun setPrices() = VoltRouteCost.editPrices(ctx) { VoltTripPrep.onPricesChanged() }
 
         override fun replaceCharger(stationId: String) = VoltReplaceDialog.show(ctx, stationId) { removeStop(it) }
 
@@ -275,6 +297,7 @@ object VoltTripPanel {
         override fun checkAvailability(button: View) {
             button.isEnabled = false
             VoltChargeAvailability.refresh(ctx) { ok ->
+                button.isEnabled = true
                 if (!ok) Toast.makeText(ctx, R.string.volt_trip_availability_failed, Toast.LENGTH_LONG).show()
                 VoltTripPrep.onInputsChanged()
                 VoltTripPrep.notifyChanged()
@@ -431,8 +454,9 @@ object VoltTripPanel {
     /**
      * « signalée libre il y a 6 min » only for a recent report on a near stop (km at about 100 km/h); otherwise why
      * not: no status downloaded or published (« disponibilité inconnue »), report too old, or stop too far ahead.
+     * [brief], where the line has little room: only the last change, since nothing is said once the network is silent.
      */
-    internal fun availability(ctx: Context, stationId: String, km: Int): String =
+    internal fun availability(ctx: Context, stationId: String, km: Int, brief: Boolean = false): String =
         when (val s = VoltChargeAvailability.explain(stationId, km * SECONDS_PER_KM_AT_100)) {
             StatusShown.NotChecked, StatusShown.NoReport -> ctx.getString(R.string.volt_trip_availability_unknown)
 
@@ -440,16 +464,41 @@ object VoltTripPanel {
 
             is StatusShown.TooFarAhead -> ctx.getString(R.string.volt_trip_availability_too_far)
 
-            is StatusShown.Reported -> {
-                val reported = age(ctx, s.ageMs)
-                when (s.availability) {
-                    Availability.AVAILABLE -> ctx.getString(R.string.volt_trip_availability_free, reported)
-                    Availability.OCCUPIED -> ctx.getString(R.string.volt_trip_availability_busy, reported)
-                    Availability.OUT_OF_SERVICE -> ctx.getString(R.string.volt_trip_availability_out, reported)
-                    Availability.UNKNOWN -> ctx.getString(R.string.volt_trip_availability_unknown)
-                }
-            }
+            is StatusShown.Reported -> s.points?.takeIf { s.availability != Availability.UNKNOWN }
+                ?.let { live(ctx, it, s.ageMs.takeUnless { brief }) } ?: ctx.reported(s.availability, age(ctx, s.ageMs))
         }
+
+    private fun Context.reported(availability: Availability, age: String): String = when (availability) {
+        Availability.AVAILABLE -> getString(R.string.volt_trip_availability_free, age)
+        Availability.OCCUPIED -> getString(R.string.volt_trip_availability_busy, age)
+        Availability.OUT_OF_SERVICE -> getString(R.string.volt_trip_availability_out, age)
+        Availability.UNKNOWN -> getString(R.string.volt_trip_availability_unknown)
+    }
+
+    /**
+     * « 3 prises rapides signalées libres sur 4 · dernier changement à 14:10 · réseau actualisé il y a 2 min »: an old
+     * state must not pass for a fresh one because its network reports about other chargers.
+     */
+    private fun live(ctx: Context, s: StationStatus, networkAgeMs: Long?): String {
+        val fast = s.live?.fastOnly == true
+        val said = when {
+            s.free > 0 -> ctx.resources.getQuantityString(
+                if (fast) R.plurals.volt_live_free_fast else R.plurals.volt_live_free,
+                s.free,
+                s.free,
+                s.points,
+            )
+
+            s.occupied > 0 ->
+                ctx.getString(if (fast) R.string.volt_live_none_fast else R.string.volt_live_none, s.points)
+
+            else -> ctx.getString(R.string.volt_live_out)
+        }
+        val now = System.currentTimeMillis()
+        val changed = VoltBatteryUi.whenText(ctx, s.reportedAtMs, now)
+        if (networkAgeMs == null) return ctx.getString(R.string.volt_live_changed, said, changed)
+        return ctx.getString(R.string.volt_live_ages, said, changed, age(ctx, networkAgeMs))
+    }
 
     /** « 6 min ago », « yesterday at 10:06 »: when a report was made, the same words as a battery level. */
     private fun age(ctx: Context, ms: Long): String {
@@ -475,6 +524,8 @@ object VoltTripPanel {
                 VoltTripSheetView.duration(ctx, it),
             )
         } ?: ctx.getString(R.string.volt_reason_preferred_impossible)
+
+        is ChoiceReason.OtherPower -> ctx.resources.getQuantityString(R.plurals.volt_reason_other_power, r.stops)
 
         is ChoiceReason.OverPriceLimit -> ctx.resources.getQuantityString(R.plurals.volt_reason_over_limit, r.stops)
     }

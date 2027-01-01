@@ -1,13 +1,17 @@
 package fr.hexoria.volt.ev
 
+import fr.hexoria.volt.ev.ChargerSummary.PowerClass
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.charge.ChargerFood
 import fr.hexoria.volt.ev.charge.ChargerHours
+import fr.hexoria.volt.ev.charge.FoodPlace
 import fr.hexoria.volt.ev.charge.PassingTimes
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.refuel.LocalTime
+import fr.hexoria.volt.ev.tables.RemoteNumber
+import fr.hexoria.volt.ev.tables.RemoteSettings
 import fr.hexoria.volt.ev.trip.Meal
 import fr.hexoria.volt.ev.trip.MealBreak
 import fr.hexoria.volt.ev.trip.MealStop
@@ -42,12 +46,12 @@ data class PlannerPreferences(
     /** Day of departure, 1 Monday to 7 Sunday; with the minute, the hours of the chargers are read when passing. */
     val departureWeekday: Int? = null,
     /** Plug-in, payment, walking back to the car: real time, counted in the trip duration. */
-    val stopOverheadS: Double = 5 * 60.0,
+    val stopOverheadS: Double = RemoteSettings.current.number(RemoteNumber.STOP_OVERHEAD_S),
     /**
      * Perceived cost of one more stop, used to choose between plans but never added to the trip duration: a driver
      * prefers four stops to five even when five are about ten minutes faster (Rural start to Royan, e-208: +11 min).
      */
-    val extraStopPenaltyS: Double = 20 * 60.0,
+    val extraStopPenaltyS: Double = RemoteSettings.current.number(RemoteNumber.EXTRA_STOP_PENALTY_S),
     val detourSpeedKmh: Double = 50.0,
     /**
      * Chargers the driver chose to replace one of the plan's (« Remplacer »): a driver's choice, so every later plan
@@ -72,11 +76,28 @@ data class PlannerPreferences(
      * ([ChargePlan.topUp]); null: skipped or kept as [TopUpChoice.skipped] says.
      */
     val keepLastTopUp: Boolean? = null,
-    /** What the driver wants to eat during a charge ([MealBreak]), no kind when nothing; needs [food]. */
+    /**
+     * What the driver wants to eat during a charge ([MealBreak]), no kind when nothing, and the chains they like to
+     * charge by; needs [food].
+     */
     val meal: MealWish = MealWish(),
     /** Places to eat next to the chargers, added when planning like [pricing]. */
     val food: ChargerFood? = null,
+    /**
+     * How far the level of the start may be off, in points ([BatteryState.errorPoints], 0 when the car says it):
+     * kept on top until the first charge, where the level is read again. 6 % announced within 2 points may be 4.
+     */
+    val startErrorPercent: Double = 0.0,
 ) {
+    /** The place of a chain the driver likes next to [station], nearest first; [at]: unless known closed then. */
+    fun likedPlace(station: ChargingStation, at: LocalTime? = null): FoodPlace? {
+        if (meal.brands.isEmpty()) return null
+        return food?.near(station.id)?.filter { it.name in meal.brands && (at == null || it.isOpen(at) != false) }
+            ?.minByOrNull { it.metres }
+    }
+
+    internal fun isByBrand(station: ChargingStation, at: LocalTime? = null): Boolean = likedPlace(station, at) != null
+
     /** When the car leaves; null when unknown: the hours of the chargers are then left out of the choice. */
     val departure: LocalTime? get() = departureWeekday?.let { d -> departureMinuteOfDay?.let { LocalTime(d, it) } }
 
@@ -89,6 +110,20 @@ data class PlannerPreferences(
      */
     fun reservePercent(base: Double, uncertaintyPercent: Double): Double =
         max(base, UNCERTAINTY_FLOOR_PERCENT + marginRaisePercent + uncertaintyPercent.coerceAtLeast(0.0))
+
+    /**
+     * [reservePercent] of one leg. On the way from the start to the first charge ([first]) the level itself may be
+     * off too. Not where only a thin margin reaches a charger ([firstLegMinSocPercent]): going there still beats no
+     * guidance at all.
+     */
+    fun legReservePercent(base: Double, uncertaintyPercent: Double, first: Boolean): Double {
+        val doubt = if (first && firstLegMinSocPercent == null) startErrorPercent else 0.0
+        return reservePercent(base, uncertaintyPercent + doubt)
+    }
+
+    /** The same choices from the level of [battery], in whole points: a few more metres must not ask again. */
+    fun startingFrom(battery: BatteryState?): PlannerPreferences =
+        copy(startErrorPercent = ceil(battery?.errorPoints ?: 0.0))
 
     /** The same choices for what is left of the trip from [at] on. */
     fun leavingAt(at: LocalTime?): PlannerPreferences =
@@ -147,7 +182,12 @@ data class PlannerPreferences(
          */
         @JvmStatic
         fun of(choice: ChargeChoicePrefs): PlannerPreferences {
-            val base = PlannerPreferences(choice = choice, strictArrivalReserve = choice.strictReserve)
+            val usual = PlannerPreferences(choice = choice, strictArrivalReserve = choice.strictReserve)
+            val base = if (PowerClass.NORMAL in choice.powers) {
+                usual.copy(minStationPowerKw = ChargeChoicePrefs.NORMAL_MIN_KW)
+            } else {
+                usual
+            }
             val reserve = choice.arrivalReservePercent ?: return base
             return base.copy(
                 arrivalMinSocPercent = reserve,
@@ -200,6 +240,9 @@ data class TopUpChoice(
     companion object {
         /** Just before arriving, a last charge adding fewer points than this is for the reserve only. */
         const val MAX_POINTS = 5.0
+
+        /** What a stop made for safety only adds: five to ten minutes on a fast charger. */
+        const val SAFETY_POINTS = 10.0
 
         /** Further back the reserve rules (D5), but nobody stops for a point or two: below this it is no charge. */
         const val MAX_POINTS_FAR = PlanCheck.MIN_USEFUL_POINTS
@@ -285,7 +328,7 @@ data class ChargePlan(
  * is explored too. A charger is only ever a stop where the car really charges: driving through one without
  * charging is the same as not stopping there. Arrival SoC is rounded down, so the plan is conservative.
  */
-class EVRoutePlanner(private val profile: VehicleProfile, private val estimator: EnergyConsumptionEstimator) {
+class EVRoutePlanner(internal val profile: VehicleProfile, private val estimator: EnergyConsumptionEstimator) {
     /**
      * A charger declared closed when the car would be there is left for another one. Declared hours can be wrong: when
      * the trip is impossible without it, or loses one the driver chose, it stays and [ChargeStop.closedThen] says so.
@@ -343,6 +386,29 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             .filter { it.station.powerForKw(profile) >= prefs.minStationPowerKw }
             .filter { it.station.availability != Availability.OUT_OF_SERVICE }
             .filter { it.routeKm in 0.0..routeProfile.lengthKm }
+
+        // A charger to confirm (ChargerDoubt) only when the confirmed ones do not make the trip, or when chosen. The
+        // same for a kind of charge the driver does not want.
+        fun chosen(s: StationOnRoute) = s.station.id in prefs.pinnedStationIds
+        val sure = usable.filter { !it.station.toConfirm || chosen(it) }
+        val wanted = sure.filter { prefs.choice.wants(it.station, profile) || chosen(it) }
+        for (among in listOf(wanted, sure).distinctBy { it.size }.filter { it.size < usable.size }) {
+            val plan = planUsable(routeProfile, startSocPercent, candidates.size, among, prefs, conditions, t0)
+            if (plan.feasible && !plan.pinnedDropped) return plan
+        }
+        return planUsable(routeProfile, startSocPercent, candidates.size, usable, prefs, conditions, t0)
+    }
+
+    @Suppress("LongParameterList") // the parts of planAmong, which this ends
+    private fun planUsable(
+        routeProfile: RouteProfile,
+        startSocPercent: Double,
+        candidateCount: Int,
+        usable: List<StationOnRoute>,
+        prefs: PlannerPreferences,
+        conditions: TripConditions,
+        t0: Long,
+    ): ChargePlan {
         val stations = prune(usable, prefs)
         val t1 = System.nanoTime()
         val startSoc = floor(startSocPercent).toInt().coerceIn(0, 100)
@@ -360,7 +426,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         val t2 = System.nanoTime()
         return plan.copy(
             metrics = search.metrics.copy(
-                candidates = candidates.size,
+                candidates = candidateCount,
                 usable = usable.size,
                 kept = stations.size,
                 profileMs = (t1 - t0) / NS_PER_MS,
@@ -379,11 +445,13 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
     ): Pair<Search, ChargePlan> {
         val search = Search(route, stations, prefs, conditions)
         val plan = search.run(startSoc)
-        if (plan.feasible || prefs.firstLegMinSocPercent != null || prefs.stationMinSocPercent <= LOW_FIRST_LEG) {
+        val thin = prefs.stationMinSocPercent <= LOW_FIRST_LEG && prefs.startErrorPercent <= 0
+        if (plan.feasible || prefs.firstLegMinSocPercent != null || thin) {
             return search to plan
         }
         // Nothing reachable with the usual margin: try the nearest chargers with a thin one before giving up.
-        val low = Search(route, stations, prefs.copy(firstLegMinSocPercent = LOW_FIRST_LEG), conditions)
+        val lowPrefs = prefs.copy(firstLegMinSocPercent = minOf(LOW_FIRST_LEG, prefs.stationMinSocPercent))
+        val low = Search(route, stations, lowPrefs, conditions)
         val lowPlan = low.run(startSoc)
         return if (lowPlan.feasible) low to lowPlan.copy(lowFirstLeg = true) else search to plan
     }
@@ -417,7 +485,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         val kwh = route.kwhBetween(fromKm, route.lengthKm) + detourKwh
         val arrival = (previous?.departureSocPercent ?: startSoc) - kwh / profile.usableCapacityKwh * 100
         val spread = route.marginBetween(fromKm, route.lengthKm) / profile.usableCapacityKwh * 100
-        val optional = arrival >= prefs.reservePercent(prefs.stationMinSocPercent, spread)
+        val optional = arrival >= prefs.legReservePercent(prefs.stationMinSocPercent, spread, previous == null)
         if (!optional && near) return plan
         val detourS = last.stationOnRoute.detourS(prefs.detourSpeedKmh)
         val choice = TopUpChoice(
@@ -472,7 +540,10 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
                 // So does the best one with a checked access, when faster ones are all to confirm.
                 val checked = window.filter { it.access == AccessCheck.VERIFIED }
                     .minWithOrNull(compareBy<StationOnRoute> { rank(it) }.thenByDescending { usefulKw(it) })
-                (kept + listOfNotNull(cheapest, checked) + pinned).distinct()
+                // And the best one next to a place the driver likes.
+                val liked = window.filter { prefs.isByBrand(it.station) }
+                    .minWithOrNull(compareBy<StationOnRoute> { rank(it) }.thenByDescending { usefulKw(it) })
+                (kept + listOfNotNull(cheapest, checked, liked) + pinned).distinct()
             }
             .sortedBy { it.routeKm }
     }
@@ -485,6 +556,11 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         val conditions: TripConditions,
     ) {
         private val doubtful = StationAccess.doubtful(stations)
+
+        /** Chargers next to a place the driver likes, not known closed at about that time. */
+        private val byBrand = stations.filter {
+            prefs.isByBrand(it.station, prefs.departure?.plusSeconds(route.secondsBetween(0.0, it.routeKm)))
+        }.map { it.station.id }.toSet()
         private val nodeKm = listOf(0.0) + stations.map { it.routeKm } + route.lengthKm
         private val destination = nodeKm.size - 1
         private val best = HashMap<Long, Double>()
@@ -576,7 +652,8 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             val spreadKwh = route.marginBetween(nodeKm[from], nodeKm[to]) +
                 (detourMarginKwh[from] + detourMarginKwh[to]) / 2
             val base = if (to == destination) prefs.arrivalMinSocPercent else firstLegReserve(from)
-            val reserve = prefs.reservePercent(base, spreadKwh / profile.usableCapacityKwh * 100)
+            val spread = spreadKwh / profile.usableCapacityKwh * 100
+            val reserve = prefs.legReservePercent(base, spread, first = from == 0)
             val needed = ceil(legPercent + reserve)
             // At a pinned charger the car stops even when it needs nothing there for this leg.
             if (from != 0 && needed <= soc && !required[from]) return null
@@ -604,7 +681,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
 
         /** Real time at a charger: the curve plus plugging in and paying. Penalties are kept apart. */
         private fun chargeSeconds(st: StationOnRoute, from: Int, to: Int): Double {
-            val kw = min(st.station.powerForKw(profile), profile.dcCurve.peakKw).toInt()
+            val kw = min(st.station.powerForKw(profile), ceil(profile.dcCurve.usefulStationKw)).toInt()
             val cacheKey = (kw.toLong() shl 16) or (from.toLong() shl 8) or to.toLong()
             val cached = chargeCache[cacheKey]
             val curveS = if (cached != null) {
@@ -649,7 +726,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             st.farSide -> FAR_SIDE_PENALTY_S
             st.station.id in doubtful -> DOUBTFUL_ACCESS_PENALTY_S
             else -> 0.0
-        }
+        } + if (byBrand.isEmpty() || st.station.id in byBrand) 0.0 else ChargeChoicePrefs.NOT_PREFERRED_PENALTY_S
 
         private fun build(end: Long): ChargePlan {
             val stops = ArrayList<ChargeStop>()
@@ -694,7 +771,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             if (last == null || topUp == null) return plan
             val from = last.arrivalSocPercent
             if (last.departureSocPercent - from >= TopUpChoice.MAX_POINTS) return plan
-            val to = minOf(from + SAFETY_POINTS, maxOf(prefs.maxChargeSocPercent, last.departureSocPercent))
+            val to = minOf(from + TopUpChoice.SAFETY_POINTS, maxOf(prefs.maxChargeSocPercent, last.departureSocPercent))
             val seconds = chargeSeconds(last.stationOnRoute, from.toInt(), to.toInt())
             val stop = last.copy(
                 departureSocPercent = to,
@@ -759,9 +836,6 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
 
         /** Further back: above this the stop is a real charge, whose use nobody wonders about. */
         const val TOP_UP_FAR_MAX_POINTS = 15.0
-
-        /** What a stop made for safety only adds: five to ten minutes on a fast charger. */
-        const val SAFETY_POINTS = 10.0
 
         const val S_PER_HOUR = 3600.0
 

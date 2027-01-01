@@ -93,7 +93,7 @@
   <string name="volt_charge_power_dc">%1$s kW, fast (DC)</string>
   <string name="volt_charge_estimate_line">%1$d %% estimated (± %2$d)</string>
   <string name="volt_charge_done">Level %1$d %% recorded. Have a good trip.</string>
-  <string name="volt_charge_offer">Charging at %1$s? Follow the charge and confirm your level before leaving.</string>
+  <string name="volt_charge_offer">Follow the charge at %1$s?</string>
   <string name="volt_charge_offer_action">Follow</string>
   <string name="volt_vehicle_charge">Charging stop</string>
   <string name="volt_vehicle_charge_running">Charging in progress: open</string>
@@ -101,6 +101,7 @@
   <string name="volt_cost_energy">about %1$s of energy</string>
   <string name="volt_cost_energy_missing">Energy cost unknown</string>
   <string name="volt_cost_no_toll">no toll</string>
+  <string name="volt_about_tolls">Tolls: 2026 price lists published by Sanef, SAPN, ASF, Escota and Cofiroute; APRR and AREA prices (data.gouv.fr) and the French Journal officiel, Licence Ouverte 2.0. Position of the toll stations: data.gouv.fr (ODC-By and Licence Ouverte 2.0) and © OpenStreetMap contributors (ODbL 1.0). VoltNav is not affiliated with any motorway company. Indicative prices: only those shown at the toll are binding.</string>
   <string name="volt_toll_priced">toll %1$s</string>
   <string name="volt_toll_varies">toll about %1$s depending on the time</string>
   <string name="volt_toll_sources">%1$s (%2$s)</string>
@@ -171,7 +172,9 @@
   <string name="volt_replan_charge_more">Keep charging</string>
   <string name="volt_replan_close">Close</string>
   <string name="volt_replan_applied">Route updated. Press Start to resume guidance.</string>
-  <string name="volt_replan_resuming">Stops updated. Guidance resumes by itself once the route is ready.</string>
+  <string name="volt_replan_updating">Updating the stops. Guidance goes on.</string>
+  <string name="volt_replan_stops_changed">Stops updated. Guidance goes on.</string>
+  <string name="volt_replan_stops_not_changed">The stops could not be changed. Your route goes on.</string>
   <string name="volt_replan_check_trip">Guidance has not resumed: check the trip, then press Start.</string>
   <string name="volt_charge_measured_line">%1$d %% read by the OBD2 adapter</string>
   <string name="volt_toll_class">Toll class (motorway)</string>

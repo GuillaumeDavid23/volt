@@ -79,6 +79,7 @@ class VoltChargeResumeTest {
             it.`when`<RoutingController> { RoutingController.get() }.thenReturn(routing)
         }
         val finish = RouteMarkData("Arrivée", null, RouteMarkType.Finish, 0, true, false, false, 48.5, 2.5)
+        VoltTripResume.routePick = { null }
         VoltTripResume.routePoints = { arrayOf(finish) }
         VoltGarage.resetForTests()
         VoltGarage.update(app) { it.put(GarageVehicle.fromProfile(VehicleProfile.PEUGEOT_E208_2020)) }
@@ -180,7 +181,7 @@ class VoltChargeResumeTest {
     @Test
     fun theGuidanceShowsTheChargeAndNotTheLevelBeforeIt() {
         val road = VoltRoadAhead.now
-        VoltRoadAhead.now = { RoadAhead(30.0, 5.0, toNextCharge = false) }
+        VoltRoadAhead.now = { VoltRoadAhead.Seen(RoadAhead(30.0, 5.0, toNextCharge = false), null) }
         VoltVehicle.charging = { VoltChargeShown.now(app, it) }
         try {
             VoltSetup.manual.restore(20.0, System.currentTimeMillis() - 10 * MIN)

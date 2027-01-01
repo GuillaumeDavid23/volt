@@ -14,6 +14,7 @@
 #include "routing/volt_access.hpp"
 #include "routing/volt_avoid.hpp"
 #include "routing/volt_closures.hpp"
+#include "routing/volt_eta.hpp"
 #include "routing/volt_route_choice.hpp"
 #include "routing/volt_route_profile.hpp"
 #include "routing/volt_weighting.hpp"
@@ -76,6 +77,10 @@ DEFINE_bool(stop_check, false,
             "Car: also replay the app adding a stop at mid-route, then picking variant 1 (trip variants check).");
 DEFINE_bool(avoid_motorway, false, "Build every route with motorways avoided, as the app's \"no motorway\" option.");
 DEFINE_string(geojson_dir, "", "If set, write each active route as <dir>/<label>_<id>[_notoll].geojson.");
+DEFINE_bool(long_trips, false, "Look for the toll-free route of long trips too, as the smart planner does.");
+DEFINE_string(
+    variants_dir, "",
+    "If set, write each proposed route as <dir>/<label>_<id>[_notoll]_<n>.tsv, as the app's planner reads it.");
 
 namespace
 {
@@ -270,6 +275,8 @@ struct RouteStats
   double m_kwh = 0;
   // ETA before the measured motorway speeds (volt_eta.hpp).
   double m_cruiseEtaS = 0;
+  // Toll plazas counted in the ETA (volt::TollPlazaPassages).
+  int m_tollPlazas = 0;
   int m_maneuvers = 0, m_sharpTurns = 0, m_pedestrianTurns = 0;
   std::map<std::string, double> m_byClass;
   // As the energy models see the route (volt::GetRouteEnergyProfile with the map reader).
@@ -407,6 +414,9 @@ RouteStats Analyze(Bench & bench, RouteBase const & route, [[maybe_unused]] Scen
   st.m_distanceM = prevDist;
   st.m_etaS = route.GetTotalTimeSec();
   st.m_cruiseEtaS = segs.empty() ? 0.0 : cruiseTimeS(segs.back());
+#ifndef VOLT_BASELINE
+  st.m_tollPlazas = static_cast<int>(volt::TollPlazaPassages(segs).size());
+#endif
   return st;
 }
 
@@ -433,10 +443,11 @@ std::string StatsJson(RouteStats const & st)
   std::ostringstream o;
   o.precision(6);
   o << "{\"zone_m\":" << st.m_zoneM << ",\"eta_s\":" << st.m_etaS << ",\"cruise_eta_s\":" << st.m_cruiseEtaS
-    << ",\"distance_m\":" << st.m_distanceM << ",\"toll_m\":" << st.m_tollM << ",\"dirty_m\":" << st.m_dirtyM
-    << ",\"minor_m\":" << st.m_minorM << ",\"ascent_m\":" << st.m_ascentM << ",\"descent_m\":" << st.m_descentM
-    << ",\"model_kwh\":" << st.m_kwh << ",\"maneuvers\":" << st.m_maneuvers << ",\"sharp_turns\":" << st.m_sharpTurns
-    << ",\"pedestrian_turns\":" << st.m_pedestrianTurns << ",\"by_class_m\":{";
+    << ",\"distance_m\":" << st.m_distanceM << ",\"toll_m\":" << st.m_tollM << ",\"toll_plazas\":" << st.m_tollPlazas
+    << ",\"dirty_m\":" << st.m_dirtyM << ",\"minor_m\":" << st.m_minorM << ",\"ascent_m\":" << st.m_ascentM
+    << ",\"descent_m\":" << st.m_descentM << ",\"model_kwh\":" << st.m_kwh << ",\"maneuvers\":" << st.m_maneuvers
+    << ",\"sharp_turns\":" << st.m_sharpTurns << ",\"pedestrian_turns\":" << st.m_pedestrianTurns
+    << ",\"by_class_m\":{";
   bool first = true;
   for (auto const & [cls, len] : st.m_byClass)
   {
@@ -487,13 +498,34 @@ void WriteGeoJson(Bench & bench, RouteBase const & route, Scenario const & sc, b
     out << R"(,{"type":"Feature","properties":{"cls":")" << bench.GetType(seg) << R"(","fid":)" << seg.GetFeatureId()
         << R"(,"seg":)" << seg.GetSegmentIdx() << R"(,"fwd":)" << seg.IsForward() << R"(,"turn":")"
         << DebugPrint(s.GetTurn().m_turn) << R"(","t":)" << std::setprecision(1) << s.GetTimeFromBeginningSec()
-        << std::setprecision(6) << R"(},"geometry":{"type":"Point","coordinates":[)" << ll.m_lon << "," << ll.m_lat
-        << "]}}";
+#ifndef VOLT_BASELINE
+        << R"(,"cruise_t":)" << s.GetTimeFromBeginningSec() - s.GetVoltEtaExtraSec()
+#endif
+        << R"(,"d":)" << s.GetDistFromBeginningMeters() << std::setprecision(6)
+        << R"(},"geometry":{"type":"Point","coordinates":[)" << ll.m_lon << "," << ll.m_lat << "]}}";
   }
   out << "]}\n";
 }
 
 #ifndef VOLT_BASELINE
+// What the app's planner knows of a variant: the energy profile (docs/volt/BENCHMARK_PLANIFICATEUR.md), with the ETA
+// and the toll and motorway lengths on the first line.
+void WriteVariant(Bench & bench, RouteBase const & route, RouteStats const & st, std::string const & name)
+{
+  std::ofstream out(FLAGS_variants_dir + "/" + name + ".tsv");
+  CHECK(out, ("Cannot write to", FLAGS_variants_dir));
+  out << std::fixed << std::setprecision(1) << "#eta_s\t" << st.m_etaS << "\ttoll_m\t" << st.m_tollM << "\tturns\t"
+      << st.m_maneuvers << "\n";
+  for (auto const & p : volt::GetRouteEnergyProfile(Route(route), volt::MakeRoadInfoFn(bench.GetDataSource())))
+  {
+    out << std::setprecision(5) << p.m_latLon.m_lat << "\t" << p.m_latLon.m_lon << std::setprecision(1) << "\t"
+        << p.m_distM << "\t" << p.m_timeS << "\t";
+    if (p.m_altM)
+      out << *p.m_altM;
+    out << "\t" << static_cast<int>(p.m_road.m_kind) << "\t" << (p.m_road.m_inCity ? 1 : 0) << "\n";
+  }
+}
+
 std::string AccessJson(IndexRouter & router, Route const & route)
 {
   std::vector<volt::AccessQuery> queries;
@@ -601,6 +633,19 @@ RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
       for (size_t r = 0; r < routes.m_routes.size(); ++r)
         if (r != routes.m_activeIdx)
           res.m_routes.push_back(Analyze(bench, routes.m_routes[r], sc));
+#ifndef VOLT_BASELINE
+      if (!FLAGS_variants_dir.empty())
+      {
+        auto const name = FLAGS_label + "_" + sc.m_id + (avoidToll ? "_notoll_" : "_");
+        WriteVariant(bench, routes.GetActive(), res.m_routes[0], name + "0");
+        for (size_t r = 0, n = 1; r < routes.m_routes.size(); ++r)
+          if (r != routes.m_activeIdx)
+          {
+            WriteVariant(bench, routes.m_routes[r], res.m_routes[n], name + std::to_string(n));
+            ++n;
+          }
+      }
+#endif
     }
     if (res.m_code != RouterResultCode::NoError && res.m_code != RouterResultCode::HasWarnings)
       break;
@@ -650,9 +695,43 @@ std::string StopCheckJson(Bench & bench, Scenario const & sc)
                           true, delegate, again);
     RoutesResult none("", 103);
     router.CalculateAlternatives(delegate, none);
+    auto const v1 = Analyze(bench, trip.m_routes[1], sc);
     o << ",\"picked\":" << (picked ? "true" : "false")
       << ",\"picked_stop_toll_m\":" << (again.IsValid() ? Analyze(bench, again.GetActive(), sc).m_tollM : -1)
-      << ",\"recomputed_variants\":" << none.m_routes.size();
+      << ",\"recomputed_variants\":" << none.m_routes.size() << ",\"v1_distance_m\":" << v1.m_distanceM;
+    // The driver removes the stop: the direct route of the same trip must follow the picked variant again.
+    RoutesResult removed("", 104);
+    router.CalculateRoute(Checkpoints(a, b), m2::PointD::Zero(), false, true, delegate, removed);
+    RoutesResult removedAlt("", 104);
+    router.CalculateAlternatives(delegate, removedAlt);
+    if (removed.IsValid())
+    {
+      auto const st = Analyze(bench, removed.GetActive(), sc);
+      o << ",\"removed_toll_m\":" << st.m_tollM << ",\"removed_distance_m\":" << st.m_distanceM
+        << ",\"removed_overlap_v1\":" << Overlap(st, v1);
+    }
+    // A stop off the picked variant: the middle of the active route of the trip (variant 0, other roads).
+    RoutesResult off("", 105);
+    auto const offCode = router.CalculateRoute(Checkpoints(CheckpointsGeometry{a, midOf(trip.m_routes[0]), b}),
+                                               m2::PointD::Zero(), false, true, delegate, off);
+    RoutesResult offAlt("", 105);
+    router.CalculateAlternatives(delegate, offAlt);
+    o << ",\"off_stop_code\":\"" << DebugPrint(offCode) << "\"";
+    if (off.IsValid())
+    {
+      auto const st = Analyze(bench, off.GetActive(), sc);
+      o << ",\"off_stop_toll_m\":" << st.m_tollM << ",\"off_stop_distance_m\":" << st.m_distanceM;
+    }
+    // Then removed again: still the picked variant.
+    RoutesResult back("", 106);
+    router.CalculateRoute(Checkpoints(a, b), m2::PointD::Zero(), false, true, delegate, back);
+    RoutesResult backAlt("", 106);
+    router.CalculateAlternatives(delegate, backAlt);
+    if (back.IsValid())
+    {
+      auto const st = Analyze(bench, back.GetActive(), sc);
+      o << ",\"back_toll_m\":" << st.m_tollM << ",\"back_overlap_v1\":" << Overlap(st, v1);
+    }
   }
   o << "}";
   router.ClearState();
@@ -726,6 +805,7 @@ int main(int argc, char ** argv)
     GetPlatform().SetResourceDir(FLAGS_resources_path);
 
 #ifndef VOLT_BASELINE
+  volt::SetLongTripAlternatives(FLAGS_long_trips);
   auto const profile = volt::NavigationProfileFromString(FLAGS_profile);
   CHECK(profile, ("Unknown profile", FLAGS_profile));
   volt::SaveNavigationProfileToSettings(*profile);

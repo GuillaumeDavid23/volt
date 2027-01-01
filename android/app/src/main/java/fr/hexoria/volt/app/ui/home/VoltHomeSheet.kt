@@ -1,7 +1,10 @@
 package fr.hexoria.volt.app.ui.home
 
 import android.app.Dialog
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -9,16 +12,21 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Space
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.FragmentManager
+import app.organicmaps.MwmActivity
 import app.organicmaps.R
 import app.organicmaps.sdk.bookmarks.data.BookmarkManager
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.agenda.VoltAgenda
+import fr.hexoria.volt.app.agenda.VoltAgendaRoute
+import fr.hexoria.volt.app.agenda.VoltAgendaSection
 import fr.hexoria.volt.app.trips.VoltSavedTrips
 import fr.hexoria.volt.app.trips.VoltSavedTripsActivity
 import fr.hexoria.volt.ev.VehicleDataProvider
@@ -32,6 +40,10 @@ import fr.hexoria.volt.ev.ui.HomeLayout
  */
 class VoltHomeSheet : BottomSheetDialogFragment() {
     private var listened: VehicleDataProvider? = null
+    private val calendarPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        VoltAgenda.onAnswer(requireContext(), granted)
+        view?.let(::bindAgenda)
+    }
     private val vehicleListener = VehicleDataProvider.Listener { _, _ ->
         view?.let { v -> v.post { if (isAdded) bindVehicle(v) } }
     }
@@ -82,6 +94,8 @@ class VoltHomeSheet : BottomSheetDialogFragment() {
         super.onStart()
         // The level may be typed on a form older than this sheet, kept when the phone was turned.
         listened = VoltVehicle.provider?.also { it.addListener(vehicleListener) }
+        // Also back from the calendar or from the settings of the phone.
+        view?.let(::bindAgenda)
     }
 
     override fun onStop() {
@@ -147,6 +161,37 @@ class VoltHomeSheet : BottomSheetDialogFragment() {
                 resources.getDimensionPixelSize(R.dimen.volt_space_s)
         }
         tiles.addView(tile)
+    }
+
+    /** The next appointments of the phone's calendar that have a place, one touch from being prepared. */
+    private fun bindAgenda(view: View) {
+        val activity = requireActivity()
+        VoltAgenda.load(activity) { appointments ->
+            if (this.view !== view) return@load
+            VoltAgendaSection.bind(
+                view,
+                appointments,
+                onAllow = ::askCalendar,
+                onHide = {
+                    VoltAgenda.setOn(activity, false)
+                    bindAgenda(view)
+                },
+            ) {
+                dismiss()
+                (activity as? MwmActivity)?.let { map -> VoltAgendaRoute.go(map, it) }
+            }
+        }
+    }
+
+    /** Android no longer asks after two refusals: the settings of the app are then the only way. */
+    private fun askCalendar() {
+        val mayAsk = shouldShowRequestPermissionRationale(VoltAgenda.PERMISSION)
+        if (mayAsk || !VoltAgenda.wasRefused(requireContext())) {
+            calendarPermission.launch(VoltAgenda.PERMISSION)
+            return
+        }
+        val app = Uri.fromParts("package", requireContext().packageName, null)
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))
     }
 
     /** The latest saved trips, one touch from being prepared; no section without any. */

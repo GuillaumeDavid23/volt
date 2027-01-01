@@ -104,8 +104,8 @@
   <!-- Overrides the sdk string of the same name, also given to the core for shared messages. -->
   <string name="share_my_position">I am here on VoltNav</string>
   <!-- Place page charging card -->
-  <string name="volt_charger_here">IRVE station less than 25 m away</string>
-  <string name="volt_charger_nearby">Nearest IRVE station, %1$d m away</string>
+  <string name="volt_charger_here">Charging station less than 25 m away</string>
+  <string name="volt_charger_nearby">Nearest charging station, %1$d m away</string>
   <string name="volt_charger_network_unknown">Operator not given</string>
   <string name="volt_charger_power_kw">%1$s kW</string>
   <string name="volt_charger_class_normal">Normal charging, station maximum</string>
@@ -161,7 +161,7 @@
   <string name="volt_avoid_cities">Avoid big cities</string>
   <string name="volt_avoid_cities_summary">Paris, Lyon, Marseille, Lille and eight others. VoltNav goes around them when the detour stays reasonable, unless you start, stop or arrive there.</string>
   <string name="volt_avoid_title">Areas to avoid</string>
-  <string name="volt_avoid_summary">Keep car routes out of a town centre or a sector</string>
+  <string name="volt_avoid_summary">Go around a town centre or a sector</string>
   <string name="volt_avoid_intro">A forbidden area is used only if no other road exists, or if a stop or the destination is inside it. An area to avoid if possible is left when the detour stays reasonable. Each change rebuilds the planned route.</string>
   <string name="volt_avoid_add">Add an area around the map centre</string>
   <string name="volt_avoid_empty">No area yet. Centre the map on the place to avoid, then add an area.</string>
@@ -252,4 +252,8 @@
     <item quantity="one">%d charge</item>
     <item quantity="other">%d charges</item>
   </plurals>
+  <!-- Place page of a charger drawn by the app on the map. -->
+  <string name="volt_map_charger">Charger</string>
+  <string name="volt_map_charger_power_unknown">power not given</string>
+  <string name="volt_map_charger_to_confirm">to be confirmed</string>
 </resources>

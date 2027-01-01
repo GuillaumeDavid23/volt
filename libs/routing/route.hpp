@@ -7,6 +7,7 @@
 #include "routing/track_matcher.hpp"
 #include "routing/transit_info.hpp"
 #include "routing/turns.hpp"
+#include "routing/volt_route_choice.hpp"
 
 #include "routing/base/followed_polyline.hpp"
 
@@ -317,6 +318,10 @@ public:
   void SetRoadRoutingPreferences(RoadRoutingPreferences const & preferences) { m_roadRoutingPreferences = preferences; }
   std::optional<RoadRoutingPreferences> const & GetRoadRoutingPreferences() const { return m_roadRoutingPreferences; }
 
+  /// VoltNav: car routes only.
+  void SetVoltPick(volt::RoutePick const & pick) { m_voltPick = pick; }
+  std::optional<volt::RoutePick> const & GetVoltPick() const { return m_voltPick; }
+
   std::vector<RouteSegment> & GetRouteSegments() { return m_routeSegments; }
   std::vector<RouteSegment> const & GetRouteSegments() const { return m_routeSegments; }
 
@@ -449,6 +454,7 @@ protected:
   bool m_haveSegmentAltitudes = false;
   std::optional<double> m_trackStartDistanceM;
   std::optional<RoadRoutingPreferences> m_roadRoutingPreferences;
+  std::optional<volt::RoutePick> m_voltPick;
 
   // Subroute
   size_t m_currentSubrouteIdx = 0;
@@ -574,6 +580,7 @@ public:
   /// \brief Gets turn information after the turn next to the nearest one.
   bool GetNextTurn(double & distanceToTurnMeters, turns::TurnItem & nextTurn) const;
   /// \brief Extract information about zero, one or two nearest turns depending on current position.
+  /// VoltNav: and a third one, the turn after the exit, when the two nearest ones are a roundabout.
   bool GetNextTurns(std::vector<turns::TurnItemDist> & turns) const;
 
   void GetCurrentDirectionPoint(m2::PointD & pt) const;
@@ -595,6 +602,8 @@ private:
   friend std::string DebugPrint(Route const & r);
 
   double GetPolySegAngle(size_t ind) const;
+  /// Volt: bearing to show for a vehicle that drives along the route at its current position.
+  double GetDrivingBearing(double speedMps) const;
   void GetClosestTurnAfterIdx(size_t segIdx, turns::TurnItem & turn) const;
 
   /// \returns Estimated time from the beginning.

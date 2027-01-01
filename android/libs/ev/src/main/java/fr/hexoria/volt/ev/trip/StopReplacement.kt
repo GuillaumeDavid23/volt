@@ -109,6 +109,7 @@ object StopReplacement {
         return choices.sortedWith(
             compareBy<Choice> { it.closedThen }
                 .thenByDescending { it.keepsOthers }
+                .thenByDescending { prefs.choice.wants(it.station.station, profile) }
                 .thenBy { it.perceivedS }
                 .thenBy { abs(it.station.routeKm - replaced.routeKm) },
         ).take(MAX_CHOICES)

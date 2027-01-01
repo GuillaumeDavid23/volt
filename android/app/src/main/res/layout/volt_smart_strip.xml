@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The proposed routes side by side, then one sentence on the selected one (VoltSmartStrip). -->
+<fr.hexoria.volt.app.smart.VoltSwipeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/volt_smart_strip"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:layout_marginTop="@dimen/volt_space_s"
+  android:orientation="vertical"
+  android:visibility="gone"
+  tools:visibility="visible">
+
+  <HorizontalScrollView
+    android:id="@+id/volt_smart_scroll"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fillViewport="true"
+    android:overScrollMode="ifContentScrolls"
+    android:scrollbars="none">
+
+    <fr.hexoria.volt.app.smart.VoltSmartCards
+      android:id="@+id/volt_smart_cards"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:divider="@drawable/volt_smart_gap"
+      android:orientation="horizontal"
+      android:showDividers="middle" />
+  </HorizontalScrollView>
+
+  <TextView
+    android:id="@+id/volt_smart_sentence"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:accessibilityLiveRegion="polite"
+    android:textAppearance="@style/Volt.TextAppearance.Strong"
+    tools:text="Save 15,36 € without tolls, for 25 more min." />
+
+  <TextView
+    android:id="@+id/volt_smart_against"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textAppearance="@style/Volt.TextAppearance.Label"
+    tools:text="Compared with the fastest route" />
+</fr.hexoria.volt.app.smart.VoltSwipeLayout>

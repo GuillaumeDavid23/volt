@@ -16,6 +16,7 @@
 #include "geometry/point_with_altitude.hpp"
 
 #include "base/logging.hpp"
+#include "base/scope_guard.hpp"
 
 #include <chrono>
 #include <initializer_list>
@@ -149,6 +150,9 @@ private:
 class DeferredAltRouter : public IRouter
 {
 public:
+  // |rebuildCode|: what a request without alternatives gives, a rebuild while driving.
+  explicit DeferredAltRouter(RouterResultCode rebuildCode = RouterResultCode::NoError) : m_rebuildCode(rebuildCode) {}
+
   string GetName() const override { return "deferred alt"; }
   void ClearState() override {}
   void SetGuides(GuidesTracks && /* guides */) override {}
@@ -163,8 +167,12 @@ public:
     Route active;
     active.SetGeometry(kTestRoute.begin(), kTestRoute.end());
     FillSubroutesInfo(active);
+    if (!needAlternatives && m_rebuildCode != RouterResultCode::NoError)
+      return m_rebuildCode;
     result.MakeFrom(GetName(), std::move(active));
-    result.m_voltTripId = result.m_routesId;
+    if (needAlternatives)
+      m_tripId = result.m_routesId;
+    result.m_voltTripId = m_tripId;
     m_pending = needAlternatives && m_defer;
     return RouterResultCode::NoError;
   }
@@ -190,6 +198,8 @@ public:
   }
 
 private:
+  RouterResultCode const m_rebuildCode;
+  uint64_t m_tripId = 0;
   bool m_defer = false;
   bool m_pending = false;
 };
@@ -797,6 +807,66 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltParkedBesideTheRoa
   TEST(checkTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
 }
 
+// Router knowing one road beside the route, 25 m to its east: a ramp along a motorway.
+class RampRouter : public DummyRouter
+{
+public:
+  using DummyRouter::DummyRouter;
+
+  bool FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
+                                   EdgeProj & proj) override
+  {
+    TEST_GREATER(direction.y, 0.9, ("Direction of travel"));
+    proj.m_point = {mercator::GetSmPoint(kTestRoute.front(), 25.0, 0.0).x, point.y};
+    return mercator::DistanceOnEarth(proj.m_point, point) <= radius;
+  }
+};
+
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltMissedExitInsideTheRouteCorridor)
+{
+  TimedSignal builtSignal;
+  size_t counter = 0;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&builtSignal, &counter, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<RampRouter>(counter), nullptr);
+    m_session->SetRoutingCallbacks([&builtSignal](RoutesResult const &, RouterResultCode) {
+      builtSignal.Signal();
+    }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
+    m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(builtSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+
+  TimedSignal checkSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&checkSignal, this]
+  {
+    double t = 1000.0;
+    double northM = 0.0;
+    // One second at 72 km/h, |eastM| from the route.
+    auto const drive = [&](double eastM, bool hasBearing = true)
+    {
+      auto info = VoltFix(mercator::GetSmPoint(kTestRoute.front(), eastM, northM += 20.0), 20.0, t += 1.0);
+      if (hasBearing)
+        info.m_bearing = 0.0;
+      return m_session->OnLocationPositionChanged(info);
+    };
+    TEST(m_session->EnableFollowMode(), ());
+    for (double const eastM : {0.0, 6.0, 11.0, 14.0})
+      TEST_EQUAL(drive(eastM), SessionState::OnRoute, (eastM));
+    // Without a direction, no road can be told from its opposite carriageway.
+    for (int i = 0; i < 5; ++i)
+      TEST_EQUAL(drive(24.0, false /* hasBearing */), SessionState::OnRoute, (i));
+
+    TEST_EQUAL(drive(22.0), SessionState::OnRoute, ());
+    TEST_EQUAL(drive(24.0), SessionState::OnRoute, ());
+    TEST_EQUAL(drive(25.0), SessionState::RouteNeedRebuild, ("Half the 50 m that still count as on the route"));
+    TEST_EQUAL(drive(25.0), SessionState::RouteNeedRebuild, ("Guidance does not come back on the old route"));
+    TEST_EQUAL(drive(3.0), SessionState::OnRoute, ("The car does"));
+    checkSignal.Signal();
+  });
+  TEST(checkSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
+}
+
 // A position met during the preview (near the destination, before the car is back at the start) must not make guidance
 // start at the end of the route: progress never goes back, so only a rebuild would have ended it.
 UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltPreviewPositionDoesNotStartGuidanceAtTheEnd)
@@ -979,36 +1049,36 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltArrivalIgnoresInte
   TEST(checkTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
 }
 
+// A route in two legs, or the last one only once the stop is passed.
+class StopRouter final : public DummyRouter
+{
+public:
+  StopRouter(size_t & count, size_t & passedIdx) : DummyRouter(count), m_passedIdx(passedIdx) {}
+
+  RouterResultCode CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & direction, bool adjust,
+                                  bool needAlternatives, RouterDelegate const & delegate,
+                                  RoutesResult & result) override
+  {
+    m_passedIdx = checkpoints.GetPassedIdx();
+    Route route;
+    route.SetGeometry(kTestRoute.begin(), kTestRoute.end());
+    FillSubroutesInfo(route);
+    auto const at = [](size_t i)
+    { return geometry::PointWithAltitude(kTestRoute[i], geometry::kDefaultAltitudeMeters); };
+    route.SetSubroutes(vector<Route::SubrouteAttrs>{Route::SubrouteAttrs(at(0), at(2), 0, 2),
+                                                    Route::SubrouteAttrs(at(2), at(3), 2, 3)});
+    route.SetCurrentSubrouteIdx(m_passedIdx);
+    result.MakeFrom(GetName(), std::move(route));
+    return RouterResultCode::NoError;
+  }
+
+private:
+  size_t & m_passedIdx;
+};
+
 // A charger across a car park: the car never reaches the very point of the stop, which must not stay ahead.
 UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltPassStopReachedFromACarPark)
 {
-  // A route in two legs, or the last one only once the stop is passed.
-  class StopRouter final : public DummyRouter
-  {
-  public:
-    StopRouter(size_t & count, size_t & passedIdx) : DummyRouter(count), m_passedIdx(passedIdx) {}
-
-    RouterResultCode CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & direction, bool adjust,
-                                    bool needAlternatives, RouterDelegate const & delegate,
-                                    RoutesResult & result) override
-    {
-      m_passedIdx = checkpoints.GetPassedIdx();
-      Route route;
-      route.SetGeometry(kTestRoute.begin(), kTestRoute.end());
-      FillSubroutesInfo(route);
-      auto const at = [](size_t i)
-      { return geometry::PointWithAltitude(kTestRoute[i], geometry::kDefaultAltitudeMeters); };
-      route.SetSubroutes(vector<Route::SubrouteAttrs>{Route::SubrouteAttrs(at(0), at(2), 0, 2),
-                                                      Route::SubrouteAttrs(at(2), at(3), 2, 3)});
-      route.SetCurrentSubrouteIdx(m_passedIdx);
-      result.MakeFrom(GetName(), std::move(route));
-      return RouterResultCode::NoError;
-    }
-
-  private:
-    size_t & m_passedIdx;
-  };
-
   TimedSignal built;
   size_t counter = 0;
   size_t askedFromIdx = 0;
@@ -1060,6 +1130,116 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltPassStopReachedFro
     arrived.Signal();
   });
   TEST(arrived.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
+}
+
+// A stop gone by in a tunnel: the car is found again on the next leg, and is not led back.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltStopGoneByWithoutAPosition)
+{
+  TimedSignal built;
+  size_t counter = 0;
+  size_t askedFromIdx = 0;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<StopRouter>(counter, askedFromIdx), nullptr);
+    m_session->SetRoutingCallbacks([&built](RoutesResult const &, RouterResultCode) {
+      built.Signal();
+    }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
+    m_session->BuildRoute(Checkpoints({kTestRoute[0], kTestRoute[2], kTestRoute[3]}), RouterDelegate::kNoTimeout);
+  });
+  TEST(built.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+
+  TimedSignal checked;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]
+  {
+    size_t passed = 0;
+    m_session->SetCheckpointCallback([&passed](size_t idx) { passed = idx; });
+    TEST(m_session->EnableFollowMode(), ());
+    // |northM| from the stop, on the road or beside it.
+    auto const fix = [this](double northM, double timeSec, double bearing = 0.0, double eastM = 0.0)
+    {
+      auto info = VoltFix(mercator::GetSmPoint(kTestRoute[2], eastM, northM), 25.0, timeSec);
+      info.m_bearing = bearing;
+      return m_session->OnLocationPositionChanged(info);
+    };
+    TEST_EQUAL(fix(-1000.0, 1000.0), SessionState::OnRoute, ());
+    TEST_EQUAL(fix(-975.0, 1001.0), SessionState::OnRoute, ());
+    // A position that only jumps tells nothing.
+    fix(700.0, 1005.0);
+    fix(725.0, 1006.0);
+    TEST_EQUAL(passed, 0, ());
+    fix(-950.0, 1012.0);
+
+    // Out of the tunnel: too far for the time that went by, the other way, on another road.
+    fix(9000.0, 1062.0);
+    fix(9025.0, 1063.0);
+    fix(700.0, 1064.0, 180.0);
+    fix(675.0, 1065.0, 180.0);
+    fix(700.0, 1066.0, 0.0, 300.0);
+    fix(725.0, 1067.0, 0.0, 300.0);
+    TEST_EQUAL(passed, 0, ());
+    fix(750.0, 1068.0);
+    TEST_EQUAL(passed, 0, ("One position is not enough"));
+    TEST_EQUAL(fix(775.0, 1069.0), SessionState::OnRoute, ());
+    TEST_EQUAL(passed, 1, ());
+    TEST_EQUAL(fix(800.0, 1070.0), SessionState::OnRoute, ());
+    m_session->SetCheckpointCallback(nullptr);
+    checked.Signal();
+  });
+  TEST(checked.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
+}
+
+// The same where the next leg goes south-west: found with the heading of the car, not with that of a receiver that
+// always says north.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltStopGoneByHeadingSouthWest)
+{
+  double constexpr kBearing = 211.0;
+  m2::PointD const way(sin(math::DegToRad(kBearing)), cos(math::DegToRad(kBearing)));
+  auto const route = kTestRoute;
+  SCOPE_GUARD(restore, [&route] { kTestRoute = route; });
+  kTestRoute[3] = kTestRoute[2] + way;
+
+  TimedSignal built;
+  size_t counter = 0;
+  size_t askedFromIdx = 0;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<StopRouter>(counter, askedFromIdx), nullptr);
+    m_session->SetRoutingCallbacks([&built](RoutesResult const &, RouterResultCode) {
+      built.Signal();
+    }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
+    m_session->BuildRoute(Checkpoints({kTestRoute[0], kTestRoute[2], kTestRoute[3]}), RouterDelegate::kNoTimeout);
+  });
+  TEST(built.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+
+  TimedSignal checked;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]
+  {
+    size_t passed = 0;
+    m_session->SetCheckpointCallback([&passed](size_t idx) { passed = idx; });
+    TEST(m_session->EnableFollowMode(), ());
+    // |alongM| from the stop on the next leg, before it on the present one when negative.
+    auto const fix = [&, this](double alongM, double timeSec, double bearing)
+    {
+      auto const at = alongM < 0.0 ? mercator::GetSmPoint(kTestRoute[2], 0.0, alongM)
+                                   : mercator::GetSmPoint(kTestRoute[2], way.x * alongM, way.y * alongM);
+      auto info = VoltFix(at, 28.0, timeSec);
+      info.m_bearing = bearing;
+      return m_session->OnLocationPositionChanged(info);
+    };
+    TEST_EQUAL(fix(-1000.0, 1000.0, 0.0), SessionState::OnRoute, ());
+    fix(1000.0, 1060.0, 0.0);
+    fix(1028.0, 1061.0, 0.0);
+    TEST_EQUAL(passed, 0, ("North is not the way of the route"));
+    fix(1056.0, 1062.0, kBearing);
+    TEST_EQUAL(passed, 0, ("One position is not enough"));
+    TEST_EQUAL(fix(1084.0, 1063.0, kBearing), SessionState::OnRoute, ());
+    TEST_EQUAL(passed, 1, ());
+    m_session->SetCheckpointCallback(nullptr);
+    checked.Signal();
+  });
+  TEST(checked.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
 }
 
 UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestRouteRebuildingError)
@@ -1565,6 +1745,47 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestDeferredAlternativesAp
   });
   TEST(otherTrip.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ());
   TEST(!variantsAtReady, ());
+}
+
+// VoltNav: another route of the trip taken while driving, or kept as it was when it cannot be built.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestFollowTripVariant)
+{
+  for (auto const rebuild : {RouterResultCode::NoError, RouterResultCode::RouteNotFound})
+  {
+    TimedSignal altSignal;
+    GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+    {
+      m_session = make_unique<RoutingSession>();
+      InitRoutingSession();
+      m_session->SetRouter(make_unique<DeferredAltRouter>(rebuild), nullptr);
+      m_session->SetRoutingCallbacks([](RoutesResult const &, RouterResultCode) {}, nullptr, nullptr, nullptr);
+      m_session->SetAlternativesReadyCallback([&](RoutesResult const &, bool) { altSignal.Signal(); });
+      m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
+    });
+    TEST(altSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("No alternatives event."));
+
+    TimedSignal answered;
+    GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+    {
+      Checkpoints const ahead(kTestRoute.front(), kTestRoute.back());
+      TEST(!m_session->FollowTripVariant(1, ahead, {}), ("Only while driving."));
+      TEST(m_session->EnableFollowMode(), ());
+      TEST(!m_session->FollowTripVariant(0, ahead, {}), ("Already the one followed."));
+      TEST(!m_session->FollowTripVariant(2, ahead, {}), ());
+      TEST(m_session->FollowTripVariant(1, ahead,
+                                        [&, this](RoutesResult const &, RouterResultCode code)
+      {
+        TEST_EQUAL(code, rebuild, ());
+        TEST(m_session->IsFollowing(), ());
+        TEST(m_session->IsRouteValid(), ());
+        TEST(m_session->GetTripVariants(), ());
+        TEST_EQUAL(m_session->GetTripVariants()->m_activeIdx, code == RouterResultCode::NoError ? 1 : 0, ());
+        answered.Signal();
+      }),
+           ());
+    });
+    TEST(answered.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("No answer."));
+  }
 }
 
 // VoltNav: a position on the route during the preview, before the variants are found. The picked one must still be the

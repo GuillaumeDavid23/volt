@@ -1,14 +1,32 @@
 #include "routing/volt_route_choice.hpp"
 
+#include "geometry/mercator.hpp"
+
 #include "base/assert.hpp"
 
 #include <algorithm>
+#include <atomic>
+#include <mutex>
 #include <set>
+#include <utility>
 
 namespace routing::volt
 {
 namespace
 {
+// Saved with a few decimals of a degree.
+double constexpr kSameFinishM = 10.0;
+
+// A phone looks for a route of a few hundred kilometers in tens of seconds, in the background. Further than the second
+// limit (about 800 km of road) the toll-free route takes twice as long to drive and minutes to find.
+double constexpr kAllAlternativesM = 300'000.0;
+double constexpr kLongTripM = 700'000.0;
+
+std::atomic<bool> g_longTripAlternatives = false;
+
+std::mutex g_resumedPickMutex;
+std::optional<std::pair<m2::PointD, RoutePick>> g_resumedPick;
+
 double Length(RouteCandidate const & r)
 {
   double sum = 0.0;
@@ -140,5 +158,58 @@ SwitchDecision DecideSwitch(SwitchInput const & in, SwitchParams const & params)
   }
 
   return in.m_currentRemainingS - in.m_candidateRemainingS >= minGainS ? SwitchDecision::Propose : SwitchDecision::Keep;
+}
+
+std::string DebugPrint(AlternativesBudget budget)
+{
+  switch (budget)
+  {
+  case AlternativesBudget::None: return "None";
+  case AlternativesBudget::TollFreeOnly: return "TollFreeOnly";
+  case AlternativesBudget::All: return "All";
+  }
+  UNREACHABLE();
+}
+
+AlternativesBudget GetAlternativesBudget(double crowM, bool tollsLeftToCompare)
+{
+  if (crowM <= kAllAlternativesM)
+    return AlternativesBudget::All;
+  if (AreLongTripAlternativesEnabled() && tollsLeftToCompare && crowM <= kLongTripM)
+    return AlternativesBudget::TollFreeOnly;
+  return AlternativesBudget::None;
+}
+
+void SetLongTripAlternatives(bool enabled)
+{
+  g_longTripAlternatives = enabled;
+}
+
+bool AreLongTripAlternativesEnabled()
+{
+  return g_longTripAlternatives;
+}
+
+void SetResumedRoutePick(m2::PointD const & finish, std::optional<RoutePick> const & pick)
+{
+  std::lock_guard lock(g_resumedPickMutex);
+  if (pick)
+    g_resumedPick = {finish, *pick};
+  else
+    g_resumedPick.reset();
+}
+
+std::optional<RoutePick> TakeResumedRoutePick(m2::PointD const & finish)
+{
+  std::lock_guard lock(g_resumedPickMutex);
+  auto const resumed = std::exchange(g_resumedPick, std::nullopt);
+  if (!resumed || mercator::DistanceOnEarth(resumed->first, finish) > kSameFinishM)
+    return {};
+  return resumed->second;
+}
+
+bool RetryPickedVariantWithTolls(bool routeNotFound, bool variantAvoidsTolls, bool userAvoidsTolls)
+{
+  return routeNotFound && variantAvoidsTolls && !userAvoidsTolls;
 }
 }  // namespace routing::volt

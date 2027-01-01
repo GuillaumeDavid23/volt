@@ -500,7 +500,8 @@ final class RoutingBottomMenuController
     // a car route, uses the standalone line.
     if (!UiUtils.isVisible(mAltitudeChart))
     {
-      hideAltitudeChartAndRoutingDetails();
+      // VoltNav: the summary is bound once, below.
+      UiUtils.hide(mTimeElevationLine, mTransitTime, mTimeRuler, mTransitRecyclerView);
       UiUtils.show(mTimeVehicle);
       mTimeVehicle.setText(spanned);
     }

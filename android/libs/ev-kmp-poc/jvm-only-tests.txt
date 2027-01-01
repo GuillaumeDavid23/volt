@@ -19,6 +19,7 @@ fr/hexoria/volt/ev/obd/StandardObdTest.kt
 fr/hexoria/volt/ev/packs/Ed25519Test.kt
 fr/hexoria/volt/ev/packs/OfflineTest.kt
 fr/hexoria/volt/ev/search/OnlineSearchTest.kt
+fr/hexoria/volt/ev/search/OnlineSearchConsentTest.kt
 fr/hexoria/volt/ev/telemetry/ConsentLevelsTest.kt
 fr/hexoria/volt/ev/telemetry/CrashReportSenderTest.kt
 fr/hexoria/volt/ev/telemetry/CrashReportsAndJournalTest.kt
@@ -45,3 +46,9 @@ fr/hexoria/volt/ev/voice/natural/NaturalGeneratorTest.kt
 fr/hexoria/volt/ev/voice/natural/UnigramTokenizerTest.kt
 fr/hexoria/volt/ev/search/StreetOrTownTest.kt
 fr/hexoria/volt/ev/routing/AvoidAreasFileTest.kt
+fr/hexoria/volt/ev/tables/TableUpdateTest.kt
+fr/hexoria/volt/ev/tables/PublishedTablesTest.kt
+fr/hexoria/volt/ev/smart/SmartCorpusBuilder.kt # a tool: reads the toll grid and the dumps of the routing bench
+fr/hexoria/volt/ev/smart/SmartBenchmarkTest.kt # writes the tables of BENCHMARK_PLANIFICATEUR.md
+fr/hexoria/volt/ev/smart/SmartReportTest.kt # the same
+fr/hexoria/volt/ev/smart/SmartCampaignTest.kt # 440 plans: 30 s on the JVM, more than 7 min in a native debug build

@@ -35,6 +35,7 @@ data class TripStop(val charge: ChargeStop, val driveFromStartS: Double, val dri
  * @param energy verdict against the configured reserves ([RouteValidation]): only a route [comparable] is tagged,
  *   compared or switched to automatically.
  * @param tollPrice what the tolls of a tolled route cost; null while nobody looked, never free.
+ * @param mealS time eating at a stop without a charge; a meal during a charge is in that stop's time.
  */
 data class TripOption(
     val id: TripOptionId,
@@ -49,6 +50,7 @@ data class TripOption(
     val checked: Boolean,
     val energy: EnergyStatus = if (feasible) EnergyStatus.WithinReserve else EnergyStatus.Unreachable,
     val tollPrice: TollEstimate? = null,
+    val mealS: Double = 0.0,
 ) {
     val variant: Int get() = id.variant
 
@@ -68,11 +70,14 @@ data class TripOption(
     /** Charging time, plugging in included: always the sum of the stops. */
     val chargeS: Double get() = stops.sumOf { it.charge.chargeTimeS }
 
+    /** Charging, and eating at a stop of its own. */
+    val stoppedS: Double get() = chargeS + mealS
+
     /**
-     * Driving plus charging: what the trip really takes. Never a planner penalty
+     * Driving plus the stops: what the trip really takes. Never a planner penalty
      * ([fr.hexoria.volt.ev.ChargePlan.penaltyS]): the arrival, the « Fastest » tag and the route comparisons read this.
      */
-    val totalS: Double get() = driveS + chargeS
+    val totalS: Double get() = driveS + stoppedS
 
     val stopCount: Int get() = stops.size
 
@@ -81,8 +86,11 @@ data class TripOption(
         .takeIf { toll is TollInfo.Tolled && free.toll == TollInfo.None && free.stopCount <= stopCount }
 
     /** Remaining times from the start, charging included in the arrival ([TripTimes]). */
-    fun times(nowMs: Long): Remaining =
-        TripTimes.remaining(nowMs, driveS.roundToLong(), stops.map { it.charge.chargeTimeS.roundToLong() })
+    fun times(nowMs: Long): Remaining = TripTimes.remaining(
+        nowMs,
+        driveS.roundToLong(),
+        stops.map { it.charge.chargeTimeS.roundToLong() } + mealS.roundToLong(),
+    )
 
     /** Wall-clock arrival at the first charging stop (charging before it included), null without stops. */
     fun nextStopArrivalMs(nowMs: Long): Long? = stops.firstOrNull()?.let {
@@ -101,6 +109,10 @@ data class TripOption(
          * Estimate from a plan made on the route without stops ([segments]); driving time is the planner's (route
          * plus estimated detours). With [validation] ([RouteValidation]), the arrival is its check's and the verdict
          * its status.
+         *
+         * @param etaS driving time the router announces for the route without stops: longer than the speeds of the
+         * [segments] on motorways and at toll plazas (docs/volt/ETA.md), as the checked figures count it. Null keeps
+         * the time of the segments.
          */
         @Suppress("LongParameterList")
         fun estimate(
@@ -112,6 +124,7 @@ data class TripOption(
             toll: TollInfo,
             isDriverStop: (ChargeStop) -> Boolean = { false },
             validation: RouteValidation.Result? = null,
+            etaS: Double? = null,
         ): TripOption {
             var km = 0.0
             var s = 0.0
@@ -120,7 +133,8 @@ data class TripOption(
                 s += if (seg.speedKmh > 0) seg.lengthKm / seg.speedKmh * S_PER_H else 0.0
                 km to s
             }
-            fun secondsAt(at: Double) = cumulative.firstOrNull { it.first >= at }?.second ?: s
+            val scale = if (etaS != null && s > 0) etaS / s else 1.0
+            fun secondsAt(at: Double) = (cumulative.firstOrNull { it.first >= at }?.second ?: s) * scale
             var charged = 0.0
             val stops = plan.stops.map { stop ->
                 val reach = secondsAt(stop.stationOnRoute.routeKm) + charged
@@ -130,7 +144,7 @@ data class TripOption(
             return TripOption(
                 id = id,
                 active = active,
-                driveS = plan.driveTimeS,
+                driveS = plan.driveTimeS + ((etaS ?: s) - s),
                 distanceKm = km,
                 stops = stops,
                 arrivalSocPercent = (validation?.check?.arrivalSocPercent ?: plan.arrivalSocPercent)
@@ -294,8 +308,10 @@ data class TollTrade(val minutesSaved: Int, val eurMore: Double) {
  * a route that was built and checked keeps its real figures on its card instead of the planner's estimate (Amiens
  * 30 %, candidate 2: the « 1 h 02 without charge » card was an estimate the real route did not keep, 1 h 06 with a
  * charge once built).
+ *
+ * @param mealS time the driver eats at a stop without a charge, whatever the route ([TripOption.mealS]).
  */
-class TripOptions {
+class TripOptions(internal val mealS: () -> Double = { 0.0 }) {
     var generation: Int = 0
         private set
 

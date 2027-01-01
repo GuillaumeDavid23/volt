@@ -6,13 +6,15 @@ import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.tables.VoltTables
 import fr.hexoria.volt.ev.ChargePlan
-import fr.hexoria.volt.ev.PackedAsset
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.charge.ChargerFood
-import fr.hexoria.volt.ev.charge.MealBrands
 import fr.hexoria.volt.ev.charge.MealKind
+import fr.hexoria.volt.ev.tables.DataTable
+import fr.hexoria.volt.ev.tables.RemoteFeature
+import fr.hexoria.volt.ev.tables.RemoteSettings
 import fr.hexoria.volt.ev.trip.Meal
 import fr.hexoria.volt.ev.trip.MealBreak
 import fr.hexoria.volt.ev.trip.MealPauses
@@ -28,9 +30,11 @@ import java.util.concurrent.Executors
  */
 object VoltMealBreak {
     private const val TAG = "VoltMeal"
-    private const val ASSET = "volt/charger_food.tsv"
     private const val PREFS = "volt_meal"
     private const val LAST = "last"
+    private const val BRANDS = "brands"
+
+    /** The only chain of the versions before several could be chosen. */
     private const val BRAND = "brand"
     private const val TIMES = "times"
     private const val ANSWER = "answer"
@@ -47,12 +51,13 @@ object VoltMealBreak {
 
     @JvmStatic
     fun init(context: Context) {
+        if (!RemoteSettings.isOn(RemoteFeature.MEAL_BREAK)) return
         val app = context.applicationContext
         open(app)
         VoltMealPause.init(app)
         val worker = Executors.newSingleThreadExecutor()
         worker.execute {
-            runCatching { PackedAsset.reader(ASSET, app.assets::open).use { ChargerFood.parse(it) } }
+            runCatching { VoltTables.open(app, DataTable.CHARGER_FOOD).bufferedReader().use { ChargerFood.parse(it) } }
                 .onSuccess {
                     food = it
                     Log.i(TAG, "Places to eat next to ${it.size} chargers")
@@ -99,11 +104,12 @@ object VoltMealBreak {
         if (VoltTripPrep.applies()) VoltTripPrep.onInputsChanged() else VoltTripPrep.notifyChanged()
     }
 
-    /** The chain the driver would rather eat at, kept from one trip to the next; null for none. */
-    var brand: String?
-        get() = store?.getString(BRAND, null)
+    /** The fast food and shops the driver would rather charge by, whatever the trip and the car. */
+    var brands: Set<String>
+        get() = store?.let { s -> s.getStringSet(BRANDS, null)?.toSet() ?: setOfNotNull(s.getString(BRAND, null)) }
+            .orEmpty()
         set(value) {
-            store?.edit { putString(BRAND, value) }
+            store?.edit { putStringSet(BRANDS, value) }
         }
 
     /** When the driver usually eats. */
@@ -118,10 +124,8 @@ object VoltMealBreak {
         }
 
     /** What the plan of the trip to [finish] takes into account. */
-    internal fun wish(context: Context, finish: String): MealWish {
-        val kinds = said(context, finish).orEmpty()
-        return MealWish(kinds, brand?.takeIf { b -> kinds.any { b in MealBrands.of(it) } }, times)
-    }
+    internal fun wish(context: Context, finish: String): MealWish =
+        MealWish(said(context, finish).orEmpty(), brands, times)
 
     /** The trip on screen runs over these, whatever was answered. */
     internal fun meals(context: Context): List<Meal> {

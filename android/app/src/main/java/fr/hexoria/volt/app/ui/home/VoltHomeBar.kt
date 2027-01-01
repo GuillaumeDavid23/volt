@@ -18,14 +18,19 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelProvider
+import app.organicmaps.MwmActivity
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.routing.RoutingPlanViewModel
 import fr.hexoria.volt.app.VoltNearest
+import fr.hexoria.volt.app.agenda.VoltAgenda
+import fr.hexoria.volt.app.agenda.VoltAgendaRoute
+import fr.hexoria.volt.app.agenda.VoltAgendaSection
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
 import fr.hexoria.volt.app.maps.VoltOfflineDownload
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.agenda.Appointments
 import fr.hexoria.volt.ev.packs.OfflineStatus
 import fr.hexoria.volt.ev.packs.OfflineView
 import fr.hexoria.volt.ev.packs.SearchPart
@@ -74,6 +79,9 @@ object VoltHomeBar {
                 override fun onResume(owner: LifecycleOwner) {
                     VoltPlaceStore.onChanged = placesListener
                     refresh(bar, fragment)
+                    // The calendar may have changed while another app was in front.
+                    val known = VoltAgenda.latest
+                    VoltAgenda.load(activity) { if (it != known && fragment.isAdded) refresh(bar, fragment) }
                     listened = VoltVehicle.provider?.also { it.addListener(vehicleListener) }
                     VoltOfflineDownload.addListener(downloadListener)
                 }
@@ -138,6 +146,10 @@ object VoltHomeBar {
         chips.removeAllViews()
         (unfinishedDownload(activity, VoltOfflineDownload.view) ?: nearbyMapsOffer(activity))?.let {
             chips.addView(chip(chips, it))
+        }
+        Appointments.soon(VoltAgenda.latest, System.currentTimeMillis())?.let { next ->
+            val go = { (activity as? MwmActivity)?.let { VoltAgendaRoute.go(it, next) } }
+            chips.addView(chip(chips, VoltAgendaSection.chip(activity, next) { go() }))
         }
         VoltNearest.kinds(activity).forEach { kind -> chips.addView(chip(chips, nearest(activity, kind))) }
         ShortcutKind.entries.forEach { kind ->

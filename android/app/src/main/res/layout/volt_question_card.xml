@@ -51,7 +51,7 @@
         android:id="@+id/volt_nav_question_detail"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:maxLines="3"
+        android:maxLines="5"
         android:ellipsize="end"
         android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
         tools:text="Charger in 8 km · 3 min detour · 9 min charge · 24 % at arrival" />

@@ -3,7 +3,7 @@
 <resources>
   <!-- Préparation -->
   <string name="volt_prep_km_arrival">%1$s km · arr. %2$s</string>
-  <string name="volt_prep_charge_time">%1$s de charge</string>
+  <string name="volt_prep_charge_time">%1$s d’arrêt</string>
   <string name="volt_prep_departure">départ</string>
   <string name="volt_prep_departure_origin">départ %1$s</string>
   <string name="volt_prep_arrival">arrivée</string>
@@ -65,6 +65,7 @@
   <string name="volt_quick_meal">Une pause repas en route ?</string>
   <string name="volt_quick_meal_hint">Choisissez ce qui vous va. VoltNav cherche où manger sur la route, près d\'une borne si vous rechargez.</string>
   <string name="volt_quick_arrival_hint">VoltNav en tient compte pour la recharge en route et pour le retour.</string>
+  <string name="volt_quick_way_back_hint">La batterie serait trop basse à l’arrivée pour rentrer sans recharger. VoltNav peut prévoir plus de charge en route.</string>
   <string name="volt_quick_after">Que ferez-vous de la voiture sur place ?</string>
   <string name="volt_quick_after_hint">VoltNav garde assez de batterie pour la suite. Pour rouler sur place, il compte 40 km par défaut, à changer dans « Détails ».</string>
   <string name="volt_quick_after_drives">Rouler sur place, puis rentrer</string>
@@ -75,4 +76,18 @@
   <string name="volt_quick_changed_ok">Compris</string>
   <string name="volt_quick_changed_none">aucune recharge</string>
   <string name="volt_quick_wait">Préparation de votre trajet…</string>
+  <!-- Conseils de la préparation : « 110 km/h », « 4 min » -->
+  <plurals name="volt_advice_slower">
+    <item quantity="one">À %2$s au plus, une recharge de moins et %3$s gagnées (estimation)</item>
+    <item quantity="many">À %2$s au plus, %1$d recharges de moins et %3$s gagnées (estimation)</item>
+    <item quantity="other">À %2$s au plus, %1$d recharges de moins et %3$s gagnées (estimation)</item>
+  </plurals>
+  <plurals name="volt_advice_slower_same">
+    <item quantity="one">À %2$s au plus, une recharge de moins sans arriver plus tard (estimation)</item>
+    <item quantity="many">À %2$s au plus, %1$d recharges de moins sans arriver plus tard (estimation)</item>
+    <item quantity="other">À %2$s au plus, %1$d recharges de moins sans arriver plus tard (estimation)</item>
+  </plurals>
+  <string name="volt_advice_backup">Secours : %1$s, %2$s après · arrivée %3$d %%</string>
+  <string name="volt_advice_no_backup">Secours : aucune autre borne connue à portée plus loin</string>
+  <string name="volt_advice_kmh">%1$d\u00A0km/h</string>
 </resources>

@@ -1,6 +1,7 @@
 package fr.hexoria.volt.ev.nearest
 
 import fr.hexoria.volt.ev.Availability
+import fr.hexoria.volt.ev.ChargerSummary.PowerClass
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.ChargingStationProvider
 import fr.hexoria.volt.ev.Connector
@@ -20,6 +21,7 @@ object ChargerChoice {
     /**
      * @param percent the battery level, null when it is not known: nothing is then said of the reach.
      * @param kwhPerKm expected consumption.
+     * @param powers the kinds of charge wanted, none for all: the others only when none of these can be reached.
      * @param hideSlow the driver wants no slow charger while a faster one can be reached ([SlowChargers]).
      */
     data class Car(
@@ -27,6 +29,7 @@ object ChargerChoice {
         val percent: Double?,
         val kwhPerKm: Double,
         val hideSlow: Boolean = false,
+        val powers: Set<PowerClass> = emptySet(),
     )
 
     /**
@@ -62,24 +65,44 @@ object ChargerChoice {
                 .filter { serves(it, car) && !closedThen(it, lat, lon, now) }
             reached =
                 usable.filter { st -> arrivalPercent(st, lat, lon, car)?.let { it >= MIN_ARRIVAL_PERCENT } ?: true }
-            val shown = wanted(reached, car)
+            // The kind of charge wanted is looked for further away before anything else is proposed.
+            val shown = wanted(ofPower(reached, car), car)
             val enough = if (fastFirst) shown.count { powerKw(it, car?.profile) >= FAST_KW } else shown.size
             if (enough >= ENOUGH) break
         }
         val levelKnown = levelOf(car) != null
+        reached = ofPower(reached, car).ifEmpty { reached }
         if (reached.isEmpty() && usable.isNotEmpty()) {
             return Candidates(onePerSite(usable, car), withinReach = false, wanted(usable, car).size < usable.size)
         }
         val faster = wanted(reached, car)
         val slowBack = faster.isEmpty() && reached.isNotEmpty()
-        val sites = onePerSite(if (slowBack) reached else faster, car)
+        val sites = onePerSite(confirmedFirst(if (slowBack) reached else faster, car), car)
         val chosen = if (fastFirst) preferFast(sites, lat, lon, car) else sites
         return Candidates(chosen, if (levelKnown) true else null, slowBack)
+    }
+
+    /**
+     * Chargers to confirm ([ChargingStation.toConfirm]) come after the confirmed ones: left out when [CHOICES]
+     * confirmed ones are there, except the fast ones when no confirmed charger is fast.
+     */
+    internal fun confirmedFirst(stations: List<ChargingStation>, car: Car?): List<ChargingStation> {
+        val (doubtful, sure) = stations.partition { it.toConfirm }
+        if (doubtful.isEmpty() || sure.size < CHOICES) return stations
+        if (sure.any { powerKw(it, car?.profile) >= FAST_KW }) return sure
+        return stations.filter { !it.toConfirm || powerKw(it, car?.profile) >= FAST_KW }
     }
 
     private fun serves(station: ChargingStation, car: Car?): Boolean =
         station.availability != Availability.OUT_OF_SERVICE && station.maxPowerKw <= MAX_PLAUSIBLE_KW &&
             powerKw(station, car?.profile) >= MIN_KW
+
+    private fun ofPower(stations: List<ChargingStation>, car: Car?): List<ChargingStation> =
+        if (car == null || car.powers.isEmpty()) {
+            stations
+        } else {
+            stations.filter { PowerClass.of(it.powerForKw(car.profile)) in car.powers }
+        }
 
     private fun wanted(stations: List<ChargingStation>, car: Car?): List<ChargingStation> =
         if (car?.hideSlow == true) stations.filterNot(SlowChargers::isSlow) else stations
@@ -120,10 +143,11 @@ object ChargerChoice {
     /** The battery alone does not say how far a plug-in hybrid goes. */
     private fun levelOf(car: Car?): Double? = car?.percent?.takeUnless { car.profile.plugInHybrid }
 
-    /** Several stations on one car park are one choice: the most powerful for the car. */
+    /** Several stations on one car park are one choice: the most powerful for the car, a confirmed one first. */
     private fun onePerSite(stations: List<ChargingStation>, car: Car?): List<ChargingStation> {
         val kept = ArrayList<ChargingStation>()
-        for (st in stations.sortedByDescending { powerKw(it, car?.profile) }) {
+        val order = compareBy<ChargingStation> { it.toConfirm }.thenByDescending { powerKw(it, car?.profile) }
+        for (st in stations.sortedWith(order)) {
             if (kept.none { Geo.distanceKm(it.lat, it.lon, st.lat, st.lon) < SITE_KM }) kept += st
         }
         return kept

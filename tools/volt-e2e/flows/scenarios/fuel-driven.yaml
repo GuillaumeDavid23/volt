@@ -1,0 +1,18 @@
+appId: fr.hexoria.volt.debug
+name: The fuel left goes down on the way
+tags: [reroute]
+---
+- tapOn:
+    id: volt_nav_more
+# The tank is in the header when there is room, else with the commands. 12 km at 6.5 l/100 km: 0.8 l less than the 20 given, and it is no longer what the driver typed.
+- extendedWaitUntil:
+    visible:
+      id: (.*:id/)?volt_nav_fuel(_open)?_text
+      text: 19.l
+    timeout: 10000
+- assertVisible:
+    id: (.*:id/)?volt_nav_fuel(_open)?_detail
+    text: estimate.*
+- takeScreenshot: guidance-fuel-driven
+- tapOn:
+    id: volt_nav_more

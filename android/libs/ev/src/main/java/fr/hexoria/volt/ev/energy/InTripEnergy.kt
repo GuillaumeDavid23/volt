@@ -46,7 +46,7 @@ data class InTripEstimate(
  * Compares, while driving, what the battery really lost with what the model expected for the distance covered, and
  * re-estimates the arrival (docs/volt/ENERGY_MODEL.md §5). Fed with the predicted energy still to drive at each
  * reading, so it works with any route source; a jump up of that figure (new route) or of the SoC (charge) starts a
- * new window, and closed windows are kept for the ratio.
+ * new window, and closed windows are kept for the ratio: what the car used before a charge still counts after it.
  *
  * What the level says is split between three causes by their expected size (Alpha 6, ENERGY_MODEL.md §5):
  *  - a lasting bias of the prediction ([BIAS_SIGMA] of it): the only part extrapolated to the rest of the route, less
@@ -89,6 +89,10 @@ class InTripEnergy(
     // The lowest level of the window, and the energy still to drive then: what rises from there was charged.
     private var lowSoc = Double.NaN
     private var lowRemainingKwh = Double.NaN
+
+    /** Energy used and predicted in the window when it was at [lowSoc]: what a charge must not erase. */
+    private var lowEvidence = 0.0 to 0.0
+    private var chargeAnnounced = false
     private var routeChangePending = false
     private var denseSoc = false
     private var fineSteps = false
@@ -99,6 +103,45 @@ class InTripEnergy(
      */
     @Volatile
     var levelFactor: Double = 1.0
+
+    /**
+     * Whether the car itself says its level. One that is typed, then followed by VoltNav's own model, agrees with that
+     * model whatever the car uses: it proves nothing, and the doubt of the preparation stays whole.
+     */
+    @Volatile
+    var measured: Boolean = true
+
+    /** Share of the way driven far under the speed of the route ([JammedRoad]): what it saved is not extended. */
+    @Volatile
+    var jammedShare: Double = 0.0
+
+    private var heatKwh = 0.0
+
+    /**
+     * Heat a cold cabin still needs, counted in the energy still to drive. It comes back after a long pause: known and
+     * spent once, it says nothing of the way the car is driven.
+     */
+    @Synchronized
+    fun heatAhead(kwh: Double) {
+        val more = kwh - heatKwh
+        heatKwh = kwh
+        if (more < REHEATED_KWH) return
+        expected(more)
+        lastRemainingKwh += more
+        lowRemainingKwh += more
+        edgeRemaining += more
+    }
+
+    /** [kwh] used stopped with the heating on, which the followed level counts and the route does not. */
+    @Synchronized
+    fun stood(kwh: Double) {
+        if (!measured) expected(kwh)
+    }
+
+    private fun expected(kwh: Double) {
+        startRemainingKwh += kwh
+        edgeRemaining0 += kwh
+    }
 
     // Predicted energy by kind of road, still ahead: at the window start, at the last reading, and driven so far.
     private var startBands: DoubleArray? = null
@@ -125,8 +168,20 @@ class InTripEnergy(
         routeChangePending = true
     }
 
+    /**
+     * The next level typed is the one after a charge, told before it is read. A typed level that rises a little
+     * without this corrects the previous one, and what was read on that one is dropped. A measured level, or a rise
+     * above [CORRECTION_POINTS], needs no telling.
+     */
+    @Synchronized
+    fun afterCharge() {
+        chargeAnnounced = true
+    }
+
     @Synchronized
     fun reset() {
+        chargeAnnounced = false
+        heatKwh = 0.0
         lastSoc = Double.NaN
         lowSoc = Double.NaN
         lowRemainingKwh = Double.NaN
@@ -144,6 +199,27 @@ class InTripEnergy(
         drivenBands = DoubleArray(0)
         clearEdges()
     }
+
+    /** After [reset]: the trip goes on from what [memory] says of its beginning, as a window already closed. */
+    @Synchronized
+    fun resume(memory: TripMemory) {
+        closedObserved = memory.observedKwh
+        closedPredicted = memory.predictedKwh
+        fineSteps = memory.fineLevel
+        drivenBands = memory.bands.toDoubleArray()
+    }
+
+    /** What [resume] needs, [trip] being the latest estimate. */
+    @Synchronized
+    fun memory(target: TripTarget, trip: InTripEstimate, nowMs: Long): TripMemory = TripMemory(
+        target,
+        nowMs,
+        trip.ratio,
+        trip.observedKwh,
+        trip.predictedKwh,
+        fineSteps,
+        drivenByBand().toList(),
+    )
 
     private fun clearEdges() {
         sampledWithinSteps = false
@@ -170,18 +246,21 @@ class InTripEnergy(
         noteReading(socPercent, remainingKwh, kwhPerPoint, socErrorPoints, aheadByBand)
         val meterUsed = meterUsedKwh()
         val fromMeter = meterUsed != null
-        val (windowObserved, windowPredicted) = windowEvidence(meterUsed, socPercent, remainingKwh, kwhPerPoint)
+        val window = windowEvidence(meterUsed, socPercent, remainingKwh, kwhPerPoint)
+        if (socPercent <= lowSoc) lowEvidence = window
+        val (windowObserved, windowPredicted) = window
         val observed = closedObserved + windowObserved
         val predicted = closedPredicted + windowPredicted
         val evidence = Evidence.of(
             observed = observed,
             predicted = predicted.coerceAtLeast(0.0),
             gaugeKwh = if (fromMeter) 0.0 else gaugePoints(observed > predicted) * kwhPerPoint,
-            readingKwh = if (fromMeter || denseSoc) 0.0 else (COARSE_READING_POINTS + socErrorPoints) * kwhPerPoint,
+            readingKwh = if (fromMeter || denseSoc) 0.0 else readingPoints(socErrorPoints) * kwhPerPoint,
             decayKwh = GaugeBehaviour.DECAY_POINTS * kwhPerPoint,
         )
-        val likeness = likeness(aheadByBand)
-        val ratio = (1 + evidence.bias * likeness.transfer).coerceIn(MIN_RATIO, MAX_RATIO)
+        val likeness = likeness(aheadByBand, frugal = evidence.bias < 0)
+        val ofPace = if (evidence.bias < 0) 1 - jammedShare else 1.0
+        val ratio = (1 + evidence.bias * likeness.transfer * ofPace).coerceIn(MIN_RATIO, MAX_RATIO)
         // The level is true when it was read changing, not later: between two changes (or for a typed level held for
         // kilometres) the car keeps using energy the level does not show yet. The arrival is counted from the last
         // change, with the energy that was still to drive then, so it neither drifts up nor wanders between readings.
@@ -196,12 +275,19 @@ class InTripEnergy(
         // What is left unknown of the bias once this much of it was seen, on roads this close to the ones ahead. Until
         // it is smaller, the prudent figure stays the one of the preparation: a few frugal slow kilometres say little
         // of a motorway, and what they seem to save is not counted on.
-        val unknown = BIAS_SIGMA * sqrt(1 - evidence.weight * likeness.known)
+        val unknown = BIAS_SIGMA * sqrt(1 - if (measured) evidence.weight * likeness.known else 0.0)
         val share = unknown.coerceIn(minOf(MIN_SHARE, baseShare), baseShare + (1 - ratio).coerceAtLeast(0.0))
         val prudent = central - left * maxOf(ratio, 1.0) * share / kwhPerPoint - socErrorPoints
         val low = prudent < reservePercent
         return InTripEstimate(central, prudent, ratio, observed, predicted, fromMeter, low, remainingKwh, kwhPerPoint)
     }
+
+    /**
+     * Noise of a drop of the level. The doubt on a level followed by the model grows with the way driven, but it is
+     * that of the level: the drop is the energy of the speeds really driven, and a pace held for long must tell.
+     */
+    private fun readingPoints(errorPoints: Double) =
+        COARSE_READING_POINTS + if (measured) errorPoints else minOf(errorPoints, FOLLOWED_POINTS)
 
     private fun gaugePoints(usedMore: Boolean) = if (usedMore) gauge.leadPoints else gauge.lagPoints
 
@@ -222,7 +308,8 @@ class InTripEnergy(
             if (step > 0.0 && step < FINE_STEP_POINTS) fineSteps = true
         }
         denseSoc = socErrorPoints <= 0.0 && fineSteps
-        val opened = updateWindow(socPercent, remainingKwh, kwhPerPoint)
+        val opened = updateWindow(socPercent, remainingKwh, kwhPerPoint, measured = socErrorPoints <= 0.0)
+        if (socPercent != lastSoc) chargeAnnounced = false
         if (opened) {
             drivenBands = drivenByBand()
             startBands = bands?.copyOf()
@@ -270,13 +357,22 @@ class InTripEnergy(
         }
 
     /** @return true when a new window was opened by this reading. */
-    private fun updateWindow(socPercent: Double, remainingKwh: Double, kwhPerPoint: Double): Boolean {
+    private fun updateWindow(
+        socPercent: Double,
+        remainingKwh: Double,
+        kwhPerPoint: Double,
+        measured: Boolean,
+    ): Boolean {
         val newRoute = routeChangePending || otherRoute(socPercent, remainingKwh, kwhPerPoint)
         routeChangePending = false
         val charged = charged(socPercent, remainingKwh, kwhPerPoint)
         if (!startSoc.isFinite() || newRoute || charged) {
-            val closeAt = if (lastSoc.isFinite()) lastSoc else socPercent
-            if (startSoc.isFinite() && !charged) closeWindow(closeAt, kwhPerPoint)
+            if (charged) {
+                val corrected = !measured && !chargeAnnounced && socPercent - lowSoc <= CORRECTION_POINTS
+                if (!corrected) keep(lowEvidence)
+            } else if (startSoc.isFinite()) {
+                closeWindow(if (lastSoc.isFinite()) lastSoc else socPercent, kwhPerPoint)
+            }
             openWindow(socPercent, remainingKwh)
             return true
         } else if (startMeterKwh == null && usableMeter() != null) {
@@ -320,6 +416,7 @@ class InTripEnergy(
         startRemainingKwh = remainingKwh
         lowSoc = socPercent
         lowRemainingKwh = remainingKwh
+        lowEvidence = 0.0 to 0.0
         startMeterKwh = usableMeter()?.netKwh
     }
 
@@ -359,14 +456,18 @@ class InTripEnergy(
      */
     private class Likeness(val transfer: Double = 1.0, val known: Double = 1.0)
 
-    private fun likeness(ahead: DoubleArray?): Likeness {
+    private fun likeness(ahead: DoubleArray?, frugal: Boolean): Likeness {
         val left = ahead?.let(::shares) ?: return Likeness()
         val done = shares(drivenByBand()) ?: return Likeness()
+        val roadShare = if (frugal) FRUGAL_ROAD_SHARE else ROAD_SHARE
         fun common(a: DoubleArray, b: DoubleArray) =
-            1 - ROAD_SHARE + ROAD_SHARE * a.indices.sumOf { a[it] * (b.getOrNull(it) ?: 0.0) }
+            1 - roadShare + roadShare * a.indices.sumOf { a[it] * (b.getOrNull(it) ?: 0.0) }
         val shared = common(left, done)
-        val transfer = (shared / common(done, done)).coerceAtMost(1.0)
-        return Likeness(transfer, (transfer * shared / common(left, left)).coerceAtMost(1.0))
+        val ofLeft = common(left, left)
+        val ofDone = common(done, done)
+        // What was saved in town must not pass for a saving on the motorway because some motorway was driven since.
+        val transfer = (shared / if (frugal) maxOf(ofDone, ofLeft) else ofDone).coerceAtMost(1.0)
+        return Likeness(transfer, (transfer * shared / ofLeft).coerceAtMost(1.0))
     }
 
     private fun shares(kwh: DoubleArray): DoubleArray? {
@@ -405,7 +506,11 @@ class InTripEnergy(
     }
 
     private fun closeWindow(socNow: Double, kwhPerPoint: Double) {
-        val (observed, predicted) = windowEvidence(meterUsedKwh(), socNow, lastRemainingKwh, kwhPerPoint)
+        keep(windowEvidence(meterUsedKwh(), socNow, lastRemainingKwh, kwhPerPoint))
+    }
+
+    private fun keep(evidence: Pair<Double, Double>) {
+        val (observed, predicted) = evidence
         if (predicted > MIN_PREDICTED_KWH) {
             closedPredicted += predicted
             closedObserved += observed
@@ -420,6 +525,12 @@ class InTripEnergy(
         const val ROAD_SHARE = 0.35
 
         /**
+         * The same when the car used less than expected: hardly counted for another kind of road. A slow start taken
+         * for a frugal car made the arrival over a motorway climb by 4 points, then come back.
+         */
+        const val FRUGAL_ROAD_SHARE = 0.8
+
+        /**
          * Local error of the prediction (junctions, speed at the reading, a climb cut in 1 km pieces): 1 sigma.
          * Measured with voltage × current on the five trips of the corpus, each trip's own bias removed: 0.14 to 0.17
          * for stretches of 0.3 to 1.2 kWh.
@@ -428,6 +539,9 @@ class InTripEnergy(
 
         /** Whole or half points: noise of a drop read on them, on top of the reading's own error. */
         const val COARSE_READING_POINTS = 0.5
+
+        /** The most a followed level adds to it: the reading of the typed level it comes from. */
+        const val FOLLOWED_POINTS = 2.0
 
         /** A level that moved by less than this between two readings is read finer than half points. */
         const val FINE_STEP_POINTS = 0.25
@@ -439,6 +553,9 @@ class InTripEnergy(
         const val MAX_METER_SIGMA_SHARE = 0.10
         const val METER_SIGMA_FLOOR_KWH = 0.05
         const val MIN_PREDICTED_KWH = 0.2
+
+        /** The heat left falls while driving, a little up and down with the road; a rise like this is a cold cabin. */
+        const val REHEATED_KWH = 0.1
         const val MIN_RATIO = 0.7
         const val MAX_RATIO = 1.8
         const val MIN_SHARE = 0.04
@@ -454,5 +571,8 @@ class InTripEnergy(
         const val SHORTER_ROUTE_KWH = 2.0
         const val SHORTER_ROUTE_FACTOR = 3.0
         const val CHARGE_POINTS = 1.5
+
+        /** A typed level this much above the one before it, or less, may only put it right. */
+        const val CORRECTION_POINTS = 15.0
     }
 }

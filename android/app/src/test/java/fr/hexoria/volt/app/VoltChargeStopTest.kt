@@ -1,5 +1,6 @@
 package fr.hexoria.volt.app
 
+import android.app.Activity
 import android.location.Location
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
@@ -38,8 +39,10 @@ import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.`when`
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** A planned charging stop: what the charging screen opens with, and the level the trip goes on with. */
@@ -55,6 +58,7 @@ class VoltChargeStopTest {
         VoltChargeStore.forgetCacheForTests()
         VoltSetup.manual.clear()
         VoltSetup.estimate.clear()
+        VoltTripResume.routePick = { null }
         VoltTripResume.routePoints = { emptyArray() }
     }
 
@@ -92,7 +96,8 @@ class VoltChargeStopTest {
 
     @Test
     fun theOfferStaysAsLongAsTheCarIsAtTheStop() {
-        val panel = LayoutInflater.from(ContextThemeWrapper(app, R.style.MwmTheme))
+        val activity = Robolectric.buildActivity(Activity::class.java).get()
+        val panel = LayoutInflater.from(ContextThemeWrapper(activity, R.style.MwmTheme))
             .inflate(R.layout.layout_nav_bottom, null)
         val row = panel.findViewById<View>(R.id.volt_nav_charge_prompt)
         val text = panel.findViewById<TextView>(R.id.volt_nav_charge_text)
@@ -101,7 +106,11 @@ class VoltChargeStopTest {
 
         repeat(3) { VoltChargeOffer.bind(panel, mark("⚡ Station")) }
         assertEquals(View.VISIBLE, row.visibility)
-        assertTrue("${text.text}", text.text.startsWith("Charging at"))
+        assertEquals("Follow the charge at Station?", text.text.toString())
+        // The button moves with the height of the panel: a tap beside it must not open something else.
+        row.performClick()
+        val opened = shadowOf(app).nextStartedActivity
+        assertEquals(VoltChargeActivity::class.java.name, opened.component?.className)
 
         val session =
             ChargeSession(VoltChargeStore.car(), ChargerKind.DC, 120.0, ChargeStart(9.0, 2.0, MIN), 38.0)
@@ -122,6 +131,34 @@ class VoltChargeStopTest {
         VoltChargeOffer.bind(panel, null)
         VoltChargeOffer.bind(panel, mark("⚡ Next station"))
         assertEquals("the next stop has its own", View.VISIBLE, row.visibility)
+    }
+
+    /** The levels change height while the car is parked: 2 taps out of 6 opened the panel instead of the charge. */
+    @Test
+    fun theLevelsDoNotMoveTheOfferUnderTheFinger() {
+        val panel = LayoutInflater.from(ContextThemeWrapper(app, R.style.MwmTheme))
+            .inflate(R.layout.layout_nav_bottom, null)
+        val row = panel.findViewById<View>(R.id.volt_nav_charge_prompt)
+        val levels = panel.findViewById<View>(R.id.volt_nav_energy_trio)
+        VoltChargeOffer.bind(panel, null)
+        VoltChargeOffer.bind(panel, mark("⚡ Station"))
+        assertEquals(View.VISIBLE, row.visibility)
+        fun belowOffer(levelsPx: Int): Int {
+            levels.visibility = View.VISIBLE
+            levels.layoutParams.height = levelsPx
+            levels.requestLayout()
+            val width = View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY)
+            panel.measure(width, View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            panel.layout(0, 0, panel.measuredWidth, panel.measuredHeight)
+            var bottom = row.height
+            var v = row
+            while (v !== panel) {
+                bottom += v.top
+                v = v.parent as View
+            }
+            return panel.height - bottom
+        }
+        assertEquals(belowOffer(100), belowOffer(260))
     }
 
     @Test

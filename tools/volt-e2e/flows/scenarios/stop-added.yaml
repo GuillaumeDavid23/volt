@@ -1,0 +1,16 @@
+# The battery may not last: the stop proposed over the guidance is accepted, and joins the route without leaving it.
+appId: fr.hexoria.volt.debug
+name: A charge proposed on the way, added
+tags: [reroute]
+---
+- extendedWaitUntil:
+    visible: ^(Add stop|Ajouter l.arrêt)$
+    timeout: 120000
+- takeScreenshot: stop-proposed
+- tapOn: ^(Add stop|Ajouter l.arrêt)$
+- extendedWaitUntil:
+    notVisible: ^(Add stop|Ajouter l.arrêt)$
+    timeout: 90000
+- assertVisible:
+    id: nav_bottom_frame
+- takeScreenshot: stop-accepted

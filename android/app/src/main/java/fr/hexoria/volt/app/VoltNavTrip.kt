@@ -9,6 +9,7 @@ import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
+import fr.hexoria.volt.app.traffic.TrafficCenter
 import fr.hexoria.volt.ev.ArrivalEstimate
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ChargeStop
@@ -18,6 +19,7 @@ import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.RouteProfileCache
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.charge.ChargeStay
 import fr.hexoria.volt.ev.energy.TripEnergyOutlook
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.garage.Sourced
@@ -84,6 +86,8 @@ object VoltNavTrip {
         val fuel: Fuel? = null,
         /** The battery level was lost on the road: no level is shown, now nor ahead, and it is said. */
         val levelLost: Boolean = false,
+        /** The next motorway area of a long trip and what is there, two lines ([VoltMotorwayAreas.banner]). */
+        val restArea: String? = null,
     ) {
         val hasEnergy: Boolean get() = energy != NavDisplay.EnergyLayout.NONE || fuel != null
     }
@@ -106,7 +110,13 @@ object VoltNavTrip {
             .map { stopAhead(it, remainingKm) }
         val charging = VoltChargeStore.active(context)?.progressAt(nowMs)?.remainingMin
             ?.takeIf { it.isFinite() }?.let { (it * SECONDS_PER_MIN).roundToLong() }
-        val summary = NavTripSummary.compute(nowMs, info.totalTimeInSeconds.toLong(), remainingKm, stops, charging)
+        // A slowdown measured ahead by the state's counting stations lengthens the drive (traffic setting on only).
+        val driveS = info.totalTimeInSeconds.toLong() + TrafficCenter.measuredDelaySeconds()
+        val summary = NavTripSummary.compute(nowMs, driveS, remainingKm, stops, charging)
+            .let { s ->
+                val meal = VoltMealStay.ahead(nowMs) ?: return@let s
+                s.eating(meal.seconds, meal.point?.let { p -> remainingKm?.let { kmTo(p, it) } } ?: 0.0)
+            }
         val live = VoltEnRouteCharge.nextStopArrival
         val unclear = VoltEnRouteCharge.aheadUnknown && live == null
         val unknown = unclear || levelLost(context, summary.stopsAhead, nowMs)
@@ -126,7 +136,7 @@ object VoltNavTrip {
      */
     private fun levelLost(context: Context, stopsAhead: Int, nowMs: Long): Boolean {
         val driving = RoutingController.get().isNavigating && VoltGarage.selected(context)?.toEnergyProfile() != null
-        if (!driving || VoltLevelQuestions.awaitingCharge || VoltChargeStore.active(context) != null) return false
+        if (!driving || VoltChargeStore.active(context) != null) return false
         val now = VoltVehicle.snapshot(nowMs = nowMs)
         return if (now.battery == null) stopsAhead > 0 else !now.usable
     }
@@ -146,7 +156,7 @@ object VoltNavTrip {
         } else {
             panel(context, summary, battery, destination(info, summary), destinationName())
         }
-        return shown.copy(fuel = fuel)
+        return shown.copy(fuel = fuel, restArea = VoltMotorwayAreas.banner(context))
     }
 
     /** « Battery level unknown » where the level was: a figure that just goes away tells the driver nothing. */
@@ -410,12 +420,14 @@ object VoltNavTrip {
 
     private fun stopAhead(p: RouteMarkData, remainingKm: Double?): StopAhead {
         val planned = plannedCharge(p)
+        val live = VoltEnRouteCharge.nextStopArrival?.takeIf { it.stopId == stopId(p) }?.percent
         val title = p.mTitle?.removePrefix(ChargingStopMarks.title(""))?.trim()?.takeIf { it.isNotEmpty() }
         return StopAhead(
             name = planned?.stationOnRoute?.station?.let { ChargerNames.readable(it) } ?: title,
             kmAhead = remainingKm?.let { kmTo(p, it) },
             plannedArrivalSocPercent = planned?.arrivalSocPercent,
-            chargeSeconds = planned?.chargeTimeS?.takeIf { it.isFinite() }?.roundToLong(),
+            chargeSeconds = planned?.let { ChargeStay.seconds(it, live, VoltVehicle.planningProfile()) }
+                ?.takeIf { it.isFinite() }?.roundToLong(),
             eats = planned?.meal != null,
             stopId = stopId(p),
         )
@@ -453,10 +465,11 @@ object VoltNavTrip {
     private fun percent(context: Context, soc: Double) =
         context.getString(R.string.volt_nav_soc_value, soc.roundToInt().coerceIn(0, MAX_PERCENT))
 
-    internal fun sourceLabel(battery: BatteryState): Int = when (battery.origin) {
-        DataOrigin.SIMULATED -> R.string.volt_nav_soc_simulated
-        DataOrigin.MANUAL -> R.string.volt_nav_soc_manual
-        DataOrigin.ESTIMATED -> R.string.volt_nav_soc_estimated
+    internal fun sourceLabel(battery: BatteryState): Int = when {
+        battery.toConfirm -> R.string.volt_nav_soc_to_confirm
+        battery.origin == DataOrigin.SIMULATED -> R.string.volt_nav_soc_simulated
+        battery.origin == DataOrigin.MANUAL -> R.string.volt_nav_soc_manual
+        battery.origin == DataOrigin.ESTIMATED -> R.string.volt_nav_soc_estimated
         else -> R.string.volt_nav_soc_measured
     }
 

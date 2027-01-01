@@ -12,6 +12,7 @@ fr/hexoria/volt/ev/obd/ObdWatchdog.kt
 fr/hexoria/volt/ev/packs/Ed25519.kt
 fr/hexoria/volt/ev/packs/Offline.kt
 fr/hexoria/volt/ev/search/OnlineSearch.kt
+fr/hexoria/volt/ev/search/OnlineSearchConsent.kt  # uses OnlineSearchPolicy
 fr/hexoria/volt/ev/telemetry/CrashReportFiles.kt
 fr/hexoria/volt/ev/telemetry/CrashReportSender.kt
 fr/hexoria/volt/ev/telemetry/CrashSendOutcome.kt
@@ -41,3 +42,7 @@ fr/hexoria/volt/ev/voice/natural/NaturalPack.kt
 fr/hexoria/volt/ev/voice/natural/NaturalPacks.kt
 fr/hexoria/volt/ev/voice/natural/SafeTensors.kt
 fr/hexoria/volt/ev/voice/natural/UnigramTokenizer.kt
+fr/hexoria/volt/ev/tables/DataTable.kt
+fr/hexoria/volt/ev/tables/TableManifest.kt
+fr/hexoria/volt/ev/tables/TableStore.kt
+fr/hexoria/volt/ev/tables/TableUpdate.kt

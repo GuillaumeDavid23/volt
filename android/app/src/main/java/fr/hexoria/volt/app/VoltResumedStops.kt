@@ -1,6 +1,8 @@
 package fr.hexoria.volt.app
 
+import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.PlannerPreferences
+import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.trip.Pruned
 import fr.hexoria.volt.ev.trip.TripKey
 import fr.hexoria.volt.ev.trip.TripSnapshot
@@ -28,6 +30,15 @@ internal object VoltResumedStops {
         checked = null
     }
 
+    /**
+     * What [read] says of the level, once the way driven with VoltNav closed is known: what the trip had left then,
+     * less the route rebuilt from here to the same place.
+     */
+    fun <T> onRoute(corridor: RouteCorridor, read: () -> T): T {
+        resuming?.remainingKm?.let { VoltSetup.estimate.wayDriven(it - corridor.lengthKm) }
+        return read()
+    }
+
     /** The trip whose stops are to be checked for [key]; null when the trip is planned as usual. */
     fun take(key: TripKey): TripSnapshot? {
         val trip = resuming ?: checked?.takeIf { (trip, before) -> key.furtherOn(before) && onRoute(trip) }?.first
@@ -45,9 +56,9 @@ internal object VoltResumedStops {
      * What the check of a resumed trip takes off its route: a charge the driver saw planned goes only when the arrival
      * is well above the reserve without it, as the level may be a few points off by now.
      */
-    fun spared(pruned: Pruned, prefs: PlannerPreferences): Pruned {
+    fun spared(pruned: Pruned, planned: List<ChargeStop>, prefs: PlannerPreferences): Pruned {
         val clearly = pruned.check.arrivalSocPercent >= prefs.arrivalMinSocPercent + CLEAR_POINTS
-        return if (checking && pruned.changed && !clearly) pruned.copy(removed = emptyList()) else pruned
+        return if (checking && pruned.changed && !clearly) pruned.sparing(planned) else pruned
     }
 
     /** Twice what a typed level may drift by before it is asked again. */

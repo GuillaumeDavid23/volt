@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Motorway areas announced on a long trip (VoltMotorwayAreas). -->
+  <string name="volt_area_setting">Announce motorway service areas</string>
+  <string name="volt_area_setting_summary">On a long trip, with what the map knows there: charging, food, fuel, toilets</string>
+  <string name="volt_area_services">Service area</string>
+  <string name="volt_area_rest">Rest area</string>
+  <string name="volt_area_banner">%1$s · %2$s</string>
+  <string name="volt_area_spoken">%1$s in %2$d kilometres</string>
+  <string name="volt_area_spoken_with">%1$s in %2$d kilometres, with %3$s</string>
+  <string name="volt_area_and">%1$s and %2$s</string>
+  <string name="volt_area_charge">charging</string>
+  <string name="volt_area_food">food</string>
+  <string name="volt_area_fuel">fuel</string>
+  <string name="volt_area_toilets">toilets</string>
+</resources>

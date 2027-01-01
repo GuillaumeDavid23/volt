@@ -6,6 +6,7 @@ import android.content.ContextWrapper
 import android.view.View
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
+import app.organicmaps.R
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
 import fr.hexoria.volt.app.ui.VoltDepartureSheet
@@ -14,6 +15,8 @@ import fr.hexoria.volt.app.ui.VoltRouteSummary
 import fr.hexoria.volt.app.ui.VoltTripQuestionSheet
 import fr.hexoria.volt.app.ui.VoltTripQuestionSheet.Shown
 import fr.hexoria.volt.app.ui.VoltTurnedForm
+import fr.hexoria.volt.ev.ChargerNames
+import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.charge.MealKind
 import fr.hexoria.volt.ev.trip.OnSiteCharge
 import fr.hexoria.volt.ev.trip.PlannedDeparture
@@ -41,10 +44,10 @@ object VoltTripQuestions {
     /** What is known of the trip on screen, which takes this many seconds to drive; replaced by JVM tests. */
     internal var known: (Context, Double) -> TripQuestions.Trip = ::trip
 
-    /** Chargers of the plan on screen, name by id; null while there is no finished plan. Replaced by JVM tests. */
-    internal var chargers: () -> Map<String, String>? = {
+    /** Chargers of the plan on screen; null while there is no finished plan. Replaced by JVM tests. */
+    internal var chargers: () -> List<ChargingStation>? = {
         (VoltTripPrep.state() as? PrepState.Ready)?.let { ready ->
-            ready.plan?.stops.orEmpty().associate { it.stationOnRoute.station.run { id to name } }
+            ready.plan?.stops.orEmpty().map { it.stationOnRoute.station }
         }
     }
 
@@ -102,7 +105,7 @@ object VoltTripQuestions {
         private var context: Context? = null
 
         /** The chargers planned before the driver spoke of the destination; null when none had been worked out. */
-        private var before: Map<String, String>? = null
+        private var before: List<ChargingStation>? = null
 
         fun open(activity: Activity): View? {
             val opened = VoltTripQuestionSheet(activity, this)
@@ -147,8 +150,12 @@ object VoltTripQuestions {
             val old = before ?: return end()
             if (working) return sheet.show(Shown.Wait)
             val now = chargers() ?: return end()
-            if (now.keys == old.keys) return end()
-            sheet.show(Shown.Changed(now.values.toList(), old.values.toList()))
+            if (now.map { it.id }.toSet() == old.map { it.id }.toSet()) return end()
+            sheet.show(Shown.Changed(names(now), names(old)))
+        }
+
+        private fun names(stations: List<ChargingStation>): List<String> = stations.map {
+            ChargerNames.readable(it) ?: context?.getString(R.string.volt_charger_generic_name).orEmpty()
         }
 
         private fun shown(ctx: Context, question: TripQuestion): Shown = when (question) {
@@ -161,7 +168,10 @@ object VoltTripQuestions {
 
             TripQuestion.MEAL -> Shown.Meal(VoltMealBreak.last(ctx))
 
-            TripQuestion.ARRIVAL -> Shown.Arrival(VoltNavTrip.destinationName().orEmpty())
+            TripQuestion.ARRIVAL -> {
+                val place = VoltNavTrip.destinationName().orEmpty()
+                if (VoltDestinationCharge.isTown(ctx)) Shown.WayBack(place) else Shown.Arrival(place)
+            }
 
             TripQuestion.AFTER -> Shown.After
         }
@@ -198,6 +208,9 @@ object VoltTripQuestions {
 
         override fun arrival(charge: OnSiteCharge) =
             answered(TripQuestion.ARRIVAL) { VoltDestinationCharge.answer(it, charge) }
+
+        override fun wayBack(returns: Boolean) =
+            answered(TripQuestion.ARRIVAL) { VoltDestinationCharge.answerWayBack(it, returns) }
 
         override fun after(returns: Boolean, aroundKm: Int) =
             answered(TripQuestion.AFTER) { VoltDestinationCharge.answerAfter(it, returns, aroundKm) }

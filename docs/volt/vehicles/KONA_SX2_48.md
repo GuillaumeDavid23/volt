@@ -47,10 +47,12 @@ Toutes les valeurs sont **côté batterie**.
 |---|---|---|---|---|
 | A | ev-database.org, car 1829 (Kona Electric 48 kWh MY24-25), « Real Range » | autoroute : 110 km/h constants ; doux : 23 °C sans clim ; froid : −10 °C avec chauffage | autoroute 179 doux / 236 froid ; ville 111 / 167 ; mixte 142 / 198 | **estimation** du modèle d'ev-database, pas une mesure. Côté batterie : 48,4 kWh ÷ 270 km = 179 ; WLTP 128 Wh/km véhicule, 146 au réseau |
 | B | fdrive.cz, « Zaostřeno na spotřebu », Kona **65 kWh** 2023, jantes 19" (publié le 18/12/2023) | 8 à 14 °C (≈ 13 °C sur la boucle), chaque vitesse dans les deux sens et moyennée, ordinateur de bord | 146,5 (90 km/h), 181,5 (110), 218,5 (130) ; ville 162 | **mesuré** (affichage de la voiture). Même carrosserie que le 48 kWh, mais 1 773 kg (ev-database car 1830) et jantes 19" : comparé avec la masse 1 773 kg |
+| C | Caradisiac, Kona **48 kWh** 2023 | 16 °C, presque sans vent, habitacle à 20 °C, limiteur | 210 (120 km/h), 230 (130) ; route à 80 km/h 158 au plus, ville 140 | **mesuré** (méthode de lecture non précisée) |
 
 Non retenus : les essais de Bjørn Nyland sur le Kona (133 / 189 Wh/km à 90 / 120 km/h l'été, 195 / 256 l'hiver,
 tbtp-ev.github.io) portent sur la **1re génération** 64 kWh (autre carrosserie, Cd non confirmé) : pas comparables.
-Aucun essai à vitesse constante du Kona 48 kWh de 2e génération n'a été trouvé.
+La référence C (29/12/2026) est le seul essai trouvé du Kona 48 kWh de 2e génération : le modèle y est à moins de
+5 % sur autoroute.
 
 ## 4. Modèle contre références
 
@@ -110,5 +112,6 @@ chaleur.
 - ev-database.org, Hyundai Kona Electric 65 kWh (MY24-25), car 1830 : https://ev-database.org/car/1830/Hyundai-Kona-Electric-65-kWh (masse 1 773 kg)
 - fdrive.cz, essai Kona 65 kWh (18/12/2023) :
   https://fdrive.cz/clanky/test-realna-spotreba-elektromobilu-hyundai-kona-electric-zaostreno-na-spotrebu-11634
+- Caradisiac, mesures d'autonomie du Kona 48 kWh 2023 : https://www.caradisiac.com/hyundai-kona-48-kwh-2023-nos-mesures-d-autonomie-la-ville-son-dada-205406.htm
 - evkx.net, courbe de charge Kona Standard Range (estimation) : https://evkx.net/es/models/hyundai/kona/kona_standard_range/chargingcurve/
 - TBTP (essais Bjørn Nyland), Kona 1re génération, non comparable : https://tbtp-ev.github.io/hyundai-kona.html

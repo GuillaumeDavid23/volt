@@ -1,0 +1,54 @@
+# The price of the tolls in the details of the trip on the screen, with where it comes from: SAID.
+# CLASS: another toll class is then chosen among the prices of the vehicle, and a route must cost THEN.
+appId: fr.hexoria.volt.debug
+name: Detail of the tolls
+tags: [reroute]
+env:
+  CLASS: ${CLASS || ""}
+---
+- scrollUntilVisible:
+    element:
+      id: volt_trip_more
+    direction: DOWN
+    timeout: 40000
+- runFlow:
+    when:
+      visible: ^(Plus de détails|More details)$
+    commands:
+      - tapOn:
+          id: volt_trip_more
+- scrollUntilVisible:
+    element:
+      id: volt_trip_set_prices
+    direction: DOWN
+    timeout: 40000
+- waitForAnimationToEnd
+- takeScreenshot: ${NAME + '-detail'}
+- assertVisible:
+    id: volt_trip_prices
+    text: ${SAID}
+- runFlow:
+    when:
+      true: ${CLASS != ''}
+    commands:
+      - tapOn:
+          id: volt_trip_set_prices
+      - scrollUntilVisible:
+          element:
+            text: ^(Classe [125]|Inconnue|Class [125]|Unknown) ?:.*
+          direction: DOWN
+          timeout: 30000
+      - tapOn: ^(Classe [125]|Inconnue|Class [125]|Unknown) ?:.*
+      - waitForAnimationToEnd
+      - tapOn: ${'^(Classe|Class) ' + CLASS + ' ?:.*'}
+      - waitForAnimationToEnd
+      - takeScreenshot: ${NAME + '-class'}
+      - tapOn:
+          id: android:id/button1
+      - waitForAnimationToEnd
+      - scrollUntilVisible:
+          element:
+            text: ${THEN}
+          direction: UP
+          timeout: 60000
+      - takeScreenshot: ${NAME + '-then'}

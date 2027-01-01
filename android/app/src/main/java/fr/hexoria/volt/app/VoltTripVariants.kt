@@ -28,14 +28,23 @@ internal object VoltTripVariants {
         return before.finish == asked.finish && before.routing != asked.routing
     }
 
+    /** The driver changed what matters to them: the choice is made again, whatever was picked before. */
+    fun preferencesChanged() {
+        VoltPreferredRoute.forget()
+        considerPreferred()
+    }
+
     /** Shows the route that beats the active one once charging is counted ([VoltPreferredRoute]). */
     fun considerPreferred() {
         val prep = VoltTripPrep.prep
         if (prep.state !is PrepState.Ready) return
+        // The smart planner judges the whole price: asked again once the tolls being worked out are known.
+        VoltTolls.whenReady(this) { considerPreferred() }
         val better = VoltPreferredRoute.toShow(prep.key, VoltTripPrep.options) ?: return
         VoltTripPrep.main.post {
             val current = better.id.generation == VoltTripPrep.options.generation
             if (!current || !VoltTripPrep.stillAsked(prep.state.generation)) return@post
+            VoltPreferredRoute.showing(better.variant)
             VoltTripPrep.select(better)
             VoltTripPrep.appContext?.let(VoltPreferredRoute::tell)
         }

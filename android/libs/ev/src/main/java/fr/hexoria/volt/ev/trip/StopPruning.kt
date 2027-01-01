@@ -10,7 +10,11 @@ import fr.hexoria.volt.ev.TripConditions
 import fr.hexoria.volt.ev.VehicleProfile
 import kotlin.math.floor
 
-/** What [StopPruning.prune] kept, in route order, and what it took off. */
+/**
+ * What [StopPruning.prune] kept, in route order, and what it took off. A last stop that must stay for less than
+ * [TopUpChoice.MAX_POINTS] adds enough to be worth it, as in a new plan: the stops of a trip taken up come back without
+ * what the plan made of them, and 23 % announced on arriving became 15 %.
+ */
 data class Pruned(
     val kept: List<ChargeStop>,
     val keptKm: List<Double>,
@@ -21,6 +25,21 @@ data class Pruned(
     val topUp: TopUpChoice? = null,
 ) {
     val changed: Boolean get() = removed.isNotEmpty()
+
+    /** The stops to check when the route keeps all of [planned]. */
+    fun onRouteOf(planned: List<ChargeStop>): List<ChargeStop> = if (changed) planned else kept
+
+    /**
+     * Nothing taken off [planned] after all: a stop the check gave nothing to do gets a charge worth stopping for, or
+     * the trip would show one of 0 minutes and lose what it announced on arriving.
+     */
+    fun sparing(planned: List<ChargeStop>): Pruned {
+        val gone = removed.map { it.stationOnRoute.station.id }.toSet()
+        val all = planned.map {
+            if (it.stationOnRoute.station.id in gone) it.copy(atLeastPoints = TopUpChoice.SAFETY_POINTS) else it
+        }
+        return copy(kept = all, removed = emptyList(), topUp = null)
+    }
 }
 
 /**
@@ -77,7 +96,12 @@ object StopPruning {
         val without = last?.takeIf { onlyForReserve(it, current.legs.last().km, prefs) }
             ?.let { check(kept.dropLast(1), keptKm.dropLast(1)) }
             ?.takeIf { arrivesWithMargin(it, current, prefs) }
-            ?: return Pruned(kept, keptKm, removed, current)
+            ?: return Pruned(
+                neverForNothing(worthStopping(kept, last, prefs), current, isKept),
+                keptKm,
+                removed,
+                current,
+            )
         return Pruned(
             kept.dropLast(1),
             keptKm.dropLast(1),
@@ -88,6 +112,24 @@ object StopPruning {
         )
     }
 
+    /** The planner's rule for a charge of a point or two that cannot be skipped; [last] is null for a driver's stop. */
+    private fun worthStopping(kept: List<ChargeStop>, last: Leg?, prefs: PlannerPreferences): List<ChargeStop> {
+        if (last == null || prefs.strictArrivalReserve || prefs.keepLastTopUp == true) return kept
+        val stop = kept.last()
+        if (stop.atLeastPoints > 0 || last.chargedPoints !in EPSILON..<TopUpChoice.MAX_POINTS) return kept
+        return kept.dropLast(1) + stop.copy(atLeastPoints = TopUpChoice.SAFETY_POINTS)
+    }
+
+    /**
+     * A stop that charges nothing and still cannot go: the two legs hold by themselves, but the estimate is too
+     * uncertain for the way in one go. The charge that makes it sure is worth more than 0 minutes there.
+     */
+    private fun neverForNothing(kept: List<ChargeStop>, check: PlanCheckResult, isKept: (ChargeStop) -> Boolean) =
+        kept.mapIndexed { i, stop ->
+            val nothing = check.legs[i].chargedPoints < EPSILON && stop.atLeastPoints <= 0 && !isKept(stop)
+            if (nothing) stop.copy(atLeastPoints = TopUpChoice.SAFETY_POINTS) else stop
+        }
+
     private fun onlyForReserve(last: Leg, kmBeforeArrival: Double, prefs: PlannerPreferences): Boolean =
         TopUpChoice.skipped(last.chargedPoints, kmBeforeArrival) && !prefs.strictArrivalReserve &&
             prefs.keepLastTopUp != true
@@ -95,8 +137,9 @@ object StopPruning {
     /** Going on directly still keeps the margin of a charger, and falls no shorter at the stops before. */
     private fun arrivesWithMargin(after: PlanCheckResult, before: PlanCheckResult, prefs: PlannerPreferences): Boolean {
         val leg = after.legs.last()
+        val reserve = prefs.legReservePercent(prefs.stationMinSocPercent, leg.spreadPercent, after.legs.size == 1)
         return after.feasible && after.shortfalls.stopPercent <= before.shortfalls.stopPercent + EPSILON &&
-            leg.socArrival >= prefs.reservePercent(prefs.stationMinSocPercent, leg.spreadPercent)
+            leg.socArrival >= reserve
     }
 
     private fun choice(

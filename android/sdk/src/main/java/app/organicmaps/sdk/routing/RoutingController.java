@@ -240,6 +240,10 @@ public class RoutingController
 
   private final RoutingProgressListener mRoutingProgressListener = progress ->
   {
+    // VoltNav: the route is on screen, the router searches the others: no bar moves, and the host would draw the whole
+    // plan again at each step.
+    if (mBuildState == BuildState.BUILT)
+      return;
     mLastBuildProgress = (int) progress;
     updateProgress();
   };

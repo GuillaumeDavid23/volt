@@ -111,9 +111,13 @@ object VoltWeather {
         return if (isOnline(context)) source else context.getString(R.string.volt_weather_source_offline, source)
     }
 
-    /** Fetches the cells of [corridor] that are missing or older than 2 h, then updates the model. */
+    /**
+     * Fetches the cells of [corridor] that are missing or older than 2 h, then updates the model. [onNew] is told, on
+     * the worker, only when a forecast came.
+     */
     @JvmStatic
-    fun refresh(context: Context, corridor: RouteCorridor) {
+    @JvmOverloads
+    fun refresh(context: Context, corridor: RouteCorridor, onNew: () -> Unit = {}) {
         val app = context.applicationContext
         appContext = app
         if (!isOnline(app)) return
@@ -131,6 +135,7 @@ object VoltWeather {
             }
             if (fetched > 0) runCatching { File(app.filesDir, FILE_NAME).writeText(store.serialize(now)) }
             publish(store)
+            if (fetched > 0) onNew()
         }
     }
 

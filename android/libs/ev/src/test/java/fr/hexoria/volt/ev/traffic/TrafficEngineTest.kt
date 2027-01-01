@@ -423,10 +423,12 @@ class TrafficEngineTest {
         var notModified = false
         var override: HttpResponse? = null
         val etags = ArrayList<String?>()
+        val urls = ArrayList<String>()
 
         override fun get(url: String, etag: String?, maxBytes: Int): HttpResponse {
             if (offline) throw IOException("offline")
             etags += etag
+            urls += url
             override?.let { return it }
             if (notModified && etag != null) return HttpResponse(HttpResponse.NOT_MODIFIED, null, etag)
             val name = when {
@@ -463,6 +465,17 @@ class TrafficEngineTest {
         assertEquals(t0, times.changedAtMs)
         assertEquals(FreshnessPolicy.Age.STALE, FreshnessPolicy().eventsAge(times.referenceMs, later))
         assertTrue(http.etags.contains("\"datex2_situations_sample.xml\""))
+    }
+
+    @Test
+    fun aSpeedsOnlyProviderNeverAsksForTheEvents() {
+        val http = FakeHttp()
+        val update = BisonFuteDirProvider(eventsUrl = null).refresh(http, InMemoryTrafficStore(), t0)
+        assertTrue(update.snapshot!!.events.isEmpty())
+        assertNull(update.snapshot!!.eventsFeed)
+        assertFalse(update.snapshot!!.speeds.isEmpty())
+        assertEquals(setOf("MB631.B8"), update.speedLocations.keys)
+        assertTrue(http.urls.none { it.endsWith("content.xml") })
     }
 
     @Test

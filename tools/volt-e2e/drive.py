@@ -4,8 +4,28 @@
   drive.py go KM      that many kilometres further, one fix a second, 600 m apart (a two hour trip in five minutes)
   drive.py exit       to the next motorway exit, then through it at real speed, with captures of the screen
   drive.py miss       to the next motorway exit, then straight on: a new route must come from where the car is
+  drive.py plan [kept]     notes the charging stops ahead, there must be one; kept: they are those noted
+  drive.py via N      at least N stops of any kind are ahead on the route
+  drive.py cruise MIN MIN minutes at the speed the phone reads: the levels ahead must follow the level now
+  drive.py drain PCT [M/S [S]]  so fast (430 km/h by default) that the battery falls to PCT in minutes: its
+                      level must be said all along,
+                      and the levels ahead never climb back to those of the plan. S: parked that many seconds at the
+                      first charging stop, no charge started: no level may be told ahead until the car drives on
+  drive.py axis       notes the route, before a stop is added to it
+  drive.py added      a charging stop was added since: the levels at it and at the end are said, its way off the route
+  drive.py rerouted [no]  the route is another one than that noted, the guidance going on; no: still the same one
+  drive.py alert MIN  within MIN minutes at that speed, the driver is told that the battery may not be enough
+  drive.py levels [lower|same]  notes the battery levels said; lower: now and at the next stop went down since;
+                      same: none moved by more than 2 points since, the car standing still
+  drive.py arrival PCT BY  the level said at the end is PCT, BY points apart at most, without a charge ahead
+  drive.py charging   the charge is still open, and its stop is behind
+  drive.py leave      notes the way left, before the app is killed
+  drive.py resumed    the way left is the one noted, once the trip is resumed
+  drive.py charge [M] to the next charging stop, then parked M metres before it, with the battery levels said on the way
+  drive.py walk M     the phone carried M metres away on foot and back, the car staying at its charger
   drive.py arrive     to the destination, the last kilometre at real speed: the guidance must end by itself
 
+VOLT_REAL=yes: go, charge and arrive at the speed the route counts on, 130 km/h at most; the speed said agrees with it.
 The route is the one of the app (VoltScenarioReceiver, debug build), so any map, vehicle or variant can be driven. Needs
 gps.sh started. Results in $VOLT_OUT/summary.txt, what the guidance said in $VOLT_OUT/drive.tsv. Exit 1 on a failure.
 """
@@ -28,10 +48,25 @@ GPS = Path(os.environ.get("VOLT_GPS_STATE")
 FAST_M, FAST_KT = 600, 70
 ROAD_MPS = 28  # about 100 km/h, on an exit or missing it
 TOWN_MPS = 12
+# The distance driven agrees with the speed said: the energy counted is then the one of the way driven.
+REAL = os.environ.get("VOLT_REAL") == "yes"
+REAL_MPS, REAL_LATE_S = 36, 3  # 130 km/h; a slow answer of the app is not made up for in one leap
+KT_PER_MPS = 1.944
+DRAIN_MPS, DRAIN_M, CLIMB_POINTS = 120, 72000, 8
+SHORT_BATTERY = re.compile("batterie risque de ne pas suffire|battery may not", re.I)  # volt_a6_ask_risk
+PACE_M, NEW_ROUTE_S = 2000, 60
+SAME_POINTS = 2
+OTHER_ROUTE_M, KEPT_S = 500, 20
+UNKNOWN_LIMIT_MPS = 19  # 70 km/h
+DRIFT_POINTS = 3  # what the level planned may move by on a way driven as planned
+WALK_MPS = 1.2
 MISSED_MPS = 12  # in heavy traffic: the straight line it is given must stay on a motorway that bends
 SLOW_BEFORE_EXIT_M = 1300
 REROUTE_S = 120
 LEFT_LEAP_M = 20_000  # a detour adds some, the whole route much more
+LEFT_ROUNDING_M = 2_000  # a long distance is said to the kilometre
+LEFT_FILE, STOPS_FILE, LEVELS_FILE = "left-before.txt", "stops-before.json", "levels-before.json"
+AXIS_FILE, ADDED_S, UNKNOWN_AFTER_S = "route-before.json", 90, 5
 LATE_M = SLOW_BEFORE_EXIT_M + 4 * FAST_M  # what a late answer can hide
 SETTLE_FIXES = 10
 SHOTS_M = (1000, 500, 250, 100)
@@ -99,6 +134,23 @@ def problem(said, left_m):
     return None
 
 
+def percent(text):
+    """The level in « ≈ 14 % », NaN without any: no comparison holds then."""
+    found = re.search(r"(\d+)\s?%", text)
+    return int(found[1]) if found else math.nan
+
+
+def cruising_speed(limit_mps):
+    """Metres per second of a car that follows the limit told; on a road without one, those of an open road."""
+    return limit_mps if limit_mps and limit_mps > 0 else UNKNOWN_LIMIT_MPS
+
+
+def received_speed():
+    """Metres per second, as the phone got them: the unit the emulator gives to « geo fix » is not told."""
+    found = re.search(r"Location\[gps [^]]*? vel=([\d.]+)", adb("shell", "dumpsys", "location").decode(errors="replace"))
+    return float(found[1]) if found else 0.0
+
+
 def adb(*args, **kwargs):
     return subprocess.run(["adb", *args], capture_output=True, timeout=60, check=False, **kwargs).stdout
 
@@ -119,7 +171,9 @@ def guidance():
 def app_route():
     if ask("route") in ("", "0"):
         return None
-    text = adb("exec-out", "run-as", PKG, "cat", ROUTE_FILE).decode()
+    # run-as only opens a debug build; the delivered one is read as root, on the emulator.
+    reader = ["run-as", PKG, "cat", ROUTE_FILE] if PKG.endswith(".debug") else ["cat", f"/data/data/{PKG}/{ROUTE_FILE}"]
+    text = adb("exec-out", *reader).decode()
     points = [tuple(map(float, line.split())) for line in text.splitlines() if line.strip()]
     return Route(points) if len(points) > 1 else None
 
@@ -143,9 +197,12 @@ class Drive:
             raise SystemExit(not say("FAIL", "drive: the app has no route to follow"))
         lat, lon = (GPS / "pos").read_text().split()[:2]
         self.m, off = self.route.nearest((float(lat), float(lon)))
-        self.wrong, self.said = 0, {}
-        self.t0 = time.time()
+        self.wrong, self.said, self.paced = 0, {}, []
+        self.t0 = self.last = time.time()
         if off > 1000:
+            shot("route-away")
+            begins = metres(self.route.points[0], (float(lat), float(lon)))
+            say("INFO", f"the route: {self.route.length / 1000:.1f} km, begins {begins:.0f} m from the car")
             raise SystemExit(not say("FAIL", f"drive: the route is {off / 1000:.1f} km away from the car"))
 
     def fix(self, place, speed_kt):
@@ -166,6 +223,16 @@ class Drive:
         turn = self.said.get("turn_m", -1)
         if turn >= 0:  # in town, a fast step would jump over a turn, or over a charging stop
             by_m = min(by_m, max(turn / 2, ROAD_MPS))
+        # The turn told next to a stop is already the one after it: the car would leap over a stop it never reached.
+        here = self.route.place(self.m)
+        for stop in self.said.get("stops", []):
+            if not stop["passed"]:
+                by_m = min(by_m, max(metres(here, (stop["lat"], stop["lon"])) / 2, ROAD_MPS))
+        now = time.time()
+        late, self.last = min(max(now - self.last, 1.0), REAL_LATE_S), now
+        if REAL and by_m > 0:
+            by_m = min(by_m, self.pace() * late)
+            speed_kt = by_m / late * KT_PER_MPS
         self.m = min(self.m + by_m, self.route.length)
         self.fix(self.route.place(self.m), speed_kt)
         wrong = problem(self.said, self.route.length - self.m)
@@ -180,8 +247,22 @@ class Drive:
             return False
         return True
 
+    def pace(self):
+        """Metres per second the route counts on, from its time left over the last kilometres: the energy of the plan is
+        the one of that speed, and a car kept at the limit uses more."""
+        left_s, limit = self.said.get("left_s", 0), self.said.get("limit_mps", 0)
+        if self.paced and left_s > self.paced[-1][1] + NEW_ROUTE_S:
+            self.paced = []  # another route
+        self.paced = [p for p in self.paced if self.m - p[0] <= PACE_M] + [(self.m, left_s)]
+        (m, s) = self.paced[0]
+        if self.m - m < PACE_M / 2 or s <= left_s:
+            return min(REAL_MPS, limit if limit > 0 else ROAD_MPS)
+        return min(REAL_MPS, max(TOWN_MPS / 2, (self.m - m) / (s - left_s)))
+
     def go(self, km):
         end = min(self.m + km * 1000, self.route.length - 1500)
+        if not self.step(0, FAST_KT):  # the turn and the stop ahead, before the first fast step
+            return False
         while self.m < end:
             if not self.step(min(FAST_M, end - self.m), FAST_KT):
                 return False
@@ -237,11 +318,14 @@ class Drive:
             if not self.step(min(ROAD_MPS, at - 40 - self.m), ROAD_MPS * 1.944):
                 return False
         old, begun, left = self.route, time.time(), self.said.get("left_m", 0)
-        blind = 0
+        blind, unseen = 0, None
         for i in range(1, REROUTE_S):
             here = old.straight_on(at - 40, i * MISSED_MPS)
             self.fix(here, MISSED_MPS * 1.944)
-            blind += self.said.get("turn_m", -1) < 0
+            if self.said.get("turn_m", -1) < 0:
+                blind += 1
+                # The old route is dropped here: before, the car was still taken for being on it.
+                unseen = unseen or (time.time() - begun, i * MISSED_MPS - 40, old.nearest(here)[1])
             # Until the new route comes, the way left is the last one known, never the whole route.
             if self.said.get("left_m", left) > left + LEFT_LEAP_M:
                 shot("missed-exit-wrong-left")
@@ -256,6 +340,9 @@ class Drive:
                 more, after = (route.length - self.m - (old.length - at)) / 1000, time.time() - begun
                 if not self.guided_again():
                     return False
+                if unseen:
+                    say("INFO", f"missed exit: seen after {unseen[0]:.0f} s and {unseen[1]} m at {MISSED_MPS} m/s, "
+                                f"{unseen[2]:.0f} m beside the old route; the rest is the calculation")
                 return say("PASS", f"missed exit: new route {after:.0f} s after, {more:+.1f} km, {blind} fixes "
                                    "without an instruction")
         shot("missed-exit-no-route")
@@ -271,6 +358,272 @@ class Drive:
                 return True
         shot("missed-exit-not-guided")
         return say("FAIL", f"missed exit: not guided on the new route, {wrong or 'no next turn'}")
+
+    def charge(self, before_m=0):
+        stops = [s for s in guidance().get("stops", []) if not s["passed"]]
+        if not stops:
+            return say("FAIL", "charge: no charging stop ahead on the route")
+        stop = stops[0]["lat"], stops[0]["lon"]
+        at, off = self.route.nearest(stop)
+        if off > 300:
+            return say("FAIL", f"charge: the route goes no closer than {off:.0f} m to the stop")
+        at -= before_m
+        levels = []
+        while self.m < at:
+            left = at - self.m
+            near = left <= SLOW_BEFORE_EXIT_M
+            by = min(TOWN_MPS, left) if near else min(FAST_M, left - SLOW_BEFORE_EXIT_M + 1)
+            if not self.step(by, TOWN_MPS * 1.944 if near else FAST_KT):
+                return False
+            now = [self.said.get(k) for k in ("now", "next", "dest")]
+            if not levels or levels[-1] != now:
+                levels.append(now)
+        say("INFO", "charge: levels now, at the stop, at the end: "
+                    + ", ".join("/".join(str(v).replace("\xa0", "") for v in line) for line in levels))
+        known = [line for line in levels if line[0] is not None]
+        lost = bool(known) and None in [line[0] for line in levels[levels.index(known[0]):]]
+        for _ in range(5):
+            self.fix(self.route.place(at), 0)
+        shot("charge-arrived")
+        if lost:
+            say("FAIL", f"charge: the level now was lost on the way, after {known[-1][0]}")
+        if self.said.get("state") != "navigating":
+            return say("FAIL", f"charge: the guidance stopped ({self.said.get('state')})")
+        passed = [s["passed"] for s in self.said.get("stops", []) if metres((s["lat"], s["lon"]), stop) < 5]
+        if passed != [True]:
+            if not before_m:
+                return say("FAIL", "charge: parked at the stop, it is not reached")
+            say("INFO", f"charge: parked {before_m:.0f} m before the stop, still ahead until the charge is started")
+        if len({line[0] for line in levels}) < 2:
+            return say("FAIL", f"charge: the level now never moved on the way ({levels[0][0]})")
+        return say("PASS", f"charge: arrived, parked {before_m:.0f} m before the stop")
+
+    def walk(self, m):
+        lat, lon = map(float, (GPS / "pos").read_text().split()[:2])
+        before, points = guidance(), self.route.points
+        steps = int(m / WALK_MPS)
+        away = [i * WALK_MPS for i in range(1, steps + 1)]
+        for d in away + [m] * 20 + away[::-1] + [0] * 5:
+            self.fix((lat - d / 111_320, lon), 0 if d in (0, m) else WALK_MPS * 1.944)
+            if self.said.get("state") != "navigating":
+                return say("FAIL", f"walk: the guidance stopped {d:.0f} m away")
+            if self.said.get("charging") != before.get("charging"):
+                return say("FAIL", f"walk: the charge was closed {d:.0f} m away")
+        shot("walk-back")
+        if app_route().points != points:
+            return say("FAIL", "walk: the route was worked out again while the car was parked")
+        return say("PASS", f"walk: {m:.0f} m on foot and back, same route, still charging")
+
+    def via(self, count):
+        self.fix(self.route.place(self.m), 0)
+        ahead = self.said.get("via", 0)
+        return say("PASS" if ahead >= int(count) else "FAIL", f"via: {ahead} stop(s) ahead on the route")
+
+    def plan(self, kept=""):
+        self.fix(self.route.place(self.m), 0)
+        stops = [[s["lat"], s["lon"]] for s in self.said.get("stops", []) if not s["passed"]]
+        noted = OUT / STOPS_FILE
+        if kept:
+            before = json.loads(noted.read_text())
+            if [[round(x, 4) for x in s] for s in stops] != [[round(x, 4) for x in s] for s in before]:
+                return say("FAIL", f"plan: charging stops {before} before, {stops} now")
+            return say("PASS", f"plan: the {len(stops)} charging stop(s) ahead are kept")
+        noted.write_text(json.dumps(stops))
+        return say("PASS" if stops else "FAIL", f"plan: {len(stops)} charging stop(s) ahead")
+
+    def levels(self, since=""):
+        for _ in range(4):  # the panel is written again every second or two
+            self.fix(self.route.place(self.m), 0)
+        now = {k: str(self.said.get(k)).replace("\xa0", "") for k in ("now", "next", "dest")}
+        noted, text = OUT / LEVELS_FILE, "now {now}, next stop {next}, arrival {dest}".format(**now)
+        before = json.loads(noted.read_text()) if noted.exists() else {}
+        noted.write_text(json.dumps(now))
+        if not since:
+            return say("INFO", f"levels: {text}")
+        if since == "same":
+            # A level lost is a failure too: nan compares false. Without a stop left, "next" is a street both times.
+            street = math.isnan(percent(now["next"])) and math.isnan(percent(before["next"]))
+            moved = [k for k in now if not abs(percent(now[k]) - percent(before[k])) <= SAME_POINTS
+                     and not (k == "next" and street)]
+            return say("FAIL" if moved else "PASS", f"levels: {text}; before " + "/".join(before.values())
+                       + (f", moved: {', '.join(moved)}" if moved else ""))
+        stuck = [k for k in ("now", "next") if not percent(now[k]) < percent(before[k])]
+        return say("FAIL" if stuck else "PASS", f"levels: {text}; before " + "/".join(before.values())
+                   + (f", stuck: {', '.join(stuck)}" if stuck else ""))
+
+    def arrival(self, wanted, by):
+        """The level said at the end is the one [wanted], a few points apart, and no charge is ahead."""
+        for _ in range(4):
+            self.fix(self.route.place(self.m), 0)
+        level, ahead = percent(str(self.said.get("dest"))), [s for s in self.said.get("stops", []) if not s["passed"]]
+        right = abs(level - float(wanted)) <= float(by) and not ahead
+        text = f"arrival: {level} % said, {wanted} % planned, {len(ahead)} charge(s) ahead"
+        return say("PASS" if right else "FAIL", text)
+
+    def cruise(self, minutes):
+        """At the speed the phone reads and the road allows, as planned, unlike go: the energy counted is then the one
+        of the way driven."""
+        self.step(0, FAST_KT)
+        speed, seen, begun = received_speed(), [], time.time()
+        if not speed:
+            return say("FAIL", "cruise: the phone reads no speed")
+        last = begun
+        while last - begun < minutes * 60:
+            now = time.time()
+            pace = min(speed, cruising_speed(self.said.get("limit_mps")))
+            by, last = pace * (now - last), now
+            if not self.step(by, FAST_KT * pace / speed):
+                return False
+            levels = [percent(str(self.said.get(k))) for k in ("now", "next", "dest")]
+            if not seen or seen[-1] != levels:
+                seen.append(levels)
+        text = (f"cruise: {minutes:g} min at {speed * 3.6:.0f} km/h at most and within the limits, "
+                "levels now, at the stop, at the end: "
+                + ", ".join("/".join(map(str, line)) for line in seen))
+        # What is planned follows the level now, so on the way as planned neither moves much.
+        # Past the last stop "next" is a street, never a level.
+        said = [2] if all(math.isnan(line[1]) for line in seen) else [1, 2]
+        drift = [max(line[i] for line in seen) - min(line[i] for line in seen) for i in said]
+        steady = all(d <= DRIFT_POINTS for d in drift)  # false without a level: nan compares false
+        return say("PASS" if steady and seen[-1][0] < seen[0][0] else "FAIL", text)
+
+    def axis(self):
+        (OUT / AXIS_FILE).write_text(json.dumps(self.route.points))
+        return True
+
+    def added(self):
+        """The route goes through the stop the driver accepted, and nothing told ahead is unknown."""
+        before = Route([tuple(p) for p in json.loads((OUT / AXIS_FILE).read_text())])
+        ahead, begun = [], time.time()
+        while time.time() - begun < ADDED_S:
+            self.fix(self.route.place(self.m), 0)
+            ahead = [s for s in self.said.get("stops", []) if not s["passed"]]
+            levels = [percent(str(self.said.get(k))) for k in ("next", "dest")]
+            if ahead and not any(map(math.isnan, levels)):
+                break
+        shot("stop-added")
+        if not ahead:
+            return say("FAIL", f"added: no charging stop on the route after {ADDED_S} s")
+        off = before.nearest((ahead[0]["lat"], ahead[0]["lon"]))[1]
+        text = (f"added: {len(ahead)} charging stop(s), the first {off:.0f} m off the route before, "
+                f"{levels[0]} % there, {levels[1]} % at the end, after {time.time() - begun:.0f} s")
+        return say("FAIL" if any(map(math.isnan, levels)) else "PASS", text)
+
+    def rerouted(self, wanted="yes"):
+        """The driver took, or not, the other route proposed: the guidance follows the one they chose."""
+        before = Route([tuple(p) for p in json.loads((OUT / AXIS_FILE).read_text())])
+        away, begun = 0.0, time.time()
+        while time.time() - begun < (NEW_ROUTE_S * 2 if wanted == "yes" else KEPT_S):
+            self.fix(self.route.place(self.m), 0)
+            now = app_route()
+            away = max(before.nearest(p)[1] for p in now.points) if now else 0.0
+            if away > OTHER_ROUTE_M:
+                break
+        shot(f"rerouted-{wanted}")
+        text = (f"rerouted: {away:.0f} m at most from the route before, {self.said.get('left_m')} m left, "
+                f"{self.said.get('state')}, after {time.time() - begun:.0f} s")
+        right = self.said.get("state") == "navigating" and (away > OTHER_ROUTE_M) == (wanted == "yes")
+        return say("PASS" if right else "FAIL", text)
+
+    def parked(self, seconds):
+        """At a charger without a charge: how much was taken is not known, so no level may be told ahead."""
+        told, begun = [], time.time()
+        while time.time() - begun < seconds:
+            self.fix(self.route.place(self.m), 0)
+            line = [str(self.said.get(k)).replace("\xa0", " ") for k in ("now", "next", "dest")]
+            if time.time() - begun > UNKNOWN_AFTER_S and line not in told:
+                told.append(line)
+        shot("drain-parked")
+        known = [line for line in told if not all(math.isnan(percent(v)) for v in line[1:])]
+        return say("FAIL" if known else "PASS", f"parked {seconds:.0f} s at the charger, no charge: now, at the stop, "
+                   "at the end: " + ", ".join("/".join(line) for line in told))
+
+    def drain(self, floor, mps=DRAIN_MPS, park_s=0):
+        seen, best, begun, wrong = [], {}, time.time(), []
+        end = min(self.m + DRAIN_M, self.route.length - 5000)
+        park_at = math.inf
+        if park_s:
+            stops = [s for s in guidance().get("stops", []) if not s["passed"]]
+            if not stops:
+                return say("FAIL", "drain: no charging stop ahead to park at")
+            park_at = self.route.nearest((stops[0]["lat"], stops[0]["lon"]))[0]
+        while self.m < end:
+            self.m += mps
+            if self.m >= park_at:
+                self.m, park_at = park_at, math.inf
+                if not self.parked(park_s):
+                    wrong.append("parked")
+                continue
+            self.fix(self.route.place(self.m), mps * KT_PER_MPS)
+            if self.said.get("state") != "navigating":
+                return say("FAIL", f"drain: the guidance stopped ({self.said.get('state')})")
+            now = {k: percent(str(self.said.get(k))) for k in ("now", "next", "dest")}
+            if not seen or list(seen[-1].values()) != list(now.values()):
+                seen.append(now)
+            if math.isnan(now["now"]) and "lost" not in wrong and len(seen) > 1:
+                wrong.append("lost")
+                shot("drain-lost")
+            for k in ("next", "dest"):
+                if now[k] > best.get(k, math.inf) + CLIMB_POINTS and k not in wrong:
+                    wrong.append(k)
+                    shot(f"drain-{k}-climbs")
+                best[k] = min(best.get(k, math.inf), now[k])
+            if now["now"] <= float(floor):
+                break
+        shot("drain-end")
+        say("INFO", "drain: levels now, at the stop, at the end: "
+            + ", ".join("/".join(str(v) for v in line.values()) for line in seen))
+        low = seen[-1]["now"] <= float(floor)
+        text = "the level is said all along" if not wrong else (
+            ("the level now is lost; " if "lost" in wrong else "")
+            + "; ".join("a level told at the charger" if k == "parked" else f"{k} climbs back"
+                        for k in wrong if k != "lost"))
+        return say("PASS" if low and not wrong else "FAIL", f"drain: {text}, {seen[-1]['now']} % at last, "
+                   f"{time.time() - begun:.0f} s")
+
+    def alert(self, minutes):
+        self.step(0, FAST_KT)
+        speed, begun = received_speed(), time.time()
+        if not speed:
+            return say("FAIL", "alert: the phone reads no speed")
+        last = begun
+        while last - begun < minutes * 60:
+            told = str(self.said.get("question", "")).replace("\xa0", " ")
+            if SHORT_BATTERY.search(told):
+                shot("battery-alert")
+                return say("PASS", f"alert: « {told} » after {last - begun:.0f} s, {self.said.get('dest')} at the end")
+            now = time.time()
+            by, last = speed * (now - last), now
+            if not self.step(by, FAST_KT):
+                return False
+        shot("battery-alert-missing")
+        return say("FAIL", f"alert: nothing said in {minutes:g} min, {self.said.get('now')} now, "
+                   f"{self.said.get('dest')} at the end")
+
+    def charging(self):
+        self.fix(self.route.place(self.m), 0)
+        ahead = [s for s in self.said.get("stops", []) if not s["passed"]
+                 and metres((s["lat"], s["lon"]), self.route.place(self.m)) < 300]
+        if "charging" not in self.said:
+            return say("FAIL", "charging: no charge open any more")
+        return say("FAIL" if ahead else "PASS",
+                   "charging: still open" + (", but its stop is ahead again" if ahead else ", its stop is behind"))
+
+    def leave(self):
+        self.fix(self.route.place(self.m), 0)
+        if "left_m" not in self.said:
+            return say("FAIL", "leave: the guidance says nothing")
+        (OUT / LEFT_FILE).write_text(str(self.said["left_m"]))
+        return True
+
+    def resumed(self):
+        before = float((OUT / LEFT_FILE).read_text())
+        for _ in range(SETTLE_FIXES):
+            self.fix(self.route.place(self.m), 0)
+            now = self.said.get("left_m")
+            if now is not None and abs(now - before) <= LEFT_ROUNDING_M:
+                return say("PASS", f"resumed: {now / 1000:.0f} km left, {before / 1000:.0f} km before")
+        return say("FAIL", f"resumed: {self.said.get('left_m')} m left, {before:.0f} m before")
 
     def arrive(self):
         while self.route.length - self.m > 1000:
@@ -296,8 +649,19 @@ def main(args):
     what = args[0] if args else ""
     if what == "go":
         return drive.go(float(args[1]))
-    if what in ("exit", "miss", "arrive"):
-        return getattr(drive, what)()
+    if what == "charge":
+        return drive.charge(float(args[1]) if len(args) > 1 else 0)
+    if what == "cruise":
+        return drive.cruise(float(args[1]))
+    if what == "drain":
+        return drive.drain(args[1], *map(float, args[2:]))
+    if what == "alert":
+        return drive.alert(float(args[1]))
+    if what == "walk":
+        return drive.walk(float(args[1]))
+    if what in ("exit", "miss", "plan", "via", "levels", "axis", "added", "rerouted", "charging", "leave", "resumed",
+                "arrival", "arrive"):
+        return getattr(drive, what)(*args[1:])
     raise SystemExit(__doc__)
 
 

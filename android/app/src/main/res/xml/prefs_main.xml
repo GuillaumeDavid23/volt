@@ -75,7 +75,7 @@
               android:title="@string/pref_map_3d_title" />
             <SwitchPreferenceCompat
               android:key="@string/pref_auto_night_in_navigation"
-              android:title="@string/pref_auto_night_in_navigation_title" />
+              android:title="@string/volt_set_dark_guidance" />
           </androidx.preference.PreferenceCategory>
 
           <androidx.preference.PreferenceCategory
@@ -83,13 +83,13 @@
             android:title="@string/volt_section_screen">
             <SwitchPreferenceCompat
               android:key="@string/pref_keep_screen_on"
-              android:title="@string/enable_keep_screen_on"
-              android:summary="@string/enable_keep_screen_on_description"
+              android:title="@string/volt_set_screen_on"
+              android:summary="@string/volt_set_screen_on_note"
               android:defaultValue="false" />
             <ListPreference
               android:key="@string/pref_power_management"
-              android:title="@string/power_managment_title"
-              android:summary="@string/power_managment_description"
+              android:title="@string/volt_set_power"
+              android:summary="@string/volt_set_power_note"
               android:entries="@array/power_management_scheme"
               android:entryValues="@array/power_management_scheme_values" />
           </androidx.preference.PreferenceCategory>
@@ -122,8 +122,8 @@
         android:widgetLayout="@layout/volt_preference_chevron" />
       <SwitchPreferenceCompat
         android:key="@string/pref_show_on_lock_screen"
-        android:title="@string/enable_show_on_lock_screen"
-        android:summary="@string/enable_show_on_lock_screen_description"
+        android:title="@string/volt_set_lock_screen"
+        android:summary="@string/volt_set_lock_screen_note"
         android:defaultValue="true" />
     </androidx.preference.PreferenceCategory>
     <!-- 6.1: what is still being tried on the road, out of the way of the everyday settings. -->
@@ -226,7 +226,7 @@
       <Preference
         android:key="@string/pref_storage"
         android:title="@string/maps_storage"
-        android:summary="@string/maps_storage_summary"
+        android:summary="@string/volt_set_storage_note"
         android:widgetLayout="@layout/volt_preference_chevron" />
     </androidx.preference.PreferenceCategory>
 
@@ -245,15 +245,14 @@
               android:persistent="false" />
             <ListPreference
               android:key="@string/pref_map_appearance"
-              android:title="@string/pref_appearance_title"
+              android:title="@string/volt_set_light_dark"
               android:entries="@array/map_appearance" />
             <SwitchPreferenceCompat
               android:key="@string/pref_3d_buildings"
               android:title="@string/pref_map_3d_buildings_title" />
             <SwitchPreferenceCompat
               android:key="@string/pref_show_zoom_buttons"
-              android:title="@string/pref_zoom_title"
-              android:summary="@string/pref_zoom_summary" />
+              android:title="@string/pref_zoom_title" />
             <SwitchPreferenceCompat
               android:key="@string/pref_emulate_bad_external_storage"
               android:title="@string/setting_emulate_bad_storage"
@@ -281,12 +280,12 @@
               android:widgetLayout="@layout/volt_preference_chevron" />
             <SwitchPreferenceCompat
               android:key="@string/pref_transliteration"
-              android:title="@string/transliteration_title"
+              android:title="@string/volt_set_latin"
               android:defaultValue="false" />
             <ListPreference
               android:key="@string/pref_bookmarks_text_placement"
-              android:title="@string/bookmarks_text_placement_title"
-              android:summary="@string/bookmarks_text_placement_description"
+              android:title="@string/volt_set_place_names"
+              android:summary="@string/volt_set_place_names_note"
               android:entries="@array/bookmarks_text_placement_options"
               android:entryValues="@array/bookmarks_text_placement_values" />
           </androidx.preference.PreferenceCategory>
@@ -301,6 +300,14 @@
               android:widgetLayout="@layout/volt_preference_chevron" />
           </androidx.preference.PreferenceCategory>
   </androidx.preference.PreferenceScreen>
+
+  <Preference
+    android:key="volt_update_center"
+    android:icon="@drawable/ic_volt_set_updates"
+    android:title="@string/volt_center_title"
+    android:summary="@string/volt_center_entry"
+    android:persistent="false"
+    app:iconSpaceReserved="true" />
 
   <androidx.preference.PreferenceScreen
     android:key="volt_cat_privacy"
@@ -352,7 +359,7 @@
       <SwitchPreferenceCompat
         android:key="@string/pref_play_services"
         android:title="@string/google_play_services"
-        android:summary="@string/pref_use_google_play"
+        android:summary="@string/volt_set_location_note"
         android:defaultValue="true" />
       <SwitchPreferenceCompat
         android:key="volt_weather_online"
@@ -360,13 +367,25 @@
         android:title="@string/volt_weather_online_title"
         android:summary="@string/volt_weather_online_summary" />
       <SwitchPreferenceCompat
+        android:key="volt_online_search"
+        android:defaultValue="false"
+        android:title="@string/volt_online_search_title"
+        android:summaryOn="@string/volt_online_search_on"
+        android:summaryOff="@string/volt_online_search_off" />
+      <SwitchPreferenceCompat
+        android:key="volt_agenda"
+        android:defaultValue="true"
+        android:title="@string/volt_agenda_setting"
+        android:summaryOn="@string/volt_agenda_setting_on"
+        android:summaryOff="@string/volt_agenda_setting_off" />
+      <SwitchPreferenceCompat
         android:key="@string/pref_search_history"
         android:title="@string/search_history_title"
         android:defaultValue="true" />
       <Preference
         android:key="@string/pref_bookmarks_backup"
-        android:title="@string/bookmarks_backup_title"
-        android:summary="@string/bookmarks_backup_description"
+        android:title="@string/volt_set_backup"
+        android:summary="@string/volt_set_backup_note"
         android:persistent="false" />
     </androidx.preference.PreferenceCategory>
     <androidx.preference.PreferenceCategory
@@ -383,8 +402,8 @@
       android:title="@string/volt_section_network">
       <ListPreference
         android:key="@string/pref_use_mobile_data"
-        android:title="@string/mobile_data"
-        android:summary="@string/mobile_data_description"
+        android:title="@string/volt_set_note_images"
+        android:summary="@string/volt_set_note_images_note"
         android:entries="@array/mobile_data_options"
         android:entryValues="@array/mobile_data_options_values" />
     </androidx.preference.PreferenceCategory>

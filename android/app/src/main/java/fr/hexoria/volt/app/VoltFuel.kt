@@ -7,6 +7,7 @@ import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.cost.TariffDefaults
+import fr.hexoria.volt.ev.energy.EnergyEnvironment
 import fr.hexoria.volt.ev.energy.FuelModel
 import fr.hexoria.volt.ev.energy.TripEnergyOutlook
 import fr.hexoria.volt.ev.energy.TripEnergyPlanner
@@ -18,6 +19,7 @@ import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.garage.Sourced
 import fr.hexoria.volt.ev.range.FuelSample
 import fr.hexoria.volt.ev.range.RangeEstimator
+import fr.hexoria.volt.ev.smart.FuelStudy
 
 /**
  * Fuel side of the active vehicle for every screen (phone, Android Auto): the tank it was last given, followed while
@@ -52,9 +54,18 @@ object VoltFuel {
     ): TripEnergyOutlook? {
         val vehicle = VoltGarage.selected(context)?.takeIf { it.powertrain.burnsFuel } ?: return null
         val route = segments?.takeIf { it.isNotEmpty() } ?: return null
-        val percent = if (followed(vehicle)) VoltVehicle.freshBattery()?.socPercent else null
-        return planner(context, vehicle).outlook(route, level(context), percent)
+        return planner(context, vehicle).outlook(route, level(context), percent(vehicle))
     }
+
+    /** The same car leaving at [departMs], with the forecast of those hours; it may then work on any thread. */
+    internal fun study(context: Context, departMs: Long): FuelStudy? {
+        val vehicle = VoltGarage.selected(context)?.takeIf { it.powertrain.burnsFuel } ?: return null
+        val then = VoltVehicle.environment.copy(departureMs = departMs)
+        return FuelStudy(planner(context, vehicle, then), level(context), percent(vehicle))
+    }
+
+    private fun percent(vehicle: GarageVehicle) =
+        if (followed(vehicle)) VoltVehicle.freshBattery()?.socPercent else null
 
     /** Range a plug-in hybrid has on its battery, on a flat road at [RANGE_SPEED_KMH]; null when unknown. */
     @JvmStatic
@@ -68,12 +79,16 @@ object VoltFuel {
     private fun followed(vehicle: GarageVehicle) =
         VoltVehicle.profile.plugInHybrid && VoltVehicle.profile.id == vehicle.id
 
-    private fun planner(context: Context, vehicle: GarageVehicle): TripEnergyPlanner {
+    private fun planner(
+        context: Context,
+        vehicle: GarageVehicle,
+        environment: EnergyEnvironment = VoltVehicle.environment,
+    ): TripEnergyPlanner {
         val followed = followed(vehicle)
         return TripEnergyPlanner(
             vehicle,
-            VoltVehicle.environment,
-            VoltVehicle.estimator.takeIf { followed },
+            environment,
+            VoltVehicle.estimator.takeIf { followed }?.withEnvironment(environment),
             VoltVehicle.capacity().effectiveKwh.takeIf { followed },
             // The electricity of a plug-in hybrid gets the indicative price an electric car has.
             tariffs(context, vehicle).let { if (followed) TariffDefaults.filled(it) else it },

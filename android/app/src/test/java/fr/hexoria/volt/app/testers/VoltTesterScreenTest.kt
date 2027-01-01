@@ -27,10 +27,12 @@ import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
@@ -55,6 +57,20 @@ class VoltTesterScreenTest {
 
     private val app: MwmApplication get() = RuntimeEnvironment.getApplication() as MwmApplication
     private val play = BuildConfig.VOLT_TESTERS_ALLOWED && !BuildConfig.VOLT_UPDATES_ALLOWED
+
+    private val service = VoltTesters.client
+
+    /** Never the real service: slow to answer, it held up the tester thread and failed the tests that came next. */
+    @Before
+    fun nobodyThere() {
+        VoltTesters.client = TesterClient("http://127.0.0.1:1") { it }
+    }
+
+    @After
+    fun leaveNothingRunning() {
+        finishTesterWork()
+        VoltTesters.client = service
+    }
 
     private fun screen(first: Boolean): VoltTesterActivity = Robolectric.buildActivity(
         VoltTesterActivity::class.java,

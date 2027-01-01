@@ -85,7 +85,7 @@
   <string name="volt_charge_power_dc">%1$s kW, rapide (DC)</string>
   <string name="volt_charge_estimate_line">%1$d %% estimé (± %2$d)</string>
   <string name="volt_charge_done">Niveau %1$d %% enregistré. Bonne route.</string>
-  <string name="volt_charge_offer">Recharge à %1$s ? Suivez la recharge et confirmez le niveau avant de repartir.</string>
+  <string name="volt_charge_offer">Suivre la recharge à %1$s ?</string>
   <string name="volt_charge_offer_action">Suivre</string>
   <string name="volt_vehicle_charge">Recharger</string>
   <string name="volt_vehicle_charge_running">Recharge en cours : ouvrir</string>
@@ -93,6 +93,7 @@
   <string name="volt_cost_energy">environ %1$s d\'énergie</string>
   <string name="volt_cost_energy_missing">Coût de l\'énergie inconnu</string>
   <string name="volt_cost_no_toll">sans péage</string>
+  <string name="volt_about_tolls">Péages : grilles 2026 publiées par Sanef, SAPN, ASF, Escota et Cofiroute ; tarifs APRR et AREA (data.gouv.fr) et Journal officiel, Licence Ouverte 2.0. Position des gares : data.gouv.fr (ODC-By et Licence Ouverte 2.0) et © les contributeurs d’OpenStreetMap (ODbL 1.0). VoltNav n’est lié à aucune société d’autoroutes. Prix indicatifs : seuls ceux affichés au péage font foi.</string>
   <string name="volt_toll_priced">péage %1$s</string>
   <string name="volt_toll_varies">péage d’environ %1$s selon l\'heure</string>
   <string name="volt_toll_sources">%1$s (%2$s)</string>
@@ -163,7 +164,9 @@
   <string name="volt_replan_charge_more">Continuer la recharge</string>
   <string name="volt_replan_close">Fermer</string>
   <string name="volt_replan_applied">Itinéraire mis à jour. Appuyez sur Démarrer pour reprendre le guidage.</string>
-  <string name="volt_replan_resuming">Arrêts mis à jour. Le guidage reprend tout seul dès que l\'itinéraire est prêt.</string>
+  <string name="volt_replan_updating">Mise à jour des arrêts en cours. Le guidage continue.</string>
+  <string name="volt_replan_stops_changed">Arrêts mis à jour. Le guidage continue.</string>
+  <string name="volt_replan_stops_not_changed">Les arrêts n\'ont pas pu être changés. Votre itinéraire continue.</string>
   <string name="volt_replan_check_trip">Le guidage n\'a pas repris : vérifiez le trajet, puis appuyez sur Démarrer.</string>
   <string name="volt_charge_measured_line">%1$d %% lu par l’adaptateur OBD2</string>
   <string name="volt_toll_class">Classe de péage (autoroute)</string>

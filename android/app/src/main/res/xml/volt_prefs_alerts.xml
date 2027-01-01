@@ -79,6 +79,12 @@
         android:key="volt_assist_tolerance"
         android:title="@string/volt_assist_tolerance"
         app:useSimpleSummaryProvider="true" />
+    <!-- Key and default of VoltMotorwayAreas. -->
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:key="volt_motorway_areas"
+        android:title="@string/volt_area_setting"
+        android:summary="@string/volt_area_setting_summary" />
   </PreferenceCategory>
   <PreferenceCategory android:title="@string/volt_traffic_category">
     <Preference
@@ -89,5 +95,11 @@
         android:key="volt_traffic_enabled"
         android:title="@string/volt_traffic_enabled"
         android:summary="@string/volt_traffic_enabled_summary" />
+    <SwitchPreferenceCompat
+        android:key="volt_traffic_measured"
+        android:defaultValue="false"
+        android:dependency="volt_traffic_enabled"
+        android:title="@string/volt_traffic_measured"
+        android:summary="@string/volt_traffic_measured_summary" />
   </PreferenceCategory>
 </PreferenceScreen>

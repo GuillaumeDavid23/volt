@@ -22,6 +22,7 @@ runs:
       shell: python
       env:
         MODE: ${{ inputs.mode }}
+        RESTORED: ${{ inputs.restored-key }}
       run: |
         import hashlib
         import os
@@ -35,9 +36,11 @@ runs:
         if os.environ["MODE"] == "save":
             sdk_dir = Path(path).expanduser()
             jars = sorted(p.relative_to(sdk_dir).as_posix() for p in sdk_dir.glob("*/*.jar"))
-            if not jars:
-                raise SystemExit(f"No Robolectric SDK JARs found in {sdk_dir}")
-            key += hashlib.sha256(("\n".join(jars) + "\n").encode()).hexdigest()
+            if jars:
+                key += hashlib.sha256(("\n".join(jars) + "\n").encode()).hexdigest()
+            else:  # every test result came from the Gradle build cache: nothing was downloaded, nothing to save
+                print(f"::notice::No Robolectric SDK JARs in {sdk_dir}, nothing to save")
+                key = os.environ["RESTORED"]
         elif os.environ["MODE"] != "restore":
             raise SystemExit("Expected mode to be restore or save")
 

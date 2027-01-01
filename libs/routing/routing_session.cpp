@@ -9,9 +9,12 @@
 
 #include "geometry/angles.hpp"
 #include "geometry/mercator.hpp"
+#include "geometry/parametrized_segment.hpp"
 
 #include "base/checked_cast.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <utility>
 
 namespace
@@ -114,7 +117,7 @@ void RoutingSession::BuildRoute(Checkpoints const & checkpoints, uint32_t timeou
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   CHECK(m_router, ());
   m_checkpoints = checkpoints;
-  m_router->RetireRoute();
+  m_router->RetireRoute(m_isFollowing);
 
   m_isFollowing = false;
   m_routingRebuildCount = -1;  // -1 for the first rebuild.
@@ -164,6 +167,7 @@ void RoutingSession::RebuildRoute(m2::PointD const & startPoint, ReadyCallback c
     if (m_state != SessionState::RouteRebuilding || !IsRouteValid())
       return;
     m_moveAwayCounter = 0;
+    m_voltDeparture.Reset();
     SetState(SessionState::OnRoute);
   };
   auto const onNeedMoreMaps = [onFailed, needMoreMapsCallback](uint64_t routeId, auto const & absentCountries)
@@ -227,6 +231,28 @@ void RoutingSession::RebuildThrough(Checkpoints const & checkpoints, ReadyCallba
   }, [onReady](RouterResultCode code) { onReady(nullptr, code); }, m_progressCallback, RouterDelegate::kNoTimeout);
 }
 
+bool RoutingSession::FollowTripVariant(size_t idx, Checkpoints const & checkpoints, ReadyCallback const & readyCallback)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  if (!m_isFollowing || IsTrackRoute() || !m_tripVariants || idx >= m_tripVariants->m_routes.size())
+    return false;
+  auto const tripId = m_tripVariants->m_routesId;
+  auto const former = m_tripVariants->m_activeIdx;
+  if (idx == former || !m_router->SelectTripVariant(tripId, idx))
+    return false;
+  m_tripVariants->m_activeIdx = idx;
+  RebuildThrough(checkpoints, [this, tripId, former, readyCallback](RoutesResult const & result, RouterResultCode code)
+  {
+    if (code != RouterResultCode::NoError && m_tripVariants && m_tripVariants->m_routesId == tripId &&
+        m_router->SelectTripVariant(tripId, former))
+    {
+      m_tripVariants->m_activeIdx = former;
+    }
+    readyCallback(result, code);
+  });
+  return true;
+}
+
 m2::PointD RoutingSession::GetEndPoint() const
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
@@ -239,6 +265,8 @@ void RoutingSession::RemoveRoute()
 
   m_lastDistance = 0.0;
   m_moveAwayCounter = 0;
+  m_voltDeparture.Reset();
+  m_voltUnseen.reset();
   m_turnNotificationsMgr.Reset();
 
   m_route.reset();
@@ -354,7 +382,7 @@ void RoutingSession::Reset(bool keepTrip)
   m_voltArrivalProbable = false;
   SetState(SessionState::NoValidRoute);
   if (keepTrip)
-    m_router->RetireRoute();
+    m_router->RetireRoute(m_isFollowing);
   else
     m_router->ClearState();
   m_routePlanningOptions.reset();
@@ -379,6 +407,7 @@ bool RoutingSession::ReleaseMaps()
   if (IsRouteValid())
   {
     m_moveAwayCounter = 0;
+    m_voltDeparture.Reset();
     SetState(SessionState::OnRoute);
   }
   return true;
@@ -433,7 +462,10 @@ SessionState RoutingSession::OnLocationPositionChanged(GpsInfo const & info)
   m_turnNotificationsMgr.SetSpeedMetersPerSecond(info.m_speed);
 
   auto const formerIter = m_route->GetCurrentIteratorTurn();
-  bool const matched = m_route->MoveIterator(info);
+  double const formerDistanceM = m_route->GetCurrentDistanceFromBeginMeters();
+  bool matched = m_route->MoveIterator(info);
+  if (PassVoltStopsGoneByUnseen(info, matched && m_route->GetCurrentDistanceFromBeginMeters() > formerDistanceM + 1.0))
+    matched = m_route->MoveIterator(info);
 
   // VoltNav (FB-029): arrival the router's own end-of-route matching misses (parked at the destination,
   // or destination passed off the route), instead of leaving guidance open or rebuilding a route to it.
@@ -441,6 +473,14 @@ SessionState RoutingSession::OnLocationPositionChanged(GpsInfo const & info)
   {
     m_passedDistanceOnRouteMeters += m_route->GetCurrentDistanceFromBeginMeters();
     SetState(SessionState::RouteFinished);
+    return m_state;
+  }
+
+  if (HasVoltLeftRoute(info))
+  {
+    // Asked once: a calculation under way will bring the new route.
+    if (m_state != SessionState::RouteRebuilding)
+      SetState(SessionState::RouteNeedRebuild);
     return m_state;
   }
 
@@ -705,6 +745,132 @@ bool RoutingSession::IsVoltArrival(location::GpsInfo const & info, bool matched)
   return true;
 }
 
+bool RoutingSession::PassVoltStopsGoneByUnseen(location::GpsInfo const & info, bool goesOn)
+{
+  double constexpr kMaxAccuracyM = 50.0;
+  double constexpr kUnseenSec = 10.0;
+  double constexpr kMaxSpeedMpS = 60.0;
+  double constexpr kMinSpeedMpS = 3.0;
+  double constexpr kMinCosine = 0.7;
+  int constexpr kFixes = 2;
+
+  size_t const passedIdx = m_checkpoints.GetPassedIdx();
+  if (IsTrackRoute() || !m_isFollowing || passedIdx + 1 >= m_checkpoints.GetNumSubroutes())
+  {
+    m_voltUnseen.reset();
+    m_voltLastFixSec = info.m_timestamp;
+    return false;
+  }
+  if (info.m_horizontalAccuracy > kMaxAccuracyM)
+    return false;
+
+  double const lastSec = std::exchange(m_voltLastFixSec, info.m_timestamp);
+  if (goesOn)
+  {
+    m_voltUnseen.reset();
+    return false;
+  }
+  if (!m_voltUnseen && lastSec > 0.0 && info.m_timestamp - lastSec >= kUnseenSec)
+    m_voltUnseen = {lastSec, m_route->GetCurrentDistanceFromBeginMeters()};
+  if (!m_voltUnseen || !info.HasBearing() || info.m_speed < kMinSpeedMpS)
+    return false;
+
+  // The closest leg further on that goes the way the car does.
+  auto const position = mercator::FromLatLon(info.m_latitude, info.m_longitude);
+  double const bearing = math::DegToRad(info.m_bearing);
+  m2::PointD const heading(std::sin(bearing), std::cos(bearing));
+  double nearestM = std::max(m_routingSettings.m_matchingThresholdM, info.m_horizontalAccuracy);
+  double const reachM = m_voltUnseen->m_fromBeginM + (info.m_timestamp - m_voltUnseen->m_sec) * kMaxSpeedMpS;
+  auto const & poly = m_route->GetPoly();
+  auto const & subroutes = m_route->GetSubroutes();
+  std::optional<size_t> foundIdx;
+  for (size_t leg = passedIdx + 1; leg < subroutes.size(); ++leg)
+  {
+    for (size_t i = subroutes[leg].GetBeginSegmentIdx(); i < subroutes[leg].GetEndSegmentIdx(); ++i)
+    {
+      auto const direction = poly.GetPoint(i + 1) - poly.GetPoint(i);
+      if (direction.IsAlmostZero() || m2::DotProduct(direction.Normalize(), heading) < kMinCosine)
+        continue;
+      auto const closest =
+          m2::ParametrizedSegment<m2::PointD>(poly.GetPoint(i), poly.GetPoint(i + 1)).ClosestPointTo(position);
+      double const beginM = i == 0 ? 0.0 : m_route->GetRouteSegments()[i - 1].GetDistFromBeginningMeters();
+      if (beginM + mercator::DistanceOnEarth(poly.GetPoint(i), closest) > reachM)
+        break;
+      double const fromLegM = mercator::DistanceOnEarth(closest, position);
+      if (fromLegM < nearestM)
+      {
+        nearestM = fromLegM;
+        foundIdx = leg;
+      }
+    }
+  }
+  if (!foundIdx)
+  {
+    m_voltUnseen->m_fixesFurtherOn = 0;
+    return false;
+  }
+  if (++m_voltUnseen->m_fixesFurtherOn < kFixes)
+    return false;
+
+  LOG(LINFO, ("VoltNav: stops gone by without a position:", *foundIdx - passedIdx));
+  m_voltUnseen.reset();
+  for (size_t leg = passedIdx; leg < *foundIdx; ++leg)
+    PassCheckpoint();
+  return true;
+}
+
+bool RoutingSession::HasVoltLeftRoute(location::GpsInfo const & info)
+{
+  if (IsTrackRoute() || !m_isFollowing)
+    return false;
+  // At the destination the car looks for its place, which is what IsVoltArrival is for.
+  if (m_checkpoints.GetPassedIdx() + 1 >= m_checkpoints.GetNumSubroutes() &&
+      m_route->GetCurrentDistanceToEndMeters() < volt::kArrivalApproachRouteM)
+  {
+    m_voltDeparture.Reset();
+    return false;
+  }
+
+  auto const position = mercator::FromLatLon(info.m_latitude, info.m_longitude);
+  volt::DepartureFix fix;
+  fix.m_accuracyM = info.m_horizontalAccuracy;
+  fix.m_speedMpS = info.HasSpeed() ? info.m_speed : -1.0;
+  fix.m_timestampSec = info.m_timestamp;
+  fix.m_fromRouteM = mercator::DistanceOnEarth(m_route->GetCurrentIter().m_pt, position);
+
+  // The matching looks for a near position and can lag behind in a loop or a hairpin: the route ahead counts too.
+  if (fix.m_fromRouteM >= volt::kDepartureBackM)
+  {
+    double constexpr kAheadM = 1000.0;
+    auto const & poly = m_route->GetPoly();
+    double aheadM = 0.0;
+    for (size_t i = m_route->GetCurrentIter().m_ind; i + 1 < poly.GetSize() && aheadM < kAheadM; ++i)
+    {
+      m2::ParametrizedSegment<m2::PointD> const segment(poly.GetPoint(i), poly.GetPoint(i + 1));
+      fix.m_fromRouteM =
+          std::min(fix.m_fromRouteM, mercator::DistanceOnEarth(segment.ClosestPointTo(position), position));
+      aheadM += mercator::DistanceOnEarth(poly.GetPoint(i), poly.GetPoint(i + 1));
+    }
+  }
+
+  double otherRoadM = -1.0;
+  if (!m_voltDeparture.HasLeft() && info.HasBearing() && volt::DepartureDetector::IsWorthChecking(fix))
+  {
+    double const bearing = math::DegToRad(info.m_bearing);
+    EdgeProj proj;
+    if (m_router->FindClosestProjectionToRoad(position, {std::sin(bearing), std::cos(bearing)},
+                                              m_routingSettings.m_matchingThresholdM, proj))
+    {
+      otherRoadM = mercator::DistanceOnEarth(proj.m_point, position);
+    }
+  }
+  bool const hadLeft = m_voltDeparture.HasLeft();
+  bool const left = m_voltDeparture.OnFix(fix, otherRoadM);
+  if (left && !hadLeft)
+    LOG(LINFO, ("VoltNav: on another road,", fix.m_fromRouteM, "m from the route"));
+  return left;
+}
+
 bool RoutingSession::IsVoltArrivalProbable() const
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
@@ -763,10 +929,8 @@ namespace
 {
 /// VoltNav: what the road sign of the next turn says (number of the exit, road, first two towns), empty when the map
 /// has no sign there. Unlike the names of the streets, it is announced by default: it is what the driver looks for.
-RouteSegment::RoadNameInfo GetVoltSign(Route const & route)
+RouteSegment::RoadNameInfo GetVoltSign(RouteSegment::RoadNameInfo sign)
 {
-  RouteSegment::RoadNameInfo sign;
-  route.GetNextTurnStreetName(sign);
   if (!sign.HasExitTextInfo())
     return {};
 
@@ -814,11 +978,17 @@ void RoutingSession::GenerateNotifications(std::vector<std::string> & notificati
   {
     RouteSegment::RoadNameInfo nextStreetInfo;
 
-    // only populate nextStreetInfo if TtsStreetNames is enabled
-    if (announceStreets)
+    // VoltNav: a roundabout leads to the road after its exit, not to its ring.
+    if (turns.size() > 1 && turns[0].m_turnItem.m_turn == turns::CarDirection::EnterRoundAbout &&
+        turns[1].m_turnItem.m_turn == turns::CarDirection::LeaveRoundAbout)
+      m_route->GetNextNextTurnStreetName(nextStreetInfo);
+    else
       m_route->GetNextTurnStreetName(nextStreetInfo);
-    else if (m_turnNotificationsMgr.AreSignsAnnounced())
-      nextStreetInfo = GetVoltSign(*m_route);
+
+    // Names of the streets only if TtsStreetNames is enabled.
+    if (!announceStreets)
+      nextStreetInfo = m_turnNotificationsMgr.AreSignsAnnounced() ? GetVoltSign(std::move(nextStreetInfo))
+                                                                  : RouteSegment::RoadNameInfo{};
 
     m_turnNotificationsMgr.GenerateTurnNotifications(turns, notifications, nextStreetInfo);
   }
@@ -912,6 +1082,8 @@ bool RoutingSession::SwapActiveAlternative(size_t idx)
   // for the bits that matter when m_lastResult itself is reused.
   m_lastDistance = 0.0;
   m_moveAwayCounter = 0;
+  m_voltDeparture.Reset();
+  m_voltUnseen.reset();
   m_lastCompletionPercent = 0;
   m_passedDistanceOnRouteMeters = 0.0;
   m_turnNotificationsMgr.Reset();

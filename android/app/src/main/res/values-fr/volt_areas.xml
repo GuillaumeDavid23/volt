@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_area_setting">Annoncer les aires d\'autoroute</string>
+  <string name="volt_area_setting_summary">Sur un long trajet, avec ce que la carte y connaît : recharge, restauration, carburant, toilettes</string>
+  <string name="volt_area_services">Aire de services</string>
+  <string name="volt_area_rest">Aire de repos</string>
+  <string name="volt_area_banner">%1$s · %2$s</string>
+  <string name="volt_area_spoken">%1$s dans %2$d kilomètres</string>
+  <string name="volt_area_spoken_with">%1$s dans %2$d kilomètres, avec %3$s</string>
+  <string name="volt_area_and">%1$s et %2$s</string>
+  <string name="volt_area_charge">recharge</string>
+  <string name="volt_area_food">restauration</string>
+  <string name="volt_area_fuel">carburant</string>
+  <string name="volt_area_toilets">toilettes</string>
+</resources>

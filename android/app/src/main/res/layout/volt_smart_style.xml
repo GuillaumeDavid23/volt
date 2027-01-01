@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:background="@drawable/bg_volt_smart_card"
+  android:foreground="?attr/selectableItemBackground"
+  android:minHeight="@dimen/volt_touch_min"
+  android:orientation="vertical"
+  android:paddingHorizontal="@dimen/volt_space_l"
+  android:paddingVertical="@dimen/volt_space_s">
+
+  <TextView
+    android:id="@+id/volt_smart_style_name"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textAppearance="@style/Volt.TextAppearance.Strong"
+    tools:text="Smart" />
+
+  <TextView
+    android:id="@+id/volt_smart_style_text"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+    tools:text="The best balance between time and money." />
+</LinearLayout>

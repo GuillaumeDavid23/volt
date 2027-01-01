@@ -82,13 +82,20 @@ NotificationManager NotificationManager::CreateNotificationManagerForTesting(
 
 std::string NotificationManager::GenerateTurnText(uint32_t distanceUnits, uint8_t exitNum,
                                                   bool useThenInsteadOfDistance, TurnItem const & turn,
-                                                  RouteSegment::RoadNameInfo const & nextStreetInfo) const
+                                                  RouteSegment::RoadNameInfo const & nextStreetInfo,
+                                                  uint8_t roundaboutExit) const
 {
   auto const lengthUnits = m_settings.GetLengthUnits();
 
   Notification notif{distanceUnits, exitNum, useThenInsteadOfDistance, turn.m_turn, lengthUnits};
   if (turn.m_turn == CarDirection::None)
     notif.m_turnDirPedestrian = turn.m_pedestrianTurn;
+
+  if (roundaboutExit > 0)
+  {
+    notif.m_nextStreetInfo = nextStreetInfo;
+    return m_getTtsText.GetRoundaboutNotification(notif, roundaboutExit);
+  }
 
   // https://github.com/organicmaps/organicmaps/issues/6146
   if (turn.m_turn != CarDirection::EnterRoundAbout)
@@ -135,12 +142,35 @@ void NotificationManager::GenerateTurnNotifications(std::vector<TurnItemDist> co
 
   TurnItemDist const & firstTurn = turns.front();
 
-  std::string firstNotification = GenerateFirstTurnSound(firstTurn.m_turnItem, firstTurn.m_distMeters, nextStreetInfo);
+  // VoltNav: one sentence for the entrance and the exit where the language has it.
+  bool const isOneSentence = turns.size() > 1 && IsClassicEntranceToRoundabout(firstTurn, turns[1]) &&
+                             IsSoundedRoundaboutExit(turns[1].m_turnItem) && m_getTtsText.HasRoundaboutPhrase();
+
+  std::string firstNotification = GenerateFirstTurnSound(firstTurn.m_turnItem, firstTurn.m_distMeters, nextStreetInfo,
+                                                         isOneSentence ? turns[1].m_turnItem.m_exitNum : 0);
   if (m_nextTurnNotificationProgress == PronouncedNotification::Nothing)
     return;
   if (firstNotification.empty())
     return;
   turnNotifications.emplace_back(std::move(firstNotification));
+
+  if (isOneSentence)
+  {
+    m_announcedRoundaboutExitIndex = turns[1].m_turnItem.m_index;
+    m_turnNotificationWithThen = true;
+
+    // A turn right after the exit has no time to be announced by itself.
+    if (turns.size() > 2 && turns[2].m_turnItem.m_turn != CarDirection::ReachedYourDestination &&
+        turns[2].m_distMeters - turns[1].m_distMeters < kDistanceNotifyThresholdM)
+    {
+      auto const & turn = turns[2].m_turnItem;
+      std::string text = GenerateTurnText(0 /* distanceUnits */, turn.m_exitNum, true /* useThenInsteadOfDistance */,
+                                          turn, RouteSegment::RoadNameInfo{});
+      if (!text.empty())
+        turnNotifications.emplace_back(std::move(text));
+    }
+    return;
+  }
 
   // Generating notifications like "Then turn left" if necessary.
   if (turns.size() < 2)
@@ -177,7 +207,8 @@ void NotificationManager::GenerateTurnNotifications(std::vector<TurnItemDist> co
 }
 
 std::string NotificationManager::GenerateFirstTurnSound(TurnItem const & turn, double distanceToTurnMeters,
-                                                        RouteSegment::RoadNameInfo const & nextStreetInfo)
+                                                        RouteSegment::RoadNameInfo const & nextStreetInfo,
+                                                        uint8_t roundaboutExit)
 {
   if (m_nextTurnIndex != turn.m_index)
   {
@@ -222,7 +253,7 @@ std::string NotificationManager::GenerateFirstTurnSound(TurnItem const & turn, d
               ("TTS meters to pronounce", distanceToPronounceNotificationM, "meters to turn", distanceToTurnMeters,
                "meters to start pronounce", startPronounceDistMeters, "speed m/s", m_speedMetersPerSecond));
           return GenerateTurnText(roundedDistToPronounceUnits, turn.m_exitNum, false /* useThenInsteadOfDistance */,
-                                  turn, nextStreetInfo);
+                                  turn, nextStreetInfo, roundaboutExit);
         }
       }
     }
@@ -254,7 +285,8 @@ std::string NotificationManager::GenerateFirstTurnSound(TurnItem const & turn, d
     auto streetInfo = nextStreetInfo;
     if (!streetInfo.m_junction_ref.empty() || !streetInfo.m_destination_ref.empty())
       streetInfo.m_destination.clear();
-    return GenerateTurnText(0 /* distMeters */, turn.m_exitNum, false /* useThenInsteadOfDistance */, turn, streetInfo);
+    return GenerateTurnText(0 /* distMeters */, turn.m_exitNum, false /* useThenInsteadOfDistance */, turn, streetInfo,
+                            roundaboutExit);
   }
   return {};
 }

@@ -63,6 +63,7 @@ import kotlin.math.roundToInt
  * Start is only allowed on the final result (state [PrepState.Ready]). A level change re-plans on the route already
  * built, without asking the router again unless the stops change.
  */
+@Suppress("LargeClass") // The state of one preparation: its steps already have their own classes.
 object VoltTripPrep {
     private const val TAG = "VoltTrip"
     internal val worker = Executors.newSingleThreadExecutor()
@@ -100,7 +101,7 @@ object VoltTripPrep {
      * summary and the energy line read. The active one is replaced by the checked figures of the route built through
      * its stops (see [VoltRouteAlternatives] for the others).
      */
-    val options = TripOptions()
+    val options = TripOptions { VoltMealStay.seconds().toDouble() }
 
     /**
      * Vehicle model of the current plan (capacity from the battery's health when known): the route check and the
@@ -140,7 +141,8 @@ object VoltTripPrep {
                 VoltResumedStops.settled()
                 VoltDeparture.onStarted()
             } else {
-                forgetTrip()
+                // Back to the plan (a stop added or taken off on the way): the driver's route stays theirs.
+                forgetTrip(routeToo = !RoutingController.get().isPlanning)
             }
         }
         VoltTripStations.watch()
@@ -178,7 +180,7 @@ object VoltTripPrep {
     fun chooseAlternative(option: TripOption) {
         VoltGuidanceReturn.onRouteChosen()
         if (option.id.generation != options.generation || !stillAsked(prep.state.generation)) return
-        VoltPreferredRoute.driverChose(prep.key)
+        VoltPreferredRoute.driverChose()
         // Its outcome is told: the route planned and ready, or why it could not be (never a silent return).
         VoltRouteChoice.chose(option, finishKey(), prep.state.generation)
         select(option)
@@ -343,6 +345,9 @@ object VoltTripPrep {
         start(corridor, VoltAutoStops.ahead().isNotEmpty())
     }
 
+    /** The driver changed their prices or how they charge: an electric trip is planned again, any other one priced. */
+    internal fun onPricesChanged() = if (applies()) onInputsChanged() else notifyListeners()
+
     /** « Simuler un départ batterie pleine »: for this destination only. */
     @JvmStatic
     fun assumeFullBattery() {
@@ -351,13 +356,13 @@ object VoltTripPrep {
     }
 
     /** The planning was closed or the guidance ended: the same trip asked again later is a new one. */
-    internal fun forgetTrip() {
+    internal fun forgetTrip(routeToo: Boolean = true) {
         assumeFullFor = null
         pendingVariant = null
         VoltResumedStops.settled()
         VoltDeparture.forget()
         VoltTripQuestions.forget()
-        VoltPreferredRoute.forget()
+        if (routeToo) VoltPreferredRoute.forget()
         VoltEconomyRoute.forget()
     }
 
@@ -391,7 +396,7 @@ object VoltTripPrep {
             VoltRouteChoice.clear()
             if (assumeFullFor != finish) assumeFullFor = null
         }
-        val battery = batteryInput(finish)
+        val battery = VoltResumedStops.onRoute(corridor) { batteryInput(finish) }
         val key = VoltTripInputs.keyFor(ctx, asked, battery, corridor)
         val current = prep.state
         val settled = settledOn(current, corridor, hasAutoStops)
@@ -461,7 +466,7 @@ object VoltTripPrep {
                 Log.i(TAG, "Resumed trip: checking its ${plan.stops.size} stops from here")
                 lastPlan = plan
                 lastCheck = null
-                if (prep.planned(gen, plan)) check(gen, corridor)
+                if (prep.planned(gen, plan, accepted = true)) check(gen, corridor)
                 notifyListeners()
             }
         }
@@ -627,7 +632,7 @@ object VoltTripPrep {
             prep.prefs,
             isDriverStop,
         )
-        val pruned = VoltResumedStops.spared(useful, prep.prefs)
+        val pruned = VoltResumedStops.spared(useful, plan.stops, prep.prefs)
         if (pruned.changed && prep.canPrune(gen)) {
             // A stop the final route does not need (route through it shorter than the one it was planned on): taken
             // off and the route built again, never shown as a 0 % charge. The driver's own stops stay.
@@ -644,7 +649,7 @@ object VoltTripPrep {
         val result = PlanCheck.run(
             corridor.segments,
             km,
-            plan.stops,
+            pruned.onRouteOf(plan.stops),
             battery,
             profile,
             VoltVehicle.planningEstimator(),
@@ -652,7 +657,7 @@ object VoltTripPrep {
         )
         lastCheck = result
         val other = TripPreparation.onOtherRoad(planCorridor?.lengthKm, plan, corridor.lengthKm)
-        if (prep.checked(gen, result, other)) {
+        if (prep.checked(gen, result, other, VoltResumedStops.checking)) {
             Log.i(TAG, "Route check short by ${result.shortfallPercent} points (other road: $other), planning again")
             plan(gen, planCorridor.takeUnless { other } ?: corridor, battery, prep.prefs)
         } else {
@@ -833,6 +838,28 @@ object VoltTripPrep {
         lastCheck = null
         notifyListeners()
         apply(ctx, choice.plan.stops)
+        VoltTripResume.onTripChanged()
+        return true
+    }
+
+    /**
+     * The driver picked another way to charge ([plan], the smart planner): its chargers become their choice, those it
+     * does without are not proposed again for this destination, and the route is built through it and checked as
+     * usual. False when the trip changed meanwhile.
+     */
+    internal fun usePlan(plan: ChargePlan): Boolean {
+        val ctx = appContext ?: return false
+        val gen = prep.state.generation
+        val finish = finishKey() ?: return false
+        if (!stillAsked(gen) || !prep.replaced(gen, plan)) return false
+        val used = plan.stops.map { it.stationOnRoute.station.id }
+        val before = lastPlan?.stops.orEmpty().map { it.stationOnRoute.station.id }
+        VoltDriverChoices.restore(ctx, finish, used, ((excluded + before) - used.toSet()).toList())
+        Log.i(TAG, "Another way to charge: $used instead of $before")
+        lastPlan = plan
+        lastCheck = null
+        notifyListeners()
+        apply(ctx, plan.stops)
         VoltTripResume.onTripChanged()
         return true
     }

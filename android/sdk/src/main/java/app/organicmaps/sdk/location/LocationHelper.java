@@ -27,6 +27,7 @@ import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.NetworkPolicy;
 import app.organicmaps.sdk.util.log.Logger;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 import org.chromium.base.ObserverList;
 
 /**
@@ -200,6 +201,8 @@ public class LocationHelper
   @SuppressLint("MissingPermission")
   private void replaceProvider(boolean nativeOnly)
   {
+    // VoltNav: Google's positions stopped: the time already without any counts, « position lost » is not told later.
+    final boolean positionsStopped = nativeOnly && mLastUsableFusedFixNanos >= 0;
     mNativeFallback = nativeOnly;
     clearFusedAcquisition();
     final BaseLocationProvider.Listener listener = createProviderListener();
@@ -211,8 +214,11 @@ public class LocationHelper
     {
       if (LocationUtils.checkLocationPermission(mContext))
       {
-        mHandler.removeCallbacks(mLocationTimeoutRunnable);
-        mHandler.postDelayed(mLocationTimeoutRunnable, LOCATION_UPDATE_TIMEOUT_MS);
+        if (!positionsStopped)
+        {
+          mHandler.removeCallbacks(mLocationTimeoutRunnable);
+          mHandler.postDelayed(mLocationTimeoutRunnable, LOCATION_UPDATE_TIMEOUT_MS);
+        }
         mLocationProvider.start(mInterval);
       }
       else
@@ -395,10 +401,10 @@ public class LocationHelper
     final EngineLocationFilter engineFilter = sEngineLocationFilter;
     final Location engine = engineFilter != null ? engineFilter.forEngine(location) : location;
     final LocationCompatExtractor.Altitude altitude = LocationCompatExtractor.getAltitude(engine);
-    LocationState.nativeLocationUpdated(
-        engine.getTime(), engine.getLatitude(), engine.getLongitude(), engine.getAccuracy(),
-        altitude != null ? altitude.altitude() : 0, altitude != null ? altitude.accuracy() : -1,
-        engine.hasSpeed() ? engine.getSpeed() : -1, bearingFor(engine));
+    LocationState.nativeLocationUpdated(engine.getTime(), engine.getLatitude(), engine.getLongitude(),
+                                        engine.getAccuracy(), altitude != null ? altitude.altitude() : 0,
+                                        altitude != null ? altitude.accuracy() : -1,
+                                        engine.hasSpeed() ? engine.getSpeed() : -1, bearingFor(engine));
   }
 
   @Nullable
@@ -408,6 +414,15 @@ public class LocationHelper
   public static void setEngineLocationFilter(@Nullable EngineLocationFilter filter)
   {
     sEngineLocationFilter = filter;
+  }
+
+  @Nullable
+  private static volatile Predicate<Location> sFixFilter;
+
+  /** VoltNav hook: a position it refuses is as good as none, for everyone. */
+  public static void setFixFilter(@Nullable Predicate<Location> filter)
+  {
+    sFixFilter = filter;
   }
 
   @Nullable
@@ -472,6 +487,10 @@ public class LocationHelper
       Logger.w(TAG, "Unsatisfied accuracy for location = " + location);
       return;
     }
+
+    final Predicate<Location> fixFilter = sFixFilter;
+    if (fixFilter != null && !fixFilter.test(location))
+      return;
 
     if (mLocationForFiltering != null)
     {
@@ -637,6 +656,9 @@ public class LocationHelper
     mLocationProvider.stop();
     mInterval = newInterval;
     mLocationProvider.start(newInterval);
+    // VoltNav: a guidance started without any position says so too.
+    mHandler.removeCallbacks(mLocationTimeoutRunnable);
+    mHandler.postDelayed(mLocationTimeoutRunnable, LOCATION_UPDATE_TIMEOUT_MS);
   }
 
   /**

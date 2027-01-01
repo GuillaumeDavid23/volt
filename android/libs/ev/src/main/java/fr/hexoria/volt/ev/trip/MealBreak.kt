@@ -36,18 +36,18 @@ data class MealTimes(val lunch: Int = Meal.LUNCH.usual, val dinner: Int = Meal.D
 }
 
 /**
- * What the driver wants to eat: something of [kinds], at [brand] when a charge allows it without a long detour.
- * Nothing at all when [kinds] is empty.
+ * What the driver wants to eat: something of [kinds], at one of [brands] when a charge allows it without a long
+ * detour. Nothing at all when [kinds] is empty: [brands] then only weigh on the choice of chargers.
  */
 data class MealWish(
     val kinds: Set<MealKind> = emptySet(),
-    val brand: String? = null,
+    val brands: Set<String> = emptySet(),
     val times: MealTimes = MealTimes(),
 ) {
-    /** From the most wanted to the least: the brand alone, then anything of the kinds. */
+    /** From the most wanted to the least: the brands alone, then anything of the kinds. */
     internal val choices: List<(FoodPlace) -> Boolean>
         get() = listOfNotNull(
-            brand?.let { b -> { p: FoodPlace -> p.name == b } },
+            { p: FoodPlace -> p.kind in kinds && p.name in brands }.takeIf { brands.isNotEmpty() },
             { p: FoodPlace -> p.kind in kinds },
         )
 }

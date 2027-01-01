@@ -2,6 +2,7 @@
 #include "drape/vulkan/vulkan_utils.hpp"
 
 #include "base/assert.hpp"
+#include "base/logging.hpp"
 #include "base/math.hpp"
 
 #include <algorithm>
@@ -330,6 +331,14 @@ void VulkanMemoryManager::IncrementTotalAllocationsCount()
 {
   ++m_totalAllocationCounter;
   CHECK_LESS_OR_EQUAL(m_totalAllocationCounter, m_deviceLimits.maxMemoryAllocationCount, ());
+
+  // Volt: a number that only grows ends with the check above, let the emulator checks see it long before.
+  uint32_t constexpr kReportedStep = 256;
+  if (m_totalAllocationCounter >= m_reportedAllocations + kReportedStep)
+  {
+    m_reportedAllocations = m_totalAllocationCounter;
+    LOG(LINFO, ("Vulkan memory blocks:", m_totalAllocationCounter, "of", m_deviceLimits.maxMemoryAllocationCount));
+  }
 }
 
 void VulkanMemoryManager::DecrementTotalAllocationsCount()

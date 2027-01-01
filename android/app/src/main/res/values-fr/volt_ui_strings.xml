@@ -103,8 +103,8 @@
   <string name="volt_login_osm_presentation">OpenStreetMap.org (OSM) est un projet communautaire visant à créer une carte libre et ouverte. C\'est la principale source de données cartographiques de VoltNav et son fonctionnement est similaire à celui de Wikipédia. Vous pouvez ajouter ou modifier des lieux et ils deviennent accessibles à des millions d\'utilisateurs dans le monde entier.\nRejoignez la communauté et aidez-nous à créer une meilleure carte pour tout le monde !</string>
   <string name="share_my_position">Je suis ici sur VoltNav</string>
   <!-- Encart borne de la fiche lieu -->
-  <string name="volt_charger_here">Station IRVE à moins de 25 m</string>
-  <string name="volt_charger_nearby">Station IRVE la plus proche, à %1$d m</string>
+  <string name="volt_charger_here">Station de recharge à moins de 25 m</string>
+  <string name="volt_charger_nearby">Station de recharge la plus proche, à %1$d m</string>
   <string name="volt_charger_network_unknown">Opérateur non renseigné</string>
   <string name="volt_charger_power_kw">%1$s kW</string>
   <string name="volt_charger_class_normal">Recharge normale, maximum de la station</string>
@@ -159,7 +159,7 @@
   <string name="volt_avoid_cities">Éviter les grandes villes</string>
   <string name="volt_avoid_cities_summary">Paris, Lyon, Marseille, Lille et huit autres. VoltNav les contourne si le détour reste raisonnable, sauf si vous y partez, y passez une étape ou y arrivez.</string>
   <string name="volt_avoid_title">Zones à éviter</string>
-  <string name="volt_avoid_summary">Tenir les trajets en voiture à l\'écart d\'un centre-ville ou d\'un secteur</string>
+  <string name="volt_avoid_summary">Contourner un centre-ville ou un secteur</string>
   <string name="volt_avoid_intro">Une zone interdite n\'est traversée que s\'il n\'existe aucune autre route, ou si une étape ou la destination s\'y trouve. Une zone à éviter si possible est contournée quand le détour reste raisonnable. Chaque modification recalcule l\'itinéraire en préparation.</string>
   <string name="volt_avoid_add">Ajouter une zone autour du centre de la carte</string>
   <string name="volt_avoid_empty">Aucune zone pour l\'instant. Centrez la carte sur le lieu à éviter, puis ajoutez une zone.</string>
@@ -250,4 +250,8 @@
     <item quantity="one">%d recharge</item>
     <item quantity="other">%d recharges</item>
   </plurals>
+  <!-- Place page of a charger drawn by the app on the map. -->
+  <string name="volt_map_charger">Borne de recharge</string>
+  <string name="volt_map_charger_power_unknown">puissance non renseignée</string>
+  <string name="volt_map_charger_to_confirm">à confirmer</string>
 </resources>

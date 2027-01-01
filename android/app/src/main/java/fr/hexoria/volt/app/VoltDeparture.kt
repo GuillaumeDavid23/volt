@@ -5,6 +5,7 @@ import android.widget.Toast
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.smart.VoltArriveBy
 import fr.hexoria.volt.ev.trip.PlannedDeparture
 
 /**
@@ -41,6 +42,12 @@ object VoltDeparture {
     /** [ms] null for now. The route is built and planned again. */
     @JvmStatic
     fun set(ms: Long?) {
+        VoltArriveBy.forget()
+        move(ms)
+    }
+
+    /** As [set], for an arrival the driver asked for. */
+    internal fun move(ms: Long?) {
         if (ms == chosenMs) return
         restore(ms)
         RoutingController.get().onRoutingOptionsChanged()
@@ -64,6 +71,7 @@ object VoltDeparture {
 
     /** The preparation is over: the next trip leaves now. */
     internal fun forget() {
+        VoltArriveBy.forget()
         if (chosenMs != null) keep(null)
         key = ""
     }

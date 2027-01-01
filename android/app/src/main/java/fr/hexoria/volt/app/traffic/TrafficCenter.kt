@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.text.format.DateFormat
 import androidx.annotation.MainThread
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.R
@@ -19,6 +20,9 @@ import fr.hexoria.volt.ev.traffic.ClosureAvoidance
 import fr.hexoria.volt.ev.traffic.FileTrafficStore
 import fr.hexoria.volt.ev.traffic.FreshnessPolicy
 import fr.hexoria.volt.ev.traffic.GeoPoint
+import fr.hexoria.volt.ev.traffic.MeasuredAhead
+import fr.hexoria.volt.ev.traffic.MeasuredStretch
+import fr.hexoria.volt.ev.traffic.MeasuredTraffic
 import fr.hexoria.volt.ev.traffic.NationalTrafficFile
 import fr.hexoria.volt.ev.traffic.RefreshStatus
 import fr.hexoria.volt.ev.traffic.RoadEventMark
@@ -29,9 +33,11 @@ import fr.hexoria.volt.ev.traffic.RoadEventsAhead
 import fr.hexoria.volt.ev.traffic.RoadEventsAlongRoute
 import fr.hexoria.volt.ev.traffic.RoadEventsBoard
 import fr.hexoria.volt.ev.traffic.RoadPolyline
+import fr.hexoria.volt.ev.traffic.StationSpeed
 import fr.hexoria.volt.ev.traffic.TrafficAlongRoute
 import fr.hexoria.volt.ev.traffic.TrafficEventType
 import fr.hexoria.volt.ev.traffic.TrafficExposure
+import fr.hexoria.volt.ev.traffic.TrafficLocation
 import fr.hexoria.volt.ev.traffic.TrafficOnRoute
 import fr.hexoria.volt.ev.traffic.TrafficSnapshot
 import fr.hexoria.volt.ev.traffic.UrlConnectionHttpFetcher
@@ -52,6 +58,9 @@ import java.util.concurrent.Executors
  */
 object TrafficCenter {
     const val KEY_ENABLED = "volt_traffic_enabled"
+
+    /** Measured slowdowns ([measuredAhead]): experimental, off until seen on an emulator, then on the road. */
+    const val KEY_MEASURED = "volt_traffic_measured"
     private const val TAG = "VoltTraffic"
 
     private const val REFRESH_MS = 6 * FreshnessPolicy.MINUTE
@@ -65,6 +74,9 @@ object TrafficCenter {
 
     private val executor = Executors.newSingleThreadExecutor { Thread(it, "volt-traffic").apply { isDaemon = true } }
     private val provider = BisonFuteDirProvider()
+
+    // With the server's national file, the speeds still come from the open DIR feed: the file has no speeds.
+    private val speedsProvider = BisonFuteDirProvider(eventsUrl = null)
     private val policy = FreshnessPolicy()
     private val main = Handler(Looper.getMainLooper())
 
@@ -77,6 +89,17 @@ object TrafficCenter {
     @Volatile private var national: List<RoadEventOnRoute>? = null
 
     @Volatile private var nationalFor: NationalTrafficFile? = null
+
+    /** Last snapshot holding speeds and the table locating their stations (open DIR feed). */
+    @Volatile private var speeds: TrafficSnapshot? = null
+
+    @Volatile private var speedSites: Map<String, TrafficLocation> = emptyMap()
+
+    /** The measured stretches of the current route, with the route they were placed on. */
+    @Volatile private var measured: Pair<MeasuredTraffic, List<MeasuredStretch>>? = null
+
+    @Volatile private var measuredFor: TrafficSnapshot? = null
+    private var measuredRouteChanged = true
     private var nextRefreshMs = 0L
     private var refreshing = false
     private var routeChanged = true
@@ -88,6 +111,7 @@ object TrafficCenter {
         val app = context.applicationContext
         if (!isEnabled(app)) {
             placed = null
+            measured = null
             RoadEventsBoard.publish(emptyList())
             clearMarks()
             removeClosures()
@@ -96,6 +120,7 @@ object TrafficCenter {
         startListening()
         val now = System.currentTimeMillis()
         if (!refreshing && now >= nextRefreshMs) refresh(app, now)
+        if (isMeasuredOn(app)) placeMeasured(now) else measured = null
         if (VoltLiveData.enabled()) {
             onNationalUpdate(app, now, secondsLeft)
             return
@@ -174,6 +199,59 @@ object TrafficCenter {
         }
     }
 
+    /** Places the measured speeds on the route, again for a new route or new measurements (worker thread). */
+    private fun placeMeasured(now: Long) {
+        val snap = speeds ?: return
+        if (!measuredRouteChanged && measuredFor === snap) return
+        if (measuredRouteChanged) measured = null
+        measuredRouteChanged = false
+        measuredFor = snap
+        val profile = Framework.nativeGetRouteEnergyProfile() ?: return
+        val sites = speedSites
+        executor.execute {
+            val points = routePoints(profile)
+            if (points.size < 2) return@execute
+            val route = MeasuredTraffic(points)
+            val measures = snap.speeds.map { StationSpeed(it.siteId, it.speedKmh, it.measuredAtMs) }
+            val found = route.place(measures, sites, now)
+            main.post { if (measuredFor === snap && !measuredRouteChanged) measured = route to found }
+        }
+    }
+
+    /**
+     * What the state's counting stations measure on the route ahead, null without measurements placed on it (traffic
+     * off, no feed, or a route the stations do not cover): unknown traffic, never « fluid ».
+     */
+    @MainThread
+    fun measuredAhead(): MeasuredAhead? {
+        val (route, stretches) = measured ?: return null
+        return route.ahead(stretches, Framework.nativeGetRouteDistanceFromBeginM(), System.currentTimeMillis())
+    }
+
+    /** What the stations measured last and where they are, to compare other routes; null without any. */
+    @MainThread
+    internal fun measures(context: Context): Pair<List<StationSpeed>, Map<String, TrafficLocation>>? {
+        val snap = speeds?.takeIf { isEnabled(context) && isMeasuredOn(context) } ?: return null
+        return snap.speeds.map { StationSpeed(it.siteId, it.speedKmh, it.measuredAtMs) } to speedSites
+    }
+
+    /** Seconds the arrival time gains from slowdowns measured ahead; 0 when nothing measured says so. */
+    @MainThread
+    @JvmStatic
+    fun measuredDelaySeconds(): Long = measuredAhead()?.delayS ?: 0L
+
+    /** The next measured slowdown within [SHOW_AHEAD_M], with its speed and the time of the measurement. */
+    private fun measuredBanner(context: Context): String? {
+        val ahead = measuredAhead() ?: return null
+        val next = ahead.nextSlow ?: return null
+        val passed = Framework.nativeGetRouteDistanceFromBeginM()
+        if (next.startM - passed > SHOW_AHEAD_M) return null
+        val km = String.format(Locale.getDefault(), "%.0f", ((next.startM - passed) / METERS_PER_KM).coerceAtLeast(1.0))
+        val road = next.roadRef?.let { " · $it" }.orEmpty()
+        val time = DateFormat.getTimeFormat(context).format(Date(next.measuredAtMs))
+        return context.getString(R.string.volt_traffic_measured_slow, km, road, next.measuredKmh.toInt(), time)
+    }
+
     /** Traffic reported on the route ahead; null when nothing recent enough says so, which is not « no traffic ». */
     @MainThread
     fun exposure(): TrafficExposure? {
@@ -190,6 +268,9 @@ object TrafficCenter {
         clearMarks()
         placed = null
         placedFor = null
+        measured = null
+        measuredFor = null
+        measuredRouteChanged = true
         national = null
         nationalFor = null
         routeChanged = true
@@ -199,7 +280,11 @@ object TrafficCenter {
     @JvmStatic
     fun banner(context: Context): String? {
         if (!isEnabled(context)) return null
-        if (VoltLiveData.enabled()) return nationalBanner(context)
+        val event = if (VoltLiveData.enabled()) nationalBanner(context) else openBanner(context)
+        return event ?: measuredBanner(context)
+    }
+
+    private fun openBanner(context: Context): String? {
         val snap = snapshot ?: return null
         val feed = snap.eventsFeed ?: return null
         val now = System.currentTimeMillis()
@@ -213,6 +298,9 @@ object TrafficCenter {
         val text = context.getString(R.string.volt_traffic_banner, label(context, next.event.type), km, road, time)
         return if (ahead.size > 1) context.getString(R.string.volt_traffic_banner_more, text, ahead.size - 1) else text
     }
+
+    private fun isMeasuredOn(context: Context) =
+        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_MEASURED, false)
 
     private fun isEnabled(context: Context) =
         PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_ENABLED, VoltLiveData.enabled())
@@ -303,7 +391,10 @@ object TrafficCenter {
     private fun startListening() {
         if (listening) return
         listening = true
-        RoutingController.get().addRouteBuiltListener { routeChanged = true }
+        RoutingController.get().addRouteBuiltListener {
+            routeChanged = true
+            measuredRouteChanged = true
+        }
     }
 
     private fun refresh(app: Context, now: Long) {
@@ -311,6 +402,7 @@ object TrafficCenter {
         if (VoltLiveData.enabled()) {
             executor.execute {
                 val ok = VoltLiveData.refresh(app, VoltLiveData.Feed.TRAFFIC) !is VoltLiveData.Outcome.Failed
+                if (isMeasuredOn(app)) refreshSpeeds(app, now, speedsProvider)
                 main.post {
                     nextRefreshMs = now + if (ok) NATIONAL_REFRESH_MS else RETRY_MS
                     refreshing = false
@@ -323,12 +415,33 @@ object TrafficCenter {
                 provider.refresh(UrlConnectionHttpFetcher(), FileTrafficStore(File(app.cacheDir, "traffic")), now)
             }.getOrNull()
             update?.snapshot?.let { snapshot = it }
+            update?.let { keepSpeeds(it.snapshot, it.speedLocations) }
             val ok = update != null && update.status != RefreshStatus.UNAVAILABLE
             main.post {
                 nextRefreshMs = now + if (ok) REFRESH_MS else RETRY_MS
                 refreshing = false
             }
         }
+    }
+
+    /** Worker thread. A failed download keeps the last speeds, which age out by themselves ([MeasuredTraffic]). */
+    private fun refreshSpeeds(app: Context, now: Long, from: BisonFuteDirProvider) {
+        val update = runCatching {
+            from.refresh(UrlConnectionHttpFetcher(), FileTrafficStore(File(app.cacheDir, "traffic-speeds")), now)
+        }.getOrNull() ?: return
+        keepSpeeds(update.snapshot, update.speedLocations)
+    }
+
+    @VisibleForTesting
+    internal fun keepSpeeds(snap: TrafficSnapshot?, sites: Map<String, TrafficLocation>) {
+        if (snap == null || snap.speeds.isEmpty()) return
+        if (sites.isNotEmpty()) speedSites = sites
+        speeds = snap
+    }
+
+    private fun routePoints(profile: DoubleArray): List<RoutePoint> = (0 until profile.size / FIELDS_PER_POINT).map {
+        val o = it * FIELDS_PER_POINT
+        RoutePoint(profile[o], profile[o + 1], profile[o + 2], profile[o + 3])
     }
 
     private fun place(profile: DoubleArray, snap: TrafficSnapshot, now: Long): List<TrafficOnRoute> {

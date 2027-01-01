@@ -17,11 +17,11 @@ Trois niveaux, du plus rapide au plus proche de la réalité. Un résultat porte
 | Dictée | texte reçu seulement | non | oui | micro et bruit réels |
 | Départ, arrêt confirmé, arrivée | oui | départ | oui | |
 | Recalcul | l'écran reste en guidage | le moteur recalcule | oui | sur route |
-| GPS perdu puis retrouvé | oui | non | possible | tunnel |
+| GPS perdu puis retrouvé | oui | oui | possible | tunnel |
 | Cinq écrans d'affilée au plus | oui, règle recopiée de la source publique | oui, vraie règle | oui | |
 | Dessin des écrans, trois tailles, jour et nuit | non | oui, thème différent d'Android Auto | oui | écran de la voiture |
 | Annonces, musique baissée | code seulement | non | oui | haut-parleurs |
-| Branchement et débranchement du téléphone, trajet repris | la reprise seulement | non | oui | câble ou sans-fil de la voiture |
+| Branchement et débranchement du téléphone, trajet repris | la reprise seulement | hôte tué puis rouvert, pas de vrai lien | oui | câble ou sans-fil de la voiture |
 | Accès depuis le lanceur de la voiture | non | non | oui, même app installée à la main | app venant de Google Play |
 
 ## 1. Tests automatiques
@@ -36,10 +36,11 @@ cd android && ./gradlew :libs:car:testDebugUnitTest
 
 ## 2. Voiture simulée
 
-`tools/volt-e2e/car.sh` installe l'app dans un émulateur Android Automotive, y met la carte de la Somme, choisit une électrique à 62 % (`VoltScenarioReceiver`, version debug seulement), cherche Abbeville depuis Amiens, démarre, touche la carte, passe en nuit, quitte la route, corrige la batterie, la baisse, essaie une thermique, accepte une recharge proposée, puis fait rouler la voiture seule (`AUTO_DRIVE`). Chaque étape donne une capture, les textes affichés et un résultat. Il ne faut ni téléphone ni compte Google.
+`tools/volt-e2e/car.sh` installe l'app dans un émulateur Android Automotive, y met la carte de la Somme, choisit une électrique à 62 % (`VoltScenarioReceiver`, version debug seulement), cherche Abbeville depuis Amiens, démarre, touche la carte, passe en nuit, quitte la route, monte puis baisse la batterie à la main, essaie une thermique, accepte une recharge proposée, puis fait rouler la voiture seule (`AUTO_DRIVE`). Ensuite l'hôte est tué et rouvert trois fois en guidage, un autre itinéraire est choisi, une recharge y est ajoutée puis retirée, la position se tait et revient, et l'app est fermée de force : l'itinéraire choisi doit rester (80 % de ses points au moins). Chaque étape donne une capture, les textes affichés et un résultat. Il ne faut ni téléphone ni compte Google.
 
 **Ce n'est pas Android Auto.** Android Automotive tourne dans la voiture elle-même, Android Auto est projeté par le téléphone. Une réussite ici ne s'écrit jamais « validé sur Android Auto ».
 
+- Le même hôte de Google a deux habillages, et l'émulateur ne prévient pas duquel il se sert : cartes arrondies avec la croix sur la carte de trajet, ou cartes carrées sans croix ni icône devant le niveau. Les deux ont été vus avec la même version.
 - Elle prouve : l'app entière, son moteur, sa carte et ses écrans fonctionnent avec un hôte de Google, qui applique la limite de cinq écrans ; recherche au clavier, itinéraire, guidage, recalcul ; rien de coupé dans les trois tailles essayées.
 - Elle ne prouve pas : l'aspect et les marges d'Android Auto, la taille d'une vraie voiture, l'accès depuis le lanceur, la règle « app venant de Google Play », le branchement et le débranchement du téléphone, le partage de la carte avec l'écran du téléphone, le micro, les annonces et la musique, la fluidité.
 
@@ -79,9 +80,27 @@ adb shell "am broadcast -n fr.hexoria.volt.debug/fr.hexoria.volt.app.VoltScenari
 
 Pour chaque capture, noter la ligne `aa.area` du diagnostic.
 
+### Position simulée, dans l'app debug seulement
+
+```bash
+adb shell "am broadcast -n fr.hexoria.volt.debug/fr.hexoria.volt.app.VoltScenarioReceiver --es at 49.8941,2.2958 --ef kt 30"
+adb shell "am broadcast -n fr.hexoria.volt.debug/fr.hexoria.volt.app.VoltScenarioReceiver --es at off"
+```
+
+La réponse est `simulated`, `real`, ou `refused` (pas une position, ou la voiture suit déjà la route par `dhu.ps1 drive`). `kt` est la vitesse en nœuds, facultative.
+
+- La position réelle est coupée dans cette app, et dans elle seule. La position fictive d'Android n'est pas utilisée : le téléphone et ses autres apps gardent la leur.
+- À envoyer avant d'ouvrir l'app, sinon les premiers écrans montrent le lieu réel. Si l'app est tuée, la position réelle revient jusqu'à l'envoi suivant.
+- `--es at none` : un tunnel, aucune position, pas même la réelle, jusqu'à l'envoi suivant (`gps.sh silence`).
+- Sans nouvel envoi pendant 3 s, la voiture est à l'arrêt au dernier endroit.
+- Une seule source mène la voiture. Pour suivre l'itinéraire : `VOLT_GPS=app tools/volt-e2e/gps.sh start 49.8941 2.2958`, puis `drive.py`, qui écrit dans le même fichier. `gps.sh stop` rend la position réelle. Ne pas lancer `dhu.ps1 drive` en même temps : l'app s'arrêterait.
+- Absente de Google Play : le code est dans `src/debug`, et `play_bundle.py` refuse un paquet qui le contient ; `volt-public-apk-check.gradle` refuse un APK public qui déclare le récepteur.
+
 ### Séance unique après l'audit du 28/12
 
 Un seul branchement : les étapes se suivent, sur l'app debug, avec Amiens vers Abbeville et la position simulée dans l'app seulement. Le téléphone peut rester posé. `[V]` = verrouillé, `[D]` = déverrouillé avec VoltNav ouvert. Chaque étape donne une capture du DHU, l'heure et l'extrait du journal ; un échec est noté, puis la séance continue.
+
+`tools/volt-e2e/dhu/seance.py` joue ces étapes sous WSL et dit à voix haute les gestes à faire (en-tête du fichier). Répété sur émulateur côté téléphone seulement : ses appuis sur l'écran du DHU n'ont pas encore été essayés en direct.
 
 | N° | Écran | Geste | Attendu |
 | --- | --- | --- | --- |
@@ -104,6 +123,10 @@ Un seul branchement : les étapes se suivent, sur l'app debug, avec Amiens vers 
 | 17 | standard | Arriver à la borne, puis repartir | Question du niveau, puis guidage vers l'arrivée |
 | 18 | standard | Changer de véhicule pendant le guidage par l'écran « Véhicule », puis revenir | La même batterie à l'arrivée qu'avant |
 | 19 | standard | Toucher la batterie, corriger le niveau ; ouvrir le reste des réglages | Niveau à jour, aucun texte coupé |
+| 20 | standard `[V]` | En guidage, batterie +5 puis −5 à la main | 67 % puis 62 %, guidage revenu à chaque fois |
+| 21 | standard `[V]` | Plus aucune position (`--es at none`), puis retour | « Position perdue », puis guidage, sans rien toucher |
+| 22 | standard `[V]` | Choisir le deuxième itinéraire, couper, ajouter une recharge, couper, la retirer | L'itinéraire choisi reste (80 % de ses points au moins) |
+| 23 | standard `[V]` | Fermer l'app d'essai de force en guidage, revenir | Même trajet, même itinéraire, prêt à repartir |
 
 À la fin, `aa.area` est relevé pour les trois écrans, l'app debug est retirée et la position simulée coupée. Une réussite s'écrit « vu sur le DHU », jamais « validé en voiture ».
 

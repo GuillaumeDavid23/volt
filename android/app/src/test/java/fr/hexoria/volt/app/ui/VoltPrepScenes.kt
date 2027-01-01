@@ -80,6 +80,7 @@ object VoltPrepScenes {
         "82b-quick-departure" to { a -> quick(a, Shown.Departure) },
         "82c-quick-meal" to { a -> quick(a, Shown.Meal(setOf(MealKind.BAKERY))) },
         "82d-quick-arrival" to { a -> quick(a, Shown.Arrival("Dole")) },
+        "82i-quick-way-back" to { a -> quick(a, Shown.WayBack("Abbeville")) },
         "82g-quick-after" to { a -> quick(a, Shown.After) },
         "82h-quick-changed" to { a -> quick(a, Shown.Changed(listOf("Borne B"), listOf("Borne A"))) },
         "82e-quick-wait" to { a -> quick(a, Shown.Wait) },
@@ -182,7 +183,7 @@ object VoltPrepScenes {
     }
 
     @Suppress("LongMethod", "LongParameterList", "CyclomaticComplexMethod")
-    private fun sheet(
+    internal fun sheet(
         a: AppCompatActivity,
         input: VoltTripSheetView.Input,
         expanded: Boolean,
@@ -190,6 +191,7 @@ object VoltPrepScenes {
         scrollToRoutes: Boolean = false,
         closure: Boolean = false,
         question: Boolean = false,
+        after: (View, View) -> Unit = { _, _ -> },
     ): Bitmap {
         val night = a.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
@@ -208,6 +210,7 @@ object VoltPrepScenes {
         list.layoutManager = LinearLayoutManager(a)
         list.adapter = ChartHeaderAdapter(panel)
         fill(planning, panel, input, openFirst)
+        after(planning, panel)
         if (closure) showClosure(panel)
         if (question) askCharge(planning, input.destination)
         bar.findViewById<TextView>(R.id.start).run {

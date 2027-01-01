@@ -1,0 +1,51 @@
+# From the preparation to the guidance: the fuel left and how far it goes, the battery only for a car that has one.
+appId: fr.hexoria.volt.debug
+name: Fuel in the guidance
+tags: [reroute]
+---
+- repeat:
+    while:
+      notVisible:
+        id: nav_bottom_frame
+    times: 4
+    commands:
+      - tapOn:
+          id: start
+          optional: true
+      - waitForAnimationToEnd
+      - tapOn:
+          text: ^Accept$
+          optional: true
+      - waitForAnimationToEnd
+- assertVisible:
+    id: nav_bottom_frame
+- takeScreenshot: guidance-fuel-folded
+- tapOn:
+    id: volt_nav_more
+# The tank has one place: the header when there is room, else with the commands.
+- extendedWaitUntil:
+    visible:
+      id: (.*:id/)?volt_nav_fuel(_open)?_text
+      text: (19|20).l
+    timeout: 10000
+- assertVisible:
+    id: (.*:id/)?volt_nav_fuel(_open)?_detail
+    text: .*[0-9]+.km of fuel.*
+- runFlow:
+    when:
+      true: ${BATTERY == "no"}
+    commands:
+      - assertNotVisible:
+          id: volt_nav_battery_text
+      - assertNotVisible:
+          id: volt_nav_cell_now_value
+- runFlow:
+    when:
+      true: ${BATTERY == "yes"}
+    commands:
+      - assertVisible:
+          id: (.*:id/)?(volt_nav_battery_text|volt_nav_cell_now_value)
+          text: .*[0-9]+.%.*
+- takeScreenshot: guidance-fuel-open
+- tapOn:
+    id: volt_nav_more

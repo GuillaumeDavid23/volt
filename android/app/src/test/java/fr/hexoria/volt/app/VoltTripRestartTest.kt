@@ -13,21 +13,26 @@ import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
+import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.location.LocationListener
 import app.organicmaps.sdk.routing.ResultCodes
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
+import app.organicmaps.sdk.routing.RoutingOptions
 import fr.hexoria.volt.app.maps.VoltNoMap
 import fr.hexoria.volt.ev.PriorityVehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.ask.DriverNotice
+import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
 import fr.hexoria.volt.ev.cost.ChargerKind
 import fr.hexoria.volt.ev.trip.ChargeDeparture
 import fr.hexoria.volt.ev.trip.LevelWatch
 import fr.hexoria.volt.ev.trip.ResumeLevel
+import fr.hexoria.volt.ev.trip.RoutePick
 import fr.hexoria.volt.ev.trip.SavedStop
 import fr.hexoria.volt.ev.trip.TripSnapshot
 import java.lang.ref.WeakReference
@@ -79,6 +84,7 @@ class VoltTripRestartTest {
     private val nativeFinish = VoltTripResume.routeFinish
     private val nativePlan = VoltTripResume.plan
     private val nativePoints = VoltTripResume.routePoints
+    private val picks = mutableListOf<RoutePick?>()
     private val nativeWorking = VoltRouteFailure.working
     private var working = false
     private var finish: Pair<Double, Double>? = 47.32 to 5.04
@@ -116,6 +122,8 @@ class VoltTripRestartTest {
         VoltTripResume.routeBuilding = { false }
         VoltTripResume.routeFinish = { finish }
         VoltTripResume.plan = { _, _, from, _ -> planned += from }
+        VoltTripResume.setRoutePick = { _, _, pick -> picks += RoutePick.of(pick) }
+        VoltTripResume.routePick = { null }
         VoltTripResume.routePoints = {
             stops.map { RouteMarkData("", "", RouteMarkType.Intermediate, 0, true, false, false, it.first, it.second) }
                 .toTypedArray()
@@ -160,6 +168,55 @@ class VoltTripRestartTest {
     private fun tap(id: Int) = ShadowDialog.getLatestDialog().findViewById<View>(id).performClick()
 
     private fun saved() = prefs.getString(KEY, null)?.let(TripSnapshot::parse)
+
+    /** Killed on the toll-free route: « Reprendre » asks for that kind of route again, « Nouveau trajet » does not. */
+    @Test
+    @Config(instrumentedPackages = ["app.organicmaps.sdk"]) // So that Mockito can replace the native methods.
+    fun resumeStaysOnTheKindOfRoute() {
+        val second = RoutePick(tollFree = true, secondFrom = 47.1 to 5.0)
+        prefs.edit(commit = true) { putString(KEY, trip.copy(routePick = second).toJson()) }
+        mockStatic(RoutingOptions::class.java).use {
+            mockStatic(Framework::class.java).use { core ->
+                core.`when`<String> { Framework.nativeGetWritableDir() }.thenReturn("${app.filesDir}/")
+                start(screen())
+                assertEquals("While the card is shown", null, picks.last())
+                tap(R.id.volt_resume_yes)
+            }
+        }
+        assertEquals(second, picks.last())
+        assertEquals(second, saved()!!.routePick)
+    }
+
+    /** The second toll-free route cannot be told from the first one any more: another one comes, and it is said. */
+    @Test
+    @Config(instrumentedPackages = ["app.organicmaps.sdk"])
+    fun anotherRouteThanThePickedOneIsSaid() {
+        val second = RoutePick(tollFree = true, secondFrom = 47.1 to 5.0, secondBy = 47.2 to 5.1)
+        val toCheck = app.getString(R.string.volt_resume_route_to_check)
+        val told = mutableListOf<DriverNotice>()
+        val listen: (DriverNotice) -> Unit = { told += it }
+        DriverQuestions.board.addNoticeListener(listen)
+        val options = mockStatic(RoutingOptions::class.java)
+        val core = mockStatic(Framework::class.java)
+        core.`when`<String> { Framework.nativeGetWritableDir() }.thenReturn("${app.filesDir}/")
+        try {
+            for (found in listOf(second, RoutePick(tollFree = true))) {
+                prefs.edit(commit = true) { putString(KEY, trip.copy(routePick = second).toJson()) }
+                VoltTripResume.useContextForTests(app)
+                ShadowToast.reset()
+                resumedFrom(fromCar)
+                assertEquals(second, picks.last())
+                VoltTripResume.routePick = { found.values }
+                repeat(2) { VoltTripResume.onRouteBuilt() }
+                assertEquals(found != second, ShadowToast.showedToast(toCheck))
+            }
+            assertEquals("once", listOf(DriverNotice.ROUTE_TO_CHECK), told)
+        } finally {
+            core.close()
+            options.close()
+            DriverQuestions.board.removeNoticeListener(listen)
+        }
+    }
 
     @Test
     fun resumeRestoresTheRouteAndKeepsTheTrip() {
@@ -343,12 +400,12 @@ class VoltTripRestartTest {
     /** Resumed from the restaurant while the car charges: the route starts from the charger. */
     @Test
     fun aTripResumedAwayFromTheChargerStartsFromTheCar() {
-        VoltLevelQuestions.forgetCacheForTests()
         val charge = ChargeStart(18.0, 2.0, System.currentTimeMillis() - 60_000)
         VoltChargeStore.start(app, ChargeSession(VoltChargeStore.car(), ChargerKind.DC, 100.0, charge, 80.0))
         val seen = ChargeDeparture(charge.timeMs)
         seen.onFix(LevelWatch.Fix(charge.timeMs, 47.1, 5.0, 0.0), null)
         prefs.edit(commit = true) { putString("volt_charge_left", seen.encode()) }
+        VoltLevelQuestions.forgetCacheForTests()
         try {
             val restaurant = 47.103
             val listener = resumedFrom(MapObject.createMapObject(MapObject.MY_POSITION, "", "", restaurant, 5.0))

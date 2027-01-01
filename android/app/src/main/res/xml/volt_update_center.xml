@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Réglages > Mises à jour (VoltUpdateCenterActivity). -->
+<androidx.preference.PreferenceScreen
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto">
+  <androidx.preference.PreferenceCategory
+    android:title="@string/volt_center_section_app"
+    app:iconSpaceReserved="false">
+    <Preference
+      android:key="app_version"
+      android:persistent="false"
+      android:selectable="false"
+      app:iconSpaceReserved="false" />
+    <Preference
+      android:key="app_action"
+      android:persistent="false"
+      app:iconSpaceReserved="false"
+      app:isPreferenceVisible="false" />
+  </androidx.preference.PreferenceCategory>
+  <androidx.preference.PreferenceCategory
+    android:title="@string/volt_center_section_data"
+    app:iconSpaceReserved="false">
+    <Preference
+      android:key="maps_version"
+      android:title="@string/volt_center_maps"
+      android:persistent="false"
+      android:widgetLayout="@layout/volt_preference_chevron"
+      app:iconSpaceReserved="false" />
+    <Preference
+      android:key="cars_version"
+      android:title="@string/volt_center_cars"
+      android:persistent="false"
+      android:selectable="false"
+      app:iconSpaceReserved="false" />
+    <Preference
+      android:key="charging_version"
+      android:title="@string/volt_center_charging"
+      android:persistent="false"
+      android:selectable="false"
+      app:iconSpaceReserved="false" />
+    <Preference
+      android:key="tolls_version"
+      android:title="@string/volt_center_tolls"
+      android:persistent="false"
+      android:selectable="false"
+      app:iconSpaceReserved="false" />
+  </androidx.preference.PreferenceCategory>
+  <androidx.preference.PreferenceCategory
+    android:title="@string/volt_center_section_sync"
+    app:iconSpaceReserved="false">
+    <Preference
+      android:key="last_sync"
+      android:title="@string/volt_center_last"
+      android:persistent="false"
+      android:selectable="false"
+      app:iconSpaceReserved="false" />
+    <Preference
+      android:key="check_now"
+      android:title="@string/volt_center_check"
+      android:persistent="false"
+      app:iconSpaceReserved="false" />
+  </androidx.preference.PreferenceCategory>
+  <androidx.preference.PreferenceCategory
+    android:title="@string/volt_center_section_download"
+    app:iconSpaceReserved="false">
+    <SwitchPreferenceCompat
+      android:key="volt_data_wifi_only"
+      android:defaultValue="true"
+      android:title="@string/volt_center_wifi_only"
+      android:summary="@string/volt_center_wifi_only_summary"
+      app:iconSpaceReserved="false" />
+  </androidx.preference.PreferenceCategory>
+</androidx.preference.PreferenceScreen>

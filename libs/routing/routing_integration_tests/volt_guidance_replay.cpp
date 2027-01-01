@@ -39,16 +39,23 @@ void Drive(std::string const & id, Route const & route, bool streets, std::ofstr
 
   auto const & segments = route.GetRouteSegments();
   auto from = segments.front().GetJunction().GetPoint();
-  double fromS = 0.0;
+  double routeS = 0.0;  // Clock of the route.
+  double fromS = 0.0;   // Clock of the drive.
   double second = 0.0;
   turns::CarDirection shown = turns::CarDirection::Count;
+  size_t lanes = 0;
+  bool view = false;
   double distM = 0.0;
   for (auto const & segment : segments)
   {
     auto const to = segment.GetJunction().GetPoint();
-    double const toS = segment.GetTimeFromBeginningSec();
     double const lengthM = mercator::DistanceOnEarth(from, to);
-    double const speed = toS > fromS ? lengthM / (toS - fromS) : 0.0;
+    // The way from the last road to the destination has no time.
+    double constexpr kUntimedSpeedMpS = 3.0;
+    double const segmentS = segment.GetTimeFromBeginningSec() - routeS;
+    double const lastsS = segmentS > 0.0 ? segmentS : lengthM / kUntimedSpeedMpS;
+    double const toS = fromS + lastsS;
+    double const speed = lastsS > 0.0 ? lengthM / lastsS : 0.0;
     for (; second <= toS && toS > fromS; second += 1.0)
     {
       double const part = (second - fromS) / (toS - fromS);
@@ -77,9 +84,18 @@ void Drive(std::string const & id, Route const & route, bool streets, std::ofstr
         shown = following.m_turn;
         std::ostringstream what;
         what << "SHOWN " << DebugPrint(shown) << " exit " << following.m_exitNum << " then "
-             << DebugPrint(following.m_nextTurn) << " [" << following.m_nextStreetName << "] lanes "
-             << following.m_lanes.size() << (following.m_junctionView ? " 3D" : "");
+             << DebugPrint(following.m_nextTurn) << " [" << following.m_nextStreetName << "]";
         line(what.str());
+      }
+      if (lanes != following.m_lanes.size())
+      {
+        lanes = following.m_lanes.size();
+        line("LANES " + std::to_string(lanes));
+      }
+      if (view != (following.m_junctionView != nullptr))
+      {
+        view = !view;
+        line(view ? "VIEW opens" : "VIEW closes");
       }
       for (auto const & text : said)
         line("SAID " + text);
@@ -87,6 +103,7 @@ void Drive(std::string const & id, Route const & route, bool streets, std::ofstr
     distM += lengthM;
     from = to;
     fromS = toS;
+    routeS = segment.GetTimeFromBeginningSec();
   }
   out << id << "\tend\t" << DebugPrint(session.IsFinished()) << '\n';
 }

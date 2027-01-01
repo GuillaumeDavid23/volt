@@ -101,22 +101,29 @@ adb shell mkdir -p "$d/$VERSION" && adb push "$f" "$d/$VERSION/" > /dev/null || 
 adb shell chown -R "$APP_UID:ext_data_rw" "/data/media/$CAR_USER/Android/data/$VOLT_PKG"
 
 adb logcat -c
-timeout 1500 adb logcat -b main,system,crash -v threadtime > "$VOLT_OUT/logcat.txt" 2> /dev/null &
+timeout 2700 adb logcat -b main,system,crash -v threadtime > "$VOLT_OUT/logcat.txt" 2> /dev/null &
 LOGCAT=$!
 
 # Both languages: a later image may refuse French, the captures would show it.
 SEARCH='^(Recherche|Search)$'
 START='^(Démarrer|Start)'
+# On a small screen, one of the two looks of the host leaves the search under the fold.
+home() { at "$1" "$SEARCH" > /dev/null && return; local w h; IFS=x read -r w h _ <<< "$VOLT_SCREEN"
+  for _ in 1 2; do
+    adb shell input swipe $((w / 4)) $((h * 7 / 10)) $((w / 4)) $((h * 4 / 10)) 400; at 5 "$SEARCH" > /dev/null && return
+  done; return 1; }
 car() { adb shell dumpsys activity --user "$CAR_USER" service "$VOLT_PKG/app.organicmaps.car.AndroidAutoService" "$@" < /dev/null; }
-open_car() { adb shell am start --user "$CAR_USER" -n "$VOLT_PKG/androidx.car.app.activity.CarAppActivity" > /dev/null; at 90 "$SEARCH" > /dev/null; sleep 8; tap 1 "^(Annuler|Cancel)$"; at 20 "$SEARCH" > /dev/null; }
-search() { tap 10 "$SEARCH" && sleep 3 && tap 10 "$SEARCH"; sleep 2; shot 02-search-open; adb shell input text Abbeville; adb shell input keyevent KEYCODE_ENTER; at 30 '^Abbeville' result > /dev/null; }
-route() { tap 5 '^Abbeville' result && at 60 "$START" > /dev/null; }
+open_car() { adb shell am start --user "$CAR_USER" -n "$VOLT_PKG/androidx.car.app.activity.CarAppActivity" > /dev/null; at 90 "^(Domicile|Home)$" > /dev/null; sleep 8; tap 1 "^(Annuler|Cancel)$"; home 20; }
+search() { home 10 && tap 10 "$SEARCH" && sleep 3 && tap 10 "$SEARCH"; sleep 2; shot 02-search-open; adb shell input text Abbeville; adb shell input keyevent KEYCODE_ENTER; at 30 '^Abbeville' result > /dev/null; }
+route() { tap 20 '^Abbeville' result && at 60 "$START" > /dev/null; }
 # Neither the home screen nor the trip before its start.
-guided() { ! at 1 "$SEARCH|$START" > /dev/null; }
+guided() { ! at 1 "$SEARCH|$START|^(Domicile|Home)$" > /dev/null; }
 start_guidance() { tap 5 "$START" && sleep 5 && guided; }
 light() { adb shell cmd car_service day-night-mode "$1" > /dev/null; sleep 5; guided; }
 # The car leaves the route: it goes south, away from it. A jump would not count, the engine waits for a car that
 # moves away.
+# Where it stays afterwards, until the end.
+HERE=(49.8881 2.2957)
 routes() { adb logcat -d -s OMcore:I | grep -c "Route found"; }
 recalculate() { local n; n=$(routes)
   for i in $(seq 20); do "$DIR/gps.sh" set "$(awk "BEGIN { print 49.8941 - $i * 0.0003 }")" 2.2957 60; sleep 1.5; done
@@ -124,36 +131,147 @@ recalculate() { local n; n=$(routes)
 drive() { car AUTO_DRIVE > /dev/null; sleep 20; guided; }
 
 # The vehicle and the level of its battery, as the driver gives them (VoltScenarioReceiver, debug build).
-scenario() { adb shell "am broadcast --user $CAR_USER -n $VOLT_PKG/fr.hexoria.volt.app.VoltScenarioReceiver $*" < /dev/null | tee -a "$VOLT_OUT/scenario.txt" | grep 'result=.*data=' > /dev/null; }
-electric() { scenario "--es car '$ELECTRIC' --ei level $1" && grep -q ELECTRIC "$VOLT_OUT/scenario.txt"; }
+scenario_result() { adb shell "am broadcast --user $CAR_USER -n $VOLT_PKG/fr.hexoria.volt.app.VoltScenarioReceiver $*" < /dev/null | tee -a "$VOLT_OUT/scenario.txt" | grep 'result=.*data='; }
+scenario() { scenario_result "$@" > /dev/null; }
+electric() { scenario_result "--es car '$ELECTRIC' --ei level $1" | grep -E 'data="?ELECTRIC("|[[:space:]]|,|$)' > /dev/null; }
+# What the app itself says of the guidance, whatever the screen shows: said <key>, the number of stops for "stops".
+said() {
+  adb shell "am broadcast --user $CAR_USER -n $VOLT_PKG/fr.hexoria.volt.app.VoltScenarioReceiver --es ask guidance" < /dev/null |
+    tee -a "$VOLT_OUT/scenario.txt" | python3 -c '
+import json, re, sys
+found = re.search(r"data=\"(\{.*\})\"", sys.stdin.read(), re.S)
+value = json.loads(found[1]).get(sys.argv[1], "") if found else ""
+print(len(value) if isinstance(value, list) else value)' "$1"
+}
+says() { local v; for _ in 1 2 3 4 5 6; do v=$(said "$1"); [[ "$v" =~ ^$2$ ]] && return 0; sleep 3; done
+  log "  $1 is '$v', not $2"; return 1; }
+now_is() { says now "$1[^0-9]*%"; }
+# The points of the route, and how much of the route kept as <name> is still in the one of now (percent).
+keep_route() {
+  adb shell "am broadcast --user $CAR_USER -n $VOLT_PKG/fr.hexoria.volt.app.VoltScenarioReceiver --es ask route" < /dev/null > /dev/null
+  adb exec-out cat "/data/user/$CAR_USER/$VOLT_PKG/files/volt_scenario_route.txt" | sort -u > "$VOLT_OUT/route-$1.txt"
+  [ -s "$VOLT_OUT/route-$1.txt" ]
+}
+share() { keep_route now || { echo 0; return; }
+  echo $(( 100 * $(comm -12 "$VOLT_OUT/route-$1.txt" "$VOLT_OUT/route-now.txt" | wc -l) / $(wc -l < "$VOLT_OUT/route-$1.txt") )); }
+same_route() { local p; p=$(share "$1"); log "  $p % of the route $1 kept"; [ "$p" -ge 80 ]; }
 # The badge follows the guidance, which counts again within a few seconds. It is drawn on the map: only the captures
 # show it, `uiautomator` does not.
 level() { scenario "--ei level $1" && sleep 12 && guided; }
 petrol() { scenario "--es car '$PETROL'" && sleep 12 && guided; }
 # A touch on the free part of the map brings the buttons of the host back.
 touch_map() { local w h; IFS=x read -r w h _ <<< "$VOLT_SCREEN"; adb shell input tap $((w * 6 / 10)) $((h / 2)); }
-touched() { touch_map; sleep 1; at 5 '62.?.?%$' > /dev/null; }
-battery_page() { touch_map; sleep 1; tap 5 '62.?.?%$' && at 10 '^Batter(ie|y)' > /dev/null; }
-corrected() { tap 5 '67.?.?%$' && sleep 5 && guided; }
-# The host's own cross has no text: it is at the left of the arrival time, on the trip card.
-end_guidance() { local p; p=$(at 5 ' • ') || return 1; adb shell input tap 60 $(( ${p#* } - 16 )); at 20 "$SEARCH" > /dev/null; }
-# Offered once per trip by VoltNav, as soon as the level falls short of the destination: the alert stays a few seconds,
-# so the levels above have used it up. A new trip has its own.
-charge_added() { end_guidance && search && route && start_guidance && scenario "--ei level 36" && tap 30 '^Ajouter' && sleep 30 && guided; }
+# They stay 10 s, which a slow emulator may need to read them, and a touch may also hide those that a new screen has
+# just shown: touched again then.
+battery_button() { local i; for i in 1 2 3; do touch_map; sleep 1; at 4 "${1:-62}.?.?%\$" && return 0; done; return 1; }
+touched() { battery_button > /dev/null || { touch_map; sleep 1; guided; }; }
+# Where the captures show it when they are gone before a slow emulator has read them.
+battery_page() {
+  local p; p=$(battery_button "${1:-62}") || { touch_map; sleep 1; p="$((${VOLT_SCREEN%%x*} - 286)) 124"; }
+  adb shell input tap $p && at 10 '^Batter(ie|y)' > /dev/null
+}
+# One of the two looks of the host shows two to four gauges of the six, the others under the fold.
+gauge() {
+  local h; IFS=x read -r _ h _ <<< "$VOLT_SCREEN"
+  for _ in 1 2 3; do
+    tap 3 "^$1" && return
+    adb shell input swipe 250 $((h * 6 / 10)) 250 $((h * 4 / 10)) 600; sleep 1
+  done
+  return 1
+}
+corrected() { gauge '\+5' && sleep 5 && guided && now_is 67; }
+lowered() { touch_map; sleep 1; battery_page 67 && gauge '[−-]5' && sleep 5 && guided && now_is 62; }
+# By VoltNav's settings, the last button of the host: its own cross has no text, and one of its two looks has none.
+end_guidance() {
+  local w; w=${VOLT_SCREEN%%x*}
+  touch_map; sleep 1; at 3 '%$' > /dev/null || { touch_map; sleep 1; }
+  adb shell input tap $((w - 50)) 124
+  tap 10 '^(Arrêter le guidage|Stop guidance)$' && tap 10 '^(Terminer|End|Finish|Stop)$' && home 20
+}
+# The time left of an alert is a moving bar in one of the two looks of the host: `uiautomator` waits for a still screen
+# and reads nothing until it is gone. The first button is then pressed where the captures show it.
+add_stop() { press_alert '^(Ajouter|Add)' "${1:-08-charge-offered}"; }
+press_alert() {
+  local y=260
+  sleep 40; adb exec-out screencap -p -d "$DISPLAY_ID" > "$VOLT_OUT/$2.png" 2> /dev/null
+  tap 1 "$1" && return 0
+  [ "${VOLT_SCREEN%%x*}" -gt 1100 ] || y=276
+  adb shell input tap 172 $y
+}
+# Offered once per trip, and the levels above have used it up: a new trip has its own. The car is parked, so only a
+# level that may not reach the destination is said (ChargeWatch: 30 s, against 2 min and 2 km under the reserve).
+charge_added() { end_guidance && search && route && start_guidance && scenario "--ei level 27" && add_stop && sleep 30 && adb logcat -d | grep "Stop added while driving" > /dev/null && guided; }
+# A finger on the map while a trip is prepared: the destination stays.
+prepared_touched() { touch_map; sleep 5; at 5 '^Abbeville' > /dev/null && at 5 "$START" > /dev/null; }
+# The host dies during the guidance, as when the link with the car is lost: opened again, the car guides at once.
+host_back() {
+  adb shell am force-stop --user "$CAR_USER" com.google.android.apps.automotive.templates.host; sleep 5
+  adb shell am start --user "$CAR_USER" -n "$VOLT_PKG/androidx.car.app.activity.CarAppActivity" > /dev/null
+  at 90 '[•·].*km$' > /dev/null && guided
+}
+host_back_3() { local i; for i in 1 2 3; do host_back && says state navigating || { log "  loss $i"; return 1; }; done; }
+# A trip that needs a charge before it starts, then given up: the map comes back to the car.
+route_with_charge() { end_guidance && scenario "--ei level 27" && search && route; }
+# The arrow back of the host has a text in one of its two looks only.
+given_up() { { tap 5 '^Image$' || adb shell input tap 56 132; } && home 20 && sleep 20; }
+# Another route than the proposed one, chosen in the list of the trip, is the one that guides, and it stays.
+# The button of the routes cannot be pressed before the other routes are there: the third button is then the second.
+routes_list() {
+  local d p
+  for _ in $(seq 40); do
+    d=$(dump); python3 "$DIR/car_ui.py" button 2 <<< "$d" > /dev/null && p=$(python3 "$DIR/car_ui.py" button 1 <<< "$d") &&
+      { adb shell input tap $p; return; }
+    sleep 1
+  done
+  return 1
+}
+other_route() {
+  # From Villers-Bretonneux: a charge is offered to be taken off only 3 km or more before it, Amiens has one at 2 km.
+  HERE=(49.8677 2.5170); "$DIR/gps.sh" set "${HERE[@]}"; sleep 5
+  local p; scenario "--ei level 62" && search && route && sleep 5 && keep_route proposed && routes_list || return 1
+  at 15 '^Itinéraires$' > /dev/null || return 1
+  sleep 2; shot 11-routes
+  p=$(dump | python3 "$DIR/car_ui.py" nth 1 ' km$') || { log "  no second route"; return 1; }
+  adb shell input tap $p; at 60 "$START" > /dev/null && sleep 10 && start_guidance && keep_route chosen || return 1
+  p=$(share proposed); log "  the chosen route has $p % of the proposed one"; [ "$p" -lt 95 ]
+}
+other_route_back() { host_back && same_route chosen; }
+other_stop_added() { scenario "--ei level 25" && add_stop 11-charge-offered && sleep 30 && says via 1 && same_route chosen; }
+# The level goes up again: the charge is offered to be taken off (30 s after it became useless).
+other_stop_removed() {
+  scenario "--ei level 62"; sleep 15; press_alert '^(Retirer|Remove)' 11-charge-spare; sleep 20
+  adb logcat -d | grep "Charge dropped at the driver's request" > /dev/null && says via 0 && same_route chosen
+}
+# The driver of the emulator is English: the texts of the app change language with it now and then.
+gps_lost() { "$DIR/gps.sh" silence; at 90 'Position (perdue|lost)' > /dev/null; local r=$?; shot 12-gps-lost-screen; [ $r = 0 ] && says state navigating; }
+gps_back() { "$DIR/gps.sh" start "${HERE[@]}"; local i; for i in $(seq 20); do at 1 'Position (perdue|lost)' > /dev/null || break; sleep 2; done
+  ! at 1 'Position (perdue|lost)' > /dev/null && at 20 '[•·].*km$' > /dev/null && says state navigating; }
+# The whole app closed by force, then opened again in the car: the same trip is there, ready to start again.
+app_killed() {
+  adb shell am force-stop --user "$CAR_USER" "$VOLT_PKG"; sleep 5
+  adb shell am start --user "$CAR_USER" -n "$VOLT_PKG/androidx.car.app.activity.CarAppActivity" > /dev/null
+  at 90 "$START" > /dev/null && at 5 '^Abbeville' > /dev/null && sleep 10
+}
+app_killed_route() { same_route chosen; }
 
 step 01-home open_car
 step 01-electric-car electric 62
 step 02-search-results search
 step 03-route route
+# The emulator draws the whole route seconds after it is asked for.
+sleep 40; shot 03-route-at-rest
+step 03-route-map-touched prepared_touched
 step 04-guidance start_guidance
 sleep 10; shot 04-guidance-at-rest
 step 04-guidance-touched touched
+touch_map; sleep 1; adb exec-out screencap -p -d "$DISPLAY_ID" > "$VOLT_OUT/04-guidance-buttons.png"
 step 05-guidance-night light night
 sleep 10; shot 05-guidance-night-at-rest
 step 06-recalculation recalculate
 step 07-day light day
 step 07-battery-page battery_page
 step 07-battery-corrected corrected
+step 07-battery-lowered lowered
 step 07-battery-low level 36
 step 07-battery-critical level 29
 step 07-battery-short level 5
@@ -162,6 +280,19 @@ step 08-electric-again electric 62
 step 08-charge-added charge_added
 step 08-driving drive
 for i in 1 2 3 4 5 6 7 8; do sleep 12; shot "09-driving-$i"; done
-step 10-still-running alive
+step 10-host-back-3-times host_back_3
+step 10-route-with-charge route_with_charge
+sleep 40; shot 10-route-with-charge-at-rest
+step 10-trip-given-up given_up
+step 11-other-route other_route
+step 11-other-route-host-back other_route_back
+step 11-other-route-stop-added other_stop_added
+step 11-other-route-stop-removed other_stop_removed
+step 12-gps-lost gps_lost
+step 12-gps-back gps_back
+step 13-app-killed app_killed
+step 13-app-killed-same-route app_killed_route
+step 13-start-again start_guidance
+step 13-still-running alive
 log "CAR RESULT $([ $FAILED = 0 ] && echo PASS || echo FAIL)"
 exit $FAILED

@@ -150,9 +150,9 @@ class SettingsTreeTest {
         }
     }
 
-    /** Alpha 5 brief: six entries at the top of the hub, nothing else. */
+    /** Alpha 5 brief: six entries at the top of the hub; « Mises à jour » since 27/12. */
     @Test
-    fun hubHasSixEntries() {
+    fun hubHasSevenEntries() {
         val top = (0 until tree.preferenceCount).map { tree.getPreference(it).key }
         assertEquals(
             listOf(
@@ -160,6 +160,7 @@ class SettingsTreeTest {
                 "volt_cat_navigation",
                 "volt_cat_charging",
                 "volt_cat_display",
+                "volt_update_center",
                 "volt_cat_privacy",
                 "volt_cat_about",
             ),

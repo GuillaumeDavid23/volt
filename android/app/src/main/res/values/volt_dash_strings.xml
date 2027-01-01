@@ -25,8 +25,8 @@
   <string name="volt_dash_energy_value">%1$.1f kWh</string>
   <string name="volt_dash_energy_measured">measured by the car</string>
   <string name="volt_dash_energy_simulated">simulated (OBD2 simulator), not measured</string>
-  <string name="volt_dash_energy_soh">estimated: level × capacity, wear included</string>
-  <string name="volt_dash_energy_new">estimated: level × capacity of a new battery</string>
+  <string name="volt_dash_energy_soh">estimated, wear included</string>
+  <string name="volt_dash_energy_new">estimated for a new battery</string>
   <string name="volt_dash_soh">Battery health</string>
   <string name="volt_dash_soh_value">%1$.1f %%</string>
   <string name="volt_dash_temp">Battery temperature</string>
@@ -43,8 +43,8 @@
   <string name="volt_field_note_temp">Outside temperature shown (°C)</string>
   <string name="volt_field_note_save">Save</string>
   <string name="volt_field_note_saved">Saved. Exported with the readings.</string>
-  <string name="volt_dash_range_basis">estimated at a steady %1$d km/⁠h</string>
-  <string name="volt_dash_range_basis_temp">estimated at a steady %1$d km/⁠h, %2$d °C</string>
-  <string name="volt_dash_range_motorway">%1$d km on the motorway (%2$d km/⁠h)</string>
+  <string name="volt_dash_range_basis">estimated at %1$d km/⁠h</string>
+  <string name="volt_dash_range_basis_temp">estimated at %1$d km/⁠h, %2$d °C outside</string>
+  <string name="volt_dash_range_motorway">%1$d km at %2$d km/⁠h</string>
   <string name="volt_dash_range_planner_note">Trip plans use the same model on the real roads and keep a safety margin: on a motorway they charge earlier than this range suggests.</string>
 </resources>

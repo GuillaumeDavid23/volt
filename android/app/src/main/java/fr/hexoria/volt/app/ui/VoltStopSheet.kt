@@ -77,6 +77,7 @@ internal object VoltStopSheet {
                 access(ctx, stop.stationOnRoute).takeIf { stop.stationOnRoute.access != AccessCheck.VERIFIED },
                 VoltChargerHoursText.atStop(ctx, stop),
                 ctx.getString(R.string.volt_charger_card_no).takeIf { s.cardPayment == false },
+                VoltAdviceText.backupOf(ctx, s.id),
             ),
         )
     }
@@ -91,6 +92,7 @@ internal object VoltStopSheet {
             VoltChargerHoursText.atStop(ctx, stop) ?: ctx.getString(R.string.volt_charger_hours_unknown)
                 .takeIf { s.hours == null },
             detour(ctx, stop),
+            VoltAdviceText.backupOf(ctx, s.id),
         )
         val charger = listOfNotNull(
             power(ctx, stop),

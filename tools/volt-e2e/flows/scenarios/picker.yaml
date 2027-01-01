@@ -1,0 +1,29 @@
+# Subflow: the form of the battery level is open; DROP points less than what it proposes, or exactly LEVEL %.
+appId: fr.hexoria.volt.debug
+env:
+  DROP: ${DROP || "0"}
+  LEVEL: ${LEVEL || ""}
+---
+- extendedWaitUntil:
+    visible:
+      id: volt_battery_picker_value
+    timeout: 10000
+- copyTextFrom:
+    id: volt_battery_picker_value
+- evalScript: ${output.level = parseInt(maestro.copiedText)}
+- evalScript: "${output.wanted = LEVEL ? parseInt(LEVEL) : output.level - parseInt(DROP)}"
+- repeat:
+    while:
+      true: ${output.level != output.wanted}
+    times: 95
+    commands:
+      - tapOn:
+          id: "${output.level > output.wanted ? 'volt_battery_picker_minus' : 'volt_battery_picker_plus'}"
+          waitToSettleTimeoutMs: 50
+      - copyTextFrom:
+          id: volt_battery_picker_value
+      - evalScript: ${output.level = parseInt(maestro.copiedText)}
+- assertTrue: ${output.level == output.wanted}
+- tapOn:
+    id: volt_battery_picker_ok
+- waitForAnimationToEnd

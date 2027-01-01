@@ -1,0 +1,74 @@
+# Back at the car: « Je repars », the level read on the dashboard, what becomes of the trip, then the guidance.
+appId: fr.hexoria.volt.debug
+name: Charge ended by hand
+tags: [reroute]
+---
+- runFlow:
+    when:
+      notVisible:
+        id: volt_charge_main
+    commands:
+      - tapOn:
+          id: volt_nav_charge_follow
+- extendedWaitUntil:
+    visible:
+      id: volt_charge_state
+      text: ^(Recharge en cours|Charging).*
+    timeout: 15000
+- takeScreenshot: charge-before-leaving
+- tapOn:
+    id: volt_charge_main
+- runFlow:
+    file: picker.yaml
+    env:
+      LEVEL: ${LEVEL}
+# The rest of the trip with this level: on track, or fewer stops to accept.
+- extendedWaitUntil:
+    visible:
+      id: android:id/button1
+    timeout: 60000
+    optional: true
+- takeScreenshot: charge-rest-of-the-trip
+# UNDER=yes: the chargers around decide. Either one is proposed, by its name, or the reserve that is not kept is said.
+- runFlow:
+    when:
+      true: ${typeof UNDER !== 'undefined' && UNDER == 'yes'}
+    commands:
+      - assertNotVisible:
+          id: android:id/message
+          text: (?s).*(propose|suggests) ?:? *[.].*
+      - runFlow:
+          when:
+            notVisible:
+              id: android:id/button2
+          commands:
+            - assertVisible:
+                id: android:id/message
+                text: (?s).*(sous votre réserve|under your).*
+# KEEP=yes: a level too low is known, and the route is kept all the same.
+- runFlow:
+    when:
+      true: ${typeof KEEP !== 'undefined' && KEEP == 'yes'}
+    commands:
+      - tapOn:
+          id: android:id/button2
+- tapOn:
+    id: android:id/button1
+    optional: true
+- takeScreenshot: charge-after-the-answer
+# A trip taken up during its charge is prepared first: the guidance then waits for « Démarrer ».
+- repeat:
+    while:
+      notVisible:
+        id: nav_bottom_frame
+    times: 12
+    commands:
+      - tapOn:
+          id: start
+          optional: true
+      - runFlow: ../sub/questions.yaml
+- assertVisible:
+    id: nav_bottom_frame
+- assertNotVisible:
+    id: volt_nav_charge_prompt
+- takeScreenshot: charge-left

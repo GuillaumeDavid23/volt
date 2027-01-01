@@ -208,7 +208,7 @@
 "volt_weather_source_offline" = "%1$@ · météo en ligne désactivée";
 "volt_car_prep_arrival" = "arrivée %1$ld %%";
 "volt_nav_battery_charging_planned" = "%1$@Recharge prévue sur le trajet";
-"volt_nav_duration_charge" = "dont %1$@ de recharge";
+"volt_nav_duration_charge" = "dont %1$@ d’arrêt";
 "volt_value_unknown" = "–";
 "volt_stop_subtitle" = "%1$@ %2$ld kW · %3$ld %% → %4$ld %%";
 "volt_prep_open" = "Détails";
@@ -238,7 +238,7 @@
 "volt_trip_start_line" = "Départ · %1$ld %%";
 "volt_trip_departure_unknown" = "Départ · niveau à indiquer";
 "volt_trip_charge_line" = "%1$ld km · arr. %2$@ · %3$ld %% → %4$ld %%";
-"volt_trip_charge_time" = "Recharge %1$@";
+"volt_trip_charge_time" = "Arrêt %1$@";
 "volt_trip_station_power" = "Borne %1$ld kW";
 "volt_trip_arrival_title" = "Arrivée";
 "volt_trip_arrival_detail" = "arr. %1$@ · %2$ld %% à l'arrivée";
@@ -258,7 +258,7 @@
 "volt_trip_availability_too_far" = "statut non utilisé : arrivée dans plus de 30 min";
 "volt_trip_check_availability" = "Vérifier l'état des bornes (environ 7 Mo)";
 "volt_trip_availability_failed" = "L'état des bornes n'a pas pu être téléchargé.";
-"volt_prep_charge_time" = "%1$@ de charge";
+"volt_prep_charge_time" = "%1$@ d’arrêt";
 "volt_prep_soc_range" = "%1$ld → %2$ld %%";
 "volt_prep_direct_none" = "Aucune recharge nécessaire";
 "volt_topup_title_below" = "Arrivée à %1$ld %%, sous votre réserve de %2$ld %%";
@@ -290,8 +290,8 @@
 "volt_charger_section_before" = "Avant d’y aller";
 "volt_charger_section_charger" = "La borne";
 "volt_charger_availability_short" = "Disponibilité inconnue : à vérifier sur place.";
-"volt_charger_here" = "Station IRVE à moins de 25 m";
-"volt_charger_nearby" = "Station IRVE la plus proche, à %1$ld m";
+"volt_charger_here" = "Station de recharge à moins de 25 m";
+"volt_charger_nearby" = "Station de recharge la plus proche, à %1$ld m";
 "volt_charger_network_unknown" = "Opérateur non renseigné";
 "volt_charger_power_kw" = "%1$@ kW";
 "volt_charger_class_normal" = "Recharge normale, maximum de la station";
@@ -353,7 +353,7 @@
 "volt_place_avoid" = "Éviter ce secteur";
 "volt_place_avoid_added" = "Secteur de 1 km autour de %1$@ ajouté aux zones à éviter";
 "volt_avoid_title" = "Zones à éviter";
-"volt_avoid_summary" = "Tenir les trajets en voiture à l'écart d'un centre-ville ou d'un secteur";
+"volt_avoid_summary" = "Contourner un centre-ville ou un secteur";
 "volt_avoid_intro" = "Une zone interdite n'est traversée que s'il n'existe aucune autre route, ou si une étape ou la destination s'y trouve. Une zone à éviter si possible est contournée quand le détour reste raisonnable. Chaque modification recalcule l'itinéraire en préparation.";
 "volt_avoid_add" = "Ajouter une zone autour du centre de la carte";
 "volt_avoid_empty" = "Aucune zone pour l'instant. Centrez la carte sur le lieu à éviter, puis ajoutez une zone.";
@@ -904,7 +904,7 @@
 "volt_charge_left_line" = "La voiture semble être partie à %1$@ : la recharge est comptée jusque-là. Vérifiez le niveau sur le tableau de bord.";
 "volt_charge_level_needed" = "Indiquez le niveau au branchement pour voir la durée de recharge.";
 "volt_charge_maybe_left" = "VoltNav ne sait pas si la voiture est encore à la borne : la position n’est pas assez précise. Si vous êtes parti, terminez la recharge avec le bouton du bas.";
-"volt_charge_offer" = "Recharge à %1$@ ? Suivez la recharge et confirmez le niveau avant de repartir.";
+"volt_charge_offer" = "Suivre la recharge à %1$@ ?";
 "volt_charge_power_ac" = "%1$@ kW, lente (AC)";
 "volt_charge_power_dc" = "%1$@ kW, rapide (DC)";
 "volt_charge_resumed_line" = "Entre %1$ld %% et %2$ld %% : VoltNav était fermé et la recharge a pu s'arrêter. Vérifiez sur le tableau de bord.";

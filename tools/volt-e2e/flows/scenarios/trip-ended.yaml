@@ -1,0 +1,30 @@
+# The guidance is stopped for good, back to the home screen.
+appId: fr.hexoria.volt.debug
+name: Trip ended by the driver
+tags: [reroute]
+---
+- runFlow:
+    when:
+      notVisible:
+        id: stop
+    commands:
+      - tapOn:
+          id: volt_nav_more
+- extendedWaitUntil:
+    visible:
+      id: stop
+    timeout: 10000
+- tapOn:
+    id: stop
+- extendedWaitUntil:
+    visible:
+      id: volt_nav_stop_end
+    timeout: 10000
+- tapOn:
+    id: volt_nav_stop_end
+- extendedWaitUntil:
+    notVisible:
+      id: nav_bottom_frame
+    timeout: 20000
+- runFlow: ../sub/home.yaml
+- takeScreenshot: trip-ended

@@ -41,6 +41,7 @@
 #include "indexer/feature_source.hpp"
 #include "indexer/feature_utils.hpp"
 #include "indexer/feature_visibility.hpp"
+#include "indexer/ftypes_matcher.hpp"
 #include "indexer/map_style_reader.hpp"
 #include "indexer/scales.hpp"
 #include "indexer/transliteration_loader.hpp"
@@ -809,6 +810,18 @@ bool Framework::FillUserMarkInfo(UserMark const * mark, place_page::Info & outIn
     outInfo.SetMercator(event.m_position);
     break;
   }
+  case UserMark::Type::VOLT_CHARGER:
+  {
+    auto const & charger = static_cast<VoltChargerMark const *>(mark)->GetCharger();
+    // The charger of the map at the same place, if any, gives its details; the card of the app follows.
+    static ftypes::BaseCheckerEx const isCharger({{"amenity", "charging_station"}});
+    GetSelectionProcessor().FillPointInfo(outInfo, charger.m_position, {} /* customTitle */,
+                                          [](FeatureType & ft) { return isCharger(ft); });
+    if (!outInfo.IsFeature())
+      outInfo.SetCustomNames(charger.m_title, charger.m_subtitle);
+    outInfo.SetMercator(charger.m_position);
+    break;
+  }
   case UserMark::Type::TRACK_INFO:
   {
     auto const & infoMark = *static_cast<TrackInfoMark const *>(mark);
@@ -1099,6 +1112,16 @@ void Framework::SetTrafficEvents(std::vector<TrafficEvent> && events)
     session.CreateUserMark<TrafficEventMark>(event.m_position)->SetEvent(std::move(event));
 }
 
+void Framework::SetVoltChargers(std::vector<VoltCharger> && chargers)
+{
+  m_routingManager.SetAppDrawsChargers(!chargers.empty());
+  auto session = GetBookmarkManager().GetEditSession();
+  session.ClearGroup(UserMark::Type::VOLT_CHARGER);
+  session.SetIsVisible(UserMark::Type::VOLT_CHARGER, true);
+  for (auto & charger : chargers)
+    session.CreateUserMark<VoltChargerMark>(charger.m_position)->SetCharger(std::move(charger));
+}
+
 void Framework::FillRoadTypeMarkInfo(RoadWarningMark const & roadTypeMark, place_page::Info & info) const
 {
   if (roadTypeMark.GetFeatureID().IsValid())
@@ -1311,9 +1334,11 @@ void Framework::LoadViewport()
     if (m_drapeEngine != nullptr)
       m_drapeEngine->SetModelViewAnyRect(rect, false /* isAnim */, false /* useVisibleViewport */);
   }
-  else
+  else if (m_drapeEngine != nullptr)
   {
-    ShowAll();
+    // VoltNav: a first start without a position opens on mainland France, not on the whole world.
+    m2::RectD const france(mercator::FromLatLon(42.3, -4.8), mercator::FromLatLon(51.1, 8.2));
+    m_drapeEngine->SetModelViewAnyRect(m2::AnyRectD(france), false /* isAnim */, false /* useVisibleViewport */);
   }
 }
 

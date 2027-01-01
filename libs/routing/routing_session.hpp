@@ -9,6 +9,7 @@
 #include "routing/speed_camera_manager.hpp"
 #include "routing/turns_notification_manager.hpp"
 #include "routing/volt_arrival.hpp"
+#include "routing/volt_departure.hpp"
 
 #include "traffic/speed_groups.hpp"
 #include "traffic/traffic_cache.hpp"
@@ -62,6 +63,10 @@ public:
   /// until the new one is ready, and simply continues when it cannot be built or a point was passed meanwhile
   /// (|readyCallback| then gets an error code). Not called when a later rebuild supersedes this one.
   void RebuildThrough(Checkpoints const & checkpoints, ReadyCallback const & readyCallback);
+  /// VoltNav: the driver takes the |idx|-th variant of the trip while following, from |checkpoints|' start: a
+  /// RebuildThrough() that follows this variant's kind of route. The former one is kept, and stays the picked one,
+  /// when the new one cannot be built. False when there is nothing to change, |readyCallback| is then not called.
+  bool FollowTripVariant(size_t idx, Checkpoints const & checkpoints, ReadyCallback const & readyCallback);
 
   m2::PointD GetEndPoint() const;
 
@@ -218,6 +223,12 @@ private:
   void PassCheckpoints();
   void PassCheckpoint();
   bool IsVoltArrival(location::GpsInfo const & info, bool matched);
+  /// VoltNav: the car follows another road, although close to the route.
+  bool HasVoltLeftRoute(location::GpsInfo const & info);
+  /// VoltNav: without a position (tunnel, covered car park) the car went by a stop: found further on along the route,
+  /// it is guided on instead of back to the stop. |goesOn|: |info| goes on along the present leg. \returns true when
+  /// |info| is on a later leg, the stops before it passed.
+  bool PassVoltStopsGoneByUnseen(location::GpsInfo const & info, bool goesOn);
 
 private:
   std::unique_ptr<AsyncRouter> m_router;
@@ -239,6 +250,16 @@ private:
   /// VoltNav (FB-029): arrival near the final destination, kept across rebuilds to the same destination.
   volt::ArrivalDetector m_voltArrival;
   bool m_voltArrivalProbable = false;
+  volt::DepartureDetector m_voltDeparture;
+  // The last precise fix, 0 for none, and what followed a long time without any.
+  struct VoltUnseen
+  {
+    double m_sec = 0.0;
+    double m_fromBeginM = 0.0;
+    int m_fixesFurtherOn = 0;
+  };
+  double m_voltLastFixSec = 0.0;
+  std::optional<VoltUnseen> m_voltUnseen;
   m2::PointD m_lastGoodPosition;
 
   m2::PointD m_userCurrentPosition;

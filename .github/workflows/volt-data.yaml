@@ -1,0 +1,58 @@
+name: VoltNav data
+# Builds and checks a release of the national tables (docs/volt/REMOTE_UPDATES.md §5): prices, vehicles, tolls,
+# chargers, settings. No secret and no access to the server: the artifact is signed and published from the PC that holds
+# the data key. The history of the releases is the one of tools/volt/packs/tables/release.json.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'claude/voltnav-*-candidate']
+    paths: ['tools/volt/packs/tables/**']
+  pull_request:
+    branches: [main, 'claude/voltnav-*-candidate']
+    paths:
+      - tools/volt/packs/tables/**
+      - tools/volt/packs/tables_release*
+      - android/libs/ev/src/main/java/fr/hexoria/volt/ev/tables/**
+      - .github/workflows/volt-data.yaml
+
+env:
+  JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tables:
+    name: Build and check the tables
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build the release
+        run: |
+          python3 tools/volt/packs/tables_release_test.py
+          python3 tools/volt/packs/tables_release.py --out "$RUNNER_TEMP/XV" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up Gradle
+        uses: ./.github/actions/setup-gradle
+
+      - name: Read it with the code of the app
+        working-directory: android
+        env:
+          VOLT_TABLES_RELEASE: ${{ runner.temp }}/XV
+        run: |
+          ./gradlew -Pvolt.checks :libs:ev:testDebugUnitTest --tests '*PublishedTablesTest'
+          # A test that skipped itself proves nothing.
+          python3 ../tools/volt/test_report.py ev=libs/ev/build/test-results --min ev=1
+
+      - name: Keep the files to sign and publish
+        uses: actions/upload-artifact@v7
+        with:
+          name: volt-tables-${{ github.sha }}
+          path: ${{ runner.temp }}/XV
+          retention-days: 90

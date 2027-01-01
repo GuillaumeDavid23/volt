@@ -10,6 +10,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+import app.organicmaps.car.util.LevelTile;
 import app.organicmaps.sdk.car.R;
 import app.organicmaps.sdk.car.renderer.TripBadge;
 import app.organicmaps.sdk.car.renderer.TripBadgesView;
@@ -124,6 +125,13 @@ public class VoltTripBadgesViewTest
       keep(folder, level + "", new CarTripText.Arrival(level, level < 15, CarTripText.OriginTag.MEASURED), null);
     keep(folder, "borne", new CarTripText.ChargingStop(85L, CarTripText.OriginTag.MEASURED),
          new NextStop("Lidl", 85.0, null, 15.0, null));
+    for (int level : new int[] {100, 57, 12, 3})
+    {
+      try (FileOutputStream out = new FileOutputStream(new File(folder, "tuile-" + level + ".png")))
+      {
+        LevelTile.draw(level).compress(Bitmap.CompressFormat.PNG, 100, out);
+      }
+    }
   }
 
   private void keep(String folder, String name, CarTripText text, NextStop next) throws IOException

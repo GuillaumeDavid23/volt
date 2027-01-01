@@ -313,8 +313,11 @@ class ObdLinkLifecycleTest {
         val car = CarTransport(adapter, profile)
         val obd = stepped(car)
         obd.automatic = false
+        val before = workers()
         obd.start()
         obd.stop()
+        // It closes the link on leaving, and could close the one this test opens itself below.
+        waitFor(what = "the worker to leave") { (workers() - before).isEmpty() }
         obd.pollOnce()
         obd.active = true
         obd.wake("driving detected")

@@ -60,6 +60,24 @@ class TollPricerTest {
     }
 
     @Test
+    fun comingBackByTheSameRampStartsAnotherStretch() {
+        // A, then B, 3 km off the motorway and back to B, then C.
+        val lons = listOf(-0.05, 0.05, 0.1, 0.14, 0.1, 0.15, 0.25)
+        fun there(p: TollPricer): TollEstimate {
+            var m = 0.0
+            val route = lons.mapIndexed { i, lon ->
+                m += if (i == 0) 0.0 else kotlin.math.abs(lon - lons[i - 1]) * 76_000
+                RoutePoint(47.0, lon, m, m / 30)
+            }
+            return p.estimate(route, true, TollClass.CLASS_1, 1) { null }
+        }
+        assertEquals(7.0, priced(there(pricer("RRR", closed = mapOf("AB" to 300, "BC" to 400, "AC" to 650)))), 0.0)
+        assertTrue(there(pricer("RRR", closed = mapOf("AB" to 300))) !is TollEstimate.Priced)
+        // Paid each time through at an open station, never once for two.
+        assertEquals(1.8, priced(there(pricer("RRR", open = mapOf("A" to 40, "B" to 50, "C" to 40)))), 1e-9)
+    }
+
+    @Test
     fun aRampOnlyPassedByDoesNotBreakTheStretch() {
         assertEquals(6.5, priced(drive(pricer("RLR", closed = mapOf("AC" to 650)), 3)), 0.0)
     }

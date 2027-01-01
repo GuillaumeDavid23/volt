@@ -18,7 +18,7 @@
   <string name="volt_choice_network_prices_hint">Ionity : 0.35</string>
   <string name="volt_choice_max_price">Highest price wanted (€/⁠kWh, optional)</string>
   <string name="volt_choice_max_detour">Longest detour per stop (min, optional)</string>
-  <string name="volt_choice_seconds_per_euro">Advanced: extra seconds accepted per euro saved</string>
+  <string name="volt_choice_seconds_per_euro">Extra seconds accepted per euro saved</string>
   <string name="volt_choice_seconds_per_euro_hint">%1$d s for this choice</string>
   <string name="volt_choice_note">These are preferences: VoltNav still uses another charger when the trip needs it, and says why. An unknown price is never counted as free.</string>
   <string name="volt_reason_saving">These chargers save you %1$s for only %2$s more.</string>
@@ -28,5 +28,19 @@
   <plurals name="volt_reason_over_limit">
     <item quantity="one">No compatible charger under your price limit on one part of the trip.</item>
     <item quantity="other">No compatible charger under your price limit on some parts of the trip.</item>
+  </plurals>
+  <string name="volt_choice_open">Plugs, kind of charge and brands</string>
+  <string name="volt_choice_plugs">Plugs of the car</string>
+  <string name="volt_choice_plug_ccs">CCS (Combo)</string>
+  <string name="volt_choice_plugs_note">Only chargers with one of these plugs are proposed.</string>
+  <string name="volt_choice_powers">Kind of charge wanted</string>
+  <string name="volt_choice_power_normal">Normal (22 kW or less)</string>
+  <string name="volt_choice_power_fast">Fast (22 to 150 kW)</string>
+  <string name="volt_choice_power_ultra">Ultra-fast (150 kW or more)</string>
+  <string name="volt_choice_powers_note">Nothing ticked: every kind. Another kind is only used when the trip is impossible without it, and VoltNav says so.</string>
+  <string name="volt_choice_brands_note">For about the same time, VoltNav picks a charger next to one of these.</string>
+  <plurals name="volt_reason_other_power">
+    <item quantity="one">One stop gives another kind of charge than the one wanted: the trip is impossible without it.</item>
+    <item quantity="other">Some stops give another kind of charge than the one wanted: the trip is impossible without them.</item>
   </plurals>
 </resources>

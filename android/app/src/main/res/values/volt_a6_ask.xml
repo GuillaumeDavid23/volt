@@ -9,6 +9,8 @@
   <string name="volt_a6_ask_station_stop">%1$s in %2$s: %3$s detour, %4$s charge, then %5$d %% at the next stop</string>
   <string name="volt_a6_ask_no_station">No suitable charger known within reach on this route. Slow down and look for a charger.</string>
   <string name="volt_a6_ask_backup">Fallback: %1$s in %2$s</string>
+  <string name="volt_spare_title">Charge no longer needed · %1$s%2$d %% at arrival</string>
+  <string name="volt_spare_keep">Keep</string>
   <string name="volt_a6_add_stop">Add stop</string>
   <string name="volt_a6_go_on">Continue</string>
   <string name="volt_a6_yes">Yes</string>
@@ -21,6 +23,8 @@
   <string name="volt_a6_ask_after_charge">Did you charge? What level does the dashboard show?</string>
   <string name="volt_a6_ask_charge_there">Can you charge at %1$s?</string>
   <string name="volt_a6_ask_charge_there_unnamed">Can you charge at your destination?</string>
+  <string name="volt_ask_way_back">%1$s: should the way back be planned?</string>
+  <string name="volt_ask_way_back_unnamed">Should the way back be planned?</string>
   <string name="volt_a6_say_comfort">Charge advised. Estimated arrival at %1$d percent. Charger in %2$d kilometres.</string>
   <string name="volt_a6_say_comfort_stop">Charge advised before the next stop. Charger in %1$d kilometres.</string>
   <string name="volt_a6_say_risk">Caution, the battery may not last. Charger in %1$d kilometres.</string>
@@ -29,6 +33,10 @@
   <string name="volt_a6_stop_added">Stop added. Your destination has not changed.</string>
   <string name="volt_a6_stop_not_added">This stop could not be added. Your route goes on.</string>
   <string name="volt_a6_stop_partly_added">Only part of the stops was added. The arrival shown takes it into account.</string>
+  <string name="volt_a6_ask_replace">Next charger reported out of service. Replace it?</string>
+  <string name="volt_a6_stop_replaced">Charger replaced. Your destination has not changed.</string>
+  <string name="volt_a6_next_charger_out">Next charger reported out of service: plan another one.</string>
+  <string name="volt_resume_route_to_check">Route calculated again: check that it is the one you picked.</string>
   <string name="volt_a6_return_to_check">You will arrive with less than planned: check your way back.</string>
   <string name="volt_a6_garage_range">Range the car shows now (km), optional</string>
   <string name="volt_a6_garage_health">Battery health (%), optional</string>
@@ -49,10 +57,12 @@
   <string name="volt_a6_ask_check_level">Battery: about %1$d %%?</string>
   <string name="volt_a6_level_right">That’s right</string>
   <string name="volt_a6_level_correct">Change</string>
+  <string name="volt_a6_less_10">−10\u00a0%</string>
   <string name="volt_a6_less_5">−5\u00a0%</string>
   <string name="volt_a6_less_2">−2\u00a0%</string>
   <string name="volt_a6_more_2">+2\u00a0%</string>
   <string name="volt_a6_more_5">+5\u00a0%</string>
+  <string name="volt_a6_more_10">+10\u00a0%</string>
   <!-- Car alert: two short lines each, cut beyond. -->
   <string name="volt_car_ask_risk">Charge needed</string>
   <string name="volt_car_ask_comfort">Charge advised</string>

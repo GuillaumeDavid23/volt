@@ -212,6 +212,9 @@ struct ALIGNMENT Arrow3dProgramParams
   glsl::mat4 m_transform;
   glsl::mat4 m_normalTransform;
   glsl::vec4 m_color;
+  // Volt: directions to the light and to the viewer for a vehicle, w is 1 at night and for a vehicle.
+  glsl::vec4 m_light;
+  glsl::vec4 m_view;
   glsl::vec2 m_texCoordFlipping;
 
   BIND_PROGRAMS(Arrow3dProgramParams, Program::Arrow3d, Program::Arrow3dTextured, Program::Arrow3dShadow,

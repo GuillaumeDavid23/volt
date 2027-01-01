@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One proposed route (VoltSmartStrip): what it is for, its whole time, its whole price. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:layout_width="0dp"
+  android:layout_height="match_parent"
+  android:layout_weight="1"
+  android:background="@drawable/bg_volt_smart_card"
+  android:foreground="?attr/selectableItemBackground"
+  android:minHeight="@dimen/volt_touch_min"
+  android:orientation="vertical"
+  android:paddingHorizontal="@dimen/volt_space_s"
+  android:paddingVertical="@dimen/volt_space_s">
+
+  <TextView
+    android:id="@+id/volt_smart_card_role"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:maxLines="2"
+    android:textAppearance="@style/Volt.TextAppearance.Label"
+    tools:text="Recommended" />
+
+  <TextView
+    android:id="@+id/volt_smart_card_time"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:maxLines="1"
+    android:textAppearance="@style/Volt.TextAppearance.CellValue"
+    tools:text="2 h 05" />
+
+  <TextView
+    android:id="@+id/volt_smart_card_price"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:maxLines="2"
+    android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+    tools:text="10,20 €" />
+</LinearLayout>

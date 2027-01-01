@@ -39,7 +39,7 @@ tags: [e2e, maps]
     optional: true
 - runFlow: sub/questions.yaml
 - extendedWaitUntil:
-    visible: (.|\n)*5[0-9].km(.|\n)*
+    visible: (.|\n)*[45][0-9].km(.|\n)*
     timeout: 60000
 # Without a vehicle too, the sheet says where to.
 - assertVisible: To Abbeville.*

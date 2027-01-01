@@ -1,7 +1,10 @@
 package fr.hexoria.volt.app
 
+import android.app.Activity
 import android.app.Application
+import android.content.Context
 import android.os.Looper
+import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
@@ -26,11 +29,26 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
 
-/** Campaign of 25/12: « Update the stops » while guided left the driver in the preview, to start again by hand. */
+/** A trip taken up after VoltNav closed: the guidance starts again only on the same stops, and with someone looking. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, instrumentedPackages = ["app.organicmaps.sdk"])
 class VoltGuidanceReturnTest {
     private val routing = mock(RoutingController::class.java)
+
+    /** VoltNav with the screen [shown], or none. */
+    private class App : MwmApplication() {
+        var shown: Activity? = mock(Activity::class.java)
+
+        init {
+            attachBaseContext(RuntimeEnvironment.getApplication())
+        }
+
+        override fun getApplicationContext(): Context = this
+
+        override fun getTopActivity(): Activity? = shown
+    }
+
+    private lateinit var app: App
     private val mocks = mutableListOf<MockedStatic<*>>()
     private val nativePoints = VoltTripResume.routePoints
     private lateinit var prep: MockedStatic<VoltTripPrep>
@@ -46,7 +64,9 @@ class VoltGuidanceReturnTest {
         stops(48.0)
         building()
         VoltGuidanceReturn.resetForTests()
-        VoltGuidanceReturn.whenReady(RuntimeEnvironment.getApplication())
+        app = App()
+        mockStatic(VoltGarage::class.java).also { mocks += it }
+        VoltGuidanceReturn.afterInterruption(app)
         val listener = ArgumentCaptor.forClass(RoutingController.RouteBuiltListener::class.java)
         verify(routing).addRouteBuiltListener(listener.capture())
         route = listener.value
@@ -63,6 +83,7 @@ class VoltGuidanceReturnTest {
 
     private fun stops(vararg lats: Double) {
         val points = lats.map { point(RouteMarkType.Intermediate, it) } + point(RouteMarkType.Finish, 49.0)
+        VoltTripResume.routePick = { null }
         VoltTripResume.routePoints = { points.toTypedArray() }
     }
 
@@ -125,10 +146,9 @@ class VoltGuidanceReturnTest {
         verify(routing, never()).start()
     }
 
-    /** This test has no screen: the driver took another app after « Resume ». */
     @Test
     fun aResumedGuidanceNeverStartsBehindAnotherApp() {
-        VoltGuidanceReturn.afterInterruption(RuntimeEnvironment.getApplication())
+        app.shown = null
         built(ready)
         verify(routing, never()).start()
     }

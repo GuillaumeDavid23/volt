@@ -19,6 +19,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.progressindicator.LinearProgressIndicator
+import fr.hexoria.volt.app.VoltQuestionText
 import fr.hexoria.volt.ev.charge.MealKind
 import fr.hexoria.volt.ev.trip.DestinationStay
 import fr.hexoria.volt.ev.trip.OnSiteCharge
@@ -38,6 +39,9 @@ internal class VoltTripQuestionSheet(private val context: Context, private val a
         data class Meal(val last: Set<MealKind>) : Shown
 
         data class Arrival(val place: String) : Shown
+
+        /** The destination is a town: only the way back is asked about. */
+        data class WayBack(val place: String) : Shown
 
         data object After : Shown
 
@@ -60,6 +64,8 @@ internal class VoltTripQuestionSheet(private val context: Context, private val a
         fun meal(kinds: Set<MealKind>) = Unit
 
         fun arrival(charge: OnSiteCharge) = Unit
+
+        fun wayBack(returns: Boolean) = Unit
 
         /** @param aroundKm counted for the drives there, before the way back if the car [returns]. */
         fun after(returns: Boolean, aroundKm: Int) = Unit
@@ -103,6 +109,8 @@ internal class VoltTripQuestionSheet(private val context: Context, private val a
             is Shown.Meal -> meal(next.last)
 
             is Shown.Arrival -> arrival(next.place)
+
+            is Shown.WayBack -> wayBack(next.place)
 
             Shown.After -> after()
 
@@ -183,6 +191,14 @@ internal class VoltTripQuestionSheet(private val context: Context, private val a
             R.string.volt_a6_yes to { answers.arrival(OnSiteCharge.YES) },
             R.string.volt_a6_no to { answers.arrival(OnSiteCharge.NO) },
             R.string.volt_a6_do_not_know to { answers.arrival(OnSiteCharge.UNKNOWN) },
+        )
+    }
+
+    private fun wayBack(place: String) {
+        titled(R.drawable.ic_volt_route, VoltQuestionText.wayBack(context, place), R.string.volt_quick_way_back_hint)
+        buttons(
+            R.string.volt_a6_yes to { answers.wayBack(true) },
+            R.string.volt_a6_no to { answers.wayBack(false) },
         )
     }
 

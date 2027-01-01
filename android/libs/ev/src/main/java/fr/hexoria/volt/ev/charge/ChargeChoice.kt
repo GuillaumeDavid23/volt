@@ -1,6 +1,8 @@
 package fr.hexoria.volt.ev.charge
 
+import fr.hexoria.volt.ev.ChargerSummary.PowerClass
 import fr.hexoria.volt.ev.ChargingStation
+import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.ChargerKind
 import fr.hexoria.volt.ev.cost.EnergyTariffs
@@ -61,11 +63,18 @@ data class ChargeChoicePrefs(
     val strictReserve: Boolean = false,
     /** Chargers under 22 kW are left out of the lists while a faster one can be reached ([SlowChargers]). */
     val hideSlow: Boolean = false,
+    /** Kinds of charge wanted, none for all of them: the others only when the trip is impossible without. */
+    val powers: Set<PowerClass> = emptySet(),
 ) {
     val secondsPerEuroSaved: Double get() = secondsPerEuro ?: strategy.secondsPerEuro
 
     fun isPreferred(network: String?) = preferredNetworks.isNotEmpty() && Networks.key(network) in preferredKeys
     fun isAvoided(network: String?) = Networks.key(network) in avoidedKeys
+
+    /** Whether [profile] gets a kind of charge the driver wants at [station]: a plug it lacks gives nothing. */
+    fun wants(station: ChargingStation, profile: VehicleProfile): Boolean =
+        powers.isEmpty() || PowerClass.of(station.powerForKw(profile)) in powers
+
     fun subscription(network: String?): Double? = subscriptionKeys[Networks.key(network)]
 
     /**
@@ -96,6 +105,9 @@ data class ChargeChoicePrefs(
 
         /** Perceived cost of a stop outside the preferred networks, when some are set. */
         const val NOT_PREFERRED_PENALTY_S = 6 * 60.0
+
+        /** Lowest power planned when the driver asks for normal charging: the on-board charger of most cars. */
+        const val NORMAL_MIN_KW = 3.0
 
         /** Perceived cost of a price above [maxEurPerKwh], or of a detour beyond [maxDetourMin]. */
         const val OVER_LIMIT_PENALTY_S = 20 * 60.0

@@ -2,7 +2,8 @@
 # Level 2, functional E2E: smoke --lifecycle, then the Maestro flows of tools/volt-e2e/flows.
 #   e2e.sh <apk> [--from <older apk>] [--part PART] [--keep] [flow.yaml ...]
 # --part runs a share of it, so that several emulators do the whole in parallel: flows-1/2, flows-2/2 (every other flow
-# in alphabetical order: a new one always has a place), routing, interruptions, voice. No part: all of these.
+# in alphabetical order: a new one always has a place), routing, scenarios, interruptions (with online.sh), online,
+# voice. No part: all of these.
 # --part builtin: a trip said by the built-in voice, then slowed down on purpose (voice.sh).
 # --keep: while writing. No smoke test, the app keeps its data, and is installed only if the APK changed.
 # Not run on every commit: integration merges, release candidates and manual runs (docs/volt/E2E_TESTS.md).
@@ -26,13 +27,13 @@ if [ ${#FLOWS[@]} -gt 0 ]; then WANT=flows
 else
   # Those tagged reroute are steps of routing.sh and interruptions.sh.
   mapfile -t FLOWS < <(grep -LE '^tags: .*\b(voice|reroute)\b' "$DIR"/flows/*.yaml | LC_ALL=C sort)
-  WANT="${PART:-flows routing interruptions voice}"
+  WANT="${PART:-flows routing scenarios interruptions voice}"
   case "$PART" in
     flows-*/*)
       n=${PART#flows-}; of=${n#*/}; n=${n%/*}; share=()
       for i in "${!FLOWS[@]}"; do [ $((i % of + 1)) = "$n" ] && share+=("${FLOWS[$i]}"); done
       FLOWS=("${share[@]}"); WANT=flows ;;
-    "" | routing | interruptions | voice | builtin) ;;
+    "" | routing | scenarios | interruptions | online | voice | builtin) ;;
     *) echo "Unknown part $PART"; exit 2 ;;
   esac
 fi
@@ -126,6 +127,14 @@ if want routing; then
   "$DIR/routing.sh" || { flows=1; routing=fail; }
   printf 'routing\t%s\t%s\n' "$(( $(date +%s) - t0 ))" "$routing" >> "$VOLT_OUT/timings.tsv"
 fi
+# Whole stories, one script each, still offline.
+if want scenarios; then
+  for s in "$DIR"/scenarios/*.sh; do
+    t0=$(date +%s); told=pass
+    "$s" || { flows=1; told=fail; }
+    printf 'scenario-%s\t%s\t%s\n' "$(basename "$s" .sh)" "$(( $(date +%s) - t0 ))" "$told" >> "$VOLT_OUT/timings.tsv"
+  done
+fi
 adb shell cmd connectivity airplane-mode disable
 
 # GPS and network cut, background and process killed in the middle of the guidance.
@@ -133,6 +142,14 @@ if want interruptions; then
   t0=$(date +%s); interrupted=pass
   "$DIR/interruptions.sh" || { flows=1; interrupted=fail; }
   printf 'interruptions\t%s\t%s\n' "$(( $(date +%s) - t0 ))" "$interrupted" >> "$VOLT_OUT/timings.tsv"
+  "$DIR/gps.sh" start 49.8941 2.2957
+fi
+
+# The online search when its service fails: local rows unchanged and in place (online.sh), with the interruptions.
+if want interruptions || want online; then
+  t0=$(date +%s); online=pass
+  "$DIR/online.sh" || { flows=1; online=fail; }
+  printf 'online-search\t%s\t%s\n' "$(( $(date +%s) - t0 ))" "$online" >> "$VOLT_OUT/timings.tsv"
   "$DIR/gps.sh" start 49.8941 2.2957
 fi
 

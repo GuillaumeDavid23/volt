@@ -5,9 +5,12 @@ import android.location.Location
 import android.util.Log
 import androidx.core.content.edit
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.R as CoreR
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.search.VoltOnlineSearch
 import fr.hexoria.volt.app.ui.home.VoltPlaceStore
+import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.VoltVehicle
@@ -49,10 +52,12 @@ object VoltDestinationCharge {
         val stay: DestinationStay,
         val advice: DestinationCharge.Advice,
         val nearest: PublicCharger? = null,
+        /** Not a precise place: see [isTown]. */
+        val town: Boolean = false,
     )
 
     /** The public charger nearest to the destination that suits the car. */
-    class PublicCharger(val name: String, val km: Double)
+    class PublicCharger(val name: String?, val km: Double)
 
     var shown: Shown? = null
         private set
@@ -61,6 +66,7 @@ object VoltDestinationCharge {
     /** What is said of the destination, the last answer included, which [shown] waits for a plan to take. */
     private var said: DestinationStay? = null
     private var isHome = false
+    private var town = false
 
     /** Whether a long trip asks about charging there, a wider question than [asking]. */
     internal val decides: Boolean get() = judged && matters
@@ -71,7 +77,7 @@ object VoltDestinationCharge {
 
     /** The car cannot charge there, or perhaps not, and nothing was said of what it does then. */
     internal val afterAsked: Boolean
-        get() = judged && !isHome && said?.let { it.charge in WITHOUT_CHARGER && it.aroundKm == null } == true
+        get() = judged && !isHome && !town && said?.let { it.charge in WITHOUT_CHARGER && it.aroundKm == null } == true
 
     /** The road itself, looked at only while no charging stop is on it. */
     private var roadFor: List<Any?>? = null
@@ -89,6 +95,7 @@ object VoltDestinationCharge {
         val stay = stay(context, finish, end)
         said = stay
         isHome = VoltPlaceStore.get(context, ShortcutKind.HOME)?.isAt(end) == true
+        town = isTown(context, end)
         val vehicle = VoltGarage.selected(context) ?: return
         val bare = points.none { VoltAutoStops.isChargingStop(it) }
         if (bare || roadFor == null) {
@@ -102,6 +109,7 @@ object VoltDestinationCharge {
             vehicle.id,
             vehicle.chargeChoice,
             stay,
+            town,
             VoltRouteCharging.packDate,
             roadFor,
         )
@@ -109,10 +117,20 @@ object VoltDestinationCharge {
         madeFor = inputs
         val trip = trip(context, corridor, socPercent, start to end, PlannerPreferences.of(vehicle.chargeChoice))
         val advice = DestinationCharge.advise(stay, trip)
-        shown = Shown(finish, stay, advice, nearestPublic(end))
-        matters = finish != passedFor && DestinationCharge.decidesWhatFollows(stay, trip)
+        shown = Shown(finish, stay, advice, nearestPublic(end), town)
+        val decides = if (town) {
+            DestinationCharge.wayBackDecides(stay, trip)
+        } else {
+            DestinationCharge.decidesWhatFollows(stay, trip)
+        }
+        val worthAsking = if (town) {
+            DestinationCharge.wayBackWorthAsking(stay, trip)
+        } else {
+            DestinationCharge.worthAsking(stay, trip)
+        }
+        matters = finish != passedFor && decides
         Log.i(TAG, "Destination: ${stay.charge}, return ${stay.returnPlanned}: arrive at ${advice.arrivalPercent} %")
-        if (finish != passedFor && DestinationCharge.worthAsking(stay, trip)) ask(context, finish, stay) else withdraw()
+        if (finish != passedFor && worthAsking) ask(context, finish, stay) else withdraw()
     }
 
     /** The destination to ask « Can you charge there? » about, while the answer changes the trip; null otherwise. */
@@ -126,6 +144,28 @@ object VoltDestinationCharge {
         val stay = said ?: return
         withdraw()
         set(context, stay.copy(charge = charge))
+    }
+
+    /** The answer about a town: « Faut-il prévoir le retour ? ». */
+    internal fun answerWayBack(context: Context, returns: Boolean) {
+        val stay = said ?: return
+        withdraw()
+        set(context, stay.answered(returns))
+    }
+
+    /**
+     * The destination is a town, a village or a district, not an address or a place with a name: nobody can say
+     * whether the car will charge « sur place ». Told by the type the search gave it, in the language of the app, or by
+     * the online search.
+     */
+    internal fun isTown(context: Context): Boolean =
+        Framework.nativeGetRoutePoints().lastOrNull()?.let { isTown(context, it) } == true
+
+    private fun isTown(context: Context, end: RouteMarkData): Boolean {
+        val type = end.mSubtitle?.substringBefore(TYPE_SEPARATOR)?.trim().orEmpty()
+        val said = type.isNotEmpty() && TOWN_TYPES.any { context.getString(it).equals(type, ignoreCase = true) }
+        if (!said && !VoltOnlineSearch.isTown(end.mLat, end.mLon)) return false
+        return ShortcutKind.entries.none { VoltPlaceStore.get(context, it)?.isAt(end) == true }
     }
 
     /** What the car does once there: [aroundKm] on site, then the way back or not. */
@@ -168,9 +208,14 @@ object VoltDestinationCharge {
     }
 
     /** Level on arriving the way back counts on, for the destination being driven to; null when it is not covered. */
-    internal fun returnNeedsPercent(): Double? {
+    internal fun returnNeedsPercent(): Double? = atTheEnd()?.advice?.returnNeedsPercent
+
+    /** The driver said the car can charge at the destination being driven to. */
+    internal fun chargesThere(): Boolean = atTheEnd()?.stay?.charge == OnSiteCharge.YES
+
+    private fun atTheEnd(): Shown? {
         val end = Framework.nativeGetRoutePoints().lastOrNull() ?: return null
-        return shown?.takeIf { it.finish == TripKey.place(end.mLat, end.mLon) }?.advice?.returnNeedsPercent
+        return shown?.takeIf { it.finish == TripKey.place(end.mLat, end.mLon) }
     }
 
     /** Level on arriving that spares a charge on the way back from the destination of [corridor]; null without one. */
@@ -192,7 +237,7 @@ object VoltDestinationCharge {
     fun set(context: Context, stay: DestinationStay) {
         val finish = shown?.finish ?: return
         said = stay
-        matters = matters && stay.charge == null
+        matters = matters && stay.charge == null && stay.aroundKm == null
         val written = "${stay.encode()}|${System.currentTimeMillis()}"
         val kept = stays(context).filterNot { it.first == finish }.takeLast(MAX_STAYS - 1) + (finish to written)
         prefs(context).edit { putString(KEY, kept.joinToString("\n") { "${it.first}|${it.second}" }) }
@@ -270,7 +315,7 @@ object VoltDestinationCharge {
         val connectors = VoltVehicle.planningProfile().connectors
         return VoltRouteCharging.stationsNear(end.mLat, end.mLon, PUBLIC_RADIUS_KM)
             .filter { it.maxPowerKw >= PUBLIC_MIN_KW && it.connectors.any { c -> c in connectors } }
-            .map { PublicCharger(it.name, straightKm(end, it.lat, it.lon)) }
+            .map { PublicCharger(ChargerNames.readable(it), straightKm(end, it.lat, it.lon)) }
             .minByOrNull { it.km }
     }
 
@@ -282,6 +327,14 @@ object VoltDestinationCharge {
 
     private fun ask(context: Context, finish: String, stay: DestinationStay) {
         val name = VoltNavTrip.destinationName()
+        if (town) {
+            DriverQuestions.board.withdraw(QUESTION_ID)
+            DriverQuestions.board.ask(DriverQuestion.WayBack(name)) { answer ->
+                if (shown?.finish == finish) set(context, stay.answered(answer == DriverAnswer.Yes))
+            }
+            return
+        }
+        DriverQuestions.board.withdraw(TOWN_QUESTION_ID)
         asking = name.orEmpty()
         DriverQuestions.board.ask(DriverQuestion.ChargeThere(name)) { answer ->
             val charge = when (answer) {
@@ -297,6 +350,7 @@ object VoltDestinationCharge {
     private fun withdraw() {
         asking = null
         DriverQuestions.board.withdraw(QUESTION_ID)
+        DriverQuestions.board.withdraw(TOWN_QUESTION_ID)
     }
 
     private var listening = false
@@ -317,4 +371,25 @@ object VoltDestinationCharge {
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private const val QUESTION_ID = "charge-there"
+    private const val TOWN_QUESTION_ID = "way-back"
+
+    /** feature::kFieldsSeparator, between the type of a place and what else is said of it. */
+    private const val TYPE_SEPARATOR = '•'
+    private val TOWN_TYPES = listOf(
+        CoreR.string.type_place_city,
+        CoreR.string.type_place_city_capital,
+        CoreR.string.type_place_city_capital_2,
+        CoreR.string.type_place_town,
+        CoreR.string.type_place_village,
+        CoreR.string.type_place_hamlet,
+        CoreR.string.type_place_locality,
+        CoreR.string.type_place_suburb,
+        CoreR.string.type_place_quarter,
+        CoreR.string.type_place_neighbourhood,
+        CoreR.string.type_place_county,
+        CoreR.string.type_place_region,
+        CoreR.string.type_place_state,
+        CoreR.string.type_place_country,
+        CoreR.string.type_place_island,
+    )
 }

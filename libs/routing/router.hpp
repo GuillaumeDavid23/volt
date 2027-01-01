@@ -56,8 +56,8 @@ public:
   /// Clear all temporary buffers.
   virtual void ClearState() = 0;
   /// VoltNav: the same before another build of what may be the same trip (stops added): its variants stay known, or
-  /// still to compute.
-  virtual void RetireRoute() { ClearState(); }
+  /// still to compute. |driven|: the route was being followed, the next build may start anywhere along the way.
+  virtual void RetireRoute(bool /* driven */) { ClearState(); }
 
   virtual void SetGuides(GuidesTracks && guides) = 0;
 

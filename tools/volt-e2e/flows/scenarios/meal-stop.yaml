@@ -1,0 +1,30 @@
+# Subflow: the driver said wanting to eat on a trip without any charge. A place is proposed, accepted, and is on the route.
+appId: fr.hexoria.volt.debug
+---
+- assertTrue: ${output.wantsMeal == true}
+# The routes compared are lower on the sheet than the question.
+- scrollUntilVisible:
+    element:
+      id: volt_nav_question_title
+    direction: UP
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: volt_nav_question_title
+      text: ^(S.arrêter manger à|Stop to eat at) .*
+    timeout: 90000
+- takeScreenshot: meal-proposed
+- tapOn:
+    text: ^(Ajouter l.arrêt|Add (the )?stop|Oui|Yes)$
+- extendedWaitUntil:
+    notVisible:
+      id: volt_nav_question_title
+      text: ^(S.arrêter manger à|Stop to eat at) .*
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: start
+      enabled: true
+    timeout: 90000
+- waitForAnimationToEnd
+- takeScreenshot: meal-on-the-route

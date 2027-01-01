@@ -2,8 +2,11 @@ package fr.hexoria.volt.ev.ask
 
 import fr.hexoria.volt.ev.charge.ChargeNeed
 import fr.hexoria.volt.ev.charge.ChargeProposal
+import fr.hexoria.volt.ev.charge.ChargeSwap
+import fr.hexoria.volt.ev.charge.SpareCharge
 import fr.hexoria.volt.ev.refuel.FuelNeed
 import fr.hexoria.volt.ev.refuel.FuelProposal
+import fr.hexoria.volt.ev.smart.LiveRoute
 import fr.hexoria.volt.ev.trip.MealPause
 
 /**
@@ -34,7 +37,21 @@ sealed interface DriverQuestion {
             listOfNotNull(DriverChoice.ADD_STOP.takeIf { proposal.first != null }, DriverChoice.GO_ON)
     }
 
-    /** The same for a fuel station. An economy is never critical, whatever the price. */
+    /** « Retirer l'arrêt | Garder »: the next charge is no longer needed. The trip goes well either way. */
+    data class DropCharge(val spare: SpareCharge) : DriverQuestion {
+        override val id = "drop-charge"
+        override val rank = 3
+        override val choices = listOf(DriverChoice.REMOVE_STOP, DriverChoice.KEEP_STOP)
+    }
+
+    /** « Remplacer | Garder »: the next charger is reported out of service, and another one can take its place. */
+    data class ReplaceCharge(val swap: ChargeSwap) : DriverQuestion {
+        override val id = "replace-charge"
+        override val rank = 1
+        override val choices = listOf(DriverChoice.REPLACE_STOP, DriverChoice.KEEP_STOP)
+    }
+
+    /** [AddCharge] for a fuel station. An economy is never critical, whatever the price. */
     data class AddFuel(val proposal: FuelProposal) : DriverQuestion {
         override val id = "add-fuel"
         override val rank = if (proposal.need == FuelNeed.BREAKDOWN) 0 else 2
@@ -69,6 +86,9 @@ sealed interface DriverQuestion {
         val corrections =
             listOf(DriverChoice.LESS_5, DriverChoice.LESS_2, DriverChoice.MORE_2, DriverChoice.MORE_5)
 
+        /** The same as tiles, that go by three. */
+        val tiles = listOf(DriverChoice.LESS_10) + corrections + DriverChoice.MORE_10
+
         /** The level the driver gives with [answer], null when it is no answer to this question. */
         fun levelOf(answer: DriverAnswer): Double? = when (answer) {
             is DriverAnswer.Yes -> percent.toDouble()
@@ -98,6 +118,20 @@ sealed interface DriverQuestion {
         override val rank = 3
         override val choices = listOf(DriverChoice.YES, DriverChoice.NO, DriverChoice.DO_NOT_KNOW)
     }
+
+    /** « Changer | Garder »: another route of the trip became better on the way. The trip goes well either way. */
+    data class OtherRoute(val route: LiveRoute) : DriverQuestion {
+        override val id = "other-route"
+        override val rank = 4
+        override val choices = listOf(DriverChoice.CHANGE_ROUTE, DriverChoice.KEEP_ROUTE)
+    }
+
+    /** « Faut-il prévoir le retour ? », asked for a town, where « sur place » is nowhere in particular. */
+    data class WayBack(val place: String?) : DriverQuestion {
+        override val id = "way-back"
+        override val rank = 3
+        override val choices = listOf(DriverChoice.YES, DriverChoice.NO)
+    }
 }
 
 /**
@@ -108,16 +142,23 @@ sealed interface DriverQuestion {
 enum class DriverChoice(val answer: DriverAnswer?, val whileDriving: Boolean) {
     ADD_STOP(DriverAnswer.Yes, true),
     GO_ON(DriverAnswer.No, true),
+    REMOVE_STOP(DriverAnswer.Yes, true),
+    REPLACE_STOP(DriverAnswer.Yes, true),
+    KEEP_STOP(DriverAnswer.No, true),
+    CHANGE_ROUTE(DriverAnswer.Yes, true),
+    KEEP_ROUTE(DriverAnswer.No, true),
     YES(DriverAnswer.Yes, true),
     NO(DriverAnswer.No, true),
     ANOTHER(DriverAnswer.Another, true),
     DO_NOT_KNOW(DriverAnswer.Unknown, true),
     ENTER_LEVEL(null, false),
     CORRECT(null, true),
+    LESS_10(DriverAnswer.Correct(-10), true),
     LESS_5(DriverAnswer.Correct(-5), true),
     LESS_2(DriverAnswer.Correct(-2), true),
     MORE_2(DriverAnswer.Correct(2), true),
     MORE_5(DriverAnswer.Correct(5), true),
+    MORE_10(DriverAnswer.Correct(10), true),
 }
 
 sealed interface DriverAnswer {
@@ -137,8 +178,24 @@ sealed interface DriverAnswer {
     data class Level(val percent: Double) : DriverAnswer
 }
 
-/** Told on every screen, nothing to answer: what becomes of a stop the driver accepted, and a way back in doubt. */
-enum class DriverNotice { ADDING_STOP, STOP_ADDED, STOP_NOT_ADDED, STOP_PARTLY_ADDED, RETURN_TO_CHECK }
+/**
+ * Told on every screen, nothing to answer: what becomes of a stop the driver accepted, a way back in doubt, the next
+ * charging stop reported out of service.
+ */
+enum class DriverNotice {
+    ADDING_STOP,
+    STOP_ADDED,
+    STOP_REPLACED,
+    STOPS_CHANGED,
+    STOPS_NOT_CHANGED,
+    STOP_NOT_ADDED,
+    STOP_PARTLY_ADDED,
+    RETURN_TO_CHECK,
+    CHARGER_OUT,
+    ROUTE_TO_CHECK,
+    CHANGING_ROUTE,
+    ROUTE_NOT_CHANGED,
+}
 
 /**
  * The question waiting for the driver, one at a time, shared by every screen: answered on one, it leaves the others.

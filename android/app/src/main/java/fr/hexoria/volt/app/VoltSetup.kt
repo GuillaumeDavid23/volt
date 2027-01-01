@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import androidx.core.content.edit
@@ -123,9 +124,10 @@ object VoltSetup {
 
     /** Battery level carried forward between reliable readings, from GPS distance and the consumption model. */
     val estimate = SocEstimator(
-        { km, speedKmh -> VoltVehicle.estimator.segmentKwh(RouteSegment(km, speedKmh)) },
+        { VoltVehicle.followedKwh(it) },
         { VoltVehicle.profile.usableCapacityKwh },
-        rawKwhFor = { km, speedKmh -> VoltVehicle.estimator.rawSegmentKwh(RouteSegment(km, speedKmh)) },
+        rawKwhFor = { VoltVehicle.followedKwh(it, raw = true) },
+        standingKwh = { ms, at, raw -> VoltVehicle.standingKwh(ms, at, raw) },
         limits = { SocEstimator.Limits.of(VoltVehicle.profile) },
     )
 
@@ -211,8 +213,8 @@ object VoltSetup {
     private fun startLearning(app: Context) {
         appContext = app
         val vehicle = VoltGarage.selected(app)
-        // Physics engine (energy-2.x): a factor learned against the Alpha 1-3 model is kept for reference only
-        // (LearnedConsumption.forEngine), the empty garage's Alpha 2 factor is not applied either.
+        // A factor learned against another engine is not applied as it is (LearnedConsumption.forEngine), nor the
+        // Alpha 2 factor of the empty garage.
         val knowledge = (vehicle?.learned ?: LearnedConsumption()).forEngine(EnergyEngine.VERSION)
         val params = EnergyParamsCatalog.forProfile(VoltVehicle.profile, vehicle?.catalogId, vehicle?.heater)
         VoltVehicle.useEnergyModel(params, knowledge, vehicle?.battery?.dashboardWhKm)
@@ -277,6 +279,7 @@ object VoltSetup {
     private fun installRouteAhead() {
         if (routeAheadInstalled) return
         routeAheadInstalled = true
+        appContext?.let(VoltTripMemory::install)
         RoutingController.get().addRouteBuiltListener {
             routeGeneration++
             VoltVehicle.routeChanged() // the in-trip correction never compares two routes
@@ -291,6 +294,7 @@ object VoltSetup {
         }
         // The router's display distance is rounded to the km: the estimates take the precise one from this length.
         VoltVehicle.routeLengthKm = { routeCache.lengthKm(routeGeneration) }
+        VoltVehicle.routeDrivenKm = VoltRoadAhead::drivenKm
         // The energy lab shows the engine's report of the same route as the arrival estimate.
         EnergyLabRecorder.reportSource = EnergyReportSource {
             val (segments, elevationKnown) = reportSegments() ?: return@EnergyReportSource null
@@ -342,27 +346,25 @@ object VoltSetup {
         val id = VoltGarage.selected(app)?.id ?: return
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
         val now = System.currentTimeMillis()
-        val back = ManualLevels.decode(prefs.getString(KEY_MANUAL_LEVELS, null))
-            .estimateAfterRestart(id, manual.lastBattery, now) ?: return
-        estimate.resume(back)
+        val levels = ManualLevels.decode(prefs.getString(KEY_MANUAL_LEVELS, null))
+        val back = levels.estimateAfterRestart(id, manual.lastBattery, now) ?: return
+        estimate.resume(back, levels.seenAt(id))
         obdLog.event("restart: estimate restored, ${back.socPercent.toInt()} %")
     }
 
-    private var estimateSavedAtMs = 0L
-
-    /** Keeps the active vehicle's estimate on disk, at most every [ESTIMATE_SAVE_EVERY_MS], for a restart. */
+    /**
+     * Keeps the active vehicle's estimate on disk for a restart, each time it changes (0.1 point, some 10 s on a
+     * motorway): the last step before a stop was lost when they were spaced out, and the level rose after a restart.
+     */
     private fun keepEstimate(app: Context, battery: BatteryState?) {
         if (battery?.origin != DataOrigin.ESTIMATED) return
         val now = System.currentTimeMillis()
-        if (now - estimateSavedAtMs < ESTIMATE_SAVE_EVERY_MS) return
         val id = VoltGarage.selected(app)?.id ?: return
-        estimateSavedAtMs = now
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
-        val levels = ManualLevels.decode(prefs.getString(KEY_MANUAL_LEVELS, null)).leave(id, battery)
+        val levels = ManualLevels.decode(prefs.getString(KEY_MANUAL_LEVELS, null))
+            .leave(id, battery, estimate.lastSeen)
         prefs.edit { putString(KEY_MANUAL_LEVELS, levels.encode(now)) }
     }
-
-    private const val ESTIMATE_SAVE_EVERY_MS = 30_000L
 
     private fun createObdProvider(app: Context, profile: ObdVehicleProfile): ObdVehicleDataProvider? {
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
@@ -390,7 +392,10 @@ object VoltSetup {
 
     /** Records a battery level read on the dashboard. Shown as "manual" with its age, stale after 30 min. */
     fun enterManual(context: Context, socPercent: Double) {
-        if (VoltChargeStore.active(context) != null || VoltLevelQuestions.awaitingCharge) estimate.charged()
+        if (VoltChargeStore.active(context) != null || VoltLevelQuestions.chargeInDoubt) {
+            estimate.charged()
+            VoltVehicle.tripEnergy.afterCharge()
+        }
         manual.enter(socPercent)
         saveManual(context)
         obdLog.event("manual battery level entered: ${socPercent.toInt()} %")
@@ -407,6 +412,7 @@ object VoltSetup {
     internal fun resumeEstimate(context: Context, level: BatteryState) {
         manual.clear()
         saveManual(context)
+        VoltVehicle.tripEnergy.afterCharge()
         estimate.resume(level)
         if (VoltVehicle.provider == null) start(context)
         VoltTripResume.onTripChanged()
@@ -587,11 +593,14 @@ object VoltSetup {
         )
         // A typed level holds less while the car moves: with navigation, or when GPS speed says so without it.
         MwmApplication.from(app).locationHelper.addListener { location ->
-            if (location.hasSpeed()) {
-                // Monotonic time: a clock change cannot create or erase distance.
-                val t = location.elapsedRealtimeNanos / NANOS_PER_MS
+            // Monotonic time: a clock change cannot create or erase distance.
+            val t = location.elapsedRealtimeNanos / NANOS_PER_MS
+            // Opened again on the road, the phone first gives the position it had before.
+            val ageMs = SystemClock.elapsedRealtime() - t
+            VoltFirstPositions.note(location, ageMs, estimate)
+            if (location.hasSpeed() && ageMs <= SocEstimator.MAX_FIX_GAP_MS) {
                 val at = SocEstimator.Position(location.latitude, location.longitude)
-                estimate.onFix(location.speed.toDouble(), t, at)
+                estimate.onFix(location.speed.toDouble(), t, at, VoltLevelQuestions.stood(app))
                 VoltFuel.onFix(app, location.speed.toDouble(), t)
                 if (motion.onFix(location.speed.toDouble(), t)) updateDriving(app)
             }

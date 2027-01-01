@@ -26,6 +26,10 @@ data class DestinationStay(
     fun encode(): String = (listOf(charge?.name, kw, minutes, returnPlanned) + listOfNotNull(aroundKm))
         .joinToString(";") { it?.toString().orEmpty() }
 
+    /** « Faut-il prévoir le retour ? » answered about a town: no charge there is counted on. */
+    fun answered(returns: Boolean): DestinationStay =
+        copy(charge = OnSiteCharge.UNKNOWN, returnPlanned = returns, aroundKm = 0)
+
     /** The same place [ageMs] after it was said: the charger is still there, the rest was of that visit. */
     fun asOf(ageMs: Long): DestinationStay = if (ageMs in 0..VISIT_MS) this else copy(minutes = null, aroundKm = null)
 
@@ -242,6 +246,21 @@ object DestinationCharge {
     @JvmStatic
     fun decidesWhatFollows(stay: DestinationStay, t: Trip): Boolean = stay.charge == null &&
         (t.withoutStopPercent < (t.returnPercent ?: 0.0) + t.wishPercent || worthAsking(stay, t))
+
+    /**
+     * Whether the way back from a town, where nobody can say if the car will charge, is worth a question: the car would
+     * arrive with too little for it, and nothing was said of this visit.
+     */
+    @JvmStatic
+    fun wayBackDecides(stay: DestinationStay, t: Trip): Boolean = stay.charge != OnSiteCharge.YES &&
+        stay.aroundKm == null &&
+        t.withoutStopPercent < (t.returnPercent ?: 0.0) + t.wishPercent
+
+    /** [wayBackDecides], and the answer changes how much the car charges on the way. */
+    @JvmStatic
+    fun wayBackWorthAsking(stay: DestinationStay, t: Trip): Boolean = wayBackDecides(stay, t) &&
+        advise(stay.answered(true), t).arrivalPercent >=
+        advise(stay.answered(false), t).arrivalPercent + WORTH_ASKING_PERCENT
 
     /** The same road driven back: climbs become descents. Its weather is that of the way out, the only one known. */
     @JvmStatic

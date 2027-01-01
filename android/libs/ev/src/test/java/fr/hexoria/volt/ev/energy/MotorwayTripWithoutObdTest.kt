@@ -28,7 +28,7 @@ class MotorwayTripWithoutObdTest {
     private val kona = VehicleProfile.HYUNDAI_KONA_SX2_48
     private val typed = ManualVehicleDataProvider { now }
     private val estimate = SocEstimator(
-        { km, kmh -> VoltVehicle.estimator.segmentKwh(RouteSegment(km, kmh)) },
+        { VoltVehicle.followedKwh(it, nowMs = now) },
         { kona.usableCapacityKwh },
         { now },
     )
@@ -192,6 +192,8 @@ class MotorwayTripWithoutObdTest {
         VoltVehicle.use(hub, kona)
         VoltVehicle.useEnergyModel(EnergyParamsCatalog.forProfile(kona), LearnedConsumption())
         type(100.0)
+        // Else the length depends on the hour of the test: the nights are colder than the days.
+        VoltVehicle.setNavigating(true, now)
         val points = VoltVehicle.estimator.segmentKwh(RouteSegment(1.0, 125.0)) / kona.usableCapacityKwh * 100
         val seen = drive(97 / points, 125.0)
         seen.zipWithNext { a, b -> assertTrue("$a then $b", b.first.socPercent < a.first.socPercent + 0.1) }

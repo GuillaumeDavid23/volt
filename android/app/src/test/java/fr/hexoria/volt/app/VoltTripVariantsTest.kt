@@ -9,7 +9,10 @@ import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingOptions
 import app.organicmaps.sdk.settings.RoadType
 import app.organicmaps.sdk.util.Config as AppConfig
+import fr.hexoria.volt.app.smart.VoltSmartPanel
+import fr.hexoria.volt.ev.ChargerSummary
 import fr.hexoria.volt.ev.VehicleProfile
+import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.StationData
 import fr.hexoria.volt.ev.garage.Garage
 import fr.hexoria.volt.ev.garage.GarageVehicle
@@ -129,6 +132,23 @@ class VoltTripVariantsTest {
     }
 
     private fun variants() = VoltTripPrep.options.all.map { it.variant }
+
+    /** « Prises, type de recharge et enseignes » opened from the trip being prepared: its charges follow. */
+    @Test
+    fun aKindOfChargeAskedForPlansTheTripAgain() {
+        route.onRouteBuilt()
+        settled()
+        val first = VoltTripPrep.prep.state.generation
+        VoltSmartPanel.onPreferences(app)
+        settled()
+        assertEquals("nothing changed", first, VoltTripPrep.prep.state.generation)
+        val wish = ChargeChoicePrefs(powers = setOf(ChargerSummary.PowerClass.NORMAL))
+        set(VoltGarage, "cached", Garage(listOf(CAR.copy(chargeChoice = wish)), CAR.id))
+        VoltSmartPanel.onPreferences(app)
+        settled()
+        assertTrue(VoltTripPrep.prep.state.generation > first)
+        assertEquals(wish.powers, VoltTripPrep.prep.key?.prefs?.choice?.powers)
+    }
 
     @Test
     fun theFirstRouteIsReadyBeforeTheOthersWhichThenJoinIt() {

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One departure on the charging screen: outlined in the brand color when it is the target of the charge. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+  android:color="?android:attr/colorControlHighlight">
+  <item>
+    <selector>
+      <item android:state_selected="true">
+        <shape android:shape="rectangle">
+          <solid android:color="@color/volt_icon_tile" />
+          <corners android:radius="@dimen/volt_radius_s" />
+          <stroke android:width="2dp" android:color="@color/volt_brand" />
+        </shape>
+      </item>
+      <item>
+        <shape android:shape="rectangle">
+          <solid android:color="@color/volt_surface_high" />
+          <corners android:radius="@dimen/volt_radius_s" />
+          <stroke android:width="@dimen/volt_stroke" android:color="@color/volt_stroke" />
+        </shape>
+      </item>
+    </selector>
+  </item>
+</ripple>

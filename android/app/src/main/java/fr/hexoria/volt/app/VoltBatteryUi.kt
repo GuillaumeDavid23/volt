@@ -126,7 +126,7 @@ object VoltBatteryUi {
     @JvmStatic
     fun toConfirmDetail(context: Context, telemetry: VehicleTelemetry): String? {
         val battery = telemetry.battery ?: return null
-        if (LevelState.of(battery, telemetry.status) != LevelState.OLD_TO_CONFIRM) return null
+        if (LevelState.of(battery, telemetry.status) != LevelState.OLD_TO_CONFIRM || telemetry.usable) return null
         return context.getString(
             R.string.volt_battery_to_confirm_detail,
             context.getString(originLabel(battery.origin)),

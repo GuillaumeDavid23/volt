@@ -1,0 +1,37 @@
+# The process was killed: the trip is taken up by a hurried driver, who taps « Démarrer » as soon as it shows and again
+# until the guidance is there. Nothing is waited for on purpose.
+appId: fr.hexoria.volt.debug
+name: Resume, then Start tapped too early
+tags: [reroute]
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: volt_resume_yes
+    timeout: 60000
+- takeScreenshot: resume-offer
+- tapOn:
+    id: volt_resume_yes
+    waitToSettleTimeoutMs: 0
+    retryTapIfNoChange: false
+- repeat:
+    while:
+      notVisible:
+        id: nav_bottom_frame
+    times: 30
+    commands:
+      - tapOn:
+          id: start
+          optional: true
+          waitToSettleTimeoutMs: 0
+          retryTapIfNoChange: false
+      - runFlow:
+          when:
+            visible:
+              id: volt_quick_skip
+          commands:
+            - runFlow: ../sub/questions.yaml
+- assertVisible:
+    id: nav_bottom_frame
+- takeScreenshot: resume-fast-guiding

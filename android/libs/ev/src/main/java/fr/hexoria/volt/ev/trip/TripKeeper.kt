@@ -137,7 +137,9 @@ sealed interface ResumeLevel {
         @JvmStatic
         fun of(battery: BatteryState?, usable: Boolean, nowMs: Long): ResumeLevel {
             val estimate = battery?.takeIf { it.origin == DataOrigin.ESTIMATED }?.uncertaintyPoints
-            return when (val input = BatteryInput.choose(battery, usable, assumeFull = false)) {
+            // [usable] already says whether a level to confirm can be taken up.
+            val level = battery?.copy(toConfirm = false)
+            return when (val input = BatteryInput.choose(level, usable, assumeFull = false)) {
                 is BatteryInput.Use -> Used(input.socPercent, input.origin, battery?.ageMs(nowMs) ?: 0L, estimate)
                 is BatteryInput.Ask -> Asked(input.prefill, battery?.ageMs(nowMs), estimate)
             }
@@ -162,13 +164,28 @@ data class ResumeLevelHold(val level: ResumeLevel, val decidedAtMs: Long) {
             battery.timestampMs > decidedAtMs
         if (newer) return null
         return when (level) {
-            is ResumeLevel.Used -> BatteryInput.Use(level.socPercent, level.origin)
+            is ResumeLevel.Used -> since(level, battery?.takeIf { it.origin == DataOrigin.ESTIMATED }, usable)
             is ResumeLevel.Asked -> BatteryInput.Ask(level.lastSocPercent, battery?.origin)
         }
     }
 
+    /**
+     * Driven since the card, with VoltNav closed: the [estimate] is better than the level decided then. A doubt that
+     * remains on that way is told on the road, it does not hold the driver here; a level lost is asked (null).
+     */
+    private fun since(level: ResumeLevel.Used, estimate: BatteryState?, usable: Boolean): BatteryInput? {
+        val decided = BatteryInput.Use(level.socPercent, level.origin)
+        if (estimate == null) return decided
+        val lower = level.socPercent - estimate.socPercent > USED_SINCE_POINTS
+        if (!usable && (lower || estimate.toConfirm)) return null
+        return if (lower) decided.copy(socPercent = estimate.socPercent) else decided
+    }
+
     companion object {
         const val HOLD_MS = 10 * 60_000L
+
+        /** What rounding and a minute of driving explain. */
+        private const val USED_SINCE_POINTS = 1.0
 
         /** The card's decision at [nowMs], from the reading the card shows. */
         @JvmStatic
@@ -308,9 +325,9 @@ class TripKeeper(private val store: SnapshotStore, private val points: SavedRout
     /**
      * A route was built. In planning its points are written at once (a death before the next pause keeps it); a route
      * to another destination ends the previous trip; one to the same destination is the trip as it is now: its
-     * [stops] are written too, so that points and trip agree at the next start.
+     * [stops] and its [pick] are written too, so that points and trip agree at the next start.
      */
-    fun routeBuilt(state: RouteState, finish: Pair<Double, Double>?, stops: List<SavedStop>) {
+    fun routeBuilt(state: RouteState, finish: Pair<Double, Double>?, stops: List<SavedStop>, pick: RoutePick? = null) {
         if (!state.planning || state.navigating) return
         points.saveNow()
         val f = finish ?: return
@@ -319,7 +336,8 @@ class TripKeeper(private val store: SnapshotStore, private val points: SavedRout
             tripRoute = false
             store.clear()
         } else if (last.status != TripSnapshot.Status.FINISHED) {
-            store.write(last.copy(stops = stops, guiding = false).toJson())
+            val route = pick ?: last.routePick
+            store.write(last.copy(stops = stops, guiding = false, routePick = route).toJson())
         }
     }
 
@@ -334,7 +352,10 @@ class TripKeeper(private val store: SnapshotStore, private val points: SavedRout
     /** Any save of the trip as it is now (periodic, or after a change): its id and status flags are kept. */
     fun record(fresh: TripSnapshot, nowMs: Long): TripSnapshot {
         val previous = snapshot()
-        val s = fresh.copy(tripId = TripIds.idFor(previous, fresh.destination.lat, fresh.destination.lon, nowMs))
+        val id = TripIds.idFor(previous, fresh.destination.lat, fresh.destination.lon, nowMs)
+        // Saved while the route is being built: still on the kind of route it was on.
+        val route = fresh.routePick ?: previous?.takeIf { it.tripId == id }?.routePick
+        val s = fresh.copy(tripId = id, routePick = route)
         store.write(s.toJson())
         return s
     }

@@ -16,7 +16,8 @@ name: VoltNav delivered app
 # "delivered-live", the states of the chargers with a fake server;
 # "delivered-batch", the corrections about to enter the candidate, each by its own trial;
 # "delivered-replay", only the trials whose script was repaired after a frozen candidate;
-# "delivered-store", what Google Play asks for (store.sh): the deletion of a profile on the real server, the screenshots;
+# "delivered-store", what Google Play asks for (store.sh): the deletion of a profile on the real server, the screenshots
+# ("delivered-shots", them alone);
 # "delivered-freeze", a candidate frozen before its delivery: the battery, the charges, a new phone, the update.
 # The whole campaign of a frozen commit is "delivered-batch", "delivered-energy", "delivered-live" and "delivered-freeze",
 # with the label "e2e": no trial is in two of them. Labels put one after the other, each taken off before the next.
@@ -79,6 +80,7 @@ jobs:
       || contains(github.event.pull_request.labels.*.name, 'delivered-replay')
       || contains(github.event.pull_request.labels.*.name, 'delivered-batch')
       || contains(github.event.pull_request.labels.*.name, 'delivered-store')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-shots')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -332,28 +334,38 @@ jobs:
           path: trip
           retention-days: 14
 
-  store:
-    name: Delivered app, for Google Play, ${{ matrix.what }}
+  deletion:
+    name: Delivered app, a profile deleted from the app on the real server
     needs: new
     if: contains(github.event.pull_request.labels.*.name, 'delivered-store')
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { what: deletion }
-          # From the station of Rennes: no toll in Brittany, so no toll price on the screenshots.
-          - { what: shots, from: 48.1053 -1.6730, dest: Brest, start: 80 }
     env:
       SCRIPT: store.sh
       FLOWS_OF_APP: 'yes'
-      CAR: ${{ matrix.what }}
-      VOLT_FROM: ${{ matrix.from }}
-      VOLT_DEST: ${{ matrix.dest }}
-      VOLT_START: ${{ matrix.start }}
+      CAR: deletion
       VOLT_FRESH: everything
-      REPORT: store-${{ matrix.what }}
+      REPORT: store-deletion
+    steps: *drive
+
+  shots:
+    name: Delivered app, screenshots for Google Play
+    needs: new
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'delivered-store')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-shots')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SCRIPT: store.sh
+      FLOWS_OF_APP: 'yes'
+      CAR: shots
+      # From the station of Rennes: no toll in Brittany, so no toll price on the screenshots.
+      VOLT_FROM: 48.1053 -1.6730
+      VOLT_DEST: Brest
+      VOLT_START: 80
+      VOLT_FRESH: everything
+      REPORT: store-shots
     steps: *drive
 
   meal:

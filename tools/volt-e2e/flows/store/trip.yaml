@@ -25,6 +25,12 @@ name: The trip prepared
     end: 50%, 45%
 - waitForAnimationToEnd
 - takeScreenshot: 2-details-d
+# The stop itself: its power and its price.
+- tapOn: ^Arrêt [0-9]+ min.*
+- waitForAnimationToEnd
+- takeScreenshot: 2-stop
+- back
+- waitForAnimationToEnd
 - repeat:
     while:
       notVisible: ^Détails$

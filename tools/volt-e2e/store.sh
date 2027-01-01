@@ -31,12 +31,14 @@ open_app() { adb shell am start -a android.intent.action.MAIN -c android.intent.
 airplane() { adb shell cmd connectivity airplane-mode "$1"; sleep 8; }
 pref() { adb exec-out cat "$PREFS/$1.xml" 2> /dev/null | grep -qE "name=\"$2\"[^>]*(value=\"[^0\"]|>[^<])"; }
 waits() { adb exec-out cat "$PREFS/volt_testers.xml" 2> /dev/null | grep -A3 withdrawals_waiting | grep -q ALL; }
-# The demonstration mode of Android: a clean status bar. Nothing of the app is touched.
+# The demonstration mode of Android: a clean status bar with the real time, which the arrivals shown must agree with.
+# Nothing of the app is touched.
 bar() {
   local demo="am broadcast -a com.android.systemui.demo -e command"
   adb shell settings put global sysui_demo_allowed 1
-  adb shell "$demo enter; $demo clock -e hhmm ${1:-1000}; $demo notifications -e visible false; $demo battery -e level 100 -e plugged false; $demo network -e wifi show -e level 4 -e fully true; $demo network -e mobile hide; $demo network -e airplane ${2:-hide}" > /dev/null
+  adb shell "$demo enter; $demo clock -e hhmm \$(date +%H%M); $demo notifications -e visible false; $demo battery -e level 100 -e plugged false; $demo network -e wifi show -e level 4 -e fully true; $demo network -e mobile hide" > /dev/null
 }
+plain_bar() { adb shell am broadcast -a com.android.systemui.demo -e command exit > /dev/null; }
 finish() {
   "$DIR/gps.sh" stop; adb shell cmd connectivity airplane-mode disable
   # Maestro keeps the screen of a failure by itself: not that of the recovery code.
@@ -56,6 +58,7 @@ timeout 300 adb install "$APK" > /dev/null || { say "FAIL install"; exit; }
 adb shell cmd locale set-app-locales "$VOLT_PKG" --locales fr-FR
 # The permissions of Android are on two of the screens: French too.
 adb shell settings put system system_locales fr-FR > /dev/null
+adb shell cmd alarm set-timezone Europe/Paris > /dev/null
 "$DIR/gps.sh" start $FROM
 bar; open_app
 flow "first run" trip/first-run.yaml QUERY="$([ "$WHAT" = shots ] && echo "${VOLT_CAR:-kona electric}")" || exit
@@ -109,24 +112,24 @@ start() { adb shell am start -n "$VOLT_PKG/$1" > /dev/null; }
 guided() { # guided <name> <pictures>: one picture every 8 s while the car drives
   local n
   VOLT_REAL=yes python3 "$DIR/drive.py" cruise "${3:-5}" >> "$VOLT_OUT/drive.log" 2>&1 & local car=$!
-  for n in $(seq -w 1 "$2"); do sleep 8; shot "$1-$n"; done
+  for n in $(seq -w 1 "$2"); do sleep 7; bar; sleep 1; shot "$1-$n"; done
   wait "$car" || say "FAIL drive ($1)"
 }
 shots() {
-  bar
-  start fr.hexoria.volt.app.maps.VoltNearbyMapsActivity; sleep 6; shot 6-maps; adb shell input keyevent BACK
-  start fr.hexoria.volt.app.VoltGarageActivity; flow "choice of the car" store/cars.yaml QUERY="peugeot 208"
-  adb shell am force-stop "$VOLT_PKG"; open_app; sleep 8
-  airplane enable; bar 1000 show
+  # The real status bar: the demonstration mode does not draw the airplane.
+  airplane enable; plain_bar
   flow "search without a network" store/offline.yaml QUERY="${VOLT_PLACE:-Parc du Thabor}" SHOT=place
-  flow "another search without a network" store/offline.yaml QUERY=boulangerie SHOT=shops
+  flow "another search without a network" store/offline.yaml QUERY="${VOLT_KIND:-musée}" SHOT=kind
   airplane disable; bar
+  start fr.hexoria.volt.app.VoltGarageActivity; flow "choice of the car" store/cars.yaml QUERY="peugeot 208"
+  bar; start fr.hexoria.volt.app.maps.VoltNearbyMapsActivity; flow "maps around" store/maps.yaml
+  adb shell am force-stop "$VOLT_PKG"; open_app
   flow "the trip towards $VOLT_DEST" trip/routes.yaml DEST="$VOLT_DEST" START="${VOLT_START:-}" || return
-  flow "the trip and its stops" store/trip.yaml
+  bar; flow "the trip and its stops" store/trip.yaml
   flow "the guidance" store/guide.yaml || return
   "$DIR/guidance_look.sh" || fail=1
-  bar; guided 3-day 30
-  adb shell cmd uimode night yes > /dev/null; sleep 20; bar 2130
+  guided 3-day 30
+  adb shell cmd uimode night yes > /dev/null; sleep 20
   guided 4-night 24 4
 }
 "$WHAT"

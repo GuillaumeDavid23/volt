@@ -3,6 +3,10 @@ appId: fr.hexoria.volt.debug
 name: Search without a network
 ---
 - tapOn:
+    id: my_position
+    optional: true
+- waitForAnimationToEnd
+- tapOn:
     id: volt_home_search
 - inputText: ${QUERY}
 - pressKey: Enter

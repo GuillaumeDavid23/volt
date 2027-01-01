@@ -1,0 +1,27 @@
+# « Cartes autour de vous » is open: the regions within 100 km, then their download under way.
+appId: fr.hexoria.volt.debug
+name: Maps around the phone
+---
+- extendedWaitUntil:
+    visible:
+      id: volt_nearby_row_name
+    timeout: 60000
+- tapOn: ^100 km$
+- waitForAnimationToEnd
+- takeScreenshot: 6-maps
+- scrollUntilVisible:
+    element:
+      id: volt_nearby_download
+      enabled: true
+- tapOn:
+    id: volt_nearby_download
+- swipe:
+    start: 50%, 40%
+    end: 50%, 85%
+- takeScreenshot: 6-maps-a
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 6-maps-b
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 6-maps-c

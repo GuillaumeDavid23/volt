@@ -54,15 +54,17 @@ KVM, une fois par machine (admin) : `sudo usermod -aG kvm $USER`. `emulator.sh` 
 
 ### Émulateur et snapshots
 
-`emulator.sh start` laisse l'émulateur tourner entre les tests (il ne redémarre pas s'il tourne déjà). Au premier démarrage, il démarre à froid (21 s) et enregistre un snapshot `clean-<gpu>` : démarré, animations coupées, rien d'installé. Les démarrages suivants chargent ce snapshot en 9 s et ne l'écrasent jamais. `--cold` l'ignore (CI). Chaque test désinstalle l'app avant de commencer.
+`emulator.sh start` laisse l'émulateur tourner entre les tests (il ne redémarre pas s'il tourne déjà). Au premier démarrage, il démarre à froid (21 s) et enregistre un snapshot `clean-<gpu>` : démarré, animations coupées, rien d'installé. Les démarrages suivants chargent ce snapshot en 9 s et ne l'écrasent jamais, sauf si l'émulateur n'arrive plus à le charger : le script le dit, démarre à froid et en enregistre un nouveau. `--cold` l'ignore (CI). Chaque test désinstalle l'app avant de commencer.
+
+Après le démarrage, `emulator.sh` attend que l'appareil soit au repos (deux relevés de suite avec au moins la moitié du processeur libre, 120 s au plus, puis un avertissement). Sans cela, l'app s'ouvre pendant qu'Android lance encore ses propres services, et le système la déclare « ne répond pas » (CI, 27/12). Cette attente ne dit rien du premier lancement sur un vrai téléphone, qui reste à mesurer.
 
 ## Scripts (`tools/volt-e2e/`)
 
 - `env.sh` : chemins, AVD, paquet `fr.hexoria.volt.debug`. Chaque valeur se surcharge par l'environnement.
 - `setup.sh` : installe sans sudo JDK, paquets SDK, AVD et Maestro (somme SHA-256 vérifiée). Relançable.
-- `emulator.sh start [--window] [--cold] | stop | status`.
+- `emulator.sh start [--window] [--cold] | idle | stop | status`.
 - `dhu.sh start | cmd "<commande>" | stop` : Android Auto Desktop Head Unit, voir plus bas.
-- `gps.sh start <lat> <lon> | set <lat> <lon> | stop` : position simulée par `adb emu geo fix`, envoyée chaque seconde. Le `setLocation` de Maestro recrée ses fournisseurs fictifs, l'app voit alors la localisation coupée et refuse de naviguer (« Current location is unknown ») : `gps.sh` retire à Maestro le droit `mock_location`.
+- `gps.sh start <lat> <lon> | set <lat> <lon> | stop | silence` : position simulée par `adb emu geo fix`, envoyée chaque seconde. Après `stop`, l'émulateur répète la dernière position ; `silence` n'en donne plus aucune, comme un tunnel. Le `setLocation` de Maestro recrée ses fournisseurs fictifs, l'app voit alors la localisation coupée et refuse de naviguer (« Current location is unknown ») : `gps.sh` retire à Maestro le droit `mock_location`.
 - `routing.sh` : mesure du calcul d'itinéraire et recalcul après déviation, voir plus bas.
 - `instrumented.sh <APK de test>` : tests instrumentés de l'app (`android/app/src/androidTest`), réussite seulement sur une ligne `OK (`.
 - `smoke.sh`, `e2e.sh`, `audit.sh` : les trois niveaux. `flows/*.yaml` : flows Maestro (émulateur en anglais, identifiants de vues de préférence).
@@ -82,6 +84,8 @@ Délais : chaque appel `adb` a une limite (120 s, 300 s pour l'installation), ch
 Détection : processus mort ou redémarré, carte jamais au premier plan, moteur de rendu jamais initialisé (`support_manager.cpp … Init(): Renderer` du processus courant), crash Java ou natif (buffer `crash`), ANR.
 
 ## Android Auto (DHU)
+
+Les trois niveaux d'essai, dont la voiture simulée sans téléphone et le téléphone en Wi-Fi : [CAR_TESTS.md](CAR_TESTS.md).
 
 Le DHU (`extras;google;auto`, 2.0) parle à l'app Android Auto du téléphone, pas à VoltNav directement. Or l'image Google APIs ne contient qu'un Android Auto « stub » sans serveur de tête d'unité. Il faut donc une AVD avec Play Store (`voltnav-api37-play`, image `android-37.0;google_apis_playstore;x86_64`) et une préparation manuelle, une seule fois :
 
@@ -116,7 +120,9 @@ L'APK x86_64 se construit et démarre sans modification. L'APK de debug x86_64 p
 
 ## Scénarios Somme hors ligne (`e2e.sh`)
 
-Après le niveau 1, `e2e.sh` place la position à Amiens (`gps.sh`), active le mode avion et lance tous les flows sauf la voix, qui télécharge son modèle. Chaque flow repasse par `flows/sub/locate.yaml`, qui attend une position connue (une distance affichée dans les résultats).
+Après le niveau 1, `e2e.sh` place la position à Amiens (`gps.sh`), active le mode avion et lance tous les flows sauf la voix, qui télécharge son modèle. Chaque flow repasse par `flows/sub/locate.yaml`, qui attend une position connue (une distance affichée dans les résultats). Les flows électriques ajoutent une voiture si le garage est vide (`flows/sub/vehicle.yaml`).
+
+L'app est lancée comme depuis son icône (`MAIN`/`LAUNCHER`). Sans cette action, une installation neuve sautait le premier lancement : jusqu'au 25/12/2026 le niveau 1 ne le voyait donc jamais. Il échoue maintenant si le premier lancement n'apparaît pas.
 
 - `flows/search-somme.yaml` : adresse (« 16 rue Pasteur Le Crotoy »), rue d'Abbeville, village (Saint-Riquier), supermarché à Amiens, boulangerie, borne de recharge avec sa fiche IRVE et « Real-time availability unknown ».
 - `flows/ev-plan.yaml` : batterie saisie à 12 %, itinéraire vers Abbeville, arrêt de recharge annoncé sur le trajet.
@@ -124,7 +130,7 @@ Après le niveau 1, `e2e.sh` place la position à Amiens (`gps.sh`), active le m
 
 ### Mesure du calcul d'itinéraire (`routing.sh`)
 
-Six itinéraires ouverts par lien `om://route`, trois fois chacun : urbains (Amiens gare → CHU, Abbeville gare → hôpital), ruraux et départementales (Abbeville → Crécy-en-Ponthieu, Crécy-en-Ponthieu → Amiens), autoroutes (Amiens → Abbeville par l'A16, Amiens → Péronne par l'A29). Le script lit `Route found, elapsed seconds` dans le journal du moteur, écrit `routing-bench.tsv` et compare la médiane (premier passage exclu) à `routing-baseline.tsv`. Au-delà de 1,5 fois la référence, il signale un `WARN` sans faire échouer la suite : l'émulateur partage la machine et ses temps varient. `--runs N`, `VOLT_SKIP_BENCH=1`.
+Six itinéraires ouverts par lien `om://route`, trois fois chacun : urbains (Amiens gare → CHU, Abbeville gare → hôpital), ruraux et départementales (Abbeville → Crécy-en-Ponthieu, Crécy-en-Ponthieu → Amiens), autoroutes (Amiens → Abbeville par l'A16, Amiens → Péronne par l'A29). `route_log.py` lit dans le journal du moteur la durée et la longueur du calcul de ces deux points, et d'aucun autre, écrit `routing-bench.tsv` et compare la médiane (premier passage exclu) à `routing-baseline.tsv`. Au-delà de 1,5 fois la référence, il signale un `WARN` sans faire échouer la suite : l'émulateur partage la machine et ses temps varient. `--runs N`, `VOLT_SKIP_BENCH=1`.
 
 Référence du 16/12/2026 (émulateur x86-64 de Guigui-pc, APK de debug) : de 0,8 s (4 km en ville) à 3 s (60 km par l'A29). Ce sont des temps d'émulateur, pas de téléphone ; ils servent à comparer deux versions du moteur sur la même machine.
 
@@ -134,12 +140,33 @@ Référence du 16/12/2026 (émulateur x86-64 de Guigui-pc, APK de debug) : de 0,
 
 Résultat du 16/12/2026 : 8 flows hors ligne, mesure et recalcul passés, puis le flow voix en ligne (`e2e.sh`, APK x86-64 707b321f).
 
+### Trajet complet sur un téléphone neuf (`trip.sh`)
+
+`trip.sh <apk> [none|thermal|electric]` joue ce que vit une personne qui découvre l'app, sans boîtier OBD2 : accueil, véhicule ou « Plus tard », autorisations demandées par Android, premières cartes téléchargées depuis le serveur VoltNav, destination dans une carte absente, proposée et téléchargée en route, choix d'un itinéraire, départ, sortie d'autoroute avec la vue 3D, coupure puis retour du réseau, app quittée puis tuée et trajet repris, sortie manquée, nouvel itinéraire, arrivée. Trajet par défaut : Amiens → Le Havre (`VOLT_FROM`, `VOLT_DEST`).
+
+- L'APK est une version debug compilée avec `-Pvolt.fastEngine -Pvolt.mapsBaseUrl=https://volt.hexoria.fr/` (moteur optimisé : sans cette option, un APK debug calcule plusieurs fois plus lentement et se ferme sur une erreur journalisée) ; l'app est en français.
+- `drive.py` avance sur l'itinéraire affiché par l'app elle-même (`VoltScenarioReceiver`, version debug seulement) : 600 m par seconde sur route, vitesse réelle à l'approche d'une sortie et de l'arrivée. À chaque position, il compare la distance restante annoncée à la vraie.
+- `$VOLT_OUT` : `summary.txt`, `drive.tsv` (ce que dit le guidage), `memory.tsv`, captures, `logcat.txt`. Un plantage ou une app qui ne répond plus fait échouer l'essai.
+- CI : tâches « Whole trip », après chaque fusion dans la candidate ou avec l'étiquette `trip`. L'APK est réutilisée tant que ses sources ne changent pas.
+- Ce n'est ni un essai sur téléphone ni un essai en voiture : le GPS est simulé et parfait, et le son n'est pas écouté.
+
+### Interruptions du guidage (`interruptions.sh`)
+
+Pendant un guidage Amiens → Abbeville : tracé affiché et voiture suivie (`guidance_look.py`, lu sur l'écran car Maestro ne les voit pas), GPS coupé (`gps.sh silence` : l'app doit dire « Position lost ») puis rendu, réseau coupé puis rendu, app mise en arrière-plan, puis processus tué net. Au redémarrage, l'app doit proposer de reprendre le trajet, et le guidage doit repartir. Écrit le 25/12/2026.
+
+### Une partie, ou un scénario
+
+- `campaign.sh` : toute la campagne sur l'émulateur du PC, APK construite et émulateur gardés d'une fois à l'autre. `campaign.sh route.yaml` : un seul scénario sur l'app déjà installée.
+- `e2e.sh APK --part flows-1/2|flows-2/2|routing|scenarios-1/2|scenarios-2/2|interruptions|voice` : une part, comme dans la CI. `--keep` garde l'app et ses données.
+
 ## CI GitHub Actions
+
+Trajets complets (niveau 2) : job « Trips on emulator », après chaque fusion dans la candidate 6.1, à la main (`e2e`) ou sur une PR qui porte l'étiquette `e2e`.
 
 Job « Start on emulator (smoke) » dans `.github/workflows/volt-android.yaml` :
 
 - tourne après chaque job APK (PR prête pour revue, PR brouillon avec fichiers natifs, push `main`, `integration/**`, `release/**`, lancement manuel), jamais sur les pushes de brouillon sans APK ;
-- teste l'APK arm64 livré, au niveau 1, sur un runner `ubuntu-latest` standard (gratuit, dépôt public), KVM activé par règle udev, mêmes scripts qu'en local, SwiftShader (Vulkan), démarrage à froid ;
+- teste l'APK arm64 livré, au niveau 1 avec le cycle de vie (rotation, arrière-plan, reprise), sur un runner `ubuntu-latest` standard (gratuit, dépôt public), KVM activé par règle udev, mêmes scripts qu'en local, SwiftShader (Vulkan), démarrage à froid ;
 - garde captures, logcat, rapport et log de l'émulateur en artefact `VoltNav-smoke-<sha>` (14 jours), succès comme échec ;
 - lance aussi les tests instrumentés de l'app (`instrumented.sh`) avec l'APK de test arm64 construit dans le même job APK. Ils couvrent ce que la JVM ne voit pas, comme la regex refusée par l'ICU d'Android dans VoltNav Natural (`NaturalTextOnAndroidTest`) ;
 - requis par « Ready to merge » quand un APK est demandé.

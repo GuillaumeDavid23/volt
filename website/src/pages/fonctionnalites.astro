@@ -1,12 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
+import V4Sections from '../components/v4/V4Sections.astro';
 import PageHead from '../components/PageHead.astro';
 import Pending from '../components/Pending.astro';
 import StatusLabel from '../components/StatusLabel.astro';
-import { AREA_LABEL, energyFactors, features, statusOf, TIER_OF, TIER_ORDER, TIER_TEXT, type Feature, type Tier } from '../lib/content';
+import { AREA_LABEL, features, statusOf, TIER_OF, TIER_ORDER, TIER_TEXT, type Feature, type Tier } from '../lib/content';
 
 const f = features();
-const factors = energyFactors();
 const tierOf = (it: Feature): Tier => TIER_OF[statusOf(it.status) ?? 'envisage'];
 const tiers = TIER_ORDER.map((tier) => {
   const groups = new Map<string, Feature[]>();
@@ -15,8 +15,6 @@ const tiers = TIER_ORDER.map((tier) => {
 });
 const offlineText = (o: Feature['offline']) =>
   o === true ? 'Fonctionne sans réseau' : o === false ? 'Demande une connexion' : o === 'partiel' ? 'Sans réseau avec les données gardées' : null;
-const takenText = (t: boolean | 'partiel') => (t === true ? 'Pris en compte' : t === 'partiel' ? 'En partie' : 'Pas encore');
-const takenKey = (t: boolean | 'partiel') => (t === true ? 'oui' : t === 'partiel' ? 'partiel' : 'non');
 ---
 <Base title="Fonctionnalités" description="Ce que fait VoltNav aujourd'hui, fonction par fonction : disponible dans la version de test, expérimental ou prévu.">
   <PageHead rubric="Fonctionnalités" title="Ce que fait VoltNav, et où en est chaque fonction." lede="Trois états, sans arrondi : ce qui est disponible dans la version de test, ce qui est expérimental, ce qui est prévu.">
@@ -26,7 +24,8 @@ const takenKey = (t: boolean | 'partiel') => (t === true ? 'oui' : t === 'partie
       ))}
     </ol>
   </PageHead>
-  <div class="paper body">
+  <V4Sections />
+  <div class="paper body" id="etat">
     <div class="wrap">
       {f ? (
         <>
@@ -71,25 +70,6 @@ const takenKey = (t: boolean | 'partiel') => (t === true ? 'oui' : t === 'partie
         </>
       ) : <Pending />}
 
-      {factors && (
-        <section class="group energy" id="energie" aria-labelledby="g-energie">
-          <div class="g-head">
-            <h2 id="g-energie">Le modèle d'énergie</h2>
-            {factors.meta?.status && <p class="muted">{factors.meta.status}</p>}
-          </div>
-          <dl class="factors">
-            {factors.factors.map((x) => (
-              <div>
-                <dt>{x.title}<span class={`sup sup-${takenKey(x.taken)}`}>{takenText(x.taken)}</span></dt>
-                <dd>
-                  <p>{x.simple}</p>
-                  {x.technical && <details class="detail"><summary>Détail technique</summary><p>{x.technical}</p></details>}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
     </div>
   </div>
 </Base>
@@ -100,7 +80,6 @@ const takenKey = (t: boolean | 'partiel') => (t === true ? 'oui' : t === 'partie
   .t-n { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cyan); }
   .tier { scroll-margin-top: 5rem; }
   .tier + .tier { margin-top: var(--space-9); }
-  .energy { margin-top: var(--space-9); border-top-width: 4px; }
   .tier-head { padding-bottom: var(--space-6); margin-bottom: var(--space-6); border-bottom: 4px solid var(--ink); }
   .tier[data-tier='experimental'] .tier-head { border-color: var(--amber-ink); }
   .tier[data-tier='prevu'] .tier-head { border-bottom-style: dashed; border-color: var(--ink-3); }
@@ -123,17 +102,9 @@ const takenKey = (t: boolean | 'partiel') => (t === true ? 'oui' : t === 'partie
   .note { font-size: var(--step--1); color: var(--ink-3) !important; }
   .it-s { padding-top: 0.3rem; }
   .updated { margin-top: var(--space-6); color: var(--ink-3); font-size: var(--step--1); }
-  .factors { display: grid; gap: 0; }
-  .factors > div { display: grid; grid-template-columns: 14rem 1fr; gap: var(--space-4); padding-block: var(--space-4); border-bottom: 1px solid var(--paper-3); }
-  .factors dt { font-weight: 650; display: grid; gap: 0.2rem; }
-  .sup { font-weight: 500; font-size: var(--step--1); color: var(--ink-3); }
-  .sup-oui { color: var(--energy-ink); }
-  .sup-partiel { color: var(--amber-ink); }
-  .factors dd { margin: 0; color: var(--ink-2); }
   @media (max-width: 52rem) {
     .group { grid-template-columns: 1fr; }
     .items li { grid-template-columns: 1fr; }
     .it-s { padding-top: 0; order: -1; }
-    .factors > div { grid-template-columns: 1fr; }
   }
 </style>

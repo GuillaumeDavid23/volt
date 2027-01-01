@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A road the route takes (« N 25 »); its number, or its name when it has none. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:layout_width="wrap_content"
+  android:layout_height="wrap_content"
+  android:background="@drawable/bg_volt_road_badge"
+  android:ellipsize="end"
+  android:maxLines="1"
+  android:paddingStart="@dimen/volt_space_s"
+  android:paddingTop="@dimen/volt_space_xxs"
+  android:paddingEnd="@dimen/volt_space_s"
+  android:paddingBottom="@dimen/volt_space_xxs"
+  android:textAppearance="@style/Volt.TextAppearance.Strong"
+  android:textColor="@color/volt_on_surface"
+  tools:text="N 25" />

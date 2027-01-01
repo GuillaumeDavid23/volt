@@ -236,7 +236,8 @@ public enum TtsPlayer
   private void lockDown()
   {
     mUnavailable = true;
-    setEnabled(false);
+    // Volt: the driver's choice is kept, a repaired engine speaks again.
+    nativeEnableTurnNotifications(false);
   }
 
   public void initialize(@NonNull Context context)
@@ -375,8 +376,7 @@ public enum TtsPlayer
   }
 
   /// Volt: [utteranceId], if given, identifies the first string in the system voice events instead of its text.
-  public boolean playTurnNotificationsWithSystemVoice(@NonNull String[] turnNotifications,
-                                                      @Nullable String utteranceId)
+  public boolean playTurnNotificationsWithSystemVoice(@NonNull String[] turnNotifications, @Nullable String utteranceId)
   {
     if (!isReady())
       return false;
@@ -384,8 +384,8 @@ public enum TtsPlayer
     for (int i = 0; i < turnNotifications.length; i++)
     {
       final String text = turnNotifications[i];
-      final boolean result = i == 0 ? speakFirstString(text, utteranceId != null ? utteranceId : text)
-                                    : addToQueue(text);
+      final boolean result =
+          i == 0 ? speakFirstString(text, utteranceId != null ? utteranceId : text) : addToQueue(text);
       if (!result)
       {
         stopSystemVoice();
@@ -397,7 +397,7 @@ public enum TtsPlayer
 
   private boolean speakFirstString(@NonNull String text, @NonNull String utteranceId)
   {
-    if (!Config.TTS.isEnabled())
+    if (!Config.TTS.isEnabled() || !mHasUsableLanguage)
       return false;
     if (!mAudioFocusManager.requestAudioFocus())
       return false;
@@ -405,20 +405,21 @@ public enum TtsPlayer
     mTtsQueueSize.set(0);
 
     final boolean isMusicActive = mAudioFocusManager.isMusicActive();
-    boolean result = true;
     if (isMusicActive)
-      result = mTts.playSilentUtterance(TTS_SPEAK_DELAY_MILLIS, TextToSpeech.QUEUE_FLUSH, TTS_SILENT_UTTERANCE_ID)
-            == TextToSpeech.SUCCESS;
-    if (result)
-      mTtsQueueSize.incrementAndGet();
-    else
     {
-      Logger.d(TAG, "Failed to play silent utterance for music active delay");
-      return false;
+      if (mTts.playSilentUtterance(TTS_SPEAK_DELAY_MILLIS, TextToSpeech.QUEUE_FLUSH, TTS_SILENT_UTTERANCE_ID)
+          != TextToSpeech.SUCCESS)
+      {
+        Logger.d(TAG, "Failed to play silent utterance for music active delay");
+        return false;
+      }
+      // Volt: counted only when queued, or the audio focus is never released.
+      mTtsQueueSize.incrementAndGet();
     }
 
-    result = mTts.speak(text, isMusicActive ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH, mParams, utteranceId)
-          == TextToSpeech.SUCCESS;
+    final boolean result =
+        mTts.speak(text, isMusicActive ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH, mParams, utteranceId)
+        == TextToSpeech.SUCCESS;
     if (result)
       mTtsQueueSize.incrementAndGet();
     else
@@ -465,6 +466,9 @@ public enum TtsPlayer
     final boolean wasEnabled = Config.TTS.isEnabled();
     Config.TTS.setEnabled(enabled);
     nativeEnableTurnNotifications(enabled);
+    // Volt: muting also cuts the sentence being said.
+    if (!enabled)
+      INSTANCE.stopSystemVoice();
     if (wasEnabled != enabled)
       notifyStateChanged();
   }
@@ -523,7 +527,6 @@ public enum TtsPlayer
     if (res == null || !res.downloaded)
     {
       // Default locale can not be used too
-      Config.TTS.setEnabled(false);
       return null;
     }
 
@@ -540,7 +543,7 @@ public enum TtsPlayer
     mHasUsableLanguage = lang != null;
     setLanguage(lang);
 
-    setEnabled(Config.TTS.isEnabled());
+    nativeEnableTurnNotifications(mHasUsableLanguage && Config.TTS.isEnabled());
     notifyStateChanged();
     return res;
   }

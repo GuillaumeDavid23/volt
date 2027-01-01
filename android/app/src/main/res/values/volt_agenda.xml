@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Appointments of the phone's calendar as destinations (docs/volt/AGENDA.md). -->
+<resources>
+  <string name="volt_agenda_title">Appointments</string>
+  <string name="volt_agenda_ask">Show my appointments here</string>
+  <string name="volt_agenda_ask_why">To go there in one tap. Your calendar is read on this phone and never sent.</string>
+  <string name="volt_agenda_hide">Hide</string>
+  <string name="volt_agenda_when_where">%1$s · %2$s</string>
+  <string name="volt_agenda_searching">Looking for the address…</string>
+  <string name="volt_agenda_setting">Calendar appointments</string>
+  <string name="volt_agenda_setting_on">Those with a place are offered as destinations. The calendar is read on this phone and never sent. An address opened in the search follows the “Search on the Internet” setting.</string>
+  <string name="volt_agenda_setting_off">The calendar is not read.</string>
+</resources>

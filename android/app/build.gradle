@@ -56,7 +56,7 @@ android {
 
   testOptions.unitTests.includeAndroidResources = true
   // Robolectric screenshot suites (Alpha 4.5) keep many resource tables: the default 512 MB test heap runs out.
-  testOptions.unitTests.all { maxHeapSize = '2g' }
+  testOptions.unitTests.all { maxHeapSize = '1200m' }
 
   // Users are complaining that the app should be re-downloaded from the Play Store after changing the language.
   bundle {
@@ -83,7 +83,7 @@ android {
     // Volt: APK file name (the Gradle project name stays upstream's).
     base.archivesName = 'VoltNav-' + defaultConfig.versionCode
     // Volt: commit shown in About, so a test APK can be traced back to its exact source.
-    def voltCommit = providers.exec {
+    def voltCommit = findProperty('volt.checks') != null ? '00000000' : providers.exec {
       commandLine 'git', 'rev-parse', '--short=8', 'HEAD'
       ignoreExitValue = true
     }.standardOutput.asText.getOrElse('').trim()
@@ -185,6 +185,15 @@ android {
           testPort ? "\"http://10.0.2.2:${testPort + 1}\"" : '"https://volt.hexoria.fr/telemetrie"'
       buildConfigField 'boolean', 'VOLT_DEV_TOOLS', 'true'
       buildConfigField 'boolean', 'VOLT_UPDATES_ALLOWED', 'true'
+      // -Pvolt.beside=6.3: a test build installed beside the usual one (docs/volt/PLANIFICATEUR_INTELLIGENT.md), with its
+      // own name and data. It never updates itself: the update would be the usual app.
+      def beside = findProperty('volt.beside')?.toString()
+      if (beside) {
+        applicationIdSuffix ".v${beside.replaceAll('[^0-9]', '')}"
+        versionNameSuffix "-${beside}"
+        resValue 'string', 'app_name', "VoltNav ${beside}"
+        buildConfigField 'boolean', 'VOLT_UPDATES_ALLOWED', 'false'
+      }
       buildConfigField 'boolean', 'VOLT_TESTERS_ALLOWED', 'true'
     }
 
@@ -251,11 +260,16 @@ android {
 
   // Volt: what goes to Google Play carries VoltNav's own map files instead of the Organic Maps ones of data/
   // (an app asset replaces the library asset of the same name). PLAY_INTERNAL_TEST_PREP.md §2, release_content.py.
-  // The private test build that has our map server takes them too: 261223 is the only map version served without a login.
+  // The private test build that has our map server takes them too: 261223 and 261226 are the map versions served without a login.
   sourceSets {
     playtest.assets.srcDir '../../data/volt-france'
     if (findProperty('volt.mapsBaseUrl'))
       debug.assets.srcDir '../../data/volt-france'
+    // Google Play updates the google flavor only (docs/volt/REMOTE_UPDATES.md): the others get an empty StoreUpdates.
+    ['web', 'fdroid', 'huawei'].each { flavor -> named(flavor) { kotlin.srcDir 'src/noPlay/java' } }
+    // The car screens in an Android Automotive emulator, tests only (docs/volt/CAR_TESTS.md).
+    if (project.hasProperty('volt.carEmulator'))
+      googleDebug.manifest.srcFile 'src/carEmulator/AndroidManifest.xml'
   }
 
   // Keep uncompressed only what truly benefits. .mwm, packed_polygons.bin (memory-mapped and seeked)
@@ -329,7 +343,8 @@ dependencies {
   implementation libs.androidx.annotation
   implementation libs.androidx.appcompat
   implementation libs.androidx.car.app
-  implementation libs.androidx.car.app.projected
+  // Volt: one car library or the other, see src/carEmulator.
+  implementation project.hasProperty('volt.carEmulator') ? libs.androidx.car.app.automotive : libs.androidx.car.app.projected
   implementation libs.androidx.constraintlayout
   implementation libs.androidx.fragment
   implementation libs.androidx.preference
@@ -340,8 +355,11 @@ dependencies {
   implementation libs.devnullorthrow.mpandroidchart
   // Volt: VoltNav Natural (experimental voice, off by default), MIT
   implementation libs.onnxruntime.android
+  // Volt: updates offered by Google Play in the app, Play Core SDK terms, only in the build for that store
+  googleImplementation libs.google.play.app.update
 
   // Test Dependencies
+  testImplementation libs.androidx.car.app.testing
   testImplementation libs.androidx.junit
   testImplementation libs.mockito.core
   testImplementation libs.mockito.inline
@@ -369,6 +387,8 @@ def allowedPermissions = [
     "name='android.permission.FOREGROUND_SERVICE_DATA_SYNC'",
     // notifications
     "name='android.permission.POST_NOTIFICATIONS'",
+    // Volt: appointments of the calendar as destinations, read on the phone only (docs/volt/AGENDA.md)
+    "name='android.permission.READ_CALENDAR'",
     // Volt: Android 16 Live Updates for the navigation notification (normal permission, no prompt)
     "name='android.permission.POST_PROMOTED_NOTIFICATIONS'",
     // wake lock
@@ -387,7 +407,7 @@ def allowedPermissions = [
     // fr.hexoria.volt.(debug|beta|profileable)
     // fr.hexoria.volt.web
     // fr.hexoria.volt.web.(debug|beta|profileable)
-    ~/name='fr\.hexoria\.volt(\.web)?(\.debug|\.beta|\.profileable)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'/
+    ~/name='fr\.hexoria\.volt(\.web)?(\.debug|\.beta|\.profileable|\.v\d+)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'/
 ]
 // Volt: private updates install the next test version themselves, and the car's Help screen can test the microphone
 // and show what the car reports (debug builds only, refused in public APKs).
@@ -403,10 +423,26 @@ registerVoltPublicApkChecks(project)
 androidComponents {
   def adb = sdkComponents.adb
 
+  // Volt: the test APK installed beside the usual one is handed to people, so it is stripped even out of the CI.
+  final beside = findProperty('volt.beside')
+
   // Keep debug symbols in local debug builds for native debugging.
-  if (!rootProject.ext.CI) {
+  if (!rootProject.ext.CI && !beside) {
     onVariants(selector().withBuildType("debug")) { variant ->
       variant.packaging.jniLibs.keepDebugSymbols.add("**/liborganicmaps.so")
+    }
+  }
+
+  // Volt: its unstripped libraries go to a separate zip, the only way to read a native crash (docs/volt/BUILD.md).
+  if (beside) {
+    onVariants(selector().withBuildType("debug")) { variant ->
+      final variantCap = variant.name.capitalize()
+      final symbols = tasks.register("zip${variantCap}NativeSymbols", Zip) {
+        from(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_NATIVE_LIBS.INSTANCE)) { include '**/liborganicmaps.so' }
+        archiveFileName = "VoltNav-${android.defaultConfig.versionCode}-native-symbols.zip"
+        destinationDirectory = layout.buildDirectory.dir("outputs/native-symbols/${variant.name}")
+      }
+      tasks.matching { it.name == "assemble${variantCap}" }.configureEach { dependsOn symbols }
     }
   }
 
@@ -537,6 +573,9 @@ gradle.taskGraph.whenReady { graph ->
   def distributed = graph.allTasks.any { t ->
     t.project == project && (t.name ==~ /(assemble|bundle|package)\w*(Release|Playtest)/)
   }
+  def apk = graph.allTasks.any { it.project == project && it.name ==~ /(assemble|install)(?!.*UnitTest)\w+|packageGoogle(Debug|Release)/ }
+  if (apk && findProperty('volt.checks') != null)
+    throw new GradleException('-Pvolt.checks fixes the version: it is for tests, never for an APK.')
   if (distributed && !findProperty('volt.mapsBaseUrl'))
     throw new GradleException('Release and playtest builds need -Pvolt.mapsBaseUrl=<VoltNav map server>: ' +
                               'without it the app would download maps from Organic Maps servers.')

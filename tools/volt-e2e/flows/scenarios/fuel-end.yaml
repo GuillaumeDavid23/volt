@@ -1,0 +1,27 @@
+# Whatever the state: the guidance ends, and the economic profile is switched off if it was on.
+appId: fr.hexoria.volt.debug
+name: End of the trip
+tags: [reroute]
+---
+- runFlow: ../sub/home.yaml
+- tapOn:
+    id: menu_button
+- tapOn: Settings
+- scrollUntilVisible:
+    element: ^Advanced settings$
+- tapOn: ^Advanced settings$
+- tapOn: ^Trials and repairs$
+- assertVisible: Routing profile
+- runFlow:
+    when:
+      visible:
+        text: Routing profile
+        enabled: true
+    commands:
+      - tapOn: ^New route calculation$
+- assertVisible:
+    text: Routing profile
+    enabled: false
+- back
+- back
+- back

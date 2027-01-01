@@ -82,6 +82,7 @@ struct RankingInfo : public StoredRankingInfo
     , m_categorialRequest(false)
     , m_hasName(false)
     , m_nearbyMatch(false)
+    , m_categoryOnStreet(false)
   {
     m_classifType.street = StreetType::Default;
   }
@@ -155,6 +156,11 @@ struct RankingInfo : public StoredRankingInfo
 
   // Nearby match: POI and Complex POI (planning POI and Street/Suburb/City).
   bool m_nearbyMatch : 1;
+
+  // VoltNav: the words matched by the result's street, suburb or locality are all category words that the result is
+  // not ("parking vienne": the cinema « Cinéma Vienne » beside a way named « Parking »; "hopital givors": the
+  // aerodrome « de Givors » as if in a village « L'Hôpital »).
+  bool m_categoryOnStreet : 1;
 };
 
 std::string DebugPrint(StoredRankingInfo const & info);

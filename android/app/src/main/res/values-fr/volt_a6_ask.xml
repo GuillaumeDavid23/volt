@@ -8,6 +8,8 @@
   <string name="volt_a6_ask_station_stop">%1$s dans %2$s : détour %3$s, recharge %4$s, puis %5$d %% au prochain arrêt</string>
   <string name="volt_a6_ask_no_station">Aucune borne compatible connue à portée sur cet itinéraire. Ralentissez et cherchez une borne.</string>
   <string name="volt_a6_ask_backup">Secours : %1$s dans %2$s</string>
+  <string name="volt_spare_title">Recharge plus nécessaire · %1$s%2$d %% à l’arrivée</string>
+  <string name="volt_spare_keep">Garder</string>
   <string name="volt_a6_add_stop">Ajouter l’arrêt</string>
   <string name="volt_a6_go_on">Continuer</string>
   <string name="volt_a6_yes">Oui</string>
@@ -18,8 +20,10 @@
   <string name="volt_a6_not_charged">Pas rechargé</string>
   <string name="volt_a6_ask_level">Votre batterie est-elle toujours à %1$d %% ?</string>
   <string name="volt_a6_ask_after_charge">Avez-vous rechargé ? Quel niveau affiche la voiture ?</string>
-  <string name="volt_a6_ask_charge_there">Pouvez-vous recharger à %1$s ?</string>
+  <string name="volt_a6_ask_charge_there">%1$s : pouvez-vous recharger sur place ?</string>
   <string name="volt_a6_ask_charge_there_unnamed">Pouvez-vous recharger sur place ?</string>
+  <string name="volt_ask_way_back">%1$s : faut-il prévoir le retour ?</string>
+  <string name="volt_ask_way_back_unnamed">Faut-il prévoir le retour ?</string>
   <string name="volt_a6_say_comfort">Recharge conseillée. Arrivée estimée à %1$d pour cent. Borne à %2$d kilomètres.</string>
   <string name="volt_a6_say_comfort_stop">Recharge conseillée avant le prochain arrêt. Borne à %1$d kilomètres.</string>
   <string name="volt_a6_say_risk">Attention, la batterie risque de ne pas suffire. Borne à %1$d kilomètres.</string>
@@ -28,6 +32,10 @@
   <string name="volt_a6_stop_added">Arrêt ajouté. Votre destination ne change pas.</string>
   <string name="volt_a6_stop_not_added">Cet arrêt n’a pas pu être ajouté. Votre itinéraire continue.</string>
   <string name="volt_a6_stop_partly_added">Une partie des arrêts a été ajoutée. L’arrivée affichée en tient compte.</string>
+  <string name="volt_a6_ask_replace">Prochaine borne signalée hors service. La remplacer ?</string>
+  <string name="volt_a6_stop_replaced">Borne remplacée. Votre destination ne change pas.</string>
+  <string name="volt_a6_next_charger_out">Prochaine borne signalée hors service : prévoyez-en une autre.</string>
+  <string name="volt_resume_route_to_check">Itinéraire recalculé : vérifiez que c’est bien celui que vous aviez choisi.</string>
   <string name="volt_a6_return_to_check">Vous arriverez avec moins que prévu : retour à vérifier.</string>
   <string name="volt_a6_garage_range">Autonomie affichée par la voiture maintenant (km), facultatif</string>
   <string name="volt_a6_garage_health">Santé de la batterie (%), facultatif</string>
@@ -39,9 +47,26 @@
   <string name="volt_a6_ask_filled">Avez-vous fait le plein ?</string>
   <string name="volt_a6_say_fuel_comfort">Plein conseillé. Station à %1$d kilomètres.</string>
   <string name="volt_a6_say_fuel_risk">Attention, risque de panne sèche. Station à %1$d kilomètres.</string>
+  <string name="volt_a6_say_fuel_risk_no_list">Attention, risque de panne sèche. La liste des stations n’est pas encore sur ce téléphone.</string>
   <string name="volt_a6_say_fuel_risk_none">Attention, risque de panne sèche, et aucune station compatible n’est connue sur cet itinéraire.</string>
   <string name="volt_a6_unknown_chargers">VoltNav ne connaît pas encore les bornes hors de France (%1$d km de ce trajet). Repérez-en une avant de partir.</string>
   <string name="volt_a6_unknown_fuel">VoltNav ne connaît pas encore les stations hors de France (%1$d km de ce trajet). Faites le plein avant la frontière.</string>
     <string name="volt_ask_level_when_stopped">Saisissez le niveau une fois la voiture à l\'arrêt. VoltNav ne peut pas encore confirmer l\'arrêt.</string>
     <string name="volt_a6_stops_partly_added">Seuls %1$d arrêts sur %2$d ont pu être ajoutés. L’itinéraire passe par eux ; vérifiez le niveau à l’arrivée.</string>
+  <string name="volt_a6_ask_check_level">Batterie : environ %1$d %% ?</string>
+  <string name="volt_a6_level_right">C’est bon</string>
+  <string name="volt_a6_level_correct">Corriger</string>
+  <string name="volt_a6_less_10">−10\u00a0%</string>
+  <string name="volt_a6_less_5">−5\u00a0%</string>
+  <string name="volt_a6_less_2">−2\u00a0%</string>
+  <string name="volt_a6_more_2">+2\u00a0%</string>
+  <string name="volt_a6_more_5">+5\u00a0%</string>
+  <string name="volt_a6_more_10">+10\u00a0%</string>
+  <!-- Car alert: two short lines each, cut beyond. -->
+  <string name="volt_car_ask_risk">Recharge nécessaire</string>
+  <string name="volt_car_ask_comfort">Recharge conseillée</string>
+  <string name="volt_car_ask_fuel_risk">Plein nécessaire</string>
+  <string name="volt_car_ask_fuel">Plein conseillé</string>
+  <string name="volt_car_ask_station">Dans %1$s · %2$s</string>
+  <string name="volt_car_ask_no_station">Aucune borne connue à portée. Ralentissez.</string>
 </resources>

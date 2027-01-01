@@ -15,6 +15,7 @@ import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.screens.NavigationScreen;
 import app.organicmaps.car.screens.PlaceScreen;
+import app.organicmaps.car.screens.VoltCarSteps;
 import app.organicmaps.car.screens.download.DownloadMapsScreen;
 import app.organicmaps.car.screens.search.SearchScreen;
 import app.organicmaps.car.util.CurrentCountryChangedListener;
@@ -66,7 +67,26 @@ public abstract class CarAppSessionBase
   protected CarSensorsManager mSensorsManager;
 
   @NonNull
-  private final LocationListener mSpeedLocationListener = this::updateSpeed;
+  private final LocationListener mSpeedLocationListener = new LocationListener() {
+    @Override
+    public void onLocationUpdated(@NonNull Location location)
+    {
+      updateSpeed(location);
+    }
+
+    // Volt: the last speed is not the current one any more. Also when no provider is left.
+    @Override
+    public void onLocationUpdateTimeout()
+    {
+      updateSpeed(null);
+    }
+
+    @Override
+    public void onLocationDisabled()
+    {
+      updateSpeed(null);
+    }
+  };
   private boolean mSpeedLimitSignTypeInitialized;
   @NonNull
   private final MapsReadiness mMapsReadiness;
@@ -98,6 +118,7 @@ public abstract class CarAppSessionBase
   public void onCreate(@NonNull LifecycleOwner owner)
   {
     Logger.d(TAG);
+    ThemeUtils.setCarConfiguration(null);
     mSurfaceRenderer =
         RendererFactory.create(getCarContext(), mDisplayManager, mOrganicMapsContext.getLocationHelper(), owner);
     mSensorsManager = new CarSensorsManager(getCarContext(), mOrganicMapsContext.getSensorHelper(),
@@ -109,6 +130,7 @@ public abstract class CarAppSessionBase
   public void onCarConfigurationChanged(@NonNull Configuration newConfiguration)
   {
     Logger.d(TAG, "New configuration: " + newConfiguration);
+    ThemeUtils.setCarConfiguration(newConfiguration);
     if (mDisplayManager.isCarDisplayUsed())
       ThemeUtils.update(getCarContext(), mSurfaceRenderer.isRenderingActive());
   }
@@ -124,6 +146,10 @@ public abstract class CarAppSessionBase
     Logger.i(TAG, "Supported templates: " + mSessionInfo.getSupportedTemplates(getCarContext().getCarAppApiLevel()));
     Logger.i(TAG, "Host info: " + getCarContext().getHostInfo());
     Logger.i(TAG, "Car configuration: " + getCarContext().getResources().getConfiguration());
+
+    // Volt: a destination said while the app was closed only comes here, onNewIntent() is for a running session.
+    if (intent.getData() != null)
+      mPendingIntents.add(intent);
 
     return prepareScreens();
   }
@@ -234,9 +260,9 @@ public abstract class CarAppSessionBase
           Framework.nativeGetSpeedLimitSignType(location.getLatitude(), location.getLongitude()));
       mSpeedLimitSignTypeInitialized = true;
     }
-    mSurfaceRenderer.setCurrentSpeed(
-        StringUtils.nativeFormatSpeed(location != null && location.hasSpeed() ? location.getSpeed() : 0),
-        StringUtils.nativeGetLocalizedSpeedUnits());
+    final int speed = location == null ? Renderer.UNKNOWN_SPEED
+                                       : StringUtils.nativeFormatSpeed(location.hasSpeed() ? location.getSpeed() : 0);
+    mSurfaceRenderer.setCurrentSpeed(speed, StringUtils.nativeGetLocalizedSpeedUnits());
   }
 
   @Override
@@ -253,6 +279,12 @@ public abstract class CarAppSessionBase
   {
     if (!canShowCarScreen())
       return;
+    // Volt: a finger on the map next to a prepared trip (to choose another route) must not change its destination.
+    if (mSurfaceRenderer.takeMapTouch() && RoutingController.get().isPlanning())
+    {
+      Framework.nativeDeactivatePopup();
+      return;
+    }
     mPendingPlace = (MapObject) data;
     mMapsReadiness.runWhenReady(mPlaceWhenReady);
   }
@@ -279,8 +311,8 @@ public abstract class CarAppSessionBase
                                         .setDebugMode(mIsDebug)
                                         .setMapObject(mapObject)
                                         .build();
-    mScreenManager.popToRoot();
-    mScreenManager.push(placeScreen);
+    // Volt: a tap on the map can come from any depth, and the host would count this screen on top of it.
+    VoltCarSteps.fromHome(mScreenManager, () -> mScreenManager.push(placeScreen));
   }
 
   @Override
@@ -292,6 +324,9 @@ public abstract class CarAppSessionBase
     // We only need to handle the first case.
     if (!canShowCarScreen() || !(mScreenManager.getTop() instanceof PlaceScreen))
       return;
+    // Volt: a finger on the map closes what it selected, not the prepared trip, which stayed without its screen.
+    if (RoutingController.get().isPlanning())
+      return;
 
     // Do NOT cancel routing here. This callback fires synchronously from the C++ tap handler
     // (Framework::OnTapEvent → DeactivateMapSelection → m_onPlacePageClose), including the Ruler
@@ -300,6 +335,11 @@ public abstract class CarAppSessionBase
     // PlaceScreen.onBackPressed(), which already calls RoutingController.cancel() explicitly.
     mScreenManager.popToRoot();
   }
+
+  /// Volt: brings an interrupted trip back in planning, never in guidance. The app does it with the phone's own rules
+  /// (validity, vehicle, charging stops); the saved route points alone know nothing of them.
+  /// @return whether there is a trip to show, maybe before its first route.
+  protected abstract boolean restoreSavedTrip();
 
   private void onRestoreRoute()
   {
@@ -326,7 +366,7 @@ public abstract class CarAppSessionBase
       return;
     }
 
-    if (routingController.isPlanning() || isNavigating || routingController.hasSavedRoute())
+    if (routingController.isPlanning() || isNavigating || restoreSavedTrip())
     {
       final PlaceScreen placeScreen = new PlaceScreen.Builder(getCarContext(), mOrganicMapsContext, mSurfaceRenderer)
                                           .setMapObject(routingController.getEndPoint())
@@ -335,6 +375,9 @@ public abstract class CarAppSessionBase
       mScreenManager.popToRoot();
       mScreenManager.push(placeScreen);
     }
+    // Volt: the trip these screens show was closed on the phone.
+    else if (hasRouteScreenInStack())
+      mScreenManager.popToRoot();
   }
 
   private boolean hasNavigationScreenInStack()

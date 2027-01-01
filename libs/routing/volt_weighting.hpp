@@ -56,7 +56,9 @@ struct CarWeightProfile
   double m_energyValueSPerKwh = 0.0;
 };
 
-CarWeightProfile const & GetCarWeightProfile(NavigationProfile profile);
+/// |avoidMinorRoads|: the driver's « avoid small roads » setting; each road class, city and surface multiplier is the
+/// larger of the profile's and the Comfort profile's. Off, the profile is unchanged.
+CarWeightProfile const & GetCarWeightProfile(NavigationProfile profile, bool avoidMinorRoads = false);
 
 /// Product of the class, city and surface multipliers for a road. Always >= 1.
 double CalcCarWeightFactor(CarWeightProfile const & profile, std::optional<HighwayType> type, bool inCity,
@@ -95,4 +97,7 @@ bool KeepSmootherRoute(DetourSummary const & reference, DetourSummary const & sm
 inline std::string_view constexpr kNavigationProfileSetting = "VoltNavigationProfile";
 NavigationProfile LoadNavigationProfileFromSettings();
 void SaveNavigationProfileToSettings(NavigationProfile profile);
+/// Written by the app's route options (2.11 of the 6.1 list); false when absent.
+inline std::string_view constexpr kAvoidMinorRoadsSetting = "VoltAvoidMinorRoads";
+bool LoadAvoidMinorRoadsFromSettings();
 }  // namespace routing::volt

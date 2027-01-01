@@ -8,48 +8,43 @@ import kotlin.math.roundToInt
 /** What a nearest-charger line shows: never an identifier as a name, never a power the data cannot back. */
 object NearestLabels {
     /** Above this, an open-data power is a unit error (watts written as kW) rather than a real charger. */
-    const val MAX_PLAUSIBLE_KW = 400.0
+    const val MAX_PLAUSIBLE_KW = ChargerChoice.MAX_PLAUSIBLE_KW
 
-    /**
-     * A readable name ([ChargerNames.readable]), else the operator before a « Tohmo/<uuid> » reference with the town,
-     * else the town; null when the row names nothing a driver can read.
-     */
-    fun chargerName(station: ChargingStation): String? {
-        // « Freshmile France/DXDFXN »: a reference without digits is not caught by [ChargerNames.readable].
-        if (!OPERATOR_REF.matches(station.name.trim())) ChargerNames.readable(station)?.let { return it }
-        val town = station.town?.trim()?.ifEmpty { null }?.let(ChargerNames::tidy)
-        val head = station.name.substringBefore('/', "").trim()
-        val op = ChargerNames.operator(head)
-        return when {
-            op != null && town != null -> "$op — $town"
-            else -> op ?: town
-        }
-    }
-
-    private val OPERATOR_REF = Regex("^[\\p{L}][\\p{L} .&'-]*/\\S+$")
+    /** A readable name ([ChargerNames.readable]), else the town; null when the row names nothing a driver can read. */
+    fun chargerName(station: ChargingStation): String? =
+        ChargerNames.readable(station) ?: station.town?.trim()?.ifEmpty { null }?.let(ChargerNames::tidy)
 
     /** Under this road distance the car gets there on any level that is not empty. */
     const val NEAR_KM = 1.0
 
-    /** Same floor as [ChargerChoice.around] uses for « within reach ». */
-    private const val MIN_ARRIVAL_PERCENT = 5.0
+    /** What a line says of the level on arriving. */
+    enum class Reach {
+        /** Nothing to say: level unknown, or enough. */
+        NONE,
+
+        /** Arrives, but under the 5 % reserve the planner keeps. */
+        UNDER_RESERVE,
+
+        /** The estimate does not get there. */
+        CANNOT_REACH,
+    }
 
     /**
-     * Whether to warn that the level may not be enough to reach [station]: only when [withinReach] is false, and not
-     * for a station so near ([NEAR_KM]) that the estimate still leaves charge on arriving.
+     * Two messages, not one: under the reserve is not the same as out of reach. A station so near ([NEAR_KM]) that
+     * charge remains on arriving gets neither. Without a known level nothing is said.
      */
-    fun levelWarning(
-        station: ChargingStation,
-        lat: Double,
-        lon: Double,
-        car: ChargerChoice.Car?,
-        withinReach: Boolean?,
-    ): Boolean {
-        if (withinReach != false) return false
-        val arrival = ChargerChoice.arrivalPercent(station, lat, lon, car) ?: return true
-        if (arrival >= MIN_ARRIVAL_PERCENT) return false
-        return !(arrival > 0.0 && ChargerChoice.roadKm(station, lat, lon) <= NEAR_KM)
+    fun reach(station: ChargingStation, lat: Double, lon: Double, car: ChargerChoice.Car?): Reach {
+        val arrival = ChargerChoice.arrivalPercent(station, lat, lon, car) ?: return Reach.NONE
+        return when {
+            arrival >= ChargerChoice.MIN_ARRIVAL_PERCENT -> Reach.NONE
+            arrival > 0.0 && ChargerChoice.roadKm(station, lat, lon) <= NEAR_KM -> Reach.NONE
+            arrival > 0.0 -> Reach.UNDER_RESERVE
+            else -> Reach.CANNOT_REACH
+        }
     }
+
+    /** A site offering several connector types: its maximum may not be the one of the car's plug. */
+    fun mixedSite(station: ChargingStation): Boolean = station.connectors.size > 1
 
     /** Power to show: what the station gives ([stationKw]) and, when lower, what the car takes there ([carKw]). */
     data class Power(val stationKw: Int, val carKw: Int?)

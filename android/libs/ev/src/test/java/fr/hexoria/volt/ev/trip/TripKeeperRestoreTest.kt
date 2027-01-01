@@ -1,6 +1,7 @@
 package fr.hexoria.volt.ev.trip
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -26,7 +27,7 @@ class TripKeeperRestoreTest {
         tripId = "trip-dijon",
     )
     private var json: String? = trip.toJson()
-    private var restored: Pair<Double, Double>? = null
+    private var restored: RestoredRoute? = null
     private var hasFile = true
     private val rebuilt = mutableListOf<TripSnapshot>()
     private val keeper = TripKeeper(
@@ -58,7 +59,7 @@ class TripKeeperRestoreTest {
 
     @Test
     fun theSavedPointsOfTheTripAreEnough() {
-        restored = 47.32 to 5.04
+        restored = RestoredRoute(47.32 to 5.04)
         resume()
         assertTrue(rebuilt.isEmpty())
     }
@@ -73,7 +74,7 @@ class TripKeeperRestoreTest {
 
     @Test
     fun anotherTripsPointsAreReplacedByTheSnapshot() {
-        restored = 48.85 to 2.35
+        restored = RestoredRoute(48.85 to 2.35)
         resume()
         assertEquals(listOf(trip), rebuilt)
     }
@@ -96,12 +97,69 @@ class TripKeeperRestoreTest {
     @Test
     fun atStartTheRouteBeingPlannedLastWinsOverTheKeptTrip() {
         json = trip.copy(status = TripSnapshot.Status.CANCELLED, guiding = false).toJson()
-        restored = 48.85 to 2.35
+        restored = RestoredRoute(48.85 to 2.35)
         keeper.startup(2_000, navigationRunning = false, here = null) { rebuilt += it }
         assertTrue(rebuilt.isEmpty())
         assertNotNull(keeper.snapshot())
         // Built, it takes the kept trip's place.
-        keeper.routeBuilt(RouteState(navigating = false, planning = true, built = true), restored)
+        keeper.routeBuilt(RouteState(navigating = false, planning = true, built = true), 48.85 to 2.35, emptyList())
         assertNull(keeper.snapshot())
+    }
+
+    private val viaBeaune = SavedStop(47.02, 4.84, "Beaune")
+    private val viaDole = SavedStop(47.09, 5.49, "Dole")
+
+    private fun resumeOf(trip: TripSnapshot, route: RestoredRoute): Boolean {
+        restored = route
+        rebuilt.clear()
+        keeper.resume(trip, 2_000) { rebuilt += it }
+        return rebuilt.isEmpty()
+    }
+
+    private fun via(vararg stops: SavedStop) = RestoredRoute(47.32 to 5.04, stops.map { it.lat to it.lon })
+
+    @Test
+    fun anArrival250MetresAwayIsAnotherTrip() {
+        assertFalse(resumeOf(trip, RestoredRoute(47.32225 to 5.04)))
+    }
+
+    @Test
+    fun theSameArrivalThroughOtherStopsIsNotTheTrip() {
+        val planned = trip.copy(stops = listOf(viaBeaune, viaDole), guiding = false)
+        assertTrue(resumeOf(planned, via(viaBeaune, viaDole)))
+        assertFalse("another order", resumeOf(planned, via(viaDole, viaBeaune)))
+        assertFalse("one less", resumeOf(planned, via(viaDole)))
+        assertFalse("one more", resumeOf(planned.copy(stops = listOf(viaBeaune)), via(viaBeaune, viaDole)))
+    }
+
+    @Test
+    fun aStopPassedSinceTheLastSaveIsNotComeBackTo() {
+        val guided = trip.copy(stops = listOf(viaBeaune, viaDole))
+        assertTrue(resumeOf(guided, via(viaDole)))
+        assertFalse("the last one is still ahead", resumeOf(guided, via(viaBeaune)))
+    }
+
+    @Test
+    fun aDeathBetweenTheTwoWritesOfAChangeBringsBackTheTripAsSaved() {
+        // Kept trip A; the driver takes its stop off (B): the points are written, the app dies before the trip is.
+        val kept = trip.copy(status = TripSnapshot.Status.CANCELLED, guiding = false, stops = listOf(viaBeaune))
+        repeat(2) {
+            json = kept.toJson()
+            restored = via()
+            rebuilt.clear()
+            keeper.startup(2_000, navigationRunning = false, here = null) { rebuilt += it }
+            assertEquals(listOf(viaBeaune), rebuilt.single().stops)
+        }
+    }
+
+    @Test
+    fun aRouteBuiltThroughOtherStopsIsWrittenInTheTrip() {
+        restored = via()
+        resume()
+        keeper.routeBuilt(RouteState(navigating = false, planning = true, built = true), 47.32 to 5.04, listOf(viaDole))
+        val saved = keeper.snapshot()!!
+        assertEquals(listOf(viaDole), saved.stops)
+        assertEquals("trip-dijon", saved.tripId)
+        assertFalse(saved.guiding)
     }
 }

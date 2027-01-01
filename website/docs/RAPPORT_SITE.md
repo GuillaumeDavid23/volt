@@ -11,7 +11,7 @@ aucune configuration de production n'a été modifiée, aucune dépense.**
   sitemap, robots.txt, favicon, Open Graph, JSON-LD (Organization, SoftwareApplication sans note ni prix).
 - La direction artistique « La ligne d'énergie » : `docs/DIRECTION_ARTISTIQUE.md`.
 - Le démonstrateur, calculé par le **vrai moteur VoltNav** (routeur C++ hors ligne et `libs/ev`, candidate Alpha 4.5
-  `89449aa6`, cartes 261110, 44 480 bornes IRVE) : 3 trajets au départ de Boufflers, 3 véhicules, 5 niveaux, 2 saisons,
+  `89449aa6`, cartes 261110, 44 480 bornes IRVE) : 3 trajets au départ d'un point rural de test, 3 véhicules, 5 niveaux, 2 saisons,
   2 variantes d'autoroutes, 150 résultats dont 8 que le moteur juge infaisables (affichés comme tels).
   `docs/DEMO_PIPELINE.md` explique comment tout régénérer.
 - Les pages réglementaires en brouillon, fondées sur l'audit de confidentialité Google Play du 18/12 :
@@ -41,9 +41,7 @@ est autonome : le déplacer prend quelques minutes. Décision à prendre par Gui
    désactivable…) : la politique décrit l'état actuel et marque ce qui changera.
 3. **Licence des cartes Organic Maps** : déjà bloquante pour Google Play ; le site cite « © OpenStreetMap » et dit que
    VoltNav est fondé sur Organic Maps.
-4. **Départ « Boufflers »** dans le démonstrateur : c'est le siège public d'Hexoria (mentions légales) ; les calculs
-   partent du centre du village (coordonnées déjà publiques dans les tests du dépôt), jamais d'une adresse. À confirmer
-   que tu acceptes ce point de départ sur un site public.
+4. **Point de départ du démonstrateur** : remplacé depuis par la gare d'Amiens (lieu public).
 5. **Véhicules du démonstrateur** : seules les deux Peugeot e-208 ont des paramètres physiques publiés dans le moteur ;
    le troisième est le Hyundai Kona 48 kWh, calculé avec les valeurs par défaut de classe (le site le dit).
 6. **Royan à 711 km** par autoroute alors que le téléphone affichait 681 km à l'essai Alpha 3 : écart non expliqué,
@@ -73,7 +71,7 @@ Aucune ressource de ces sites n'est utilisée.
 
 ## Second passage (18/12/2026, soir)
 
-Décisions de Guillaume (18h31 UTC) : site dans `website/` avec une CI/CD indépendante, démonstrateur public au départ d'Amiens (Boufflers réservé aux essais internes), adresse de contact `contact@hexoria.fr` depuis le 22/12.
+Décisions de Guillaume (18h31 UTC) : site dans `website/` avec une CI/CD indépendante, démonstrateur public au départ d'Amiens, adresse de contact `contact@hexoria.fr`.
 
 - **Démonstrateur** : 7 trajets au départ de la gare d'Amiens (quotidien : Abbeville, Beauvais ; week-end : Saint-Valery-sur-Somme, Lille, Paris ; vacances : Royan, Annecy), moteur `1a628482`, 420 résultats dont 413 calculés et 7 indisponibles avec la raison du moteur. Le visiteur choisit un type de trajet puis une destination. Détail : `DEMO_PIPELINE.md`, `src/data/demo/SCHEMA.md`.
 - **Kona** : valeurs de classe dans le moteur, écarts chiffrés dans `KONA_PARAMETRES.md` ; chaque résultat Kona porte « paramètres génériques ».

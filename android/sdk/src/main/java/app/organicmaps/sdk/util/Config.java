@@ -156,6 +156,17 @@ public final class Config
     setString("VoltNavigationProfile", profile);
   }
 
+  // VoltNav: same reader, next route calculation too.
+  public static boolean isVoltAvoidMinorRoads()
+  {
+    return getBool("VoltAvoidMinorRoads");
+  }
+
+  public static void setVoltAvoidMinorRoads(boolean avoid)
+  {
+    setBool("VoltAvoidMinorRoads", avoid);
+  }
+
   @NonNull
   public static String getApplicationId()
   {

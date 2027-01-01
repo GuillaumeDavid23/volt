@@ -4,11 +4,7 @@ name: Search
 tags: [e2e]
 ---
 - launchApp
-- extendedWaitUntil:
-    visible:
-      id: volt_home_search
-    timeout: 60000
-- runFlow: sub/welcome.yaml
+- runFlow: sub/home.yaml
 - tapOn: Where to?
 - inputText: Paris
 - pressKey: Enter

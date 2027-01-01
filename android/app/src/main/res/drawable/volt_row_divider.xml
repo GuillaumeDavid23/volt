@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hairline between the rows of a card, clear of its start edge. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+  android:insetLeft="@dimen/volt_space_l">
+  <shape android:shape="rectangle">
+    <size android:height="@dimen/volt_stroke_accent" />
+    <solid android:color="@color/volt_divider" />
+  </shape>
+</inset>

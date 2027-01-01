@@ -16,8 +16,11 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import app.organicmaps.BuildConfig
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
@@ -25,6 +28,7 @@ import app.organicmaps.sdk.location.LocationListener
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
+import fr.hexoria.volt.app.ui.VoltForm
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.testers.ReportCategory
 import fr.hexoria.volt.ev.testers.ReportMarker
@@ -55,9 +59,20 @@ class VoltReportActivity : VoltToolbarActivity() {
  */
 @Suppress("TooManyFunctions")
 class VoltReportFragment : Fragment() {
+    /** Kept when the phone turns: what is sent is what was shown when the tester agreed. */
+    class Draft : ViewModel() {
+        internal var moment: ReportMarker? = null
+        internal var fromMarker = false
+        internal var category: ReportCategory? = null
+        internal var screenshot: ByteArray? = null
+        internal var picture: Bitmap? = null
+    }
+
+    private val draft by lazy { ViewModelProvider(this)[Draft::class.java] }
     private lateinit var moment: ReportMarker
-    private var fromMarker = false
-    private var screenshot: ByteArray? = null
+
+    /** The app was closed in between: the moment and the picture are new, the agreement was for others. */
+    private var lost = false
 
     private val pick = registerForActivityResult(ActivityResultContracts.GetContent()) { uri -> uri?.let(::load) }
 
@@ -73,21 +88,21 @@ class VoltReportFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val ctx = requireContext()
+        lost = savedInstanceState != null && draft.moment == null
         val marked = activity?.intent?.getLongExtra(VoltReportActivity.EXTRA_MARKER, 0L) ?: 0L
-        val marker = TesterStore(ctx).markers.firstOrNull { it.timeMs == marked }
-        fromMarker = marker != null
-        moment = marker ?: ReportContext.now(ctx)
+        moment = draft.moment ?: run {
+            val marker = TesterStore(ctx).markers.firstOrNull { it.timeMs == marked }
+            draft.fromMarker = marker != null
+            (marker ?: ReportContext.now(ctx)).also { draft.moment = it }
+        }
         val group = view.findViewById<ChipGroup>(R.id.volt_report_categories)
         ReportCategory.entries.forEach { c ->
-            group.addView(
-                Chip(ctx).apply {
-                    id = View.generateViewId()
-                    setText(label(c))
-                    isCheckable = true
-                    minHeight = resources.getDimensionPixelSize(R.dimen.volt_row_height)
-                    tag = c
-                },
-            )
+            group.addView(VoltForm.chip(ctx, getString(label(c)), c))
+        }
+        // Not by the view state: the ids of the chips change each time.
+        draft.category?.let { group.findViewWithTag<Chip>(it).isChecked = true }
+        group.setOnCheckedStateChangeListener { g, ids ->
+            draft.category = ids.firstOrNull()?.let { g.findViewById<Chip>(it)?.tag as? ReportCategory }
         }
         view.findViewById<CompoundButton>(R.id.volt_report_context).run {
             isChecked = true
@@ -98,14 +113,20 @@ class VoltReportFragment : Fragment() {
             setOnCheckedChangeListener { _, _ -> preview(view) }
         }
         view.findViewById<View>(R.id.volt_report_shot).setOnClickListener {
-            if (screenshot == null) pick.launch("image/*") else show(null, null)
+            if (draft.screenshot == null) pick.launch("image/*") else show(null, null)
         }
         view.findViewById<View>(R.id.volt_report_send).setOnClickListener { send(view) }
         view.findViewById<View>(R.id.volt_report_mark).setOnClickListener {
             VoltTesterMarks.mark(ctx)
             activity?.finish()
         }
+        show(draft.screenshot, draft.picture)
         preview(view)
+    }
+
+    override fun onViewStateRestored(savedInstanceState: Bundle?) {
+        super.onViewStateRestored(savedInstanceState)
+        if (lost) view?.let(::askAgain)
     }
 
     override fun onStart() {
@@ -144,8 +165,7 @@ class VoltReportFragment : Fragment() {
     }
 
     private fun send(view: View) {
-        val group = view.findViewById<ChipGroup>(R.id.volt_report_categories)
-        val category = group.findViewById<Chip>(group.checkedChipId)?.tag as? ReportCategory
+        val category = draft.category
         if (category == null) {
             Toast.makeText(context, R.string.volt_testers_report_pick, Toast.LENGTH_SHORT).show()
             return
@@ -158,13 +178,13 @@ class VoltReportFragment : Fragment() {
             UUID.randomUUID().toString(),
             moment.timeMs,
             category,
-            if (fromMarker) ReportSource.MARKER else ReportSource.FORM,
+            if (draft.fromMarker) ReportSource.MARKER else ReportSource.FORM,
             view.findViewById<TextView>(R.id.volt_report_comment).text.toString().trim(),
             fields(view),
             BuildConfig.VERSION_CODE,
         )
         val app = requireContext().applicationContext
-        val shot = screenshot
+        val shot = draft.screenshot
         val button = view.findViewById<View>(R.id.volt_report_send).apply { isEnabled = false }
         VoltTesters.background({
             VoltTesters.report(app, report, shot?.let { Base64.encodeToString(it, Base64.NO_WRAP) })
@@ -188,9 +208,10 @@ class VoltReportFragment : Fragment() {
         }
     }
 
-    private fun show(bytes: ByteArray?, picture: Bitmap?) {
+    internal fun show(bytes: ByteArray?, picture: Bitmap?) {
         val v = view ?: return
-        screenshot = bytes
+        draft.screenshot = bytes
+        draft.picture = picture
         askAgain(v)
         v.findViewById<ImageView>(R.id.volt_report_shot_view).run {
             setImageBitmap(picture)

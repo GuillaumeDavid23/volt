@@ -5,6 +5,7 @@ import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.cost.EnergyTariffs
+import fr.hexoria.volt.ev.energy.FuelModel
 import fr.hexoria.volt.ev.energy.GaugeBehaviour
 import fr.hexoria.volt.ev.energy.HeaterKind
 import fr.hexoria.volt.ev.range.LearnedConsumption
@@ -156,6 +157,9 @@ data class GarageVehicle(
         require((fuel != null) == powertrain.burnsFuel) { "Fuel spec does not match $powertrain" }
     }
 
+    /** [name] for a line on screen: a capacity never breaks between its number and its unit (« 48 kWh »). */
+    val nameOnScreen: String get() = name.replace(CAPACITY, "$1\u00A0kWh")
+
     /**
      * The driver corrects figures in « Mes véhicules ». A given value that differs from the current one becomes
      * [Provenance.MANUAL]; null or unchanged values keep their value and provenance. Values that do not apply to the
@@ -195,6 +199,21 @@ data class GarageVehicle(
     }
 
     /**
+     * The fuel the driver puts in. A litre of E85 or LPG holds less energy: a catalogue consumption follows, the
+     * driver's own figure stays as given, and what was learned with the other fuel is dropped.
+     */
+    fun runningOn(type: FuelType): GarageVehicle {
+        val spec = fuel?.takeIf { it.fuel != type } ?: return this
+        val ratio = FuelModel.mjPerLiter(spec.fuel) / FuelModel.mjPerLiter(type)
+        if (ratio == 1.0) return copy(fuel = spec.copy(fuel = type))
+        val own = spec.consumptionL100km?.provenance.let { it == Provenance.MANUAL || it == Provenance.MEASURED }
+        val liters = spec.consumptionL100km?.let {
+            if (own) it else Sourced.estimated(it.value * ratio, "${it.source ?: "catalogue"}, energy of a litre")
+        }
+        return copy(fuel = spec.copy(fuel = type, consumptionL100km = liters), learnedFuel = LearnedFuel())
+    }
+
+    /**
      * The driver's answer, else what the commercial name says: the official catalogue calls a mild hybrid « hybrid »
      * too. [HybridKind.UNKNOWN] when the name says nothing.
      */
@@ -202,16 +221,26 @@ data class GarageVehicle(
         ?: if (MILD_NAMES.containsMatchIn("$name ${variant.orEmpty()}")) HybridKind.MILD else HybridKind.UNKNOWN
 
     /**
-     * Toll class to use: the one set by the driver or a catalogue, else derived from the size when the rules leave
-     * no doubt, else null (the toll engine then says the price is unknown).
+     * Toll class to use: the one set by the driver or a catalogue, else derived from the size, else class 1 for an
+     * ordinary car ([tollClassSupposed]), else null (the toll engine then says the price is unknown).
      */
     fun effectiveTollClass(): Sourced<TollClass>? = tollClass ?: derivedTollClass()
+
+    /**
+     * Class 1 only because a car is under 2 m high, its real height being unknown: most of the catalogue has none.
+     * The screen says so.
+     */
+    val tollClassSupposed: Boolean
+        get() = tollClass == null && size.heightCm == null && effectiveTollClass() != null
 
     private fun derivedTollClass(): Sourced<TollClass>? {
         // A trailer, a motorcycle or a heavy vehicle depends on rules not modelled here: ask the driver.
         if (size.trailer) return null
-        val height = size.heightCm ?: return null
         val weight = size.weightKg
+        val height = size.heightCm ?: return Sourced.estimated(TollClass.CLASS_1, "car, height unknown").takeIf {
+            kind == VehicleKind.CAR && !TALL_NAMES.containsMatchIn(name + " " + model.orEmpty()) &&
+                (weight == null || weight <= LIGHT_MAX_WEIGHT_KG)
+        }
         return when {
             height < CLASS_1_MAX_HEIGHT_CM && (weight == null || weight <= LIGHT_MAX_WEIGHT_KG) ->
                 Sourced.estimated(TollClass.CLASS_1, "height under 2 m")
@@ -265,7 +294,17 @@ data class GarageVehicle(
     }
 
     companion object {
+        private val CAPACITY = Regex("(\\d) kWh")
         private val MILD_NAMES = Regex("mild|mhev|48 ?v|etsi", RegexOption.IGNORE_CASE)
+
+        /** Vans the official lists, or the driver, call cars: some are over 2 m, so class 1 would be a guess. */
+        private val TALL_NAMES = Regex(
+            "\\b(boxer|caravelle|classe v|v-class|crafter|custom|daily|ducato|eqv|expert|ev80|h-?1|hiace|interstar|" +
+                "jumper|jumpy|kombi|master|movano|multivan|nv300|nv400|primastar|scudo|spacetourer|sprinter|talento|" +
+                "tge|tpmr|trafic|transit|transporter|traveller|ulysse|viano|vito|vivaro|california beach|" +
+                "volkswagen california|proace(?! city)|fourgon|camping[- ]?car|camper|van)\\b",
+            RegexOption.IGNORE_CASE,
+        )
 
         /** Outside of it the driver typed something else. */
         val PLAUSIBLE_HEALTH = 50.0..100.0

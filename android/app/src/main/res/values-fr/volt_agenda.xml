@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_agenda_title">Rendez-vous</string>
+  <string name="volt_agenda_ask">Afficher mes rendez-vous ici</string>
+  <string name="volt_agenda_ask_why">Pour y aller en un appui. Votre agenda est lu sur ce téléphone et n\'est jamais envoyé.</string>
+  <string name="volt_agenda_hide">Masquer</string>
+  <string name="volt_agenda_when_where">%1$s · %2$s</string>
+  <string name="volt_agenda_searching">Recherche de l\'adresse…</string>
+  <string name="volt_agenda_setting">Rendez-vous de l\'agenda</string>
+  <string name="volt_agenda_setting_on">Ceux qui ont un lieu sont proposés comme destinations. L\'agenda est lu sur ce téléphone et n\'est jamais envoyé. Une adresse ouverte dans la recherche suit le réglage « Recherche sur Internet ».</string>
+  <string name="volt_agenda_setting_off">L\'agenda n\'est pas lu.</string>
+</resources>

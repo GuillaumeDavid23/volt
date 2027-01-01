@@ -47,7 +47,7 @@ Le code de l'application VoltNav dérive d'Organic Maps et reste soumis à la li
 ## Crédits
 
 - Données cartographiques : © les contributeurs d'OpenStreetMap, sous licence ODbL ([openstreetmap.org/copyright](https://www.openstreetmap.org/copyright)).
-- Fichiers de cartes utilisés par l'application : © OpenStreetMap and Organic Maps ([organicmaps.app](https://organicmaps.app)).
+- Fichiers de cartes utilisés par l'application : cartes VoltNav générées à partir d'OpenStreetMap (ODbL), « Données cartographiques © les contributeurs d'OpenStreetMap » ([openstreetmap.org/copyright](https://www.openstreetmap.org/copyright)) ; altitudes IGN (BD ALTI®, Licence Ouverte 2.0) et Copernicus. Notice complète : [volt.hexoria.fr/maps/LICENSE.txt](https://volt.hexoria.fr/maps/LICENSE.txt).
 - Bornes de recharge : base IRVE consolidée, [transport.data.gouv.fr](https://transport.data.gouv.fr), et données QualiCharge, Licence Ouverte 2.0.
 - Prévisions météo : MET Norway ([api.met.no](https://api.met.no)), CC BY 4.0.
 - Catalogue des véhicules : OpenEV Data (CDLA-Permissive-2.0) et ADEME Car Labelling (Licence Ouverte 2.0).

@@ -125,6 +125,7 @@ public:
   void Invalidate();
 
   void SetVisibleViewport(m2::RectD const & rect) const;
+  void SetScreenObstacles(std::vector<m2::RectF> const & rects);
 
   void AddTouchEvent(TouchEvent const & event);
   void Scale(double factor, m2::PointD const & pxPoint, bool isAnim);

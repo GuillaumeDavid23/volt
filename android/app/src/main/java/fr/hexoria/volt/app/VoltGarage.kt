@@ -82,23 +82,40 @@ object VoltGarage {
         val before = get(context)
         val after = change(before)
         if (after == before) return
-        if (before.selectedId != after.selectedId) VoltFuel.onTripChanged()
+        if (before.selectedId != after.selectedId) {
+            VoltFuel.onTripChanged()
+            closeCharge(context, after.selectedId)
+        }
         GarageFile.write(file(context), after)
         cached = after
         val vehicleChanged = before.selectedId != after.selectedId
         val energyChanged = before.selected?.batteryProfile() != after.selected?.batteryProfile() ||
             before.selected?.powertrain != after.selected?.powertrain ||
-            before.selected?.heater != after.selected?.heater
+            before.selected?.heater != after.selected?.heater ||
+            before.selected?.battery?.applicableHealthPercent != after.selected?.battery?.applicableHealthPercent
         when {
             vehicleChanged -> VoltSetup.onVehicleChanged(context, clearBattery = true, before.selectedId)
             energyChanged -> VoltSetup.onVehicleChanged(context, clearBattery = false)
         }
         if (coreReady) applyEnergyToMap(after.selected)
+        // Slow chargers hidden or not, by vehicle.
+        VoltMapChargers.refresh()
         // A route being planned follows the new vehicle, also when it was chosen or added in the garage screen: built
         // again when the map is back, else its charging stops would never be planned.
         if (vehicleChanged && RoutingController.get().isPlanning) RoutingController.get().onRoutingOptionsChanged()
         // Vehicle or charging choices: the interrupted trip is saved with them at once.
         VoltTripResume.onTripChanged()
+    }
+
+    /**
+     * The charge under way is the vehicle's that was plugged in: it is closed with that vehicle's figures and level
+     * before another one is selected. The driver was asked first ([VoltVehicleSwitch]).
+     */
+    private fun closeCharge(context: Context, nextId: String?) {
+        if (VoltChargeStore.active(context) == null) return
+        // Plugged in before any vehicle was described: the one added now is that car.
+        val charging = VoltChargeStore.vehicleId(context) ?: return
+        if (charging != nextId) VoltLevelQuestions.closeForAnotherVehicle(context)
     }
 
     /**

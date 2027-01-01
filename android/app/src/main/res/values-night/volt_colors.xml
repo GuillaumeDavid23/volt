@@ -10,6 +10,7 @@
   <color name="volt_maneuver">#FF22D3FF</color>
   <color name="volt_on_brand">#FF04101F</color>
 
+  <color name="volt_arrival">#FF34D399</color>
   <color name="volt_success">#FF34D399</color>
   <color name="volt_success_container">#1F34D399</color>
   <color name="volt_success_stroke">#5934D399</color>
@@ -55,4 +56,7 @@
   <color name="volt_nav_banner">#FF070D18</color>
   <color name="volt_nav_banner_next">#FF13203A</color>
   <color name="volt_eta">#FF53D8A1</color>
+  <!-- Behind the system status bar, over the map. -->
+  <color name="volt_status_scrim">#FA0B1220</color>
+  <color name="volt_status_scrim_end">#000B1220</color>
 </resources>

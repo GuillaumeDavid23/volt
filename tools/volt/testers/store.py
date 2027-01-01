@@ -148,6 +148,8 @@ class Store:
                 raise RuntimeError("database made before the profiles (IDENTITY.md): never deployed, start from an empty one")
             if "consent" not in {r["name"] for r in db.execute("PRAGMA table_info(reports)")}:
                 db.execute("ALTER TABLE reports ADD COLUMN consent INTEGER")  # installed on 23/12 without it, still empty
+            # Created when a personal invitation could still open a second phone.
+            db.execute("UPDATE invitations SET max_uses=1 WHERE kind!='group' AND max_uses>1")
         self.erasures = Erasures(path)
         with self.tx() as db:
             for e in self.erasures.read():
@@ -217,15 +219,20 @@ class Store:
         return db.execute("DELETE FROM testers WHERE id=?", (key,)).rowcount > 0
 
     # ---- invitations ---------------------------------------------------------------------------------------------
-    def create_invitation(self, label, grp="proches", channel="alpha", max_uses=2, days=30, tester=None,
+    def create_invitation(self, label, grp="proches", channel="alpha", max_uses=1, days=30, tester=None,
                           kind="invitation", from_device=None, ttl_ms=None):
-        """Returns (invitation, code). The code is shown once: only its hash is stored."""
+        """Returns (invitation, code). The code is shown once: only its hash is stored.
+
+        Only a group invitation has several uses, each one a different person. A personal link that is passed on, or opened
+        by someone else, must not open the first person's profile: another phone needs its owner (transfer, recovery code)
+        or a new invitation made for that tester.
+        """
         label = text(label, 60, required=True)
         if not GROUP_RE.match(grp or ""):
             raise Refused("bad_request")
         one_of(channel, CHANNELS + (PLAY,))
         one_of(kind, ("invitation", "group", "transfer"))
-        number(max_uses, 1, 100)
+        max_uses = number(max_uses, 1, 100) if kind == "group" else 1
         number(days, 1, 365)
         if tester and not self.one("SELECT id FROM testers WHERE id=?", tester):
             raise Refused("unknown_tester", 404)
@@ -257,14 +264,15 @@ class Store:
         return self._erase("revoke_invitation", id=iid)
 
     # ---- devices -------------------------------------------------------------------------------------------------
-    def enroll(self, code, install_id, name, email=None, version_code=None, platform=None, age_15=False):
+    def enroll(self, code, install_id, username=None, email=None, version_code=None, platform=None, age_15=False):
         """Exchanges an invitation for an access of this device only. Returns (device row, key, is_new).
+
+        A new tester chooses a unique user name. A code for changing phones finds the person it already has.
 
         The same installation asking again (answer lost, app killed) gets a new key and uses nothing up.
         """
         if not isinstance(install_id, str) or not UUID_RE.match(install_id):
             raise Refused("bad_request")
-        name = text(name, 40)
         email = self._email(email)
         version_code = None if version_code is None else number(version_code, 1, 2 ** 31)
         now, key, install = self.clock(), codes.new_key("vtd"), codes.digest(install_id)
@@ -275,21 +283,23 @@ class Store:
             if again:
                 db.execute("UPDATE devices SET key_hash=?, version_code=coalesce(?,version_code) WHERE id=?",
                            (codes.digest(key), version_code, again["id"]))
+                if username and inv["kind"] != "transfer":  # may have been corrected since the answer was lost
+                    self._take_username(db, again["tester"], username)
                 return self.device(again["id"]), key, False
             if inv["uses"] >= inv["max_uses"]:
                 raise Refused("used_up", 410)
             tester = inv["tester"]
             if tester is None:
                 self._age(age_15)
+                if not username:
+                    raise Refused("username_required")
                 tester = str(uuid.uuid4())
                 db.execute("INSERT INTO testers(id,name,email,grp,channel,created_ms,age_ms,tester_ms) VALUES(?,?,?,?,?,?,?,?)",
-                           (tester, name or inv["label"], email, inv["grp"], inv["channel"], now, now, now))
+                           (tester, "", email, inv["grp"], inv["channel"], now, now, now))
+                self._take_username(db, tester, username)
                 if inv["kind"] == "invitation":
-                    # A personal invitation keeps leading to the same person: reinstalling, or a second phone.
+                    # Kept for the answer lost on the way, and for the erasure of the invitation with its owner.
                     db.execute("UPDATE invitations SET tester=? WHERE id=?", (tester, inv["id"]))
-            else:
-                db.execute("UPDATE testers SET name=coalesce(nullif(?,''),name), email=coalesce(?,email) WHERE id=?",
-                           (name, email, tester))
             if inv["kind"] == "transfer":
                 db.execute("UPDATE devices SET revoked_ms=? WHERE id=? AND revoked_ms IS NULL", (now, inv["from_device"]))
             did = self._add_device(db, tester, inv["id"], install, key, version_code, platform and one_of(platform, PLATFORMS))
@@ -314,6 +324,12 @@ class Store:
             return "reserved"
         r = self.one("SELECT id FROM testers WHERE username_key=?", key)
         return "taken" if r and r["id"] != user else None
+
+    def _take_username(self, db, user, name):
+        problem = self.username_problem(name, user)
+        if problem:
+            raise Refused(problem, 409 if problem == "taken" else 400)
+        db.execute("UPDATE testers SET username=?, username_key=?, name=? WHERE id=?", (name, codes.username_key(name), name, user))
 
     def register(self, username, install_id, email=None, version_code=None, platform=None, age_15=False):
         """A profile, or without [username] an access that only serves a volunteer's telemetry: (device, key, recovery code)."""
@@ -378,11 +394,7 @@ class Store:
                     raise Refused("no_profile", 409)
                 self._age(t["age_ms"] is not None)
             if "username" in change:
-                problem = self.username_problem(change["username"], user)
-                if problem:
-                    raise Refused(problem, 409 if problem == "taken" else 400)
-                db.execute("UPDATE testers SET username=?, username_key=?, name=? WHERE id=?",
-                           (change["username"], codes.username_key(change["username"]), change["username"], user))
+                self._take_username(db, user, change["username"])
                 if t["username"] is None:
                     first = self.new_recovery(user)
             if "email" in change and not change["email"]:
@@ -393,7 +405,9 @@ class Store:
         return first
 
     def join(self, device, code):
-        """An existing profile accepts an invitation: same user, same phone, now a tester."""
+        """An existing profile accepts an invitation: same user, same phone, now a tester. A volunteer first takes a name."""
+        if device["username"] is None:
+            raise Refused("username_required", 409)
         with self.tx() as db:
             inv = self.invitation(code)
             if inv["kind"] != "invitation" or inv["tester"] not in (None, device["tester"]):
@@ -531,7 +545,10 @@ class Store:
 
     def was_erased(self, device):
         """The person of this phone was erased here, in the last 60 days. The id is random: it says nothing else."""
-        return bool(device) and any(device in e.get("devices", ()) for e in self.erasures.read())
+        return device in self.erased_devices()
+
+    def erased_devices(self):
+        return {d for e in self.erasures.read() for d in e.get("devices", ())}
 
     def find(self, who):
         """The people behind an e-mail address or a user name, for a request that comes without a phone."""
@@ -815,13 +832,18 @@ class Store:
         return self.all("""SELECT id,hint,kind,label,tester,grp,channel,max_uses,uses,created_ms,expires_ms,revoked_ms
                            FROM invitations WHERE kind!='transfer' ORDER BY created_ms DESC""")
 
-    def purge(self):
+    def purge(self, forget=lambda device: True):
         """Screenshots go 90 days after a report is closed, reports after a year, dead invitations after 90 days.
 
         An access unused for a year is withdrawn; withdrawn accesses go after 30 days, once the telemetry has cut its side
-        (server.clean_revoked), and a tester with no access left goes with the last one.
+        (server.clean_revoked) and [forget] says it holds nothing more of that phone: this row is the only link between a
+        person and what the phone had sent. A tester with no access left goes with the last one.
         """
-        now = self.clock()
+        now, gone = self.clock(), []
+        for d in self.all("SELECT * FROM devices WHERE revoked_ms<? AND telemetry_client IS NULL", now - REVOKED_DAYS * DAY_MS):
+            if not forget(d):
+                break  # the telemetry is away: next time
+            gone.append(d)
         with self.tx() as db:
             db.execute("UPDATE reports SET screenshot=NULL WHERE closed_ms<?", (now - 90 * DAY_MS,))
             n = db.execute("DELETE FROM reports WHERE received_ms<?", (now - 365 * DAY_MS,)).rowcount
@@ -831,8 +853,6 @@ class Store:
             db.execute("DELETE FROM audit WHERE t<?", (now - 365 * DAY_MS,))
             db.execute("UPDATE devices SET revoked_ms=? WHERE revoked_ms IS NULL AND coalesce(last_seen_ms,created_ms)<?",
                        (now, now - INACTIVE_DAYS * DAY_MS))
-            gone = db.execute("SELECT id,tester FROM devices WHERE revoked_ms<? AND telemetry_client IS NULL",
-                              (now - REVOKED_DAYS * DAY_MS,)).fetchall()
             for d in gone:
                 db.execute("DELETE FROM mission_answers WHERE device=?", (d["id"],))
                 db.execute("DELETE FROM devices WHERE id=?", (d["id"],))

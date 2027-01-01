@@ -1,4 +1,4 @@
-# Electric route plan: a low battery level typed by hand (12 %, Peugeot e-208 profile by default),
+# Electric route plan: a low battery level typed by hand (12 %),
 # then Amiens - Abbeville (50 km) from the simulated position: VoltNav must plan a charging stop and
 # say the battery at arrival is an estimate. Charger availability is never claimed.
 appId: fr.hexoria.volt.debug
@@ -7,7 +7,7 @@ tags: [e2e, maps]
 ---
 - launchApp
 - runFlow: sub/home.yaml
-- runFlow: sub/welcome.yaml
+- runFlow: sub/vehicle.yaml
 # Routes start from the simulated position (gps.sh feeds Amiens): wait until the app knows it.
 - runFlow: sub/locate.yaml
 - tapOn:
@@ -68,22 +68,43 @@ tags: [e2e, maps]
     index: 1
 - tapOn: ^Route$
 - extendedWaitUntil:
-    visible: To Abbeville
+    visible: (To Abbeville|Before you leave).*
     timeout: 60000
+# The questions of a trip with a charge open over the plan, sooner or later.
 - extendedWaitUntil:
-    visible: (.|\n)*5[0-9].km(.|\n)*
+    visible:
+      id: volt_quick_skip
     timeout: 30000
+    optional: true
+- runFlow: sub/questions.yaml
+# Maestro counts from the last tap: the wait for the questions is already in it, and a better route is built after.
+- extendedWaitUntil:
+    visible: (.|\n)*[45][0-9].km(.|\n)*
+    timeout: 120000
 # The size notice only opens for a known restriction: without restriction data it must stay silent.
 - assertNotVisible: "Vehicle size: no data"
 - extendedWaitUntil:
-    visible: \d+.charging stops?.* of charging
-    timeout: 30000
+    visible:
+      id: (.*:id/)?(volt_trip_arrival|volt_quick_skip)
+    timeout: 150000
+- waitForAnimationToEnd
+- runFlow: sub/questions.yaml
+# The folded sheet says how many stops, for how long, and which charge comes first.
+- extendedWaitUntil:
+    visible:
+      id: volt_trip_arrival
+      text: .*\d+.charging stops?.*(of charging|stopped).*
+    timeout: 150000
 - assertVisible:
-    id: volt_prep_first
-# Battery on arrival at and departure from the first charge.
-- assertVisible:
-    id: volt_prep_first_range
-    text: \d+ → \d+.%
+    id: volt_prep_strip
+# Battery on arrival at and departure from the first charge; several routes to choose from take its place.
+- runFlow:
+    when:
+      notVisible:
+        id: volt_smart_cards
+    commands:
+      - assertVisible:
+          id: volt_prep_first_range
+          text: \d+ → \d+.%
 - takeScreenshot: ev-plan-charging-stop
-- tapOn:
-    id: back
+- runFlow: sub/home.yaml

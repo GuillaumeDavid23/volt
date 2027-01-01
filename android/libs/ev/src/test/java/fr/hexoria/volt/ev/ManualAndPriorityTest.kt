@@ -1,6 +1,7 @@
 package fr.hexoria.volt.ev
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
@@ -71,6 +72,8 @@ class ManualAndPriorityTest {
             assertNull(VoltVehicle.freshBattery(now))
             assertEquals(TelemetryStatus.STALE, VoltVehicle.telemetryStatus(now))
             assertEquals("✎ 55 % ?", VoltVehicle.shortLabel(nowMs = now))
+            assertEquals("55 % ?", VoltVehicle.levelLabel(VoltVehicle.snapshot(nowMs = now)))
+            assertFalse(VoltVehicle.isMeasured(VoltVehicle.snapshot(nowMs = now)))
         } finally {
             VoltVehicle.use(null)
         }

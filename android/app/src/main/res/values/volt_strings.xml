@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="volt_vehicle_title">Electric vehicle</string>
+  <string name="volt_vehicle_title">Battery and range</string>
   <string name="volt_vehicle_summary">OBD2 adapter, battery, simulation</string>
   <string name="volt_allow_bluetooth">Allow Bluetooth access</string>
   <string name="volt_simulation_mode">Simulation mode (fake data, for tests)</string>
@@ -20,9 +20,9 @@
   <string name="volt_stop_subtitle">%1$s %2$d kW · %3$d %% → %4$d %%</string>
   <string name="volt_stations_attribution">Charging stations: IRVE consolidated file, transport.data.gouv.fr, Licence Ouverte 2.0 (data of %1$s). Real-time availability is not known.</string>
   <!-- Navigation appearance -->
-  <string name="volt_nav_appearance_title">Navigation appearance</string>
-  <string name="volt_nav_appearance_summary">Vehicle icon, color and halo</string>
-  <string name="volt_map_theme_title">Map theme</string>
+  <string name="volt_nav_appearance_title">My car on the map</string>
+  <string name="volt_nav_appearance_summary">Its shape and its color</string>
+  <string name="volt_map_theme_title">Colors of the map</string>
   <string name="volt_map_theme_clarte">Clarté: colored main roads, balanced</string>
   <string name="volt_map_theme_graphite">Graphite: slate tones, sober</string>
   <string name="volt_map_theme_nature">Nature: stronger greens and water</string>
@@ -65,7 +65,7 @@
   <string name="volt_maneuver_roundabout_exit">At the roundabout, take exit %1$d</string>
   <string name="volt_maneuver_leave_roundabout">Exit the roundabout</string>
   <string name="volt_maneuver_stay_roundabout">Stay on the roundabout</string>
-  <string name="volt_maneuver_arrived">Destination reached</string>
+  <string name="volt_maneuver_arrive">You will arrive at your destination</string>
   <string name="volt_maneuver_exit_left">Take the exit on the left</string>
   <string name="volt_maneuver_exit_right">Take the exit on the right</string>
   <string name="volt_maneuver_in">%1$s, in %2$s</string>
@@ -77,9 +77,10 @@
   <string name="volt_stations_checking">Checking the new stations…</string>
   <string name="volt_stations_installing">Installing the new stations…</string>
   <string name="volt_stations_cancelled">Update cancelled, previous stations kept.</string>
-  <string name="volt_stations_failed">Update failed, previous stations kept: %1$s</string>
+  <string name="volt_stations_failed">The update failed: the chargers already on this phone are kept. Try again later.</string>
+  <string name="volt_stations_offline">No connection: the chargers already on this phone are kept.</string>
   <string name="volt_voice_lab_title">Voice lab (experimental)</string>
-  <string name="volt_voice_lab_intro">Experimental measuring tool. Uses the speech engines installed on this phone. Offline voices first; voices marked network need a connection. Choose the navigation voice in Settings › Navigation voice.</string>
+  <string name="volt_voice_lab_intro">Experimental measuring tool. Uses the speech engines installed on this phone. Offline voices first; voices marked network need a connection. Choose the navigation voice in Settings › Advanced settings › Trials and repairs.</string>
   <string name="volt_voice_lab_engine">Engine</string>
   <string name="volt_voice_lab_voice">French voice</string>
   <string name="volt_voice_lab_rate">Speech rate: %1$d %%</string>
@@ -128,7 +129,7 @@
   <string name="volt_voice_settings_last_trip">Last navigation with this setting: %1$s</string>
   <!-- VoltNav Natural (experimental built-in voice) -->
   <string name="volt_natural_title">VoltNav Natural (experimental)</string>
-  <string name="volt_natural_intro">Tests of the experimental built-in French voice (Pocket TTS by Kyutai). Download, update, deletion and the switch that uses it for navigation are in Settings › Navigation voice; the system voice stays the default. Here: import the model files from the phone, listen, measure. Not yet validated on the road.</string>
+  <string name="volt_natural_intro">Tests of the experimental built-in French voice (Pocket TTS by Kyutai). Download, update, deletion and the switch that uses it for navigation are in Settings › Advanced settings › Trials and repairs; the system voice stays the default. Here: import the model files from the phone, listen, measure. Not yet validated on the road.</string>
   <string name="volt_natural_unsupported">Needs Android 7 or later.</string>
   <string name="volt_natural_state_missing">Voice not installed.</string>
   <string name="volt_natural_state_downloading">Installing…</string>
@@ -161,4 +162,5 @@
   <string name="volt_natural_update">Update the voice (%1$d MB)</string>
   <string name="volt_nav_arrival_probable">Arrived? You can end the navigation.</string>
   <string name="volt_nav_arrival_end">End</string>
+    <string name="volt_junction_view">Road ahead at the fork. Tap to see the map.</string>
 </resources>

@@ -2,6 +2,7 @@
 <!-- First OBD2 connection, three steps: plug in, find the adapter, check the car answers (Alpha 4). -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/volt_screen_scroll"
   style="@style/Volt.Screen">
 
   <LinearLayout style="@style/Volt.Screen.Content">

@@ -19,3 +19,4 @@ target_link_libraries(${PROJECT_NAME}
 
 omim_add_tool_subdirectory(routes_builder_tool)
 omim_add_tool_subdirectory(volt_routing_bench)
+omim_add_tool_subdirectory(volt_cross_count)

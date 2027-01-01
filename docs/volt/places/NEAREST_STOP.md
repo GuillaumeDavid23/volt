@@ -51,3 +51,18 @@ recherche. Le bandeau « carte manquante » ne s'affiche pas pour un nom de cat�
 
 « Niveau peut-être insuffisant » n'est écrit que pour une borne où l'estimation laisse moins de 5 %, sauf à moins de
 1 km quand il reste de la charge. Une référence « Opérateur/CODE » devient « Opérateur — commune ».
+
+## 6.1 (audit du 24/12, §3 « Les trois bornes proposées »)
+
+- Un instantané par demande, pris sur le fil principal : position (précision, âge, cap, vitesse), véhicule et niveau,
+  carburant et prix. Une demande plus récente annule la réponse de la précédente.
+- Position de plus de 2 min ou de précision pire que 1 km : pas de choix, la recherche habituelle. Au-delà de 30 s,
+  la fenêtre dit « Position d'il y a N min ». Le cap ne compte qu'à moins de 10 s.
+- Ordre strictement par distance à vol d'oiseau (une borne lente à 300 m reste devant trois rapides plus loin). Le
+  cap ne fait qu'écrire « derrière vous » : il ne prouve pas l'accès par la route. Le titre donne le nombre réel.
+- Puissance au-dessus de 400 kW : ligne écartée avant tout tri (erreur d'unité). Site à plusieurs types de prise :
+  « jusqu'à X kW sur le site ».
+- Deux messages distincts : « arrivée estimée sous la réserve de 5 % » et « niveau estimé insuffisant pour
+  l'atteindre ». Le classement « recommandé » du planificateur (rapides d'abord) reste celui de ChargerChoice par
+  défaut ; seule cette fenêtre demande l'ordre par distance.
+- Lignes : res/layout/volt_nearest_row.xml (nom, détail, avertissement) dans volt_nearest_list.xml.

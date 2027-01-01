@@ -7,14 +7,23 @@
 
 #include "terrain/terrain_utils.hpp"
 
+#include "indexer/ftypes_matcher.hpp"
 #include "indexer/map_style_reader.hpp"
 
 #include "base/scope_guard.hpp"
 
 #include <algorithm>
+#include <iterator>
 
 namespace df
 {
+namespace
+{
+// Volt: the driving style names the bigger villages one level before the level from which the maps have them, to give
+// landmarks on the view of a whole trip.
+int constexpr kVillageNamesZoom = 10;
+}  // namespace
+
 TileInfo::TileInfo(drape_ptr<EngineContext> && engineContext) : m_context(std::move(engineContext)) {}
 
 void TileInfo::ReadFeatureIndex(MapDataProvider const & model)
@@ -36,6 +45,22 @@ void TileInfo::ReadFeatureIndex(MapDataProvider const & model)
     }
     m_featureInfo.push_back(id);
   }, GetTileKey().GetWrappedDataRect(), GetZoomLevel());
+}
+
+std::vector<FeatureID> TileInfo::ReadPlaceCandidates(MapDataProvider const & model) const
+{
+  std::vector<FeatureID> ids;
+  int const zoom = GetZoomLevel();
+  if (!MapStyleIsVehicle(GetStyleReader().GetCurrentStyle()) || zoom != kVillageNamesZoom)
+    return ids;
+
+  model.ReadFeaturesID([&ids](FeatureID const & id) { ids.push_back(id); }, GetTileKey().GetWrappedDataRect(),
+                       zoom + 1);
+  std::sort(ids.begin(), ids.end());
+  std::vector<FeatureID> candidates;
+  std::set_difference(ids.begin(), ids.end(), m_featureInfo.begin(), m_featureInfo.end(),
+                      std::back_inserter(candidates));
+  return candidates;
 }
 
 void TileInfo::ReadFeatures(MapDataProvider const & model)
@@ -69,7 +94,14 @@ void TileInfo::ReadFeatures(MapDataProvider const & model)
 
     RuleDrawer drawer(model.m_isCountryLoadedByName, make_ref(m_context), m_context->GetMapLangIndex(), drawTerrain);
     if (!m_featureInfo.empty())
+    {
       model.ReadFeatures([&drawer](FeatureType & ft) { drawer(ft); }, m_featureInfo);
+      model.ReadFeatures([&drawer](FeatureType & ft)
+      {
+        if (ftypes::IsLocalityChecker::Instance()(ft))
+          drawer(ft);
+      }, ReadPlaceCandidates(model));
+    }
     if (drawTerrain)
     {
       // Hand the map geometry over before the slow terrain stage: the batcher sends its

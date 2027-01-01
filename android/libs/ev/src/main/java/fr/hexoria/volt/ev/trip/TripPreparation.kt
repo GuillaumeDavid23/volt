@@ -30,6 +30,24 @@ data class TripKey(
     val prefs: PlannerPreferences,
     val stationsVersion: String?,
 ) {
+    val request get() = TripRequest(start, finish, userStops, vehicleId, routing)
+
+    /**
+     * The trip of [older], asked again further on: the car moved, its estimated level went down with it or the charger
+     * list is newer, but the driver changed nothing.
+     */
+    fun furtherOn(older: TripKey): Boolean {
+        val sameLevel = socPercent == older.socPercent || (socPercent != null && socOrigin == DataOrigin.ESTIMATED)
+        return sameLevel && older == copy(
+            start = older.start,
+            socPercent = older.socPercent,
+            socOrigin = older.socOrigin,
+            variant = older.variant,
+            stationsVersion = older.stationsVersion,
+            prefs = prefs.copy(startErrorPercent = older.prefs.startErrorPercent),
+        )
+    }
+
     companion object {
         @JvmStatic
         fun place(lat: Double, lon: Double): String = String.format(Locale.ROOT, "%.4f,%.4f", lat, lon)
@@ -37,6 +55,18 @@ data class TripKey(
         @JvmStatic
         fun startPlace(lat: Double, lon: Double): String = String.format(Locale.ROOT, "%.2f,%.3f", lat, lon)
     }
+}
+
+/** What the driver asks for: from where, through which stops of theirs, to where, in what, on which roads. */
+data class TripRequest(
+    val start: String,
+    val finish: String,
+    val userStops: List<String>,
+    val vehicleId: String?,
+    val routing: String,
+) {
+    /** The same trip, wherever the position is now: a fix moves between two answers of the router. */
+    fun sameTripAs(other: TripRequest): Boolean = copy(start = other.start) == other
 }
 
 /** Where the departure level comes from, or what to ask the driver. */
@@ -50,12 +80,12 @@ sealed interface BatteryInput {
     companion object {
         /**
          * A fresh, allowed reading (validated OBD2, recent manual entry, or the estimate that follows it) is used as
-         * is. Otherwise the driver is asked; a full battery is only assumed when they chose to simulate it, and that
-         * choice is never stored as a reading.
+         * is, unless a charge nobody confirmed may have raised it. Otherwise the driver is asked; a full
+         * battery is only assumed when they chose to simulate it, and that choice is never stored as a reading.
          */
         @JvmStatic
         fun choose(battery: BatteryState?, usable: Boolean, assumeFull: Boolean): BatteryInput = when {
-            battery != null && usable -> Use(battery.socPercent, battery.origin)
+            battery != null && usable && !battery.toConfirm -> Use(battery.socPercent, battery.origin)
             assumeFull -> Use(FULL, DataOrigin.MANUAL, assumedFull = true)
             else -> Ask(battery?.socPercent, battery?.origin)
         }
@@ -131,6 +161,10 @@ class TripPreparation {
     /** Chargers of the current request left out because the route through them could not be built. */
     private var unreachablePasses = 0
 
+    /** Routes through chargers the router refused, for the trip asked whatever the level: never proposed again. */
+    var refused = RefusedRoutes()
+        private set
+
     /** Generation in which useless stops were taken off: its next check settles rather than re-adding them. */
     private var prunedIn: Int? = null
 
@@ -140,14 +174,22 @@ class TripPreparation {
     /** A final answer: ready, or unreachable (the driver may still drive, warned). */
     val canStart: Boolean get() = state is PrepState.Ready || state is PrepState.Idle || state is PrepState.Unreachable
 
+    /** Something is still being worked out by itself: neither a plan to start on nor a failure to tell. */
+    val working: Boolean
+        get() = state is PrepState.Routing || state is PrepState.Planning || state is PrepState.Finalizing
+
     /** A new trip or a change of any input: everything before is obsolete. */
     fun request(newKey: TripKey): Int {
+        // The same request asked again (a route without its chargers, a newer charger list) keeps its count of chargers
+        // left out: it always ends.
+        val again = key?.let { it.request == newKey.request && it.socPercent == newKey.socPercent } == true
+        if (!again) unreachablePasses = 0
+        if (key?.request != newKey.request) refused = RefusedRoutes()
         generation++
         key = newKey
         prefs = newKey.prefs
         retries = 0
         detourPasses = 0
-        unreachablePasses = 0
         prunedIn = null
         clearingIn = null
         otherRouteIn = null
@@ -163,6 +205,13 @@ class TripPreparation {
     }
 
     fun isCurrent(gen: Int) = gen == generation && state !is PrepState.Idle
+
+    /**
+     * An answer worked out for [gen] is still the answer to [asked], what the route points say now. The generation only
+     * changes once the router built the new trip: until then an answer for the old one must not touch the new points,
+     * nor the driver's choices.
+     */
+    fun answers(gen: Int, asked: TripRequest?): Boolean = isCurrent(gen) && asked != null && key?.request == asked
 
     /**
      * The route without charging stops is built. [reachesAlone] tells whether the battery covers it with its
@@ -208,9 +257,15 @@ class TripPreparation {
         else -> PrepState.WaitingForStations(gen)
     }
 
-    /** The planner answered. True when the router must now build the route through the chargers. */
-    fun planned(gen: Int, plan: ChargePlan): Boolean {
+    /**
+     * The planner answered. True when the router must now build the route through the chargers.
+     *
+     * @param accepted the driver has said yes to these stops. They were chosen with the doubt on the level counted: it
+     * is not held against them again, which leaves them that much to lose on the way.
+     */
+    fun planned(gen: Int, plan: ChargePlan, accepted: Boolean = false): Boolean {
         if (!isCurrent(gen)) return false
+        if (accepted) prefs = prefs.copy(startErrorPercent = 0.0)
         // The route check must judge the first leg with the margin the plan was made with.
         if (plan.lowFirstLeg) {
             prefs = prefs.copy(
@@ -220,15 +275,19 @@ class TripPreparation {
             )
         }
         // Same for an arrival kept at the charger margin once a last short top-up was dropped (Hesdin).
-        plan.relaxedArrivalPercent?.let {
-            prefs = prefs.copy(arrivalMinSocPercent = minOf(prefs.arrivalMinSocPercent, it))
-        }
+        relax(plan)
         state = when {
             !plan.feasible -> PrepState.Unreachable(gen, PrepState.Reason.NO_FEASIBLE_PLAN)
             plan.stops.isEmpty() -> PrepState.Ready(gen, plan, null)
             else -> PrepState.Finalizing(gen, plan)
         }
         return state is PrepState.Finalizing
+    }
+
+    private fun relax(plan: ChargePlan) {
+        plan.relaxedArrivalPercent?.let {
+            prefs = prefs.copy(arrivalMinSocPercent = minOf(prefs.arrivalMinSocPercent, it))
+        }
     }
 
     /**
@@ -287,6 +346,7 @@ class TripPreparation {
     fun pruned(gen: Int, plan: ChargePlan): Boolean {
         if (!isCurrent(gen) || state !is PrepState.Finalizing || prunedIn == gen) return false
         prunedIn = gen
+        relax(plan)
         state = PrepState.Finalizing(gen, plan)
         return true
     }
@@ -297,15 +357,17 @@ class TripPreparation {
     /**
      * The route through the chargers is built and checked. Returns true when a new plan must be made: with the raised
      * margins now in [prefs], or first, when [otherRoute] says the route built is not the road the plan was made on
-     * ([onOtherRoad]), with the same margins on the route built.
+     * ([onOtherRoad]), with the same margins on the route built. Stops the driver has [accepted] are not changed for a
+     * point or two of margin.
      */
-    fun checked(gen: Int, check: PlanCheckResult, otherRoute: Boolean = false): Boolean {
+    fun checked(gen: Int, check: PlanCheckResult, otherRoute: Boolean = false, accepted: Boolean = false): Boolean {
         val finalizing = state as? PrepState.Finalizing
         if (!isCurrent(gen) || finalizing == null) return false
-        if (holds(check)) {
+        if (holds(check) || (accepted && keepsAccepted(check))) {
             state = PrepState.Ready(gen, finalizing.plan, check)
             return false
         }
+        prefs = prefs.copy(startErrorPercent = configured.startErrorPercent)
         if (otherRoute && otherRouteIn != gen) {
             // D7: the route through the chargers is not the road the plan was made on (Royan without motorways:
             // 10 km shorter but hungrier). Planned again on the road really built, once, before raising any margin.
@@ -340,6 +402,13 @@ class TripPreparation {
         }
         return false
     }
+
+    /**
+     * Not a plan made again meanwhile. Still above the hard floor with every doubt counted, and the levels shown are
+     * those of the check.
+     */
+    private fun keepsAccepted(check: PlanCheckResult) =
+        retries == 0 && check.feasible && check.shortfallPercent <= ACCEPTED_SHORTFALL_PERCENT
 
     /** Request whose plan without stops was found made on another route than the one built. */
     private var otherRouteIn: Int? = null
@@ -376,11 +445,10 @@ class TripPreparation {
      * for that route, or has used its passes: then [buildFailed] gives the final answer.
      */
     fun leaveOutUnreachable(gen: Int): Boolean {
-        if (!isCurrent(gen) || state !is PrepState.Finalizing ||
-            unreachablePasses >= MAX_UNREACHABLE_PASSES
-        ) {
-            return false
-        }
+        val finalizing = state as? PrepState.Finalizing
+        if (!isCurrent(gen) || finalizing == null) return false
+        refused = refused.plus(finalizing.plan)
+        if (unreachablePasses >= MAX_UNREACHABLE_PASSES) return false
         unreachablePasses++
         state = PrepState.Planning(gen, chargingNeeded = true)
         return true
@@ -413,6 +481,12 @@ class TripPreparation {
          * (Amiens to Annecy, winter, 100 %: 0.06 point short with a prudent arrival at the 5 % floor is planned again).
          */
         const val SHORTFALL_TOLERANCE_PERCENT = 0.5
+
+        /**
+         * What the same stops may lose between the driver's yes and the route built through them: the cabin to
+         * warm again, a fresher forecast, the level read again. For one point, other stops took their place 20 s later.
+         */
+        const val ACCEPTED_SHORTFALL_PERCENT = 2.0
 
         /** The check keeps the plan: comfortable, or short by a rounding only while above the hard floor. */
         @JvmStatic

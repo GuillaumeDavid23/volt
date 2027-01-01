@@ -5,7 +5,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
 import android.widget.CheckBox
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -19,6 +18,7 @@ import androidx.preference.PreferenceScreen
 import androidx.preference.SwitchPreferenceCompat
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.ui.VoltForm
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.telemetry.CrashSendOutcome
 import fr.hexoria.volt.ev.telemetry.LocationPrecision
@@ -259,14 +259,14 @@ class VoltTelemetryFragment : PreferenceFragmentCompat() {
     }
 
     private fun askToken(then: () -> Unit) {
-        val input = EditText(requireContext()).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            hint = getString(R.string.volt_telemetry_token)
-        }
+        val form = VoltForm.column(requireContext())
+        val secret = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        val input = VoltForm.bare(requireContext(), secret, getString(R.string.volt_telemetry_token))
+        form.addView(input)
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.volt_telemetry_token)
             .setMessage(R.string.volt_telemetry_token_hint)
-            .setView(padded(input))
+            .setView(form)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val token = input.text.toString().trim()
                 if (token.isNotEmpty()) {

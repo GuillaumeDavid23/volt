@@ -37,6 +37,8 @@ double constexpr kMatchedFraction = 0.1876736;
 double constexpr kAllTokensUsed = 0.3;
 double constexpr kCommonTokens = -0.05;
 double constexpr kAltOldName = -0.3;  // Some reasonable penalty like kErrorsMade.
+// VoltNav: above the type and name score steps (0.01-0.03), below an error (0.4): the category asked for wins nearby.
+double constexpr kCategoryOnStreet = -0.1;
 
 // Some thoughts about reasonable diff here:
 // - should be a bit less than fabs(kAltOldName) to filter non-obvious matching
@@ -266,7 +268,7 @@ std::string DebugPrint(RankingInfo const & info)
      << ", m_matchedFraction: " << info.m_matchedFraction << ", m_pureCats: " << info.m_pureCats
      << ", m_falseCats: " << info.m_falseCats << ", m_allTokensUsed: " << info.m_allTokensUsed
      << ", m_categorialRequest: " << info.m_categorialRequest << ", m_hasName: " << info.m_hasName
-     << ", m_nearbyMatch: " << info.m_nearbyMatch << " }";
+     << ", m_nearbyMatch: " << info.m_nearbyMatch << ", m_categoryOnStreet: " << info.m_categoryOnStreet << " }";
 
   return os.str();
 }
@@ -314,6 +316,8 @@ double RankingInfo::GetLinearModelRank(bool viewportMode /* = false */) const
     result += kRank * rank;
     if (m_falseCats)
       result += kFalseCats;
+    if (m_categoryOnStreet)
+      result += kCategoryOnStreet;
 
     /// @todo Make also for POIs?
     if (Model::IsLocalityType(m_type))

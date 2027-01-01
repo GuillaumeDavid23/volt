@@ -2,12 +2,14 @@ package fr.hexoria.volt.app.testers
 
 import android.content.SharedPreferences
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.core.content.edit
 import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.util.concurrent.ConcurrentHashMap
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -18,7 +20,8 @@ import javax.crypto.spec.GCMParameterSpec
  * Android Keystore: a copy of the app's files is useless elsewhere.
  *
  * Some phones have a broken keystore. The value is then kept as before, in the private preferences: losing the access
- * would be worse than what this layer adds. A value that can no longer be decrypted reads as empty.
+ * would be worse than what this layer adds. A value that cannot be decrypted reads as empty: for good when the key is
+ * another one, or only for now when the keystore does not answer ([locked]).
  */
 object SecretBox {
     private const val ALIAS = "volt_access"
@@ -30,6 +33,9 @@ object SecretBox {
     /** What was already opened: the keystore costs milliseconds and is asked from the main thread at start. */
     private val opened = ConcurrentHashMap<String, String>()
 
+    /** Sealed with a key this phone no longer has. */
+    private val lost: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     /** Replaced in tests, where there is no Android Keystore. Null = no usable key. */
     internal var key: () -> SecretKey? = ::keystoreKey
 
@@ -40,6 +46,12 @@ object SecretBox {
         if (raw.startsWith(SEALED)) return open(raw)
         write(sp, name, raw)
         return raw
+    }
+
+    /** The secret under [name] is kept, but the keystore does not open it now: it may later. */
+    fun locked(sp: SharedPreferences, name: String): Boolean {
+        val raw = sp.getString(name, "").orEmpty()
+        return raw.startsWith(SEALED) && open(raw).isEmpty() && raw !in lost
     }
 
     fun write(sp: SharedPreferences, name: String, value: String) =
@@ -57,15 +69,25 @@ object SecretBox {
 
     private fun open(sealed: String): String = opened[sealed] ?: key()?.let { open(sealed, it) }.orEmpty()
 
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
     private fun open(sealed: String, k: SecretKey): String? = try {
         val bytes = Base64.decode(sealed.removePrefix(SEALED), Base64.NO_WRAP)
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.DECRYPT_MODE, k, GCMParameterSpec(TAG_BITS, bytes, 0, IV_BYTES))
         String(c.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES)).also { opened[sealed] = it }
-    } catch (@Suppress("SwallowedException") e: GeneralSecurityException) {
-        null
-    } catch (@Suppress("SwallowedException") e: IllegalArgumentException) {
-        null
+    } catch (e: AEADBadTagException) {
+        forGood(sealed)
+    } catch (e: KeyPermanentlyInvalidatedException) {
+        forGood(sealed)
+    } catch (e: IllegalArgumentException) {
+        forGood(sealed)
+    } catch (e: Exception) {
+        null // only for now; keystore implementations throw anything, unchecked included
+    }
+
+    private fun forGood(sealed: String): String? {
+        lost += sealed
+        return null
     }
 
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
@@ -91,6 +113,7 @@ object SecretBox {
 
     internal fun resetForTests() {
         opened.clear()
+        lost.clear()
         key = ::keystoreKey
     }
 }

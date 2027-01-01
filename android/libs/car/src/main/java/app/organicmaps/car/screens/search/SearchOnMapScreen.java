@@ -1,22 +1,25 @@
 package app.organicmaps.car.screens.search;
 
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.car.app.CarContext;
 import androidx.car.app.constraints.ConstraintManager;
 import androidx.car.app.model.Action;
-import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.Header;
 import androidx.car.app.model.ItemList;
 import androidx.car.app.model.ListTemplate;
 import androidx.car.app.model.Row;
 import androidx.car.app.model.Template;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
-import androidx.core.graphics.drawable.IconCompat;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
+import app.organicmaps.car.screens.VoltCarChargers;
 import app.organicmaps.car.util.UiHelpers;
+import app.organicmaps.car.util.VoltCarIcons;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.car.renderer.Renderer;
@@ -26,6 +29,7 @@ import app.organicmaps.sdk.search.SearchListener;
 import app.organicmaps.sdk.search.SearchRecents;
 import app.organicmaps.sdk.search.SearchResult;
 import app.organicmaps.sdk.util.Language;
+import java.util.Arrays;
 
 public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
 {
@@ -39,6 +43,15 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
 
   @Nullable
   private ItemList mResults = null;
+
+  // Volt: the engine sends growing lists, the first ones partial or empty. The host counts each change of the list,
+  // so only one is shown: the last one, or what there is after a short wait.
+  @VisibleForTesting
+  static final long MAX_WAIT_MS = 1_500;
+  private final Handler mHandler = new Handler(Looper.getMainLooper());
+  @NonNull
+  private SearchResult[] mLatest = new SearchResult[0];
+  private long mTimestamp;
 
   private SearchOnMapScreen(@NonNull Builder builder)
   {
@@ -77,14 +90,33 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
   @Override
   public void onResultsUpdate(@NonNull SearchResult[] results, long timestamp)
   {
+    if (mResults != null || timestamp != mTimestamp)
+      return;
+    if (mLatest.length == 0 && results.length > 0)
+      mHandler.postDelayed(this::showResults, MAX_WAIT_MS);
+    mLatest = results;
+  }
+
+  @Override
+  public void onResultsEnd(long timestamp)
+  {
+    if (timestamp == mTimestamp)
+      showResults();
+  }
+
+  private void showResults()
+  {
+    mHandler.removeCallbacksAndMessages(null);
     if (mResults != null)
       return;
 
     final ItemList.Builder builder = new ItemList.Builder();
     builder.setNoItemsMessage(getCarContext().getString(R.string.search_not_found));
-    final int resultsSize = Math.min(results.length, MAX_RESULTS_SIZE);
+    // Volt: the engine knows a result by its place in its own list, not in the shorter one shown.
+    final SearchResult[] shown = VoltCarChargers.visible(mLatest);
+    final int resultsSize = Math.min(shown.length, MAX_RESULTS_SIZE);
     for (int i = 0; i < resultsSize; i++)
-      builder.addItem(createResultItem(results[i], i));
+      builder.addItem(createResultItem(shown[i], Arrays.asList(mLatest).indexOf(shown[i])));
     mResults = builder.build();
 
     invalidate();
@@ -98,13 +130,14 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
     {
       final String title = result.getTitle(getCarContext());
       builder.setTitle(title);
-      builder.addText(result.description.description);
 
       final CharSequence openingHours = SearchUiHelpers.getOpeningHoursText(getCarContext(), result);
       final CharSequence distance = SearchUiHelpers.getDistanceText(result);
-      final CharSequence openingHoursAndDistanceText = SearchUiHelpers.concatenateStrings(openingHours, distance);
+      final CharSequence openingHoursAndDistanceText = SearchUiHelpers.concatenateStrings(distance, openingHours);
       if (!TextUtils.isEmpty(openingHoursAndDistanceText))
         builder.addText(openingHoursAndDistanceText);
+      final String slowNote = VoltCarChargers.slowNote(result);
+      builder.addText(slowNote == null ? result.description.description : slowNote);
       if (distance.length() == 0)
       {
         // All non-browsable rows must have a distance span attached to either its title or texts
@@ -114,7 +147,7 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
       builder.setOnClickListener(() -> {
         SearchRecents.add(title, getCarContext());
         SearchEngine.INSTANCE.cancel();
-        // Volt: the list keeps the first answer while the engine's list goes on: the index alone could open another
+        // Volt: the list shown may be older than the engine's: the index alone could open another
         // place.
         SearchEngine.INSTANCE.setQuery("");
         SearchEngine.INSTANCE.selectShownResult(resultIndex, result);
@@ -124,8 +157,7 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
     {
       builder.setBrowsable(true);
       builder.setTitle(result.suggestion);
-      builder.setImage(
-          new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_search)).build());
+      VoltCarIcons.setIcon(builder, getCarContext(), R.drawable.ic_search);
       builder.setOnClickListener(
           ()
               -> getScreenManager().push(new Builder(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer())
@@ -153,7 +185,10 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
     final double lat = hasLocation ? location.getLat() : 0;
     final double lon = hasLocation ? location.getLon() : 0;
 
-    SearchEngine.INSTANCE.searchInteractive(mQuery, mIsCategory, mLocale, System.nanoTime(), true /* isMapAndTable */,
+    mHandler.removeCallbacksAndMessages(null);
+    mLatest = new SearchResult[0];
+    mTimestamp = System.nanoTime();
+    SearchEngine.INSTANCE.searchInteractive(mQuery, mIsCategory, mLocale, mTimestamp, true /* isMapAndTable */,
                                             hasLocation, lat, lon);
   }
 
@@ -161,6 +196,7 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
   public void onStop(@NonNull LifecycleOwner owner)
   {
     super.onStop(owner);
+    mHandler.removeCallbacksAndMessages(null);
     SearchEngine.INSTANCE.removeListener(this);
     SearchEngine.INSTANCE.cancel();
   }

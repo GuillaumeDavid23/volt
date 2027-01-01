@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Opened panel, smart planner (VoltSmartDetails): preferences, cost, then the choices that bring something. A section
+     without anything to say is not there. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/volt_smart_details"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:orientation="vertical"
+  android:paddingStart="@dimen/routing_plan_horizontal_padding"
+  android:paddingEnd="@dimen/routing_plan_horizontal_padding"
+  android:visibility="gone"
+  tools:visibility="visible">
+
+  <TextView
+    android:id="@+id/volt_smart_prefs"
+    style="@style/Volt.PrepLink"
+    android:layout_width="match_parent"
+    app:drawableStartCompat="@drawable/ic_volt_edit"
+    tools:text="My preferences: Smart" />
+
+  <LinearLayout
+    android:id="@+id/volt_smart_sections"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical" />
+</LinearLayout>

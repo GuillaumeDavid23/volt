@@ -3,6 +3,9 @@
 #include "storage/downloader.hpp"
 
 #include "platform/downloader_defines.hpp"
+#include "platform/platform.hpp"
+
+#include "base/file_name_utils.hpp"
 
 #include <functional>
 
@@ -13,9 +16,12 @@ namespace
 class ErrorHttpRequest : public downloader::HttpRequest
 {
 public:
-  explicit ErrorHttpRequest(std::string const & filePath) : HttpRequest(Callback(), Callback()), m_filePath(filePath)
+  explicit ErrorHttpRequest(std::string const & filePath,
+                            downloader::DownloadStatus status = downloader::DownloadStatus::Failed)
+    : HttpRequest(Callback(), Callback())
+    , m_filePath(filePath)
   {
-    m_status = downloader::DownloadStatus::Failed;
+    m_status = status;
   }
 
   virtual std::string const & GetFilePath() const { return m_filePath; }
@@ -60,6 +66,10 @@ void HttpMapFilesDownloader::Download()
     if (generation != m_downloadGeneration)
       return;
 
+    // VoltNav: the folder made when the map was queued may be gone. While the servers are asked for, a registration of
+    // the local maps removes it, being empty: the first download of a new phone always failed.
+    Platform::MkDirRecursively(base::GetDirectory(path));
+
     using namespace std::placeholders;
     // doCleanOnCancel=false: keep .downloading and .resume on destruction so a graceful
     // app shutdown mid-download does not lose progress. Storage::DeleteCountryFilesFromDownloader
@@ -68,6 +78,12 @@ void HttpMapFilesDownloader::Download()
         urls, path, size, std::bind(&HttpMapFilesDownloader::OnMapFileDownloaded, this, queuedCountry, _1),
         std::bind(&HttpMapFilesDownloader::OnMapFileDownloadingProgress, this, queuedCountry, _1),
         false /* doCleanOnCancel */));
+    // VoltNav: no request means the file could not be created; without an answer the map stayed "downloading".
+    if (!m_request)
+    {
+      ErrorHttpRequest error(path, downloader::DownloadStatus::FileWriteFailed);
+      OnMapFileDownloaded(queuedCountry, error);
+    }
   }
   else
   {

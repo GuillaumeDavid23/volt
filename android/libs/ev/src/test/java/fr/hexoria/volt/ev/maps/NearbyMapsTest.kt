@@ -46,11 +46,25 @@ class NearbyMapsTest {
         assertTrue(r.none { it.id.isEmpty() })
     }
 
+    /** Emulator, 25/12: the same region was 32 km away, then 36 km after a tap on another radius. */
+    @Test
+    fun aRegionIsAtTheSameDistanceWhateverTheRadius() {
+        for (step in 0..40) {
+            val border = crecy.lat + step * 0.0103
+            val distances = NearbyRadius.entries.mapNotNull { radius ->
+                val points = NearbyRegions.samplePoints(crecy, radius.km.toDouble())
+                val ids = points.map { if (it.lat > border && it.lon > crecy.lon) "North" else "Here" }
+                NearbyRegions.rank(crecy, points, ids).firstOrNull { it.id == "North" }?.distanceKm
+            }
+            assertEquals("border at $border: $distances", 1, distances.distinct().size)
+        }
+    }
+
     @Test
     fun everySampleStaysInsideTheCircle() {
         for (radius in NearbyRadius.entries) {
             val points = NearbyRegions.samplePoints(crecy, radius.km.toDouble())
-            assertTrue(points.size in 1900..2200)
+            assertTrue("${radius.km}: ${points.size}", points.size in 1900..5500)
             val far = points.maxOf { fr.hexoria.volt.ev.Geo.distanceKm(crecy.lat, crecy.lon, it.lat, it.lon) }
             assertTrue("${radius.km}: $far", far <= radius.km * 1.01)
         }

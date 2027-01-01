@@ -178,7 +178,7 @@ railway-station-subway-spb                          # icon z11-16 (also has capt
 === 3100
 
 aeroway-aerodrome                                   # icon z14- (also has caption(optional) z14-, area z10-)
-place-village                                       # caption z11-
+place-village                                       # caption z10-
 === 3050
 
 railway-station                                     # icon z12- (also has caption(optional) z13-)

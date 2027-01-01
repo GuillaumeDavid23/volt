@@ -23,6 +23,14 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="4dp"
         app:om_widget_current_speed_position="bottom" />
+
+    <!-- Volt: the visible area starts just right of the host's trip card and ends at the same height. -->
+    <app.organicmaps.sdk.car.renderer.TripBadgesView
+        android:id="@+id/volt_trip_badges"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|left"
+        android:layout_marginLeft="6dp" />
   </FrameLayout>
 
 </FrameLayout>

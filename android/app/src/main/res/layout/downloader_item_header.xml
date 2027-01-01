@@ -13,7 +13,6 @@
     android:paddingTop="@dimen/volt_space_l"
     android:paddingBottom="@dimen/volt_space_s"
     android:layout_marginEnd="@dimen/margin_base"
-    android:background="?cardBackground"
     android:textAppearance="@style/Volt.TextAppearance.Section"
     tools:text="Downloaded"
     tools:background="#80FF0000"/>

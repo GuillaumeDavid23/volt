@@ -585,6 +585,7 @@ void Processor::Search(SearchParams params)
   /// @DebugNote
   // Comment this line to run search in a debugger.
   SetDeadline(std::chrono::steady_clock::now() + params.m_timeout);
+  auto const timeout = params.m_timeout;
 
   if (params.m_onStarted)
     params.m_onStarted();
@@ -627,17 +628,20 @@ void Processor::Search(SearchParams params)
     // A category word anywhere ("wc lillers"): the map results match it by their type.
     bool const categoryWord = !m_preferredTypes.empty();
     m_emitter.SetMerger([query = params.m_query, pivot, places, addresses, hasPlaces, hasAddresses, category,
-                         categoryWord](Results & results)
+                         categoryWord, categoryTypes = m_preferredTypes](Results & results)
     {
-      volt::PromoteTownsNamedAsTyped(query, results);
+      auto const townQuery = volt::WithoutPostcodeOfTown(query);
+      volt::PromoteTownsNamedAsTyped(townQuery, results, pivot);
       if (!category)
-        volt::AddTypedCommunes(query, pivot, results);
+        volt::AddTypedCommunes(townQuery, pivot, results);
       if (hasPlaces)
       {
         if (!*places)
           *places =
               volt::PlacesIndex::Instance().Search(query, mercator::ToLatLon(pivot), 2 * volt::kMaxPlacesInNamedTown);
-        volt::MergePlaces(query, **places, pivot, results, categoryWord);
+        volt::MergePlaces(townQuery, **places, pivot, results, categoryWord, categoryTypes);
+        if (!category)
+          volt::KeepFarCommunesAfterNearNames(townQuery, pivot, results);
       }
       if (hasAddresses)
       {
@@ -648,6 +652,9 @@ void Processor::Search(SearchParams params)
       }
     });
     m_emitter.EmitMergedOnly();
+    // The first read of the packs (cold, 10 s on a slow phone) does not eat the maps' time: the deadline ended the
+    // search with no street from the maps.
+    SetDeadline(std::chrono::steady_clock::now() + timeout);
   }
 
   // Used to store the earliest available cancellation status:

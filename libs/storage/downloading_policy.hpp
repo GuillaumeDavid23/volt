@@ -15,6 +15,8 @@ public:
   virtual ~DownloadingPolicy() = default;
   virtual bool IsDownloadingAllowed() { return true; }
   virtual void ScheduleRetry(storage::CountriesSet const &, TProcessFunc const &) {}
+  /// VoltNav: a failure that no automatic retry can mend.
+  virtual void GiveUpRetry() {}
 };
 
 class StorageDownloadingPolicy : public DownloadingPolicy
@@ -37,4 +39,5 @@ public:
   // DownloadingPolicy overrides:
   bool IsDownloadingAllowed() override;
   void ScheduleRetry(storage::CountriesSet const & failedCountries, TProcessFunc const & func) override;
+  void GiveUpRetry() override { m_downloadRetryFailed = true; }
 };

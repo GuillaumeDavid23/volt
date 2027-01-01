@@ -6,6 +6,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import app.organicmaps.R
+import fr.hexoria.volt.app.maps.VoltNoMap
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
@@ -13,8 +14,10 @@ import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.routing.TollInfo
+import fr.hexoria.volt.ev.toll.TollEstimate
 import fr.hexoria.volt.ev.trip.EnergyStatus
 import fr.hexoria.volt.ev.trip.PrepState
+import fr.hexoria.volt.ev.trip.RouteWay
 import fr.hexoria.volt.ev.trip.TripOption
 import fr.hexoria.volt.ev.trip.TripOptionId
 import fr.hexoria.volt.ev.trip.TripOptions
@@ -93,6 +96,24 @@ class VoltRouteCardsTest {
     private fun View.card(i: Int) = findViewById<LinearLayout>(R.id.volt_trip_alternatives).getChildAt(i)
 
     @Test
+    fun aPlanWithoutARouteSaysSoAndOffersToTryAgain() {
+        val points = VoltNoMap.routePoints
+        VoltNoMap.routePoints = { emptyArray() }
+        try {
+            val p = panel(input(shown), object : VoltTripSheetView.Actions {})
+            VoltTripPanel.bindFailed(p)
+            assertEquals("Itinéraire introuvable", p.text(R.id.volt_trip_total))
+            assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_status).visibility)
+            val again = p.findViewById<View>(R.id.volt_trip_first_charger)
+            assertEquals(View.VISIBLE, again.visibility)
+            assertEquals("Réessayer", p.text(R.id.volt_trip_first_charger))
+            assertTrue(again.hasOnClickListeners())
+        } finally {
+            VoltNoMap.routePoints = points
+        }
+    }
+
+    @Test
     fun aRouteUnderTheReserveSaysSoAndTheTapReachesTheChoice() {
         var chosen: TripOption? = null
         val actions = object : VoltTripSheetView.Actions {
@@ -104,10 +125,13 @@ class VoltRouteCardsTest {
         val p = panel(input(under), actions)
         val card = p.card(1)
         // An estimate says so where its charges are; energy, distance and toll follow on the same line.
-        assertEquals("sans recharge (estimation) · ≈ 2,00 € · 52 km · sans péage", card.text(R.id.volt_trip_alt_text))
+        assertEquals(
+            "sans recharge (estimation) · environ 2,00 € · 52 km · sans péage",
+            card.text(R.id.volt_trip_alt_text),
+        )
         assertEquals("arrivée 13 %, sous votre réserve de 15 %", card.text(R.id.volt_prep_alt_verdict))
         // Neither « Le plus rapide » nor a saving against the shown route.
-        assertFalse(card.findViewById<View>(R.id.volt_trip_alt_tag).visibility == View.VISIBLE)
+        assertEquals("Autre itinéraire", card.text(R.id.volt_trip_alt_tag))
         assertFalse(card.findViewById<View>(R.id.volt_trip_alt_compare).visibility == View.VISIBLE)
         card.performClick()
         assertEquals(1, chosen?.variant)
@@ -121,14 +145,80 @@ class VoltRouteCardsTest {
         assertNull(VoltTripPanel.choiceWarning(p.context, EnergyStatus.WithinReserve))
     }
 
+    /** Three proposals: why each one is there, which way it goes and what it changes, read at a glance. */
+    @Test
+    fun eachProposalSaysWhyItIsThere() {
+        val other = option(1, 61 * 60.0, 63.0, 1, EnergyStatus.WithinReserve, checked = false)
+        val toll = option(2, 44 * 60.0, 74.0, 1, EnergyStatus.WithinReserve, checked = false)
+            .copy(toll = TollInfo.Tolled(40.0))
+        val options = TripOptions().apply {
+            reset(gen)
+            offer(listOf(shown.copy(checked = false), other, toll))
+            settle(shown)
+        }
+        val ways = listOf(
+            RouteWay(listOf("D 1001"), 0.0),
+            RouteWay(listOf("N 25", "D 929"), 0.0),
+            RouteWay(listOf("A 16"), 60.0),
+        )
+        val sheet = TripSheet.of(options, 30.0, emptyList(), ways)
+        val p = panel(input(shown).copy(sheet = sheet), object : VoltTripSheetView.Actions {})
+        val cards = (0..2).map { p.card(it) }
+        assertEquals(
+            listOf("Le plus rapide sans péage", "Sans péage", "Le plus rapide"),
+            cards.map { it.text(R.id.volt_trip_alt_tag) },
+        )
+        assertEquals(
+            listOf(
+                "Par D 1001 · sans autoroute",
+                "Par N 25 et D 929 · sans autoroute",
+                "Par A 16 · surtout par autoroute",
+            ),
+            cards.map {
+                it.findViewById<View>(R.id.volt_trip_alt_way).contentDescription.toString().replace('\u00A0', ' ')
+            },
+        )
+        fun pills(card: View) = card.findViewById<android.view.ViewGroup>(R.id.volt_trip_alt_delta).let { g ->
+            (0 until g.childCount).map { (g.getChildAt(it) as TextView).text.toString().replace('\u00A0', ' ') }
+        }
+        assertEquals(listOf("+5 min"), pills(cards[1]))
+        assertEquals(listOf("−12 min", "avec péage", "+13 km"), pills(cards[2]))
+    }
+
+    @Test
+    fun theTollItsTotalAndWhatItBringsAreSaid() {
+        val toll = option(0, 44 * 60.0, 74.0, 0, EnergyStatus.WithinReserve, checked = true)
+            .copy(toll = TollInfo.Tolled(40.0), tollPrice = TollEstimate.Priced(9.5, listOf("grille")))
+        val free = option(1, 63 * 60.0, 61.0, 0, EnergyStatus.WithinReserve, checked = false)
+        fun texts(tolled: TripOption): List<String> {
+            val sheet = TripSheet(tolled, TripSheet.cards(tolled, listOf(tolled, free)), emptyList())
+            val p = panel(input(shown).copy(sheet = sheet), object : VoltTripSheetView.Actions {})
+            return (0..1).map { p.card(it).text(R.id.volt_trip_alt_text) }
+        }
+        assertEquals(
+            listOf(
+                "sans recharge · environ 2,00 € · 74 km · péage 9,50 € · total d’environ 11,50 €\n" +
+                    "19 min gagnées pour 9,50 € de plus, soit 0,50 € par minute",
+                "sans recharge (estimation) · environ 2,00 € · 61 km · sans péage\n" +
+                    "9,50 € économisés pour 19 min de plus",
+            ),
+            texts(toll),
+        )
+        // Never 0 €: an unknown toll is said, without any total nor trade, and the energy is named.
+        assertEquals(
+            "sans recharge · environ 2,00 € d'énergie · 74 km · péage, prix inconnu",
+            texts(toll.copy(tollPrice = TollEstimate.Unknown("x"))).first(),
+        )
+    }
+
     @Test
     fun anotherRouteIsAnEstimateAndANotKeptRouteIsSaid() {
         val estimate = option(1, 50 * 60.0, 52.0, 1, EnergyStatus.WithinReserve, checked = false)
         val ctx = panel(input(estimate), object : VoltTripSheetView.Actions {}).context
-        assertEquals("1 recharge (estimation)", VoltTripSheetView.cardEnergy(ctx, estimate))
-        assertEquals("1 recharge", VoltTripSheetView.cardEnergy(ctx, shown))
+        assertEquals("1 recharge (estimation)", VoltRouteCards.cardEnergy(ctx, estimate))
+        assertEquals("1 recharge", VoltRouteCards.cardEnergy(ctx, shown))
         val notKept = estimate.copy(energy = EnergyStatus.NotKept)
-        assertEquals("non validée une fois calculée", VoltTripSheetView.cardEnergy(ctx, notKept))
+        assertEquals("non validée une fois calculée", VoltRouteCards.cardEnergy(ctx, notKept))
         assertNotNull(VoltTripPanel.choiceWarning(ctx, EnergyStatus.NotKept))
     }
 
@@ -139,7 +229,7 @@ class VoltRouteCardsTest {
             input(option(1, 50 * 60.0, 52.0, 0, EnergyStatus.WithinReserve, false), PrepState.WaitingForStations(gen)),
             object : VoltTripSheetView.Actions {},
         )
-        assertFalse(p.findViewById<View>(R.id.volt_trip_facts).visibility == View.VISIBLE)
+        assertFalse(p.findViewById<View>(R.id.volt_prep_first).visibility == View.VISIBLE)
         assertFalse(p.findViewById<View>(R.id.volt_trip_energy).visibility == View.VISIBLE)
         assertFalse(p.findViewById<View>(R.id.volt_trip_details).visibility == View.VISIBLE)
     }

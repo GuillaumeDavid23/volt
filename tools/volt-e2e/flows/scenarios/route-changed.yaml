@@ -1,0 +1,21 @@
+# The other route is accepted: the question leaves, the guidance stays.
+appId: fr.hexoria.volt.debug
+name: Another route proposed, accepted
+tags: [reroute]
+---
+# It must hold for a minute and a half before it is asked.
+- extendedWaitUntil:
+    visible:
+      id: volt_nav_question_title
+      text: ^Other route.*less$
+    timeout: 180000
+- assertVisible:
+    id: nav_bottom_frame
+- tapOn: ^Change$
+- extendedWaitUntil:
+    notVisible:
+      id: volt_nav_question_title
+    timeout: 10000
+- assertVisible:
+    id: nav_bottom_frame
+- takeScreenshot: route-accepted

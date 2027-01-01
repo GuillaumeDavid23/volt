@@ -1,0 +1,61 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Google Play feature graphic, 1024 x 500. A drawing, not a screen of the application: no figure, no map, no place. -->
+<style>
+  @font-face { font-family: Flex; src: url(../../../website/public/fonts/roboto-flex-latin.woff2); font-weight: 100 1000; }
+  body { margin: 0; }
+  svg { display: block; font-family: Flex, sans-serif; }
+</style>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14203A"/>
+      <stop offset="1" stop-color="#0B1220"/>
+    </linearGradient>
+    <linearGradient id="arrow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#00C8FF"/>
+      <stop offset="1" stop-color="#53D8A1"/>
+    </linearGradient>
+    <linearGradient id="energy" gradientUnits="userSpaceOnUse" x1="560" y1="520" x2="900" y2="60">
+      <stop offset="0" stop-color="#53D8A1"/>
+      <stop offset="1" stop-color="#00C8FF"/>
+    </linearGradient>
+    <mask id="cut">
+      <path d="M64 14 L104 108 L64 89 L24 108 Z" fill="#fff"/>
+      <path d="M71 34 L50 68 L62 68 L56 94 L80 56 L67 56 Z" fill="#000" stroke="#000" stroke-width="7" stroke-linejoin="round"/>
+    </mask>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="16"/></filter>
+  </defs>
+  <rect width="1024" height="500" fill="url(#night)"/>
+  <!-- Roads nobody takes. -->
+  <g fill="none" stroke="#24324C" stroke-width="7" stroke-linecap="round">
+    <path d="M470 -20 C560 90 640 120 770 130 S960 60 1050 90"/>
+    <path d="M1050 250 C930 230 880 300 790 330 S640 330 560 420 S480 500 470 540"/>
+    <path d="M640 -20 C660 100 730 180 760 260 S850 420 960 530"/>
+    <path d="M1050 390 C960 380 900 400 850 400"/>
+  </g>
+  <!-- The route, its energy and its stops. -->
+  <path id="r" d="M560 520 C600 430 690 420 740 350 S760 240 830 205 S905 160 915 112" fill="none" stroke="#00C8FF" stroke-opacity=".45" stroke-width="22" filter="url(#glow)"/>
+  <path d="M560 520 C600 430 690 420 740 350 S760 240 830 205 S905 160 915 112" fill="none" stroke="#0B1220" stroke-width="24" stroke-linecap="round"/>
+  <path d="M560 520 C600 430 690 420 740 350 S760 240 830 205 S905 160 915 112" fill="none" stroke="url(#energy)" stroke-width="14" stroke-linecap="round"/>
+  <g transform="translate(761 286)">
+    <circle r="29" fill="#0B1220" stroke="#53D8A1" stroke-width="5"/>
+    <path transform="scale(.56) translate(-65 -64)" d="M71 34 L50 68 L62 68 L56 94 L80 56 L67 56 Z" fill="#F4F7FA"/>
+  </g>
+  <g transform="translate(915 98)">
+    <circle r="17" fill="#0B1220" stroke="#00C8FF" stroke-width="6"/>
+    <circle r="6" fill="#F4F7FA"/>
+  </g>
+  <g transform="translate(640 432) rotate(56) scale(.62) translate(-64 -64)">
+    <path d="M64 14 L104 108 L64 89 L24 108 Z" fill="#F4F7FA" stroke="#0B1220" stroke-width="12" stroke-linejoin="round" paint-order="stroke"/>
+  </g>
+  <!-- Name -->
+  <g transform="translate(56 118) scale(.92)">
+    <path d="M64 14 L104 108 L64 89 L24 108 Z" fill="url(#arrow)" mask="url(#cut)"/>
+    <path d="M71 34 L50 68 L62 68 L56 94 L80 56 L67 56 Z" fill="#F4F7FA"/>
+  </g>
+  <text x="172" y="203" font-size="76" font-weight="700" letter-spacing="-1.5" fill="#F4F7FA">VoltNav</text>
+  <text x="78" y="288" font-size="37" font-weight="600" fill="#F4F7FA">À combien j’arrive ?</text>
+  <text x="78" y="336" font-size="25" font-weight="400" fill="#B9C5D8">Le GPS hors connexion qui prévoit</text>
+  <text x="78" y="369" font-size="25" font-weight="400" fill="#B9C5D8">l’énergie de votre trajet</text>
+</svg>

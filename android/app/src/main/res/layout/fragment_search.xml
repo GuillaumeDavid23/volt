@@ -36,19 +36,16 @@
       android:orientation="vertical">
       <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabs"
-        style="@style/MwmWidget.TabLayout"
+        style="@style/Volt.Tabs"
         android:layout_width="match_parent"
         android:layout_height="@dimen/tabs_height"
-        app:tabIndicatorColor="@color/volt_cyan"
+        android:layout_marginStart="@dimen/volt_card_inset"
+        android:layout_marginTop="@dimen/volt_space_xs"
+        android:layout_marginEnd="@dimen/volt_card_inset"
+        android:layout_marginBottom="@dimen/volt_space_s"
         app:tabPaddingStart="@dimen/volt_space_xs"
         app:tabPaddingEnd="@dimen/volt_space_xs"
-        app:tabTextAppearance="@style/Volt.A451.SearchTabText"
-        android:elevation="@dimen/appbar_elevation" />
-      <View
-        android:id="@+id/tabs_divider"
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="?dividerHorizontal" />
+        app:tabTextAppearance="@style/Volt.A451.SearchTabText" />
     </LinearLayout>
     <FrameLayout
       android:layout_width="match_parent"

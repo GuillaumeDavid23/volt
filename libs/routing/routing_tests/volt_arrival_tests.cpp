@@ -100,14 +100,71 @@ UNIT_TEST(VoltArrival_PassedDestinationToLookForParking)
   TEST(out.m_confirmed, ());
 }
 
+// Stopped `eastM` and `northM` from the destination; returns the seconds before the arrival is confirmed, or -1.
+double ParkedUntilConfirmed(double eastM, double northM, double remainingRouteM, double fromRouteM,
+                            double accuracyM = 5.0)
+{
+  ArrivalDetector detector;
+  double const t = DriveIn(detector, 40.0);
+  for (double s = 0.0; s <= 600.0; s += 1.0)
+  {
+    auto fix = Fix(eastM, 0.0, t + s, remainingRouteM, true /* onRoute */, accuracyM, northM);
+    fix.m_fromRouteM = fromRouteM;
+    if (detector.OnFix(fix, kDestination) == ArrivalStatus::Confirmed)
+      return s;
+  }
+  return -1.0;
+}
+
+UNIT_TEST(VoltArrival_ParkedAtTheDestinationBesideItsRoad)
+{
+  // In the yard of a house: the route ends at the house, 16 m from its road, just over the router's own tolerance.
+  TEST_EQUAL(ParkedUntilConfirmed(15.0, 0.0, 16.0, 15.0), routing::volt::kArrivalParkedBesideDwellSec, ());
+}
+
+UNIT_TEST(VoltArrival_StoppedOnTheRoadAtTheDestination)
+{
+  // On the road (or only its GPS error away), it may be a red light: longer than one, the car is parked.
+  double const parked = routing::volt::kArrivalParkedOnRoadDwellSec;
+  TEST_EQUAL(ParkedUntilConfirmed(25.0, 0.0, 25.0, 0.0), parked, ());
+  TEST_EQUAL(ParkedUntilConfirmed(25.0, 0.0, 25.0, 9.0), parked, ());
+  TEST_EQUAL(ParkedUntilConfirmed(25.0, 0.0, 25.0, 18.0, 20.0 /* accuracy */), parked, ());
+}
+
+UNIT_TEST(VoltArrival_ParkedInACarParkNearby)
+{
+  double const beside = routing::volt::kArrivalNearbyBesideDwellSec;
+  TEST_EQUAL(ParkedUntilConfirmed(45.0, 0.0, 45.0, 15.0), beside, ());
+  TEST_EQUAL(ParkedUntilConfirmed(120.0, 0.0, 140.0, 40.0), beside, ());
+  // On the road, a jam has to be ruled out.
+  double const onRoad = routing::volt::kArrivalNearbyOnRoadDwellSec;
+  TEST_EQUAL(ParkedUntilConfirmed(100.0, 0.0, 110.0, 4.0), onRoad, ());
+}
+
+UNIT_TEST(VoltArrival_ParkedButNotAtTheDestination)
+{
+  // Too far, or next to it while the route still goes round the block.
+  TEST_EQUAL(ParkedUntilConfirmed(160.0, 0.0, 170.0, 40.0), -1.0, ());
+  TEST_EQUAL(ParkedUntilConfirmed(20.0, 0.0, 180.0, 20.0), -1.0, ());
+}
+
+UNIT_TEST(VoltArrival_RedLightNextToTheDestination)
+{
+  ArrivalDetector detector;
+  double const t = DriveIn(detector, 25.0);
+  auto const stop = Stay(detector, 25.0, 25.0, true /* onRoute */, t, 120.0);
+  TEST(!stop.m_confirmed, ());
+  TEST(!Drive(detector, 25.0, 0.0, 8.0, stop.m_timeSec).m_confirmed, ());
+}
+
 // --- Probable: guidance goes on, ending it is only offered. ---
 
 UNIT_TEST(VoltArrival_StoppedJustBeforeDestinationIsOnlyProbable)
 {
-  // Emulator case: stopped 51 m before the destination, on the route, for 5 minutes.
+  // Emulator case: stopped 51 m before the destination, on the route, for 4 minutes.
   ArrivalDetector detector;
   double const t = DriveIn(detector, 51.0);
-  auto const out = Stay(detector, 51.0, 51.0, true /* onRoute */, t, 300.0);
+  auto const out = Stay(detector, 51.0, 51.0, true /* onRoute */, t, 240.0);
   TEST(!out.m_confirmed, ());
   TEST(out.m_probable, ());
   TEST_EQUAL(out.m_probableAfterSec, routing::volt::kArrivalProbableDwellSec, ());
@@ -120,7 +177,7 @@ UNIT_TEST(VoltArrival_ParkedNearbyIsOnlyProbable)
   {
     ArrivalDetector detector;
     double const t = DriveIn(detector, 120.0);
-    auto const out = Stay(detector, 84.0, onRoute ? 100.0 : 120.0, onRoute, t, 300.0);
+    auto const out = Stay(detector, 84.0, onRoute ? 100.0 : 120.0, onRoute, t, 240.0);
     TEST(!out.m_confirmed, (onRoute));
     TEST(out.m_probable, (onRoute));
   }
@@ -237,8 +294,8 @@ UNIT_TEST(VoltArrival_GpsNoiseAroundAParkedCarIsNotAPass)
   Stay(detector, 25.0, 100.0, false, t, 10.0);
   for (double s = 0.0; s < 60.0; s += 1.0)
   {
-    auto const status =
-        detector.OnFix(Fix(s == 30.0 ? 95.0 : 25.0, -1.0 /* unknown */, t + 11.0 + s, 100.0, false, 25.0), kDestination);
+    auto const status = detector.OnFix(
+        Fix(s == 30.0 ? 95.0 : 25.0, -1.0 /* unknown */, t + 11.0 + s, 100.0, false, 25.0), kDestination);
     TEST_NOT_EQUAL(status, ArrivalStatus::Confirmed, (s));
   }
 }

@@ -484,6 +484,7 @@ double CarEstimator::CalcSegmentWeight(Segment const & segment, RoadGeometry con
       result *= avoid.CalcFactor(road.GetPoint(segment.GetPointId(false /* front */)),
                                  road.GetPoint(segment.GetPointId(true /* front */)));
     }
+    result *= GetVoltPenaltyFactor(segment);
   }
 
   if (m_trafficStash)

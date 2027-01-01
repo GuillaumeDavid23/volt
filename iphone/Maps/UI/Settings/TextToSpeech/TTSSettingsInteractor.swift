@@ -2,7 +2,6 @@ final class TTSSettingsInteractor {
   var presenter: TTSSettingsPresenter?
 
   private let textToSpeech: MWMTextToSpeech.Type
-  private let routingManager: RoutingManager
   private var voicesObserver: NSObjectProtocol?
   private lazy var previewPlayer: TTSVoicePreviewPlayer = {
     let player = TTSVoicePreviewPlayer()
@@ -10,10 +9,8 @@ final class TTSSettingsInteractor {
     return player
   }()
 
-  init(textToSpeech: MWMTextToSpeech.Type = MWMTextToSpeech.self,
-       routingManager: RoutingManager = .routingManager) {
+  init(textToSpeech: MWMTextToSpeech.Type = MWMTextToSpeech.self) {
     self.textToSpeech = textToSpeech
-    self.routingManager = routingManager
     // The screen stays visible while the user installs a voice in the iOS settings, so refresh on
     // return instead of waiting for the next appearance.
     voicesObserver = NotificationCenter.default
@@ -37,17 +34,13 @@ final class TTSSettingsInteractor {
                      isStreetNamesTTSEnabled: textToSpeech.isStreetNamesTTSEnabled(),
                      language: textToSpeech.currentLanguage(),
                      voice: textToSpeech.currentVoice(),
-                     playingVoice: previewPlayer.playingVoice,
-                     speedCameraMode: routingManager.speedCameraMode)
+                     playingVoice: previewPlayer.playingVoice)
   }
 
   private func select(_ item: TTSSettingsItem) {
     switch item {
     case .language:
       presenter?.presentTTSLanguageSettings()
-    case .speedCamera(let mode):
-      routingManager.speedCameraMode = mode
-      loadSettings(animatingDifferences: false)
     case .voiceInstructions, .streetNames:
       break
     }

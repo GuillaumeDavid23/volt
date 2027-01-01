@@ -4,14 +4,20 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import androidx.annotation.VisibleForTesting
+import fr.hexoria.volt.app.tables.VoltTables
 import fr.hexoria.volt.ev.IrvePackChecks
 import fr.hexoria.volt.ev.IrvePackUpdater
 import fr.hexoria.volt.ev.LoadedPack
 import fr.hexoria.volt.ev.PackCandidate
+import fr.hexoria.volt.ev.tables.DataTable
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.SocketException
+import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.UnknownHostException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -19,8 +25,8 @@ import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
 
 /**
- * Where the IRVE station pack comes from: the one bundled in the APK, or a newer one the user downloaded
- * from Réglages > Véhicule électrique. The download streams the consolidated CSV (about 130 MB) through
+ * Where the IRVE station pack comes from: the one of [VoltTables] (the APK or our server), or a newer one the user
+ * downloaded from Réglages > Véhicule électrique. The download streams the consolidated CSV (about 130 MB) through
  * [IrvePackUpdater] and keeps only the pack (about 1 MB); the CSV is never stored.
  *
  * The update state lives here, not in a screen, so any screen instance can observe an update started by
@@ -28,7 +34,6 @@ import java.util.concurrent.Executors
  */
 object IrvePackStore {
     private const val TAG = "VoltIrve"
-    private const val ASSET = "volt/irve_stations.pack"
     private const val FILE = "volt/irve_stations.pack"
 
     /** Consolidated, deduplicated static IRVE (docs/volt/CHARGING_DATA.md). */
@@ -42,10 +47,12 @@ object IrvePackStore {
         val phase: IrvePackUpdater.Phase? = null,
         val bytesRead: Long = 0,
         val totalBytes: Long? = null,
-        /** Message of the last failed update, null after a success or before any update. */
-        val lastError: String? = null,
+        /** Why the last update failed, null after a success or before any update. The details are in the log. */
+        val lastFailure: Failure? = null,
         val lastCancelled: Boolean = false,
     )
+
+    enum class Failure { NO_CONNECTION, OTHER }
 
     fun interface Listener {
         fun onChange(state: State)
@@ -96,7 +103,7 @@ object IrvePackStore {
         updater(context).cleanLeftovers()
         val candidates = buildList {
             if (file.exists()) add(PackCandidate("downloaded") { file.inputStream() })
-            add(PackCandidate("bundled") { context.assets.open(ASSET) })
+            add(PackCandidate("bundled") { VoltTables.open(context, DataTable.CHARGERS) })
         }
         return IrvePackChecks.loadNewest(candidates) { name, error ->
             Log.w(TAG, "Skipping the $name station pack", error)
@@ -134,7 +141,7 @@ object IrvePackStore {
                 result = State(lastCancelled = true)
             } else {
                 Log.w(TAG, "IRVE update failed", e)
-                result = State(lastError = e.message ?: e.javaClass.simpleName)
+                result = State(lastFailure = failure(e))
             }
         } finally {
             main.post {
@@ -142,6 +149,15 @@ object IrvePackStore {
                 setState(result)
             }
         }
+    }
+
+    /** The network, or something the driver can do nothing about: a refusal of the server, a damaged file. */
+    @VisibleForTesting
+    internal fun failure(e: Throwable): Failure {
+        val network = generateSequence(e) { it.cause }.any {
+            it is UnknownHostException || it is SocketException || it is SocketTimeoutException
+        }
+        return if (network) Failure.NO_CONNECTION else Failure.OTHER
     }
 
     private fun download(updater: IrvePackUpdater, run: IrvePackUpdater.Run): VoltRouteCharging.Stations {
@@ -175,7 +191,7 @@ object IrvePackStore {
             connection.disconnect()
             throw IOException("HTTP $code")
         }
-        val total = connection.contentLength.toLong().takeIf { it > 0 }
+        val total = connection.contentLengthLong.takeIf { it > 0 }
         return IrvePackUpdater.Download(connection.inputStream, total) to connection
     }
 }

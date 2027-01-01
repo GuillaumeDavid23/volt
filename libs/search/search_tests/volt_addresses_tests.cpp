@@ -299,6 +299,29 @@ UNIT_TEST(VoltAddresses_APackWithoutItsStreetTableIsRefused)
   std::remove(path.c_str());
 }
 
+// A pack of the 6.1 format, written by its real builder (tools/volt/packs/pack_contract_test.py): phones keep it for
+// months, so the engine always reads it.
+UNIT_TEST(VoltAddresses_APackOf61IsStillRead)
+{
+  auto & index = AddressIndex::Instance();
+  index.Clear();
+  TEST(index.AddPack(GetPlatform().ReadPathForFile("test_data/volt/addresses-6.1.sqlite")), ());
+  auto res = index.Search("1 bis rue de l'eglise, Essai-sur-Mer", std::nullopt, 5);
+  TEST(!res.empty(), ());
+  TEST_EQUAL(res[0].m_street, "Rue de l'Église", ());
+  TEST_EQUAL(res[0].m_numberText, "1 bis", ());
+  TEST_ALMOST_EQUAL_ABS(res[0].m_latLon.m_lat, 50.1002, 1e-6, ());
+  TEST_ALMOST_EQUAL_ABS(res[0].m_latLon.m_lon, 1.5002, 1e-6, ());
+  for (auto const * query : {"3 Hauptstraße, Ste-Preuve", "3 hauptstrasse sainte preuve"})
+  {
+    res = index.Search(query, std::nullopt, 5);
+    TEST(!res.empty(), (query));
+    TEST(res[0].m_numberFound, (query));
+    TEST_ALMOST_EQUAL_ABS(res[0].m_latLon.m_lat, 50.2, 1e-6, (query));
+  }
+  index.Clear();
+}
+
 UNIT_TEST(VoltAddresses_LoadDirectoryKeepsOnlyAddressPacks)
 {
   auto const dir = base::JoinPath(GetPlatform().TmpDir(), "volt_addresses_dir");

@@ -1,0 +1,1 @@
+firstrun-2;current=MAPS;answered=WELCOME,VEHICLE;finished=false

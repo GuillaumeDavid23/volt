@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- On the dark map a lighter veil does not show. -->
+  <item name="volt_sheet_dim" format="float" type="dimen">0.65</item>
+</resources>

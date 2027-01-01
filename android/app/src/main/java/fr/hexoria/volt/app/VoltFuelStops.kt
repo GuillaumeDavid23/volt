@@ -23,8 +23,8 @@ import fr.hexoria.volt.ev.refuel.RefuelAdvisor
 import fr.hexoria.volt.ev.refuel.RefuelChoice
 import fr.hexoria.volt.ev.refuel.RefuelPrefs
 import fr.hexoria.volt.ev.refuel.RefuelRank
-import java.util.Calendar
-import java.util.TimeZone
+import fr.hexoria.volt.ev.trip.PlannedDeparture
+import java.time.ZoneId
 
 /** What the trip preparation and the guidance share to choose a fuel station. */
 internal object VoltFuelStops {
@@ -96,6 +96,19 @@ internal object VoltFuelStops {
     private const val KEY_SUPERMARKETS = "volt_fuel_supermarkets"
 }
 
+/** The time the opening hours of a price file are written in. */
+internal object VoltStationClock {
+    private val PARIS = ZoneId.of("Europe/Paris")
+
+    /** The hours of the French file are Paris time, wherever the phone is set. */
+    fun now(prices: FuelPrices): LocalTime = now(prices.country)
+
+    fun now(country: String?): LocalTime = at(country, System.currentTimeMillis())
+
+    fun at(country: String?, ms: Long): LocalTime =
+        PlannedDeparture.localTime(ms, if (country == "FR") PARIS else ZoneId.systemDefault())
+}
+
 /**
  * The stations ahead on [corridor], for one search in the background.
  *
@@ -113,21 +126,7 @@ internal class VoltFuelSearch(
     private val toll = FuelStops.TollCheck(corridor, tolledKm)
     private var along = FuelStops.along(corridor, prices, request).filter { it.routeKm > drivenKm }
     private val nowMs = System.currentTimeMillis()
-    private val now = clock().let {
-        LocalTime(
-            (it[Calendar.DAY_OF_WEEK] + SUNDAY_LAST) % DAYS + 1,
-            it[Calendar.HOUR_OF_DAY] * MIN + it[Calendar.MINUTE],
-        )
-    }
-
-    /** The hours of the French file are Paris time, wherever the phone is set. */
-    private fun clock(): Calendar = if (prices.country ==
-        "FR"
-    ) {
-        Calendar.getInstance(TimeZone.getTimeZone("Europe/Paris"))
-    } else {
-        Calendar.getInstance()
-    }
+    private val now = VoltStationClock.at(prices.country, VoltDeparture.atMs())
 
     private fun stops(): List<FuelStop> =
         FuelStops.of(along, prices, drivenKm, nowMs / MS_PER_S, toll) { km -> now.plusSeconds(km * secondsPerKm) }
@@ -152,10 +151,5 @@ internal class VoltFuelSearch(
     private companion object {
         const val MAX_CHECKS = 3
         const val MS_PER_S = 1000L
-        const val DAYS = 7
-        const val MIN = 60
-
-        /** Calendar counts from Sunday 1, [LocalTime] from Monday 1. */
-        const val SUNDAY_LAST = 5
     }
 }

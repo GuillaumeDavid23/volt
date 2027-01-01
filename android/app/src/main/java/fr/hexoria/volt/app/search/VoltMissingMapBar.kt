@@ -15,6 +15,7 @@ import app.organicmaps.sdk.search.DisplayedCategories
 import app.organicmaps.sdk.search.PlacesPacks
 import com.google.android.material.button.MaterialButton
 import fr.hexoria.volt.ev.search.SearchDedup
+import fr.hexoria.volt.ev.search.StreetOrTown
 import java.util.concurrent.Executors
 
 /**
@@ -112,6 +113,8 @@ class VoltMissingMapBar @JvmOverloads constructor(context: Context, attrs: Attri
                 .map { it.split(PlacesPacks.FIELD_SEPARATOR) }
                 // The whole name typed, article included: « hopital » asks for hospitals, not the town of L'Hôpital.
                 .filter { f -> namesWholly(query, f[0]) }
+                // « rue Saint-Gilles » is the street, not the town of the Gard.
+                .filterNot { f -> StreetOrTown.namesAStreet(query, f[0]) }
                 .mapNotNull { f ->
                     val lat = f.getOrNull(2)?.toDoubleOrNull()
                     val lon = f.getOrNull(3)?.toDoubleOrNull()

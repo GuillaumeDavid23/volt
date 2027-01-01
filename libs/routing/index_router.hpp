@@ -17,6 +17,8 @@
 #include "routing/routing_options.hpp"
 #include "routing/segment.hpp"
 #include "routing/segmented_route.hpp"
+#include "routing/volt_closures.hpp"
+#include "routing/volt_route_choice.hpp"
 
 #include "routing_common/num_mwm_id.hpp"
 #include "routing_common/vehicle_model.hpp"
@@ -30,6 +32,8 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <tuple>
+#include <unordered_set>
 #include <vector>
 
 namespace traffic
@@ -39,6 +43,7 @@ class TrafficCache;
 
 namespace routing
 {
+enum class WorldGraphMode;
 class IndexGraph;
 class IndexGraphStarter;
 
@@ -80,6 +85,7 @@ public:
   // IRouter overrides:
   std::string GetName() const override { return m_name; }
   void ClearState() override;
+  void RetireRoute(bool driven) override;
 
   void SetGuides(GuidesTracks && guides) override;
   RouterResultCode CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
@@ -89,10 +95,18 @@ public:
   bool FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
                                    EdgeProj & proj) override;
 
-  void SwapAltRouteToActive() override;
+  void SwapAltRouteToActive(size_t idx) override;
+  void SetDeferAlternatives(bool defer) override { m_deferAlternatives = defer; }
+  bool HasDeferredAlternatives() const override { return m_pendingAlternatives.has_value(); }
+  RouterResultCode CalculateAlternatives(RouterDelegate const & delegate, RoutesResult & result) override;
+  void DropAlternatives() override;
+  void SuspendAlternatives() override;
+  bool SelectTripVariant(uint64_t tripId, size_t idx) override;
 
   /// VoltNav: car only, used from the next CalculateRoute() on (see volt_avoid.hpp).
   void SetVoltAvoidAreas(std::vector<volt::AvoidArea> areas) { m_voltAvoidAreas = std::move(areas); }
+  /// VoltNav: closures to use instead of volt_closures.tsv (benchmark, tests).
+  void SetVoltClosures(std::vector<volt::ClosedSegment> closures) { m_voltClosuresOverride = std::move(closures); }
 
   /// VoltNav: the road graph of a batch of charging-station access legs, loaded once for all of them.
   std::unique_ptr<WorldGraph> MakeVoltAccessGraph() { return MakeWorldGraph(); }
@@ -117,7 +131,7 @@ public:
 
 private:
   // Lightweight cleanup run at the end of every CalculateRoute invocation. Frees the road-graph,
-  // directions engine and data-source handles; does NOT touch m_lastRoute/m_lastAltRoute so the
+  // directions engine and data-source handles; does NOT touch m_lastRoute/m_variants so the
   // adjust-cache survives between a successful build and a later off-route rebuild.
   void ClearRouteCalculationState();
 
@@ -134,6 +148,8 @@ private:
 
   // VoltNav: road classes, turns and generic energy of a built car route, for volt::KeepSmootherRoute.
   volt::DetourSummary SummarizeRoute(Route const & route);
+  volt::RouteCandidate MakeTollFreeCandidate(Route const & route);
+  std::unordered_set<uint64_t> GetVoltSegmentKeys(Route const & route);
 
   RouterResultCode DoCalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
                                     RouterDelegate const & delegate, Route & route);
@@ -163,6 +179,8 @@ private:
     std::set<Segment> m_deadEnds[2];
     std::vector<Segment> m_startSegments;
     bool m_offMainRoads = false;
+    /// VoltNav: the finish of the last Snap() left a nearer road closed right now.
+    bool m_finishClosedNow = false;
 
     static uint32_t constexpr kFirstSearchDistanceM = 40;
 
@@ -177,6 +195,7 @@ private:
     /// VoltNav: snap points to roads other than motorway/trunk carriageways when possible (a charging station
     /// in a service area must not be reached from the carriageway passing by).
     void SetOffMainRoads(bool offMainRoads) { m_offMainRoads = offMainRoads; }
+    bool FinishClosedNow() const { return m_finishClosedNow; }
 
   private:
     void FillDeadEndsCache(m2::PointD const & point);
@@ -228,6 +247,8 @@ private:
   class RoutesCalculator
   {
     std::map<std::pair<Segment, Segment>, RoutingResultT> m_cache;
+    // Only for this subroute. A failed single-map search must still allow the cross-map retry.
+    std::set<std::tuple<Segment, Segment, WorldGraphMode>> m_noPath;
     IndexGraphStarter & m_starter;
     RouterDelegate const & m_delegate;
 
@@ -316,16 +337,80 @@ private:
   std::unique_ptr<DirectionsEngine> m_directionsEngine;
   std::unique_ptr<SegmentedRoute> m_lastRoute;
   std::unique_ptr<FakeEdgesContainer> m_lastFakeEdges;
-  // Mirror of the active slots for the alternative route computed in CalculateRoute. Swapped
-  // into the active slots by SwapAltRouteToActive when the user selects the alternative, so
-  // AdjustRoute on a subsequent off-route rebuild adjusts to the route the user is following.
-  /// @todo Make a vector of alts here or in RoutesResult (preferred).
-  /// A major refactoring is needed, but IndexRouer becomes stateless (is a plus).
-  std::unique_ptr<SegmentedRoute> m_lastAltRoute;
-  std::unique_ptr<FakeEdgesContainer> m_lastAltFakeEdges;
-  // Strategy of the route variant the user follows, flipped by SwapAltRouteToActive and reset by
-  // ClearState. Adjustments and full rebuilds use it, see issue #13205.
+  // A route variant of the last full build the user may follow: its strategy, whether it avoids tolls (VoltNav
+  // route choice), and its adjust-cache while another variant is the active one. SwapAltRouteToActive moves the
+  // chosen one into the active slots (m_lastRoute, m_lastFakeEdges, m_activeStrategy, m_activeAvoidTolls), so
+  // AdjustRoute and full rebuilds keep the route the user follows (issue #13205). A variant without a cache is
+  // rebuilt in full.
+  // Roads made dearer to find the second toll-free route: those of the first one from |m_from|. Not known yet (empty)
+  // when the trip is taken up again on it.
+  struct Corridor
+  {
+    m2::PointD m_from;
+    // Only the second route goes by it (volt::RoutePick::m_secondBy).
+    std::optional<m2::PointD> m_by;
+    std::unordered_set<uint64_t> m_segments;
+  };
+  struct Variant
+  {
+    RoadRoutingStrategy m_strategy = RoadRoutingStrategy::Normal;
+    bool m_avoidTolls = false;
+    std::unique_ptr<SegmentedRoute> m_route;
+    std::unique_ptr<FakeEdgesContainer> m_fakeEdges;
+    // Of the second toll-free route, kept for its rebuilds.
+    std::shared_ptr<Corridor const> m_penalized;
+  };
+  // Indexed like the routes of the last full build's RoutesResult; reset by ClearState.
+  std::vector<Variant> m_variants;
+  size_t m_activeVariant = 0;
   RoadRoutingStrategy m_activeStrategy = RoadRoutingStrategy::Normal;
+  bool m_activeAvoidTolls = false;
+  std::shared_ptr<Corridor const> m_activePenalized;
+  static volt::RoutePick MakeRoutePick(RoadRoutingStrategy strategy, bool avoidTolls, Corridor const * penalized);
+  // The corridor of a trip taken up again on its second toll-free route.
+  void FindActiveCorridor(m2::PointD const & start, m2::PointD const & finish, RouterDelegate const & delegate);
+
+  // The car trip m_variants belong to (see CalculateRoute).
+  struct Trip
+  {
+    m2::PointD m_start;
+    m2::PointD m_finish;
+    RoutingOptions::RoadType m_options = 0;
+    volt::NavigationProfile m_profile;
+    bool m_avoidMinorRoads = false;
+    std::vector<volt::AvoidArea> m_areas;
+    uint64_t m_id = 0;
+    /// Chosen by the driver, 0 for now: other streets may be closed then.
+    time_t m_departure = 0;
+    /// Its variants were found, or are being looked for.
+    bool m_searched = false;
+    /// Followed at least once, or taken up again: planned from further on, it keeps the route picked.
+    bool m_driven = false;
+    bool SameAs(Trip const & other) const;
+    /// The same but for the start and the departure, which a driven trip has left behind.
+    bool SameRequest(Trip const & other) const;
+  };
+  std::optional<Trip> m_trip;
+
+  // What the other routes of a full build need from its request (VoltNav deferred alternatives).
+  struct AlternativesRequest
+  {
+    Checkpoints m_checkpoints;
+    m2::PointD m_startDirection;
+    RoutingOptions m_options;
+    volt::NavigationProfile m_profile;
+    bool m_avoidMinorRoads = false;
+    bool m_userAvoidsTolls = false;
+    Route m_active;
+    uint64_t m_tripId = 0;
+  };
+  // Appends to |extra| the other routes of |request| worth showing and their variants to m_variants; sets
+  // |activeMidpoint| for the active route's ETA balloon.
+  void AddAlternatives(AlternativesRequest const & request, RouterDelegate const & delegate,
+                       std::vector<RouteBase> & extra, std::optional<m2::PointD> & activeMidpoint);
+  bool m_deferAlternatives = false;
+  std::optional<AlternativesRequest> m_pendingAlternatives;
+  std::optional<AlternativesRequest> m_inlineAlternatives;
 
   // If a ckeckpoint is near to the guide track we need to build route through this track.
   GuidesConnections m_guides;
@@ -337,8 +422,13 @@ private:
   std::optional<RoutingOptions> m_requestRoutingOptions;
   RoutingOptions::RoadType m_previousRoutingOptions = 0;
   volt::NavigationProfile m_previousNavigationProfile = volt::NavigationProfile::Fast;
+  bool m_previousAvoidMinorRoads = false;
+  time_t m_previousDeparture = 0;
   // VoltNav: areas to avoid, as set by the caller, and as applied to the previous calculation.
   std::vector<volt::AvoidArea> m_voltAvoidAreas;
+  std::optional<std::vector<volt::ClosedSegment>> m_voltClosuresOverride;
+  // Closures of the current request (car), and whether the router may use them.
+  volt::Closures m_voltClosures;
   volt::AvoidAreas m_previousAvoidAreas;
 };
 }  // namespace routing

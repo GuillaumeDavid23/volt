@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- My trips: the saved trips, latest first (VoltSavedTripsActivity). -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/volt_screen_scroll"
+  style="@style/Volt.Screen">
+
+  <LinearLayout style="@style/Volt.Screen.Content">
+
+    <LinearLayout
+      android:id="@+id/volt_trips_empty"
+      style="@style/Volt.Card">
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_trips_empty_title"
+        android:textAppearance="@style/Volt.TextAppearance.Title" />
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_trips_empty"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+    </LinearLayout>
+
+    <LinearLayout
+      android:id="@+id/volt_trips_list"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical" />
+  </LinearLayout>
+</ScrollView>

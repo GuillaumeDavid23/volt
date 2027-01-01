@@ -60,7 +60,9 @@ class TripResumeLifecycleTest {
         // Planning Lille after an interrupted Royan trip: the Royan card must not come back over the Lille route.
         assertTrue(guiding.supersededBy(50.63, 3.06))
         // The same destination (a resume, a recalculation) keeps it.
-        assertFalse(guiding.supersededBy(45.6245, -1.0295))
+        assertFalse(guiding.supersededBy(guiding.destination.lat + 0.0001, guiding.destination.lon))
+        // An address 250 m away is another trip.
+        assertTrue(guiding.supersededBy(guiding.destination.lat + 0.00225, guiding.destination.lon))
         assertFalse(guiding.copy(status = TripSnapshot.Status.FINISHED).supersededBy(50.63, 3.06))
         // A kept route too (campaign 4: a kept snapshot must not come back over another destination).
         assertTrue(guiding.copy(status = TripSnapshot.Status.CANCELLED).supersededBy(50.63, 3.06))
@@ -71,7 +73,6 @@ class TripResumeLifecycleTest {
         val saved = afterKill(guiding)
         assertEquals(StartupAction.Offer(saved), start(saved))
         val plan = ResumePlan.of(saved, garageIds = listOf("e208", "kona"), selectedId = "e208")
-        assertTrue(plan.startGuidance)
         assertNull(plan.selectVehicleId)
         // The passed stop stays behind; the driver's own stop is the router's, VoltNav's comes back as VoltNav's.
         assertEquals(listOf(Triple(46.58, 0.34, "IZIVIA-MAZE")), plan.chargeStops)
@@ -95,7 +96,6 @@ class TripResumeLifecycleTest {
         val nextMorning = t0 + 30 * 3_600_000L
         assertEquals(StartupAction.Offer(charging), start(charging, now = nextMorning))
         val plan = ResumePlan.of(charging, listOf("e208"), "e208")
-        assertFalse(plan.startGuidance)
         assertEquals(listOf("IZIVIA-MAZE"), plan.pinnedIds)
         assertEquals(listOf("IONITY-LONGUE"), plan.excludedIds)
     }
@@ -104,7 +104,6 @@ class TripResumeLifecycleTest {
     fun guidanceStoppedNearAChargerIsAPauseNotAGuidance() {
         val paused = afterKill(guiding.copy(guiding = false))
         assertEquals(StartupAction.Offer(paused), start(paused))
-        assertFalse(ResumePlan.of(paused, listOf("e208"), "e208").startGuidance)
     }
 
     @Test

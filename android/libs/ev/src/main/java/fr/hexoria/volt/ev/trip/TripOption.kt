@@ -5,7 +5,9 @@ import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.cost.Money
+import fr.hexoria.volt.ev.cost.RouteVariant
 import fr.hexoria.volt.ev.routing.TollInfo
+import fr.hexoria.volt.ev.toll.TollEstimate
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -32,6 +34,8 @@ data class TripStop(val charge: ChargeStop, val driveFromStartS: Double, val dri
  * @param toll [TollInfo.Unknown] when the map data says nothing reliable.
  * @param energy verdict against the configured reserves ([RouteValidation]): only a route [comparable] is tagged,
  *   compared or switched to automatically.
+ * @param tollPrice what the tolls of a tolled route cost; null while nobody looked, never free.
+ * @param mealS time eating at a stop without a charge; a meal during a charge is in that stop's time.
  */
 data class TripOption(
     val id: TripOptionId,
@@ -45,8 +49,17 @@ data class TripOption(
     val toll: TollInfo,
     val checked: Boolean,
     val energy: EnergyStatus = if (feasible) EnergyStatus.WithinReserve else EnergyStatus.Unreachable,
+    val tollPrice: TollEstimate? = null,
+    val mealS: Double = 0.0,
 ) {
     val variant: Int get() = id.variant
+
+    /** Energy and tolls together; unknown as soon as one of them is. */
+    val totalCost: Money
+        get() = energyCost + when (toll) {
+            TollInfo.None -> TollEstimate.NoToll.money
+            else -> (tollPrice ?: TollEstimate.fromMap(null)).money
+        }
 
     /**
      * Keeps the configured reserves by the shown route's rules: the only routes « Fastest », the trade-offs and the
@@ -57,17 +70,27 @@ data class TripOption(
     /** Charging time, plugging in included: always the sum of the stops. */
     val chargeS: Double get() = stops.sumOf { it.charge.chargeTimeS }
 
+    /** Charging, and eating at a stop of its own. */
+    val stoppedS: Double get() = chargeS + mealS
+
     /**
-     * Driving plus charging: what the trip really takes. Never a planner penalty
+     * Driving plus the stops: what the trip really takes. Never a planner penalty
      * ([fr.hexoria.volt.ev.ChargePlan.penaltyS]): the arrival, the « Fastest » tag and the route comparisons read this.
      */
-    val totalS: Double get() = driveS + chargeS
+    val totalS: Double get() = driveS + stoppedS
 
     val stopCount: Int get() = stops.size
 
+    /** Time this tolled route saves on the toll-free [free] one; null when it is not a matter of toll only. */
+    internal fun savedByTollS(free: TripOption): Double? = (free.totalS - totalS)
+        .takeIf { toll is TollInfo.Tolled && free.toll == TollInfo.None && free.stopCount <= stopCount }
+
     /** Remaining times from the start, charging included in the arrival ([TripTimes]). */
-    fun times(nowMs: Long): Remaining =
-        TripTimes.remaining(nowMs, driveS.roundToLong(), stops.map { it.charge.chargeTimeS.roundToLong() })
+    fun times(nowMs: Long): Remaining = TripTimes.remaining(
+        nowMs,
+        driveS.roundToLong(),
+        stops.map { it.charge.chargeTimeS.roundToLong() } + mealS.roundToLong(),
+    )
 
     /** Wall-clock arrival at the first charging stop (charging before it included), null without stops. */
     fun nextStopArrivalMs(nowMs: Long): Long? = stops.firstOrNull()?.let {
@@ -86,6 +109,10 @@ data class TripOption(
          * Estimate from a plan made on the route without stops ([segments]); driving time is the planner's (route
          * plus estimated detours). With [validation] ([RouteValidation]), the arrival is its check's and the verdict
          * its status.
+         *
+         * @param etaS driving time the router announces for the route without stops: longer than the speeds of the
+         * [segments] on motorways and at toll plazas (docs/volt/ETA.md), as the checked figures count it. Null keeps
+         * the time of the segments.
          */
         @Suppress("LongParameterList")
         fun estimate(
@@ -97,6 +124,7 @@ data class TripOption(
             toll: TollInfo,
             isDriverStop: (ChargeStop) -> Boolean = { false },
             validation: RouteValidation.Result? = null,
+            etaS: Double? = null,
         ): TripOption {
             var km = 0.0
             var s = 0.0
@@ -105,7 +133,8 @@ data class TripOption(
                 s += if (seg.speedKmh > 0) seg.lengthKm / seg.speedKmh * S_PER_H else 0.0
                 km to s
             }
-            fun secondsAt(at: Double) = cumulative.firstOrNull { it.first >= at }?.second ?: s
+            val scale = if (etaS != null && s > 0) etaS / s else 1.0
+            fun secondsAt(at: Double) = (cumulative.firstOrNull { it.first >= at }?.second ?: s) * scale
             var charged = 0.0
             val stops = plan.stops.map { stop ->
                 val reach = secondsAt(stop.stationOnRoute.routeKm) + charged
@@ -115,7 +144,7 @@ data class TripOption(
             return TripOption(
                 id = id,
                 active = active,
-                driveS = plan.driveTimeS,
+                driveS = plan.driveTimeS + ((etaS ?: s) - s),
                 distanceKm = km,
                 stops = stops,
                 arrivalSocPercent = (validation?.check?.arrivalSocPercent ?: plan.arrivalSocPercent)
@@ -128,6 +157,23 @@ data class TripOption(
                     ?: if (plan.feasible) EnergyStatus.WithinReserve else EnergyStatus.Unreachable,
             )
         }
+
+        /**
+         * A route driven without any charge to plan (engine, or no car chosen): the router's figures are the trip's,
+         * so they are [checked] at once. No level on arrival is said.
+         */
+        fun drive(id: TripOptionId, route: RouteVariant, energyCost: Money): TripOption = TripOption(
+            id = id,
+            active = route.active,
+            driveS = route.facts.totalTimeS,
+            distanceKm = route.facts.distanceKm,
+            stops = emptyList(),
+            arrivalSocPercent = null,
+            feasible = true,
+            energyCost = energyCost,
+            toll = route.toll,
+            checked = true,
+        )
 
         /**
          * The active route as built through its stops: driving time and distance from the router ([routerDriveS],
@@ -183,6 +229,7 @@ data class TripOption(
  * @param minutesSaved positive when [TripOption] shown is faster than the other.
  * @param extraStops positive when the shown route has more stops.
  * @param energyEurMore positive when the shown route costs more energy; null when a price is unknown.
+ * @param eurMore the same with the tolls in it; null when a toll is unknown too.
  */
 data class TripComparison(
     val shown: TripOptionId,
@@ -191,6 +238,7 @@ data class TripComparison(
     val extraStops: Int,
     val energyEurMore: Double?,
     val toll: TollChange,
+    val eurMore: Double? = null,
 ) {
     enum class TollChange { SAME, ADDS_TOLL, AVOIDS_TOLL, UNKNOWN }
 
@@ -206,25 +254,18 @@ data class TripComparison(
         private const val CENTS = 100.0
         private const val S_PER_MIN = 60.0
 
-        fun of(shown: TripOption, other: TripOption): TripComparison {
-            val a = shown.energyCost
-            val b = other.energyCost
-            val more = if (a is Money.Known &&
-                b is Money.Known
-            ) {
-                ((a.eur - b.eur) * CENTS).roundToInt() / CENTS
-            } else {
-                null
-            }
-            return TripComparison(
-                shown = shown.id,
-                other = other.id,
-                minutesSaved = ((other.totalS - shown.totalS) / S_PER_MIN).roundToInt(),
-                extraStops = shown.stopCount - other.stopCount,
-                energyEurMore = more,
-                toll = tollChange(tolled(shown.toll), tolled(other.toll)),
-            )
-        }
+        fun of(shown: TripOption, other: TripOption): TripComparison = TripComparison(
+            shown = shown.id,
+            other = other.id,
+            minutesSaved = ((other.totalS - shown.totalS) / S_PER_MIN).roundToInt(),
+            extraStops = shown.stopCount - other.stopCount,
+            energyEurMore = more(shown.energyCost, other.energyCost),
+            toll = tollChange(tolled(shown.toll), tolled(other.toll)),
+            eurMore = more(shown.totalCost, other.totalCost),
+        )
+
+        private fun more(a: Money, b: Money): Double? =
+            if (a is Money.Known && b is Money.Known) ((a.eur - b.eur) * CENTS).roundToInt() / CENTS else null
 
         private fun tolled(t: TollInfo): Boolean? = when (t) {
             TollInfo.None -> false
@@ -242,6 +283,24 @@ data class TripComparison(
 }
 
 /**
+ * What paying the toll brings: [minutesSaved] on the toll-free route for [eurMore], energy included on both sides.
+ * [eurMore] can be negative: the toll-free route then costs more energy than the toll it saves.
+ */
+data class TollTrade(val minutesSaved: Int, val eurMore: Double) {
+    /** Null when the toll route saves no time, or no money is paid for it. */
+    val eurPerMinute: Double? get() = if (minutesSaved > 0 && eurMore > 0) eurMore / minutesSaved else null
+
+    companion object {
+        /** Null unless every price is known, [tolled] is tolled and [free] is not. */
+        fun of(tolled: TripOption, free: TripOption): TollTrade? {
+            if (tolled.toll !is TollInfo.Tolled || free.toll != TollInfo.None) return null
+            val c = TripComparison.of(tolled, free)
+            return c.eurMore?.let { TollTrade(c.minutesSaved, it) }
+        }
+    }
+}
+
+/**
  * The routes proposed for the current preparation request. Results are tagged with their [TripOptionId]: one for an
  * older generation is dropped, and a planner estimate never overwrites the checked figures of the same route.
  *
@@ -249,8 +308,10 @@ data class TripComparison(
  * a route that was built and checked keeps its real figures on its card instead of the planner's estimate (Amiens
  * 30 %, candidate 2: the « 1 h 02 without charge » card was an estimate the real route did not keep, 1 h 06 with a
  * charge once built).
+ *
+ * @param mealS time the driver eats at a stop without a charge, whatever the route ([TripOption.mealS]).
  */
-class TripOptions {
+class TripOptions(internal val mealS: () -> Double = { 0.0 }) {
     var generation: Int = 0
         private set
 
@@ -327,6 +388,7 @@ class TripOptions {
      * stops, not dearer, no toll added, and better by one stop, [TripComparison.MEANINGFUL_MINUTES] or
      * [TripComparison.MEANINGFUL_EUR]. Null while the shown route is not checked, or when none qualifies. The router
      * picks its default on driving time alone; the app shows this one instead, unless the driver chose a route.
+     * A tolled route also gives way to a toll-free one it hardly beats ([tollBringsNothing]): paying must be worth it.
      * A route whose figures are checked (built earlier in this context) is preferred to an estimate of equal total.
      */
     fun preferred(): TripOption? {
@@ -338,6 +400,7 @@ class TripOptions {
             )
     }
     private fun beats(other: TripOption, shown: TripOption): Boolean {
+        if (tollBringsNothing(shown, other)) return true
         val c = TripComparison.of(shown, other)
         val dearer = c.energyEurMore?.let { it < 0 } ?: false
         val addsToll = c.toll == TripComparison.TollChange.AVOIDS_TOLL
@@ -347,11 +410,23 @@ class TripOptions {
         return c.extraStops > 0 || -c.minutesSaved >= TripComparison.MEANINGFUL_MINUTES || c.costMatters
     }
 
+    /** The tolled [shown] route hardly beats the toll-free one, charging included. */
+    private fun tollBringsNothing(shown: TripOption, free: TripOption): Boolean {
+        val savedS = shown.savedByTollS(free) ?: return false
+        return savedS < MIN_TOLL_GAIN_S || savedS < MIN_TOLL_GAIN_RATIO * free.totalS
+    }
+
     /** The shown route against each other one, fastest other first; empty while the shown route is not checked. */
     fun comparisons(): List<TripComparison> {
         val shown = active?.takeIf { it.checked } ?: return emptyList()
         return all.filter {
             it.id != shown.id && it.comparable
         }.sortedBy { it.totalS }.map { TripComparison.of(shown, it) }
+    }
+
+    private companion object {
+        /** The engine's own rule (libs/routing/volt_route_choice.hpp, ChoiceParams), here with charging counted. */
+        const val MIN_TOLL_GAIN_S = 5 * 60.0
+        const val MIN_TOLL_GAIN_RATIO = 0.05
     }
 }

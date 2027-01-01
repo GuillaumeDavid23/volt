@@ -8,9 +8,11 @@ Contrat commun Android et iOS, 22/12/2026. Il fait évoluer le service des teste
 |---|---|---|
 | **Profil** | Un pseudo réservé et un accès par téléphone | VoltNav fonctionne en entier, cartes comprises |
 | **Télémétrie** | Niveaux choisis un par un, éteints au départ, avec ou sans profil | Rien ne part |
-| **Programme de testeurs** | Invitation : versions en avance, missions | Aucune différence pour naviguer |
+| **Programme de testeurs** | Invitation, avec un pseudo **obligatoire** : versions en avance, missions | Aucune différence pour naviguer |
 
 Créer un profil n'allume jamais la télémétrie. Le canal (Google Play, TestFlight, version privée) ne décide d'aucune des trois.
+
+**Pseudo obligatoire pour les testeurs** (décision de Guillaume du 25/12) : il faut un pseudo que personne d'autre n'a pour entrer dans le programme, l'e-mail reste facultatif. Le serveur refuse l'inscription d'une nouvelle personne sans pseudo (`username_required`) sans consommer l'invitation. Un testeur d'une version antérieure, inscrit sans pseudo, garde son accès : l'application lui demande seulement d'en choisir un. Naviguer et refuser la télémétrie n'en demandent jamais.
 
 ## 2. Identifiants
 
@@ -50,7 +52,7 @@ Accès : HTTP Basic, `device` et sa clé. Corps JSON. Erreurs : `{"error": "<cod
 | `POST profile` | non | `username`, `email`?, `age_15`, `install_id`, `version_code`, `platform` | `device`, `key`, `recovery_code`, profil |
 | `POST volunteer` | non | `age_15`, `install_id`, `version_code`, `platform` | Comme `profile`, sans pseudo : télémétrie volontaire sans profil |
 | `POST recover` | non | `recovery_code`, `install_id`, `version_code`, `platform` | `device`, `key`, nouveau `recovery_code` |
-| `POST enroll` | non | `code` d'invitation ou de changement de téléphone, `age_15` pour une nouvelle personne… | Existant |
+| `POST enroll` | non | `code`, `username` (obligatoire pour une nouvelle personne, inutile avec un code de changement de téléphone), `age_15`… | Refus `username_required`, `taken`, `bad_username` sans consommer le code ; `recovery_code` rendu une seule fois quand un pseudo est envoyé |
 | `GET me` | oui | | `user_id`, `username`, `email`, `tester`, `telemetry`, `suspension`… |
 | `POST me/profile` | oui | `username`?, `email`? (vide : l'effacer) | Profil. Premier pseudo d'un testeur invité ou d'un volontaire : avec `recovery_code`, une seule fois |
 | `POST me/recovery` | oui | | Nouveau `recovery_code` ; l'ancien ne vaut plus rien |
@@ -92,7 +94,7 @@ Trois gestes distincts :
 
 **Quels partages sont liés aux tests** (décision de Guillaume du 23/12) : les cinq peuvent l'être. Ce n'est pas leur nature qui compte, mais le moment du choix. Un partage activé depuis l'entrée dans le programme s'arrête au départ. Un partage que la personne avait activé avant, avec son seul profil, et n'a jamais coupé depuis, continue. Invité directement, sans profil avant : tout s'arrête. Les mesures déjà envoyées s'effacent sous 30 jours, les « trajets gardés pour les essais » aussitôt. Après le départ, un nouveau choix dans « Mon profil » compte normalement ; un choix fait avant et resté sans réseau ne rouvre rien. Le serveur le calcule avec le journal des accords (`end_programme`), l'application de son côté (`leftProgramme`). Si la télémétrie ne répond pas, le serveur refuse le départ (`telemetry_unreachable`) et ne change rien ; le téléphone, lui, a déjà arrêté ces partages.
 
-**Le téléphone d'abord, le serveur ensuite.** Dès la demande, le téléphone cesse de partager et vide ce qui attendait, quelle que soit la réponse. Il ne dit « supprimé » que si le serveur l'a confirmé. Sinon il l'écrit, garde son accès pour pouvoir redemander, et redemande seul dès qu'il y a du réseau, même après un redémarrage (`TesterStore.withdrawals`). Une réponse perdue après l'effacement : redemandé, le serveur répond `erased` pendant 60 jours, d'après la liste des suppressions. Un accès retiré reçoit 401 : l'application dit qu'elle ne peut pas confirmer et donne contact@hexoria.fr. S'inscrire de nouveau, ou faire oublier l'accès au téléphone, n'efface pas cette demande : un rappel reste sur l'écran des testeurs, avec le contact, jusqu'à ce que la personne dise que c'est réglé (`TesterStore.oldRequest`). Les autres téléphones de la personne s'arrêtent quand le serveur a traité la demande.
+**Le téléphone d'abord, le serveur ensuite.** Dès la demande, le téléphone cesse de partager et vide ce qui attendait, quelle que soit la réponse. Il ne dit « supprimé » que si le serveur l'a confirmé. Sinon il l'écrit, garde son accès pour pouvoir redemander, et redemande seul dès qu'il y a du réseau, même après un redémarrage (`TesterStore.withdrawals`). Une réponse perdue après l'effacement : redemandé, le serveur répond `erased` pendant 60 jours, d'après la liste des suppressions. Un accès retiré reçoit 401 : l'application dit qu'elle ne peut pas confirmer et donne contact@hexoria.fr. S'inscrire de nouveau, ou faire oublier l'accès au téléphone, n'efface pas cette demande : un rappel reste sur l'écran des testeurs, avec le contact, jusqu'à ce que la personne dise que c'est réglé (`TesterStore.oldRequest`). Une réponse ne vaut que pour l'accès qui a posé la question : arrivée après un nouveau compte, elle ne change rien à celui-ci (`VoltTesters.call`). Les autres téléphones de la personne s'arrêtent quand le serveur a traité la demande.
 
 **Retirer un signalement** : `DELETE reports/{id}`, même pendant une suspension ; il part avec sa capture, et une restauration ne le ramène pas.
 

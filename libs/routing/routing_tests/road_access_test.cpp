@@ -352,6 +352,49 @@ UNIT_TEST(RoadAccess_WayBlockedConditional)
   TestTopologyGraph(graph, 0 /* from */, 3 /* to */, true /* pathFound */, expectedWeight, expectedEdges);
 }
 
+// A destination on or behind streets closed on market mornings is snapped to an open road
+// (IndexRouter::PointsOnEdgesSnapping::FindBestEdges), which needs the closure as of now.
+UNIT_TEST(RoadAccess_IsClosedNow)
+{
+  // A long road 0 -> 1 -> ... -> 299, closed on Saturday mornings between 280 and 281, at 290 and for good
+  // between 20 and 21.
+  uint32_t constexpr kVertices = 300;
+  TestIndexGraphTopology graph(kVertices);
+  for (uint32_t v = 0; v + 1 < kVertices; ++v)
+    graph.AddDirectedEdge(v, v + 1, 1.0);
+  graph.SetEdgeAccessConditional(280, 281, RoadAccess::Type::No, "Sa 06:00-13:00");
+  graph.SetVertexAccessConditional(290, RoadAccess::Type::No, "Sa 06:00-13:00");
+  graph.SetEdgeAccess(20, 21, RoadAccess::Type::No);
+
+  graph.SetCurrentTimeGetter([]() { return GetUnixtimeByDate(2026, Month::Dec, 26, 10 /* hh */, 30 /* mm */); });
+  TEST(!graph.IsClosedNow(270, 271), ());
+  TEST(graph.IsClosedNow(280, 281), ("closed itself"));
+  TEST(graph.IsClosedNow(289, 290), ("its end is closed"));
+  TEST(graph.IsClosedNow(285, 286), ("only reached through the closure"));
+  TEST(!graph.IsClosedNow(20, 21), ("closed for good: the upstream snapping handles it"));
+
+  graph.SetCurrentTimeGetter([]() { return GetUnixtimeByDate(2026, Month::Dec, 25, 22 /* hh */, 0 /* mm */); });
+  TEST(!graph.IsClosedNow(280, 281), ());
+  TEST(!graph.IsClosedNow(285, 286), ());
+}
+
+UNIT_TEST(RoadAccess_VoltDeparture)
+{
+  auto const now = GetCurrentTimestamp();
+  TEST_EQUAL(GetVoltPlannedDeparture(), 0, ("now, unless the driver chose a time"));
+
+  SetVoltDeparture(now + 86400);
+  TEST_EQUAL(GetVoltPlannedDeparture(), now + 86400, ());
+  TEST_EQUAL(GetVoltDepartureTimestamp(), now + 86400, ());
+
+  SetVoltDeparture(now - 60);
+  TEST_EQUAL(GetVoltPlannedDeparture(), 0, ("the time went by"));
+  TEST_GREATER_OR_EQUAL(GetVoltDepartureTimestamp(), now, ());
+
+  SetVoltDeparture(0);
+  TEST_GREATER_OR_EQUAL(GetVoltDepartureTimestamp(), now, ());
+}
+
 UNIT_TEST(RoadAccess_PointBlockedConditional)
 {
   uint32_t const numVertices = 4;

@@ -17,14 +17,13 @@ import app.organicmaps.downloader.OnmapDownloader;
 import app.organicmaps.editor.LanguagesFragment;
 import app.organicmaps.help.HelpActivity;
 import app.organicmaps.sdk.Framework;
-import app.organicmaps.sdk.Router;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.editor.data.Language;
 import app.organicmaps.sdk.location.LocationHelper;
-import app.organicmaps.sdk.routing.RoutingOptions;
 import app.organicmaps.sdk.search.SearchRecents;
 import app.organicmaps.sdk.settings.MapLanguageCode;
 import app.organicmaps.sdk.settings.UnitLocale;
+import app.organicmaps.sdk.sound.TtsPlayer;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.NetworkPolicy;
 import app.organicmaps.sdk.util.PowerManagment;
@@ -78,7 +77,7 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
   private void updateVoiceInstructionsPrefsSummary()
   {
     final Preference pref = getPreference(getString(R.string.pref_tts_screen));
-    pref.setSummary(Config.TTS.isEnabled() ? R.string.on : R.string.off);
+    pref.setSummary(TtsPlayer.isEnabled() ? R.string.on : R.string.off);
   }
 
   private void updateMapLanguageCodeSummary()
@@ -88,22 +87,13 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
     pref.setSummary(locale.getDisplayLanguage());
   }
 
-  private void updateRoutingSettingsPrefsSummary()
-  {
-    final Preference pref = getPreference(getString(R.string.prefs_routing));
-    boolean hasOptions = RoutingOptions.isRouteOptimizationEnabled();
-    for (Router router : Router.values())
-      hasOptions |= RoutingOptions.hasAnyOptions(router);
-    pref.setSummary(hasOptions ? R.string.on : R.string.off);
-  }
-
   @Override
   public void onResume()
   {
     super.onResume();
 
     updateVoiceInstructionsPrefsSummary();
-    updateRoutingSettingsPrefsSummary();
+    fr.hexoria.volt.app.ui.VoltSettings.showVehicle(this);
     updateMapLanguageCodeSummary();
   }
 
@@ -120,8 +110,8 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
       }
       else if (key.equals(getString(R.string.pref_tts_screen)))
       {
-        getSettingsActivity().stackFragment(VoiceInstructionsSettingsFragment.class,
-                                            getString(R.string.pref_tts_enable_title), null);
+        getSettingsActivity().stackFragment(VoiceInstructionsSettingsFragment.class, getString(R.string.volt_set_voice),
+                                            null);
       }
       else if (key.equals(getString(R.string.pref_bg_tiles_screen)))
       {
@@ -601,7 +591,6 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
     if (parent != null)
       parent.removePreference(preference);
   }
-
 
   @Override
   public void onLanguageSelected(Language language)

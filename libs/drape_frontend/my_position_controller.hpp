@@ -30,6 +30,14 @@ class DrapeNotifier;
 /// keep the zoom still. A non-positive `current` (unknown) returns `target`.
 double SmoothAutoScale(double current, double target, double elapsedSec);
 
+/// Volt: direction in radians to draw for the compass value `target`. The hand of a walker shakes by a few degrees and
+/// the whole map turned with it: a small difference is mostly ignored, a real turn is followed at once.
+double SmoothCompass(double current, double target, double elapsedSec);
+
+/// Volt: direction in radians of the camera behind a car that is turned to `target`. The car turns first and the map
+/// follows it, so a roundabout does not swing the whole screen; the road ahead never leaves it.
+double SmoothDriveCamera(double current, double target, double elapsedSec);
+
 class MyPositionController
 {
 public:
@@ -189,6 +197,8 @@ private:
   double m_horizontalAccuracy;
   m2::PointD m_position;  // position in mercator.
   double m_drawDirection;
+  // In radians, the same as m_drawDirection except behind a car.
+  double m_cameraDirection = 0.0;
 
   bool m_enablePerspectiveInRouting;
   bool m_enableAutoZoomInRouting;
@@ -198,6 +208,7 @@ private:
   double m_lastAutoScaleTimestamp = 0.0;  // VoltNav: GPS time of the last auto zoom update, for smoothing.
 
   base::Timer m_lastGPSBearingTimer;
+  base::Timer m_lastCompassTimer;
   base::Timer m_routingNotFollowTimer;
   bool m_blockRoutingNotFollowTimer = false;
   base::Timer m_blockAutoZoomTimer;

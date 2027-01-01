@@ -48,7 +48,10 @@ class FrenchNumbersTest {
             "Prenez la 5e sortie." to "Prenez la cinquième sortie.",
             "Prenez la 9e sortie." to "Prenez la neuvième sortie.",
             "Prenez la 4e sortie." to "Prenez la quatrième sortie.",
-            "Prenez la nationale N118." to "Prenez la nationale N cent dix-huit.",
+            "Prenez la nationale N118." to "Prenez la nationale cent dix-huit.",
+            "Prenez la sortie 5, N 13, direction Caen." to
+                "Prenez la sortie cinq, nationale treize, direction Caen.",
+            "Prenez la sortie, D925." to "Prenez la sortie, départementale neuf cent vingt-cinq.",
             "Suivez l'A1 vers Lille." to "Suivez l'A un vers Lille.",
             "Arrivée à 14 h 05." to "Arrivée à quatorze h cinq.",
             "Tournez à gauche." to "Tournez à gauche.",

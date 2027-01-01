@@ -1,0 +1,252 @@
+#!/usr/bin/env bash
+# trip.sh <apk> [none|thermal|electric]: a whole trip on a phone that never had the app, with the maps in service, without
+# OBD2: first run, permissions, car, first maps, destination in a map not there yet, route, start, motorway exit, network
+# lost and back, app left and killed then resumed, exit missed, new route, arrival. Memory, freezes and crashes on the way.
+#   The APK is a debug one built with -Pvolt.mapsBaseUrl=https://volt.hexoria.fr/ (x86_64 for the CI emulator).
+#   The app delivered to Google Play (googlePlaytest, R8) is driven the same way: VOLT_PKG=fr.hexoria.volt, and the
+#   scenario receiver of the debug build added (.github/workflows/volt-delivered-trip.yaml).
+#   VOLT_PICK=B: guidance on the second route of the comparison, 10 km only. VOLT_OLD_APK: first run in that version, then
+#   the APK installed over it.
+#   VOLT_STORY=update: VOLT_OLD_APK guides, and the APK is installed over it during the trip.
+#   VOLT_STORY=charge: the charging stop, played whole (charge-stop.sh). meal: leaves at 11:20, eats on the way.
+#   areas: VOLT_KM (90) of a trip of more than two hours by motorway, whose areas are told once each.
+#   restart: stopped after a charge with the destination kept, then started again (restart.sh).
+#   thirsty: a car that uses more than planned, whose stops change after the charge; stopped, started, killed, resumed.
+#   energy: to the charger and ten minutes after it, at real speed (charge-energy.sh). VOLT_START=100: 100 % at the start.
+#   toll: the routes and their tolls (toll.sh). added: a charge accepted on the way, where none was planned.
+#   drain: the battery down to 8 %; from 30 % or less, VOLT_PARK_S=30: 30 s at the first charger, no charge started.
+#   VOLT_PHONE_DATA=<dir of phone_data.py>: the maps and packs of the destination are on the phone already; the first maps
+#   still come from our server. VOLT_FRESH=<map>: that map of the destination must have been downloaded by the app.
+#   VOLT_HURRY=yes: the route is asked for while the maps around the start still arrive.
+#   VOLT_FROM="lat lon", VOLT_DEST: another trip. VOLT_LANG: language of the app (fr-FR).
+# Reports in $VOLT_OUT: summary.txt, drive.tsv, memory.tsv, screenshots, logcat.txt. Exit 0 when everything passed.
+set -uo pipefail
+. "$(dirname "$0")/env.sh"
+DIR=$(cd "$(dirname "$0")" && pwd)
+APK="${1:?usage: trip.sh <apk> [none|thermal|electric]}"
+CAR="${2:-none}"
+case "$CAR" in
+  none) QUERY="" ;;
+  thermal) QUERY="renault clio 2026" ;;
+  electric) QUERY="kona electric" ;;
+  *) echo "Unknown car $CAR"; exit 2 ;;
+esac
+FROM="${VOLT_FROM:-49.8941 2.2957}" DEST="${VOLT_DEST:-Le Havre}"
+mkdir -p "$VOLT_OUT"; : > "$VOLT_OUT/summary.txt"
+printf 'moment\tpss_mb\n' > "$VOLT_OUT/memory.tsv"
+export VOLT_OUT VOLT_PKG
+MAESTRO=(maestro)
+[ -n "${ANDROID_SERIAL:-}" ] && MAESTRO+=(--device "$ANDROID_SERIAL")
+fail=0
+
+say() { echo "$*" | tee -a "$VOLT_OUT/summary.txt"; }
+flow() { # flow <what it checks> <file> [KEY=value ...]
+  local what=$1 file=$2 kv args=(); shift 2
+  for kv in "$@"; do args+=(-e "$kv"); done
+  local t0; t0=$(date +%s)
+  if timeout --kill-after=15 900 "${MAESTRO[@]}" test --test-output-dir "$VOLT_OUT/maestro" "${args[@]}" "$DIR/flows/$file" \
+      >> "$VOLT_OUT/maestro.log" 2>&1; then say "PASS $what ($(( $(date +%s) - t0 )) s)"
+  else
+    say "FAIL $what (maestro.log)"; fail=1
+    adb exec-out screencap -p > "$VOLT_OUT/failed-$(basename "$file" .yaml).png"
+    return 1
+  fi
+}
+drive() { python3 "$DIR/drive.py" "$@" || { fail=1; return 1; }; }
+memory() {
+  local mb; mb=$(adb shell dumpsys meminfo "$VOLT_PKG" | tr -d '\r' | awk '/TOTAL PSS:/ { printf "%d", $3 / 1024; exit }')
+  printf '%s\t%s\n' "$1" "$mb" >> "$VOLT_OUT/memory.tsv"
+}
+pid() { adb shell pidof "$VOLT_PKG" | tr -d '\r'; }
+open_app() { adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$VOLT_PKG/$VOLT_LAUNCHER" > /dev/null; }
+online() { # online <on|off>: waits until the phone really has a network, or none
+  local state=off
+  adb shell cmd connectivity airplane-mode "$([ "$1" = on ] && echo disable || echo enable)"
+  for _ in $(seq 1 60); do
+    adb shell dumpsys connectivity 2> /dev/null | grep -qE 'Active default network: [0-9]' && state=on || state=off
+    [ "$state" = "$1" ] && return
+    sleep 0.5
+  done
+  say "WARN the network is not $1 after 30 s"
+}
+finish() {
+  "$DIR/gps.sh" stop
+  adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1
+  adb logcat -d -b crash > "$VOLT_OUT/crash.txt"
+  if grep -q "$VOLT_PKG" "$VOLT_OUT/crash.txt"; then say "FAIL crash during the trip (crash.txt)"; fail=1; else say "PASS no crash"; fi
+  # An empty or cut log proves nothing: it must hold the start of the app and reach the end of the trip.
+  adb shell log -t VoltTrip end-of-trip; sleep 2; kill "$LOGCAT" 2> /dev/null
+  local anr late; anr=$(grep -c "ANR in $VOLT_PKG" "$VOLT_OUT/logcat.txt")
+  if ! grep -q "$VOLT_PKG" "$VOLT_OUT/logcat.txt" || ! grep -q "VoltTrip: end-of-trip" "$VOLT_OUT/logcat.txt"; then
+    say "FAIL no whole log: whether the app always answered is not known"; fail=1
+  elif [ "$anr" != 0 ]; then say "FAIL the app stopped answering $anr times"; fail=1; else say "PASS always answering"; fi
+  # More than a second without a frame, in the app only: the system's own screens freeze too on the CI emulator, which
+  # has no graphics card. A figure to compare, not a verdict.
+  late=$(awk -v pkg="$VOLT_PKG" '
+    /ActivityManager: Start proc/ && index($0, ":" pkg "/") { split($0, a, "Start proc "); split(a[2], b, ":"); ours[b[1]] = 1 }
+    /Choreographer: Skipped/ && ($3 in ours) { split($0, a, "Skipped "); f = a[2] + 0; if (f >= 60) { n++; if (f > top) top = f } }
+    END { printf "%d, the longest %.1f s", n, top / 60 }' "$VOLT_OUT/logcat.txt")
+  say "INFO freezes over 1 s: $late"
+  say "INFO motorway areas told: $(grep -ao "VoltAreas: Said: .*" "$VOLT_OUT/logcat.txt" | cut -d: -f3- | tr '\r\n' ' ;')"
+  say "INFO memory: $(awk 'NR > 1 { printf "%s %s MB, ", $1, $2 }' "$VOLT_OUT/memory.tsv" | sed 's/, $//')"
+  ! grep -q "^FAIL" "$VOLT_OUT/summary.txt" || fail=1
+  say "TRIP $CAR RESULT $([ "$fail" = 0 ] && echo PASS || echo FAIL)"
+  exit "$fail"
+}
+
+adb uninstall "$VOLT_PKG" > /dev/null 2>&1
+# Before the log: becoming root cuts every connection, and drive.py reads the route as root.
+adb root > /dev/null 2>&1; sleep 2; adb wait-for-device
+adb logcat -b all -c
+adb logcat -b main,system,crash -v threadtime > "$VOLT_OUT/logcat.txt" 2> /dev/null &
+LOGCAT=$!
+trap finish EXIT
+# A picture of the guidance each time a motorway area is told (long trips only).
+( told=0
+  while kill -0 "$LOGCAT" 2> /dev/null; do
+    now=$(grep -ac "VoltAreas: Said" "$VOLT_OUT/logcat.txt")
+    if [ "$now" -gt "$told" ]; then told=$now; adb exec-out screencap -p > "$VOLT_OUT/area-$told.png"; fi
+    sleep 1
+  done ) &
+# Without -g: Android asks for the permissions as it does on a phone.
+timeout 300 adb install "${VOLT_OLD_APK:-$APK}" > /dev/null || { say "FAIL install"; fail=1; exit; }
+adb shell cmd locale set-app-locales "$VOLT_PKG" --locales "${VOLT_LANG:-fr-FR}" > /dev/null
+if [ -n "${VOLT_PHONE_DATA:-}" ]; then
+  if python3 "$DIR/phone_data.py" push "$VOLT_PHONE_DATA"; then say "INFO maps of the destination put on the phone, not downloaded"
+  else say "FAIL the maps could not be put on the phone"; fail=1; exit; fi
+fi
+"$DIR/gps.sh" start $FROM
+open_app
+flow "first run ($CAR)" trip/first-run.yaml QUERY="$QUERY" || exit
+memory first-run
+
+version() { adb shell dumpsys package "$VOLT_PKG" | tr -d '\r' | sed -n 's/.*versionCode=\([0-9]*\).*/\1/p' | head -1; }
+maps() { adb shell find "/sdcard/Android/data/$VOLT_PKG/files" -name "'*.mwm'" -size +1000k 2> /dev/null | tr -d '\r' | sort; }
+# The first maps, while the map is on screen: 34 MB at least.
+t0=$(date +%s)
+for _ in $(seq 1 100); do [ -n "$(maps)" ] && break; sleep 3; done
+if [ -n "$(maps)" ]; then say "PASS first maps downloaded: $(maps | xargs -n1 basename | tr '\n' ' ')($(( $(date +%s) - t0 )) s)"
+else say "FAIL no map downloaded after 5 min"; fail=1; fi
+# With the maps of the destination already there nothing makes the trip wait for the ones around, and a map that arrived
+# cancelled the route being worked out (seen on 30520596): the trip begins once they are all there, but with
+# VOLT_HURRY=yes, which checks that very case.
+if [ -n "${VOLT_PHONE_DATA:-}" ] && [ "${VOLT_HURRY:-}" != yes ]; then
+  for _ in $(seq 1 100); do grep -aq "DownloaderService: .*onDestroy" "$VOLT_OUT/logcat.txt" && break; sleep 3; done
+  if grep -aq "DownloaderService: .*onDestroy" "$VOLT_OUT/logcat.txt"; then
+    say "PASS maps around the start downloaded: $(grep -ac "Registering downloaded file: .* success: 1" "$VOLT_OUT/logcat.txt") ($(($(date +%s) - t0)) s)"
+  else say "FAIL the maps around the start are still not there after 5 min"; fail=1; fi
+fi
+
+update() {
+  local before was why
+  before=$(maps); was=$(version)
+  if why=$(timeout 300 adb install -r "$APK" 2>&1); then say "PASS update: version $was then $(version)"
+  else say "FAIL update refused over $was: $(tail -1 <<< "$why")"; fail=1; exit; fi
+  if [ "$(maps)" = "$before" ]; then say "PASS the maps are kept"; else say "FAIL maps lost by the update"; fail=1; fi
+}
+if [ -n "${VOLT_OLD_APK:-}" ] && [ "${VOLT_STORY:-}" != update ]; then update; open_app; fi
+
+if [ "${VOLT_STORY:-}" = toll ]; then . "$DIR/toll.sh"; exit; fi
+EAT=""
+if [ "${VOLT_STORY:-}" = meal ]; then
+  adb root > /dev/null 2>&1; adb wait-for-device
+  adb shell settings put global auto_time 0
+  adb shell settings put global auto_time_zone 0
+  adb shell cmd alarm set-timezone Europe/Paris > /dev/null # opening hours are read on the French clock
+  [ "$(adb shell date +%Z | tr -d '\r')" = UTC ] && say "FAIL the phone is not on the French clock"
+  adb shell date "$(adb shell date +%m%d | tr -d '\r')1120" > /dev/null
+  EAT=yes
+fi
+flow "search, map downloaded on the way, route, start" trip/start.yaml DEST="$DEST" PICK="${VOLT_PICK:-A}" EAT="$EAT" START="${VOLT_START:-}" || exit
+downloaded() { grep -aqF "Registering downloaded file: $1 Map ; success: 1" "$VOLT_OUT/logcat.txt"; }
+if [ -n "${VOLT_FRESH:-}" ]; then
+  if downloaded "$VOLT_FRESH"; then say "PASS map of the destination downloaded by the app: $VOLT_FRESH"
+  else say "FAIL $VOLT_FRESH was not downloaded by the app"; fail=1; fi
+fi
+for m in "${VOLT_PHONE_DATA:-/nowhere}"/maps/*/*.mwm; do
+  [ -e "$m" ] || continue
+  if downloaded "$(basename "$m" .mwm)"; then say "FAIL $(basename "$m") was on the phone and downloaded again"; fail=1; fi
+done
+if [ "${VOLT_HURRY:-}" = yes ]; then
+  # A map registered between the start of a calculation and its end, the other routes included.
+  during=$(awk '/CalculateRoute\(\): Calculating the route/ { on = 1 }
+    /VoltNav alternatives:|Route calculation cancelled, elapsed/ { on = 0 }
+    on && /Registering downloaded file: .* success: 1/ { n++ } END { print n + 0 }' "$VOLT_OUT/logcat.txt")
+  if [ "$during" != 0 ]; then say "PASS route given although $during map(s) arrived while it was worked out"
+  else say "FAIL no map arrived while the route was worked out: nothing is proven"; fail=1; fi
+fi
+if [ -n "$(find "$VOLT_OUT/maestro" -name 14-other-route-chosen.png)" ]; then
+  say "PASS another route chosen$([ "${VOLT_PICK:-A}" = B ] || echo ", then the first one")"
+else say "INFO no other route to choose from"; fi
+memory guidance
+"$DIR/guidance_look.sh" || fail=1
+if [ "${VOLT_STORY:-}" = energy ]; then . "$DIR/charge-energy.sh"; exit; fi
+if [ "${VOLT_STORY:-}" = drain ]; then
+  drive levels
+  # From a low level the fast drain would take it all at once: at the speed of the road then.
+  if [ "${VOLT_START:-100}" -le 30 ]; then drive drain 8 36 "${VOLT_PARK_S:-0}"; else drive drain 8; fi
+  say INFO "warnings searched: $(grep -aoE 'Search [A-Z]+: .*' "$VOLT_OUT/logcat.txt" | head -3 | tr '\n' ';')"
+  exit
+fi
+if [ "${VOLT_STORY:-}" = update ]; then
+  # Google Play updates the app during the guidance: the trip is offered again by the new version.
+  # At the speed of the road: ten fast kilometres cost 13 points, told late.
+  drive cruise 8 && drive levels && drive leave || exit
+  sleep 40
+  update
+  flow "the trip is resumed after the update" interruptions/resume.yaml DEST="$DEST" || exit
+  drive resumed && drive levels same && drive go 5
+  exit
+fi
+if [ "${VOLT_STORY:-}" = added ]; then
+  # Enough at the start for the whole trip, then the driver reads much less on the car: a charge is proposed.
+  drive axis || exit
+  flow "level corrected to 40 %" scenarios/level.yaml LEVEL=40 || exit
+  flow "charge proposed on the way, added" scenarios/stop-added.yaml || exit
+  drive added || exit
+  drive charge 0
+  exit
+fi
+if [ "${VOLT_STORY:-}" = restart ] || [ "${VOLT_STORY:-}" = thirsty ]; then . "$DIR/restart.sh"; exit; fi
+if [ "${VOLT_STORY:-}" = charge ]; then . "$DIR/charge-stop.sh"; exit; fi
+if [ "${VOLT_STORY:-}" = areas ]; then
+  # A trip of more than two hours by motorway: its areas are told once each, with what is there.
+  drive go "${VOLT_KM:-90}"
+  told=$(grep -ao "VoltAreas: Said: .*" "$VOLT_OUT/logcat.txt" | tr -d '\r' | sort | uniq -c)
+  if [ -z "$told" ]; then say "FAIL no motorway area told"; fail=1
+  elif [ -n "$(awk '$1 > 1' <<< "$told")" ]; then say "FAIL an area told twice"; fail=1
+  else say "PASS motorway areas told, once each: $(wc -l <<< "$told")"; fi
+  exit
+fi
+if [ "${VOLT_STORY:-}" = meal ]; then drive via 1 && drive go 25; exit; fi
+if [ "${VOLT_PICK:-A}" = B ]; then
+  drive go 10 && flow "guidance on the route chosen" interruptions/position-back.yaml
+  exit
+fi
+
+drive exit || exit
+memory exit
+online off
+drive go 15 && flow "guidance without a network" interruptions/position-back.yaml
+online on
+adb shell input keyevent KEYCODE_HOME
+drive go 5
+open_app
+flow "guidance back on the screen" interruptions/position-back.yaml
+
+drive leave || exit
+# SIGKILL, as Android does when it needs memory: a force-stop would also cancel services and alarms.
+adb root > /dev/null 2>&1; adb wait-for-device
+killed=$(pid); adb shell kill -9 "$killed"
+for _ in $(seq 1 50); do [ "$(pid)" != "$killed" ] && break; sleep 0.2; done
+flow "the trip is resumed after the process was killed" interruptions/resume.yaml DEST="$DEST" || exit
+drive resumed
+adb shell cmd uimode night yes
+drive go 10 && adb exec-out screencap -p > "$VOLT_OUT/night.png"
+adb shell cmd uimode night no
+drive miss || exit
+memory new-route
+drive arrive
+memory arrival
+flow "back to the map after the arrival" trip/after.yaml
+[ "$CAR" = none ] && flow "searches at the destination" trip/searches.yaml DEST="$DEST"

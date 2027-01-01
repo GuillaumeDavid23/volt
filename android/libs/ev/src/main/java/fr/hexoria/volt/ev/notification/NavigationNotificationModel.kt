@@ -143,6 +143,16 @@ object NavigationNotificationFormatter {
         progressPercent = null,
     )
 
+    /** Nothing current to say (position lost, off the route): no distance, arrival nor progress, all outdated. */
+    fun interrupted(title: String, text: String) = NavigationNotificationContent(
+        title = title,
+        text = text,
+        summary = null,
+        thenLine = null,
+        chip = null,
+        progressPercent = null,
+    )
+
     fun format(
         snapshot: NavigationSnapshot,
         labels: NavigationNotificationLabels,

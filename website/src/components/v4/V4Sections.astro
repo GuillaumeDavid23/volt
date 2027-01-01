@@ -1,0 +1,349 @@
+---
+import { Picture, Image } from 'astro:assets';
+import Glyph from '../Glyph.astro';
+import FactorIcon from '../FactorIcon.astro';
+import Demo from '../Demo.astro';
+import Timeline from '../Timeline.astro';
+import Journey from './Journey.astro';
+import EnergyFlow from './EnergyFlow.astro';
+import { energyFactors, features, vehicles } from '../../lib/content';
+
+import imgLevel from '../../assets/landing/v4/vehicule-niveau.png';
+import phCabin from '../../assets/landing/photo-aa.webp';
+import phRoyan from '../../assets/landing/photo-ete-cote.webp';
+import phSomme from '../../assets/landing/photo-somme.webp';
+
+const ef = energyFactors();
+const factors = ef?.factors ?? [];
+const groups = [
+  { key: 'oui', title: 'Pris en compte', items: factors.filter((f) => f.taken === true) },
+  { key: 'partiel', title: 'En partie', items: factors.filter((f) => f.taken === 'partiel') },
+  { key: 'non', title: 'Pas encore', items: factors.filter((f) => f.taken === false) },
+].filter((g) => g.items.length);
+const feats = features()?.features ?? [];
+const aa = feats.find((f) => f.id === 'android-auto-guidage');
+const vf = vehicles();
+const makes = vf ? new Set(vf.rows.map((r) => r.make)).size : 0;
+
+
+// What works without a network, checked in the code of the Alpha 4.5.x (googleRelease variant).
+const offline = [
+  'La carte et le guidage vocal',
+  'La recherche d’adresses et de lieux',
+  'Le calcul de l’itinéraire',
+  'Les arrêts de recharge, avec la base des bornes et les tarifs connus enregistrés dans l’application',
+  'L’estimation de la batterie, avec une température de saison',
+];
+const online = [
+  'Télécharger ou mettre à jour les cartes',
+  'Mettre à jour la base des bornes',
+  'Vérifier l’état d’une borne, à votre demande',
+  'La météo du trajet, facultative',
+  'Les informations routières, éteintes par défaut',
+];
+---
+  <!-- B. Navigation -->
+<section id="parcours" class="band paper" aria-labelledby="parcours-titre">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="rubric">Le parcours</p>
+      <h2 id="parcours-titre">Quatre gestes, et la route est prête.</h2>
+    </header>
+    <Journey />
+  </div>
+</section>
+
+<!-- Demonstrator -->
+<section id="simulateur" class="band demo-band" aria-labelledby="simulateur-titre">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="rubric">Démonstration</p>
+      <h2 id="simulateur-titre">Le simulateur complet</h2>
+      <p class="lede">Sept trajets au départ de la gare d’Amiens. Changez la voiture, la batterie, la saison ou les autoroutes : chaque résultat a été calculé à l’avance par le vrai moteur de VoltNav.</p>
+    </header>
+    <Demo />
+  </div>
+</section>
+
+<!-- C. Energy -->
+<section id="energie" class="band deep energy" aria-labelledby="energie-titre">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="rubric">Intelligence énergétique</p>
+      <h2 id="energie-titre">Pourquoi une voiture ne consomme jamais pareil.</h2>
+      <p class="lede">La vitesse, les montées, le froid ou la climatisation changent l’énergie d’un même trajet. VoltNav compte chacun de ces postes, puis garde une marge.</p>
+    </header>
+    <EnergyFlow />
+    <div class="factors">
+      {groups.map((g) => (
+        <div class="f-col" data-k={g.key}>
+          <h3>{g.title}</h3>
+          <ul role="list">
+            {g.items.map((f) => (
+              <li><FactorIcon id={f.id} /><div><b>{f.title}</b><span>{f.simple}</span></div></li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+    <details class="more tech">
+      <summary>Lecture technique : comment chaque facteur est calculé</summary>
+      <dl>
+        {factors.map((f) => f.technical && (<><dt>{f.title}</dt><dd>{f.technical}</dd></>))}
+      </dl>
+      {ef?.meta?.status && <p class="small muted">{ef.meta.status}</p>}
+    </details>
+  </div>
+</section>
+
+<!-- D. Charging chronology -->
+<section id="recharges" class="band dark charge" aria-labelledby="recharges-titre">
+  <div class="wrap charge-grid">
+    <div class="charge-copy">
+      <header class="sec-head">
+        <p class="rubric">Recharges</p>
+        <h2 id="recharges-titre">Un long trajet, étape par étape.</h2>
+        <p class="lede">Avant de partir, vous savez où vous arrêter, combien de temps, à quel niveau repartir et, quand le tarif est publié, combien payer.</p>
+      </header>
+      <figure class="royan">
+        <Picture src={phRoyan} alt="La plage du Chay à Royan, un carrelet blanc sur pilotis au bord de l’océan." formats={['webp']} fallbackFormat="jpg" widths={[600, 1000]} sizes="(min-width: 64rem) 32rem, 92vw" />
+        <figcaption>Royan, l’arrivée du trajet calculé.</figcaption>
+      </figure>
+    </div>
+    <Timeline />
+  </div>
+</section>
+
+<!-- E. Offline -->
+<section id="hors-connexion" class="band paper offline" aria-labelledby="offline-titre">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="rubric">Hors connexion</p>
+      <h2 id="offline-titre">Pas de réseau ? La route continue.</h2>
+      <p class="lede">Les cartes des régions téléchargées sont enregistrées dans le téléphone. Voici ce qui fonctionne sans réseau, et ce qui en demande.</p>
+    </header>
+    <div class="split">
+      <div class="col no-net">
+        <h3><Glyph name="offline" size={24} /> Sans réseau</h3>
+        <ul role="list" class="ticks">{offline.map((x) => <li>{x}</li>)}</ul>
+      </div>
+      <div class="col net">
+        <h3><Glyph name="online" size={24} /> Avec une connexion</h3>
+        <ul role="list" class="dots">{online.map((x) => <li>{x}</li>)}</ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- F. Vehicle and OBD2 -->
+<section id="voiture" class="band paper-2 car" aria-labelledby="voiture-titre">
+  <div class="wrap car-grid">
+    <figure class="car-shot">
+      <Image src={imgLevel} alt="Écran Véhicule électrique : Peugeot e-208 (2020), 82 %, saisi manuellement il y a 15 minutes, autonomie VoltNav environ 239 km, énergie restante 38 kWh." widths={[360, 720]} sizes="(min-width: 64rem) 22rem, 80vw" />
+      <figcaption>Écran réel, données d’exemple : le niveau est marqué « saisi manuellement », avec son âge.</figcaption>
+    </figure>
+    <div class="car-copy">
+      <header class="sec-head">
+        <p class="rubric">Votre voiture · OBD2</p>
+        <h2 id="voiture-titre">Estimé ou mesuré, toujours dit.</h2>
+        <p class="lede">VoltNav part du niveau que vous saisissez. Avec un adaptateur OBD2 Bluetooth, facultatif, il peut le lire dans la voiture.</p>
+      </header>
+      <div class="em">
+        <div><h3>Estimé</h3><p>Saisi par vous ou calculé depuis le dernier relevé. L’écran indique sa source et son âge, et les recharges sont prévues sur la valeur prudente.</p></div>
+        <div><h3>Mesuré</h3><p>Lu dans la voiture par l’adaptateur, puis contrôlé avant d’être utilisé. Si la lecture n’est pas fiable, VoltNav revient à l’estimation et le signale.</p></div>
+      </div>
+      <ul role="list" class="ticks">
+        <li><b>Lecture seule.</b> VoltNav n’envoie que des demandes de lecture (services OBD2 01, 09 et 22) : jamais d’écriture, de réglage ni de commande.</li>
+        <li><b>Compatibilité au cas par cas.</b> Elle dépend de la voiture et de l’adaptateur. Les essais en cours portent sur une Peugeot e-208 avec un Vgate iCar Pro.</li>
+        <li><b>Sans adaptateur,</b> tout fonctionne avec le niveau saisi et les valeurs du catalogue.</li>
+      </ul>
+      <div class="ctas">
+        <a class="btn btn-dark" href="/compatibilite">Chercher ma voiture <Glyph name="arrow" /></a>
+      </div>
+      {vf && <p class="small muted">{vf.rows.length} modèles de {makes} marques, d’après OpenEV Data et l’ADEME.</p>}
+    </div>
+  </div>
+</section>
+
+<!-- G. Android Auto -->
+<section id="android-auto" class="aa" aria-labelledby="aa-titre">
+  <div class="wrap aa-grid">
+    <div class="aa-copy">
+      <p class="tag"><span class="status" data-s={aa?.status ?? 'experimental'}>Expérimental</span></p>
+      <h2 id="aa-titre">Android Auto, en essai.</h2>
+      <p class="lede">La carte, les bornes et le guidage de VoltNav sont prévus sur l’écran de la voiture. Ils ne sont pas encore validés en voiture : ils seront annoncés quand ils le seront.</p>
+      <p class="small muted">Pas d’iPhone ni de CarPlay pour l’instant.</p>
+    </div>
+    <figure class="aa-fig">
+      <Picture class="aa-photo" src={phCabin} alt="Planche de bord d’une voiture avec son écran central Android Auto et un téléphone sur son support." formats={['webp']} fallbackFormat="jpg" widths={[700, 1200, 1920]} sizes="(min-width: 64rem) 40rem, 92vw" />
+      <span class="aa-slot">Capture de VoltNav dans Android Auto à venir</span>
+      <figcaption>Photo d’illustration, écran flouté.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- H. Privacy -->
+<section id="confidentialite" class="band paper privacy" aria-labelledby="privacy-titre">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="rubric">Confidentialité</p>
+      <h2 id="privacy-titre">Vos trajets restent dans votre téléphone.</h2>
+      <p class="lede">Ce que fait la version de l’application destinée au public. Un contrôle des échanges réseau de la version finale est prévu avant sa publication.</p>
+    </header>
+    <ul class="facts" role="list">
+      <li><Glyph name="lock" size={24} /><h3>Sans compte</h3><p>Ni inscription, ni publicité. Véhicules, lieux et trajets sont enregistrés sur l’appareil.</p></li>
+      <li><Glyph name="offline" size={24} /><h3>Calculs sur l’appareil</h3><p>Itinéraires, énergie et recharges sont calculés dans le téléphone, pas sur un serveur.</p></li>
+      <li><Glyph name="online" size={24} /><h3>Météo minimale</h3><p>Seules des zones d’environ 11 km sont envoyées au service météo MET Norway. Elle se coupe dans les réglages.</p></li>
+      <li><Glyph name="plug" size={24} /><h3>Pas de suivi</h3><p>Aucune mesure d’usage dans la version publique. La télémétrie de test est réservée aux versions de développement.</p></li>
+    </ul>
+    <p><a class="lnk" href="/confidentialite">Politique de confidentialité</a></p>
+  </div>
+</section>
+
+<!-- Project -->
+<section id="projet" class="project" aria-labelledby="projet-titre">
+  <Picture class="project-photo" src={phSomme} alt="La baie de Somme vue de Saint-Valery-sur-Somme, petit phare rouge et blanc sous un grand ciel." formats={['webp']} fallbackFormat="jpg" widths={[800, 1400, 2400]} sizes="100vw" />
+  <div class="wrap project-grid">
+    <div class="stack">
+      <h2 id="projet-titre">Né dans la Somme, de trajets bien réels.</h2>
+      <p class="lede">VoltNav est développé en France par Hexoria, une entreprise indépendante installée dans la Somme. L’application est née de vrais trajets en voiture électrique et d’une question simple : avec combien de batterie va-t-on arriver ?</p>
+      <p>Elle s’appuie sur les cartes libres d’OpenStreetMap, par Organic Maps, et sur la base nationale des bornes publiques.</p>
+    </div>
+    <ol class="road" role="list" aria-label="Feuille de route">
+      <li data-now><b>Alpha privée</b><span>En cours. Un petit groupe essaie l’application en voiture.</span></li>
+      <li><b>Test interne Google Play</b><span>Pour quelques proches.</span></li>
+      <li><b>Test fermé</b><span>Davantage de testeurs, avant toute publication.</span></li>
+      <li><b>Google Play</b><span>Quand les essais sur route seront concluants.</span></li>
+    </ol>
+  </div>
+</section>
+
+<aside class="credits wrap" aria-label="Crédits photo">
+  <p>Photos via Wikimedia Commons : « Plage du Chay et carrelet, Royan », ThierryCollard, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" rel="noopener">CC BY-SA 4.0</a>, redimensionnée ; « Baie de Somme vue de Saint-Valery-sur-Somme », JackyM59, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" rel="noopener">CC BY-SA 4.0</a>, redimensionnée ; « Android Auto in usage », Mavila2, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" rel="noopener">CC BY-SA 4.0</a>, écran flouté et redimensionnée. Cartes : © les contributeurs d’OpenStreetMap.</p>
+</aside>
+
+<style>
+  .band { padding-block: clamp(4rem, 8vw, 7.5rem); }
+  .paper { background: var(--paper); color: var(--ink); }
+  .paper-2 { background: #fff; color: var(--ink); }
+  .dark { background: var(--night-800); }
+  .deep { background: var(--night-900); }
+  h1, h2 { font-weight: 800; font-stretch: 82%; letter-spacing: -0.02em; line-height: 1.02; }
+  h2 { font-size: clamp(2.1rem, 1.4rem + 3vw, 3.75rem); max-width: 17ch; }
+  h3 { font-size: var(--step-1); font-weight: 700; line-height: 1.2; }
+  .sec-head { display: grid; gap: var(--space-4); margin-bottom: clamp(2rem, 4vw, 3.5rem); }
+  .sec-head .lede { max-width: 58ch; }
+  .paper .lede, .paper p, .paper-2 .lede, .paper-2 p { color: var(--ink-2); }
+  .paper h2, .paper h3, .paper-2 h2, .paper-2 h3 { color: var(--ink); }
+  .paper-2 .rubric { color: var(--electric-ink); }
+  .stack { display: grid; gap: var(--space-5); align-content: start; }
+  .lnk { font-weight: 600; color: var(--cyan); text-underline-offset: 0.2em; }
+  .paper .lnk { color: var(--electric-ink); }
+  .ctas { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+  .btn-dark { background: var(--ink); color: var(--paper); }
+  .btn-dark:hover { background: var(--night-600); }
+  .q { color: var(--cyan); }
+  .ticks { display: grid; gap: var(--space-3); }
+  .ticks li { position: relative; padding-left: 1.7rem; color: var(--ink-2); }
+  .ticks li::before { content: ''; position: absolute; left: 0.1rem; top: 0.45em; width: 0.85rem; height: 0.45rem; border-left: 2.5px solid var(--energy-ink); border-bottom: 2.5px solid var(--energy-ink); rotate: -45deg; }
+  .ticks b { color: var(--ink); }
+  @media (prefers-reduced-motion: reduce) { .btn, .btn:hover { transition: none; transform: none; } }
+
+  .demo-band { background: var(--night-800); }
+
+  /* Energy */
+  .energy .lede { color: var(--snow); }
+  .factors { display: grid; gap: var(--space-6); margin-block: clamp(2.5rem, 5vw, 4rem) var(--space-6); }
+  .f-col h3 { font-size: 0.8125rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--energy); margin-bottom: var(--space-3); padding-bottom: var(--space-2); border-bottom: 1px solid rgb(169 183 202 / 0.18); }
+  .f-col[data-k='partiel'] h3 { color: var(--amber); }
+  .f-col[data-k='non'] h3 { color: var(--steel); }
+  .f-col ul { display: grid; gap: var(--space-4); }
+  .f-col li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: start; }
+  .f-col :global(.f-icon) { width: 1.75rem; height: 1.75rem; color: var(--cyan); margin-top: 0.1rem; }
+  .f-col[data-k='partiel'] :global(.f-icon) { color: var(--amber); }
+  .f-col[data-k='non'] :global(.f-icon) { color: var(--steel); }
+  .f-col b { display: block; color: #fff; font-weight: 650; }
+  .f-col span { color: #c3cfdd; font-size: var(--step--1); }
+  .tech dl { display: grid; gap: var(--space-2) var(--space-6); margin: var(--space-5) 0; }
+  .tech dt { font-weight: 650; color: #fff; }
+  .tech dd { margin: 0 0 var(--space-3); color: #c3cfdd; font-size: var(--step--1); max-width: 80ch; }
+  @media (min-width: 64rem) {
+    .factors { grid-template-columns: 2fr 1fr; }
+    .f-col[data-k='oui'] ul { grid-template-columns: 1fr 1fr; column-gap: var(--space-6); }
+    .f-col[data-k='oui'] { grid-row: span 2; }
+    .f-col[data-k='non'] { grid-column: 2; }
+    .tech dl { grid-template-columns: minmax(12rem, 0.3fr) 1fr; }
+    .tech dd { margin: 0; }
+  }
+
+  /* Charging chronology */
+  .charge-grid { display: grid; gap: clamp(2rem, 5vw, 4rem); }
+  .charge .lede { color: var(--snow); }
+  .royan { margin: 0; display: grid; gap: var(--space-2); }
+  .royan :global(img) { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 22px; }
+  .royan figcaption { font-size: 0.8125rem; color: var(--mist); }
+  @media (min-width: 64rem) {
+    .charge-grid { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); align-items: start; }
+    .charge-copy { position: sticky; top: 6rem; }
+  }
+
+  /* Offline */
+  .split { display: grid; gap: var(--space-6); }
+  .split .col { display: grid; gap: var(--space-4); align-content: start; padding-top: var(--space-5); border-top: 3px solid var(--ink); }
+  .split .net { border-top-color: var(--paper-3); }
+  .split h3 { display: flex; align-items: center; gap: 0.6rem; }
+  .split h3 :global(svg) { color: var(--electric-ink); }
+  .dots { display: grid; gap: var(--space-3); }
+  .dots li { position: relative; padding-left: 1.7rem; color: var(--ink-2); }
+  .dots li::before { content: ''; position: absolute; left: 0.25rem; top: 0.55em; width: 0.5rem; height: 0.5rem; border-radius: 50%; border: 2px solid var(--ink-3); }
+  @media (min-width: 48rem) { .split { grid-template-columns: 1fr 1fr; gap: var(--space-8); } }
+
+  /* Vehicle and OBD2 */
+  .car-grid { display: grid; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+  .car-shot { margin: 0; display: grid; gap: var(--space-3); justify-items: center; padding: clamp(1.5rem, 4vw, 2.75rem); border-radius: 28px; background: var(--night-800); background-image: radial-gradient(70% 60% at 50% 0%, rgb(83 216 161 / 0.16), transparent 70%); }
+  .car-shot :global(img) { width: min(22rem, 100%); height: auto; border-radius: 18px; box-shadow: 0 30px 60px -28px rgb(0 0 0 / 0.9); }
+  .car-shot figcaption { font-size: 0.875rem; color: var(--mist); max-width: 34ch; text-align: center; }
+  .car-copy { display: grid; gap: var(--space-6); }
+  .car-copy .sec-head { margin-bottom: 0; }
+  .em { display: grid; gap: var(--space-4); }
+  .em > div { display: grid; gap: var(--space-2); padding-left: var(--space-4); border-left: 3px solid var(--amber-ink); }
+  .em > div + div { border-left-color: var(--energy-ink); }
+  .em h3 { font-size: var(--step-0); }
+  @media (min-width: 40rem) { .em { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 64rem) { .car-grid { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); } }
+
+  /* Android Auto */
+  .aa { background: radial-gradient(120% 90% at 85% 40%, #17345c 0%, var(--night-950) 62%); padding-block: clamp(4rem, 9vw, 7rem); }
+  .aa-grid { display: grid; gap: var(--space-7); align-items: center; }
+  .aa-copy { display: grid; gap: var(--space-5); }
+  .aa-copy h2 { color: #fff; }
+  .aa-copy .lede { max-width: 40ch; color: var(--snow); }
+  .aa-fig { position: relative; margin: 0; border-radius: 22px; overflow: hidden; aspect-ratio: 1920 / 1277; box-shadow: 0 30px 70px -30px rgb(0 0 0 / 0.8); }
+  .aa-fig :global(.aa-photo) { width: 100%; height: 100%; object-fit: cover; }
+  .aa-slot { position: absolute; left: 25.3%; top: 33.5%; width: 34%; height: 32%; display: grid; place-items: center; padding: 0.5rem; text-align: center; font-size: clamp(0.7rem, 0.55rem + 0.5vw, 0.95rem); font-weight: 600; color: #fff; background: rgb(11 18 32 / 0.55); border: 1px dashed rgb(34 211 255 / 0.7); border-radius: 6px; }
+  .aa-fig figcaption { position: absolute; right: 0.8rem; bottom: 0.6rem; font-size: 0.8125rem; color: rgb(255 255 255 / 0.85); text-shadow: 0 1px 4px rgb(0 0 0 / 0.8); }
+  @media (min-width: 64rem) { .aa-grid { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); } }
+
+  /* Privacy: four statements on a rule, no cards */
+  .facts { display: grid; gap: var(--space-6); grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); margin-bottom: var(--space-6); }
+  .facts li { display: grid; gap: var(--space-2); align-content: start; padding-top: var(--space-4); border-top: 2px solid var(--ink); color: var(--electric-ink); }
+
+  /* Project */
+  .project :global(.project-photo) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .project { position: relative; overflow: hidden; background: var(--night-900); padding-block: clamp(5rem, 10vw, 9rem); }
+  .project::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgb(7 13 24 / 0.94) 15%, rgb(7 13 24 / 0.35) 100%); }
+  .project-grid { position: relative; z-index: 1; display: grid; gap: var(--space-7); }
+  .project h2 { color: #fff; }
+  .project .lede, .project p { color: var(--snow); max-width: 56ch; }
+  .road { display: grid; border-left: 2px solid rgb(169 183 202 / 0.4); padding-left: var(--space-5); }
+  .road li { position: relative; display: grid; gap: 2px; padding-block: var(--space-3); }
+  .road li::before { content: ''; position: absolute; left: calc(-1 * var(--space-5) - 7px); top: 1.05rem; width: 12px; height: 12px; border-radius: 50%; background: var(--night-900); border: 2px solid var(--mist); }
+  .road li[data-now]::before { background: var(--energy); border-color: var(--energy); box-shadow: 0 0 0 5px rgb(83 216 161 / 0.2); }
+  .road b { color: #fff; }
+  .road span { color: #c3cfdd; font-size: var(--step--1); }
+  @media (min-width: 64rem) { .project-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); align-items: end; } }
+
+  .credits { padding-block: var(--space-5); }
+  .credits p { font-size: var(--step--1); color: var(--steel); }
+  .credits a { color: inherit; }
+</style>

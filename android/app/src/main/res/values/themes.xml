@@ -3,6 +3,7 @@
   <style name="MwmTheme.Splash">
     <!-- VoltNav splash: brand background by theme, animated VoltNav mark (volt_splash_icon). -->
     <item name="android:windowBackground">@color/volt_splash_bg</item>
+    <item name="android:windowAnimationStyle">@style/Volt.Motion.Fade</item>
     <item name="android:textColorPrimary">@color/volt_on_surface</item>
     <item name="android:navigationBarColor">@color/volt_splash_bg</item>
     <item name="android:statusBarColor">@color/volt_splash_bg</item>
@@ -19,6 +20,7 @@
   <style name="MwmTheme.MainActivity">
     <item name="android:colorPrimaryDark">@android:color/black</item>
     <item name="android:windowBackground">@null</item>
+    <item name="android:windowAnimationStyle">@style/Volt.Motion.Fade</item>
     <!-- Allows to show the app behind the camera notch in landscape and when hiding the status bar -->
     <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="27">shortEdges</item>
   </style>
@@ -37,12 +39,17 @@
     <item name="android:textSize">@dimen/text_size_body_1</item>
     <item name="android:windowTitleStyle">@style/MwmTheme.DialogTitleStyle</item>
     <item name="alertDialogStyle">@style/Volt.Fin2.AlertDialog.Compat</item>
+    <item name="elevationOverlayEnabled">false</item>
     <item name="android:dialogCornerRadius" tools:targetApi="p">@dimen/volt_fin2dialogs_radius</item>
     <item name="android:windowBackground">@drawable/bg_dialog_window</item>
     <!-- VoltNav: sentence-case pill buttons, larger title. -->
     <item name="buttonBarPositiveButtonStyle">@style/Volt.Fin2.Dialog.Positive</item>
     <item name="buttonBarNegativeButtonStyle">@style/Volt.Fin2.Dialog.Text</item>
     <item name="buttonBarNeutralButtonStyle">@style/Volt.Fin2.Dialog.Text</item>
+    <!-- Asked for by mtrl_alert_dialog (Volt.Fin2.AlertDialog.Compat): without them a plain AlertDialog crashes. -->
+    <item name="materialAlertDialogTitlePanelStyle">@style/MaterialAlertDialog.MaterialComponents.Title.Panel</item>
+    <item name="materialAlertDialogTitleIconStyle">@style/MaterialAlertDialog.MaterialComponents.Title.Icon</item>
+    <item name="materialAlertDialogButtonSpacerVisibility">@integer/mtrl_view_invisible</item>
     <item name="materialAlertDialogTitleTextStyle">@style/Volt.Fin2.Dialog.Title</item>
     <item name="materialAlertDialogBodyTextStyle">@style/Volt.Fin2.Dialog.Body</item>
   </style>

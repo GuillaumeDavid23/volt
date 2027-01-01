@@ -5,6 +5,8 @@ Google, aucune clé réelle n'existe pour Play, rien n'a été essayé depuis Pl
 
 **Ce qui bloque aujourd'hui, étape par étape : [ALPHA6_RELEASE_GATES.md](ALPHA6_RELEASE_GATES.md).**
 
+Textes et captures de la fiche, en brouillon : [PLAY_STORE_LISTING.md](PLAY_STORE_LISTING.md).
+
 ## 1. Décision : trois applications qui ne se gênent pas
 
 | | Développement (Guillaume) | Test (proches) | Production |
@@ -64,12 +66,26 @@ commun à toutes les livraisons Android et iOS : origine et licence de chaque fi
 (`tools/volt/release_content.tsv`), aucun serveur de cartes d'Organic Maps, mentions obligatoires présentes.
 
 Gradle produit un bundle **non signé** ; ajouter `--unsigned` au contrôle à cette étape. Guillaume le signe sur son PC
-avec `Signer-Google-Play.ps1`, qui crée la clé d'envoi K2 au premier usage. Relancer ensuite le contrôle sans option.
+avec `Signer-Google-Play.ps1`, qui refuse toute autre clé que celle dont le certificat est dans `RELEASES.json`
+(`play_upload_certificate`). Relancer ensuite le contrôle sur le fichier signé :
+`play_bundle.py <fichier signé> --commit <SHA de la candidate> --previous <plus haut numéro de la Console> --report <archive>.json`.
+Il refuse un autre commit, un numéro déjà remis (registre et Console), une signature invalide ou partielle, un autre certificat.
+Avant chaque remise, deux contrôles de plus :
+- `--served https://volt.hexoria.fr/` demande au serveur, sans identifiant, chaque carte de la liste embarquée. Une version
+  Google Play ne connaît que cette liste : une version de cartes réservée aux testeurs laisserait les autres sans carte.
+- une installation neuve d'une variante allégée par R8 du même commit, jusqu'à la carte, puis une relance. R8 retire les
+  images que le code cherche par leur nom si `res/raw/keep.xml` ne les garde pas, et une APK de débogage ne le montre pas.
 Sans `-Pvolt.mapsBaseUrl`, Gradle refuse la variante.
 
 `-Parm64` couvre les téléphones récents. Un proche sur un ancien téléphone 32 bits ne verrait pas l'application.
 
 Le bundle doit aussi contenir symboles C++, table R8 et commit ([ANDROID_VITALS.md](ANDROID_VITALS.md)).
+
+**Protection automatique Play** : la Console refuse le bundle (« nécessite le SDK 24 », vu au premier dépôt) car VoltNav garde
+Android 6 (`propMinSdkVersion=23`). Sur la page de la version, section des améliorations de l'app bundle, la désactiver
+**pour cette version**, à refaire à chaque dépôt ([aide Google](https://support.google.com/googleplay/android-developer/answer/10183279)).
+Google déconseille une version non protégée en test ouvert ou en production : avant cela, Guillaume choisit entre passer à
+Android 7 au minimum et rester sans cette protection. On ne change pas `minSdk` pour un test interne.
 
 Ensuite : import à la main dans la Console, notes de version (§8), entrée dans `RELEASES.json` avec
 `"line": "play-internal"`, archive du bundle, de `mapping.txt` et des bibliothèques non réduites. Enfin
@@ -144,7 +160,7 @@ Permissions de l'APK `googlePlaytest` (relues le 22/12 dans l'APK produite ; mê
 |---|---|---|
 | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Position sur la carte, guidage, cartes autour de vous | Section « Sécurité des données » : position précise, traitée sur l'appareil. |
 | `ACCESS_BACKGROUND_LOCATION` | **Non déclarée** | Aucune déclaration « position en arrière-plan ». Le guidage écran éteint passe par un service de premier plan. |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` | Guidage (`libs/routing` : service `location`) et enregistrement de trace (`TrackRecordingService`) | **Formulaire « services de premier plan »** dans la Console : type `location`, cas « navigation ». Vidéo de démonstration à fournir. |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` | Guidage (`libs/routing` : service `location`) | **Formulaire « services de premier plan »** dans la Console : type `location`, cas « navigation ». Vidéo de démonstration à fournir. |
 | `FOREGROUND_SERVICE_DATA_SYNC` | Téléchargement des cartes (`DownloaderService`) | Même formulaire, type `dataSync` (« transfert de données lancé par l'utilisateur »). Vidéo. |
 | `POST_NOTIFICATIONS` | Notification de guidage, téléchargements, alertes de conduite | Aucune déclaration spéciale (permission d'exécution). |
 | `POST_PROMOTED_NOTIFICATIONS` | Live Updates Android 16 de la notification de guidage | Permission normale |
@@ -166,8 +182,8 @@ Dans cet ordre. Personne d'autre ne peut le faire à sa place : ce sont son iden
 2. **Cartes** : rien à faire ni à envoyer à Organic Maps. Attendre que le contrôle accepte le bundle (§2).
 3. **Créer l'application** dans la Console : nom « VoltNav », français, application, gratuite. Accepter la signature
    d'application par Google (choix par défaut).
-4. **Clé d'envoi K2 et signature** : lancer `Signer-Google-Play.ps1` sur son PC avec le bundle contrôlé. Le script crée
-   la clé la première fois, signe et vérifie. La clé et le mot de passe restent sur le PC ; en faire une copie hors ligne.
+4. **Clé d'envoi K2 et signature** : double-cliquer sur `Signer.cmd` sur son PC, à côté du bundle contrôlé, de son `.sha256` et de `Signer-Google-Play.ps1` (lancé seul, un `.ps1` téléchargé est bloqué par Windows). `Signer.cmd -Enregistrer` garde le mot de passe, chiffré par Windows pour son compte. La clé
+   existe depuis le 24/12 ; le script signe et vérifie. La clé et le mot de passe restent sur le PC ; en faire une copie hors ligne.
 5. **Importer le premier bundle** dans Test > Test interne, et enregistrer sans aller plus loin que le test interne.
 6. **Liste des testeurs** : d'abord lui seul ; ensuite l'adresse Google de chaque proche.
 7. **Transmettre deux éléments non secrets** : le lien de participation (Testeurs > Copier le lien) et l'empreinte
@@ -180,7 +196,7 @@ Dans cet ordre. Personne d'autre ne peut le faire à sa place : ce sont son iden
 
 - [ ] Plus aucun point bloquant au §2.
 - [ ] Bundle accepté par `play_bundle.py`, installé depuis Play sur le S26.
-- [ ] Première ouverture : présentation, « Continuer sans invitation », puis inscription avec un code.
+- [ ] Première ouverture : « Continuer sans compte », véhicule, cartes ; puis inscription avec un code.
 - [ ] Téléchargement des cartes proches, dont une région voisine et, si besoin, l'autre côté de la frontière.
 - [ ] Aucun laboratoire, aucune simulation, aucune mention de mise à jour privée.
 - [ ] Android Auto **dans la voiture** : l'icône apparaît, la carte s'affiche, le guidage parle.
@@ -194,8 +210,9 @@ Compiler `:app:assembleGooglePlaytest` pour l'architecture de l'émulateur, avec
 jetable créée pour l'essai, puis la supprimer. **Cette APK ne sort pas du PC.**
 
 1. Installer à côté de l'APK `.debug` : deux icônes, les favoris et le véhicule de `.debug` intacts.
-2. Première ouverture : après l'autorisation de position, l'écran des testeurs s'ouvre une seule fois.
-3. « Continuer sans invitation » : véhicule, cartes, boîtier sont proposés ; la carte revient ; rien n'est redemandé au
+2. Première ouverture : trois écrans, présentation, véhicule, cartes. « J'ai une invitation de testeur » mène au code et
+   revient à la suite.
+3. « Continuer sans compte » : véhicule et cartes sont proposés ; la carte s'ouvre ; rien n'est redemandé au
    redémarrage.
 4. Ajouter une voiture diesel : aucun pourcentage de batterie, aucune recharge. Puis une électrique : l'autonomie revient.
 5. Réglages : ni laboratoire, ni simulation, ni installateur privé. « Mises à jour » nomme Google Play.

@@ -26,6 +26,8 @@ import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.DataTrust
 import fr.hexoria.volt.ev.TelemetrySource
+import fr.hexoria.volt.ev.garage.Provenance
+import fr.hexoria.volt.ev.garage.Sourced
 import fr.hexoria.volt.ev.nav.NavTripSummary
 import fr.hexoria.volt.ev.nav.StopAhead
 import java.util.Calendar
@@ -37,10 +39,18 @@ import org.robolectric.Shadows.shadowOf
  * VoltNavButtons, so overlaps show. Sample values worded by VoltNavTrip, not a capture of a drive.
  */
 object VoltNavScenes {
+    private const val REST_AREA = "Aire du Test · 9\u00A0km\nRecharge · restauration · toilettes"
+    internal const val LONG_NAME = "Auchan - Villers-Bretonneux"
+
     fun scenes(): List<Pair<String, (AppCompatActivity) -> Bitmap>> = listOf(
         "60-nav-royan" to { a -> nav(a) { p -> fillRoyan(p) } },
         "61-nav-short" to { a -> nav(a) { p -> fillShort(p) } },
         "62-nav-back" to ::back,
+        "63-nav-hybride" to { a -> nav(a) { p -> fillPlugIn(p) } },
+        "64-nav-hybride-ouvert" to { a -> nav(a, expanded = true) { p -> fillPlugIn(p) } },
+        "65-nav-essence" to { a -> nav(a) { p -> fillPlugIn(p, battery = false) } },
+        "66-nav-long-name" to { a -> nav(a) { p -> fillRoyan(p, LONG_NAME) } },
+        "67-nav-rest-area" to { a -> nav(a) { p -> fillRoyan(p, restArea = REST_AREA) } },
     )
 
     internal fun nav(a: AppCompatActivity, expanded: Boolean = false, fill: (View) -> Unit): Bitmap {
@@ -86,6 +96,8 @@ object VoltNavScenes {
             // than the screen, the header stays on it.
             val header = panel.findViewById<View>(R.id.line_frame).height
             sheet.translationY = if (expanded) 0f else (sheet.height - header).toFloat()
+            VoltNavPanelView.onExpanded(panel, expanded)
+            VoltNavPanelView.onSettled(panel, expanded)
             VoltNavButtons.follow(a.window.decorView)
             // As NavMenu with VoltNavPanelView.capSheet: the opened sheet stops under the banner.
             if (expanded) {
@@ -113,13 +125,13 @@ object VoltNavScenes {
     )
 
     /** Royan: 7 h 25 of driving and 3 stops (2 h 17 of charging) left; the plan arrives with 15 %. */
-    internal fun fillRoyan(p: View) {
+    internal fun fillRoyan(p: View, next: String = "Ionity Poitiers Sud", restArea: String? = null) {
         val summary = NavTripSummary.compute(
             at1643(),
             7 * H + 25 * M,
             612.0,
             listOf(
-                StopAhead("Ionity Poitiers Sud", 180.0, 14.0, 45 * M),
+                StopAhead(next, 180.0, 14.0, 45 * M),
                 StopAhead("Fastned Niort", 350.0, 12.0, 52 * M),
                 StopAhead("Tesla Saintes", 520.0, 15.0, 40 * M),
             ),
@@ -130,7 +142,7 @@ object VoltNavScenes {
             obd(62.0),
             VoltNavTrip.Destination(15.0, planned = true, level = VoltNavBattery.Level.NORMAL),
             "Royan",
-        )
+        ).copy(restArea = restArea)
         show(p, panel, "612")
     }
 
@@ -145,6 +157,15 @@ object VoltNavScenes {
             VoltNavTrip.Destination(19.0, planned = false, level = VoltNavBattery.Level.NORMAL),
         )
         show(p, panel, "82")
+    }
+
+    /** A plug-in hybrid, or a petrol car without [battery]: what is left in the tank. */
+    internal fun fillPlugIn(p: View, battery: Boolean = true) {
+        val summary = NavTripSummary.compute(at1643(), 1 * H + 50 * M, 171.0, emptyList())
+        val manual = BatteryState(50.0, System.currentTimeMillis(), DataOrigin.MANUAL, source = TelemetrySource.MANUAL)
+        val panel = VoltNavTrip.panel(p.context, summary, manual.takeIf { battery }, null)
+            .copy(fuel = VoltNavTrip.fuel(p.context, Sourced(10.0, Provenance.ESTIMATED), 120))
+        show(p, panel, "171")
     }
 
     private fun show(p: View, panel: VoltNavTrip.Panel, km: String) {

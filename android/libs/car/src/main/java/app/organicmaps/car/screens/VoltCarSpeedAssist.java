@@ -11,6 +11,7 @@ import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.CarText;
 import androidx.core.graphics.drawable.IconCompat;
 import app.organicmaps.car.R;
+import app.organicmaps.car.util.VoltCarIcons;
 import fr.hexoria.volt.ev.radar.SpeedAssistBoard;
 import fr.hexoria.volt.ev.radar.SpeedAssistState;
 import java.util.Locale;
@@ -49,16 +50,16 @@ final class VoltCarSpeedAssist
 
   /// @return the text shown next to the arrival time while crossing a zone, or null outside zones.
   @Nullable
-  static CarText tripText(@NonNull CarContext context)
+  static VoltCarTripLine tripLine(@NonNull CarContext context)
   {
     final SpeedAssistState state = SpeedAssistBoard.current(SystemClock.elapsedRealtime());
     final Double remaining = state.getZoneRemainingM();
     if (remaining == null)
       return null;
     final String d = distance(remaining);
-    return new CarText.Builder(context.getString(R.string.volt_car_danger_zone_remaining, d))
-        .addVariant("⚠ " + d)
-        .build();
+    return VoltCarTripLine.of(VoltCarIcons.tinted(context, R.drawable.ic_volt_warning, CarColor.YELLOW),
+                              context.getString(R.string.volt_car_danger_zone_remaining, d),
+                              context.getString(R.string.volt_car_danger_zone));
   }
 
   // Zones exist only in France: metric units.

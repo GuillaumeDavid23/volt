@@ -5,6 +5,8 @@
 
 #include "shaders/programs.hpp"
 
+#include "geometry/mercator.hpp"
+
 #include "base/math.hpp"
 
 #include "drape/drape_routine.hpp"
@@ -233,7 +235,55 @@ float GetCurrentHalfWidth(df::RouteRenderer::SubrouteInfo const & subrouteInfo)
 
   return std::min(subrouteInfo.m_baseHalfWidth, subrouteInfo.m_subroute->m_maxPixelWidth * 0.5f);
 }
+
+void SetForkFading(ForkFading const & fading, gpu::RouteProgramParams & params)
+{
+  params.m_forkParams = glsl::vec4(fading.m_strength, fading.m_start, fading.m_factor, 0.0f);
+}
 }  // namespace
+
+std::vector<m2::RectF> GetArrowPixelRects(m2::PolylineD const & polyline, std::vector<ArrowBorders> const & borders,
+                                          float halfWidth, ScreenBase const & screen,
+                                          std::vector<RouteFork> const & forks, ForkFading const & fading)
+{
+  std::vector<m2::RectF> rects;
+  if (halfWidth <= 0.0f || polyline.GetSize() < 2)
+    return rects;
+
+  auto const & screenRect = screen.PixelRectIn3d();
+  // The world copy that is the nearest to the current viewport.
+  m2::PointD const wrap(mercator::NearestWrapX(polyline.Front().x, screen.GetOrg().x) - polyline.Front().x, 0.0);
+  // The borders are without the tail and the head of the arrow.
+  double const step = halfWidth * screen.GetScale();
+  double const arrowLength = 2.0 * kArrowHeightFactor * kArrowAspect * step;
+  double const tail = kArrowTailSize * arrowLength;
+  double const head = kArrowHeadSize * arrowLength;
+  m2::PolylineDistanceScanner<double> pointByDist(polyline);
+  for (auto const & arrow : borders)
+  {
+    double const end = arrow.m_endDistance + head;
+    for (double distance = arrow.m_startDistance - tail; distance <= end; distance += step)
+    {
+      m2::PointD point = pointByDist.GetPointByDistance(distance);
+      if (double const side = GetForkSide(forks, distance, fading); side != 0.0)
+        point += (pointByDist.GetPointByDistance(distance + step) - point).Normalize().Ort() * (side * step);
+      m2::PointD pixel = screen.GtoP(point + wrap);
+      auto halfSize = halfWidth;
+      if (screen.isPerspective())
+      {
+        if (screen.IsReverseProjection3d(pixel))
+          continue;
+        // A far arrow is smaller.
+        m2::PointD const edge = screen.PtoP3d(pixel + m2::PointD(halfWidth, 0.0));
+        pixel = screen.PtoP3d(pixel);
+        halfSize = static_cast<float>(edge.Length(pixel));
+      }
+      if (screenRect.IsPointInside(pixel))
+        rects.emplace_back(m2::PointF(pixel), halfSize, halfSize);
+    }
+  }
+  return rects;
+}
 
 RouteRenderer::RouteRenderer(PreviewPointsRequestCallback && previewPointsRequest)
   : m_distanceFromBegin(kInvalidDistance)
@@ -314,6 +364,21 @@ void RouteRenderer::CacheRouteArrows(ScreenBase const & screen, dp::DrapeID subr
     subrouteInfo.m_arrowBorders = std::move(arrowBorders);
     cacheCallback(subrouteInfo.m_subrouteId, subrouteInfo.m_arrowBorders);
   }
+}
+
+std::vector<m2::RectF> RouteRenderer::GetArrowPixelRects(ScreenBase const & screen) const
+{
+  std::vector<m2::RectF> rects;
+  for (auto const & info : m_subroutes)
+  {
+    if (info.m_arrowBorders.empty() || m_hiddenSubroutes.contains(info.m_subrouteId))
+      continue;
+    auto const arrows =
+        df::GetArrowPixelRects(info.m_subroute->m_polyline, info.m_arrowBorders, GetCurrentHalfWidth(info), screen,
+                               info.m_subroute->m_forks, GetFading(screen, info.m_subroute->m_baseDistance));
+    rects.insert(rects.end(), arrows.begin(), arrows.end());
+  }
+  return rects;
 }
 
 void RouteRenderer::UpdatePreview(ScreenBase const & screen)
@@ -467,6 +532,11 @@ dp::Color RouteRenderer::GetArrowMaskColor(RouteType routeType, double baseDista
   return dp::Color::Transparent();
 }
 
+ForkFading RouteRenderer::GetFading(ScreenBase const & screen, double baseDistance) const
+{
+  return GetForkFading(m_followingEnabled, m_distanceFromBegin - baseDistance, GetZoomLevel(screen.GetScale()));
+}
+
 void RouteRenderer::RenderSubroute(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramManager> mng,
                                    SubrouteInfo const & subrouteInfo, size_t subrouteDataIndex,
                                    ScreenBase const & screen, bool trafficShown, FrameValues const & frameValues)
@@ -505,6 +575,8 @@ void RouteRenderer::RenderSubroute(ref_ptr<dp::GraphicsContext> context, ref_ptr
   params.m_color = glsl::ToVec4(df::GetColorConstant(style.m_color));
   params.m_color.a *= subrouteInfo.m_subroute->m_alphaMul;
   params.m_routeParams = glsl::vec4(currentHalfWidth, screenHalfWidth, dist, trafficShown ? 1.0f : 0.0f);
+
+  SetForkFading(GetFading(screen, subrouteInfo.m_subroute->m_baseDistance), params);
 
   // Adjust line color depending on route type and subroute distance. After the first stop point
   // route color is adjusted according to RouteMaskCar, RouteMaskBicycle or RouteMaskPedestrian properties.
@@ -565,6 +637,7 @@ void RouteRenderer::RenderSubrouteArrows(ref_ptr<dp::GraphicsContext> context, r
   params.m_modelView = glsl::make_mat4(adjScreen.GetShapeModelView().m_data);
   auto const arrowHalfWidth = static_cast<float>(currentHalfWidth * kArrowHeightFactor);
   params.m_arrowHalfWidth = arrowHalfWidth;
+  SetForkFading(GetFading(screen, subrouteInfo.m_subroute->m_baseDistance), params);
 
   // Adjust arrow color depending on route type and subroute distance
   params.m_maskColor =
@@ -668,10 +741,8 @@ void RouteRenderer::RenderRoute(ref_ptr<dp::GraphicsContext> context, ref_ptr<gp
 void RouteRenderer::AddSubrouteData(ref_ptr<dp::GraphicsContext> context, drape_ptr<SubrouteData> && subrouteData,
                                     ref_ptr<gpu::ProgramManager> mng)
 {
-  // Drop late-arriving alternatives once navigation has started. UpdateContextDependentResources
-  // (UpdateMapStyle / context recreation) re-issues AddSubroute for every entry currently in
-  // m_subroutes, and on Android the style sync runs before nativeFollowRoute, so the recache
-  // can outrace RemoveAlternativeSubroutes and resurrect alts via the resulting FlushSubroute.
+  // Drop late-arriving alternatives once navigation has started: on Android the style sync runs before
+  // nativeFollowRoute, so its recache can outrace RemoveAlternativeSubroutes.
   if (m_followingEnabled && subrouteData->m_subroute->IsAlternative())
     return;
 
@@ -697,6 +768,10 @@ void RouteRenderer::AddSubrouteData(ref_ptr<dp::GraphicsContext> context, drape_
       {
         return;
       }
+
+      // A subroute added between a style change and its recache is built twice with the same recache id.
+      base::EraseIf(it->m_subrouteData, [&subrouteData](drape_ptr<SubrouteData> const & data)
+      { return data->m_styleIndex == subrouteData->m_styleIndex; });
     }
 
     it->m_subrouteData.push_back(std::move(subrouteData));

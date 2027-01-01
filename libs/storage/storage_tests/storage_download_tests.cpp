@@ -347,6 +347,77 @@ UNIT_CLASS_TEST(StorageDownloadTest, PauseKeepsWhatIsReceived)
   TEST(!Platform::IsFileExistsByFullPath(partial), ());
 }
 
+// A new phone: the empty folder of the maps is cleaned up between the request and its start.
+UNIT_CLASS_TEST(StorageDownloadTest, FolderRemovedBeforeTheStartIsMadeAgain)
+{
+  Storage storage(CountriesJson(), std::make_unique<TestMapFilesDownloader>());
+  InitStorage(storage, [](CountryId const &, LocalFilePtr const) {});
+  auto const dir = PrepareDirToDownloadCountry(storage.GetCurrentDataVersion(), {});
+  bool removed = false;
+  storage.SetStartDownloadingCallback([&]()
+  {
+    std::vector<LocalCountryFile> files;
+    FindAllLocalMapsAndCleanup(storage.GetCurrentDataVersion(), files);
+    removed = !Platform::IsFileExistsByFullPath(dir);
+  });
+  storage.DownloadNode(kWest);
+  TEST(removed, ());
+  TEST_EQUAL(storage.CountryStatusEx(kWest), Status::Downloading, ());
+  storage.CancelDownloadNode(kWest);
+}
+
+// Without a network the map fails and leaves the queue; giving it up then leaves nothing on the disk either.
+UNIT_CLASS_TEST(StorageDownloadTest, CancelAfterAFailureLeavesNoFile)
+{
+  Storage storage(CountriesJson(), std::make_unique<TestMapFilesDownloader>());
+  InitStorage(storage, [](CountryId const &, LocalFilePtr const) { TEST(false, ("Nothing was downloaded")); });
+  TEST(!PrepareDirToDownloadCountry(storage.GetCurrentDataVersion(), {}).empty(), ());
+  auto const blocked = DownloadPath(storage, kWest) + DOWNLOADING_FILE_EXTENSION;
+  TEST_EQUAL(Platform::MkDir(blocked), Platform::ERR_OK, ());
+  storage.DownloadNode(kWest);
+  TEST_EQUAL(storage.CountryStatusEx(kWest), Status::DownloadFailed, ());
+  Platform::RmDir(blocked);
+
+  auto const resume = DownloadPath(storage, kWest) + RESUME_FILE_EXTENSION;
+  for (auto const & file : {blocked, resume})
+    FileWriter(file).Write("partial", 7);
+  storage.CancelDownloadNode(kWest);
+  TEST_EQUAL(storage.CountryStatusEx(kWest), Status::NotDownloaded, ());
+  for (auto const & file : {blocked, resume})
+    TEST(!Platform::IsFileExistsByFullPath(file), (file));
+}
+
+// A leftover folder where the map is written: the download fails at once and says so, it does not stay "downloading".
+UNIT_CLASS_TEST(StorageDownloadTest, UnwritableMapFails)
+{
+  Storage storage(CountriesJson(), std::make_unique<TestMapFilesDownloader>());
+  size_t failures = 0;
+  InitStorage(storage, [](CountryId const &, LocalFilePtr const) { TEST(false, ("Nothing was downloaded")); },
+              [&](CountryId const & countryId)
+  {
+    if (countryId == kWest && storage.CountryStatusEx(countryId) == Status::DownloadFailed)
+      ++failures;
+  });
+  TEST(!PrepareDirToDownloadCountry(storage.GetCurrentDataVersion(), {}).empty(), ());
+  auto const blocked = DownloadPath(storage, kWest) + DOWNLOADING_FILE_EXTENSION;
+  TEST_EQUAL(Platform::MkDir(blocked), Platform::ERR_OK, ());
+  SCOPE_GUARD(removeBlocked, [&]() { Platform::RmDir(blocked); });
+
+  storage.DownloadNode(kWest);
+  TEST(!storage.IsDownloadInProgress(), ());
+  TEST_EQUAL(failures, 1, ());
+  NodeStatuses statuses;
+  storage.GetNodeStatuses(kWest, statuses);
+  TEST_EQUAL(StatusAndError(statuses.m_status, statuses.m_error),
+             StatusAndError(NodeStatus::Error, NodeErrorCode::UnknownError), ());
+
+  // Once the folder is gone, a new attempt is a normal download again.
+  Platform::RmDir(blocked);
+  storage.DownloadNode(kWest);
+  TEST(storage.IsDownloadInProgress(), ());
+  storage.CancelDownloadNode(kWest);
+}
+
 // A list that only changes its version number (261220 to 261223) costs no download.
 UNIT_CLASS_TEST(StorageDownloadTest, UnchangedMapMovesToTheNewVersion)
 {
@@ -402,17 +473,24 @@ UNIT_CLASS_TEST(StorageDownloadTest, UnchangedMapDeletedMeanwhileStaysDeleted)
 
 UNIT_CLASS_TEST(StorageDownloadTest, ValidationFailureCleansUpBeforeLogging)
 {
-  // Inspect the state where Debug logging would abort, for both hash and read errors.
+  // The failure is logged once, as a warning (an error would abort the Debug builds given to testers), after the
+  // ready file is cleaned up, for both hash and read errors.
   static std::string readyPath;
   static bool failureNotified;
   static bool cleanedBeforeError;
   static size_t errors;
+  static size_t warnings;
   auto const oldLogger =
       base::SetLogMessageFn([](base::LogLevel level, base::SrcPoint const & src, std::string const & message)
   {
-    if (level == LERROR)
+    if (level >= LERROR)
     {
       ++errors;
+      return;
+    }
+    if (level == LWARNING && message.find("Integrity check error") != std::string::npos)
+    {
+      ++warnings;
       cleanedBeforeError = failureNotified && !Platform::IsFileExistsByFullPath(readyPath);
       return;
     }
@@ -425,6 +503,7 @@ UNIT_CLASS_TEST(StorageDownloadTest, ValidationFailureCleansUpBeforeLogging)
     failureNotified = false;
     cleanedBeforeError = false;
     errors = 0;
+    warnings = 0;
     Storage storage(CountriesJson(), std::make_unique<TestMapFilesDownloader>());
     InitStorage(storage, [](CountryId const &, LocalFilePtr const) { TEST(false, ("Invalid map was registered")); },
                 [&storage](CountryId const & countryId)
@@ -438,7 +517,8 @@ UNIT_CLASS_TEST(StorageDownloadTest, ValidationFailureCleansUpBeforeLogging)
       TEST(Platform::RemoveFileIfExists(readyPath), ());
     QueueValidation(storage);
     DrainFileAndGui();
-    TEST_EQUAL(errors, 1, (removeFile));
+    TEST_EQUAL(errors, 0, (removeFile));
+    TEST_EQUAL(warnings, 1, (removeFile));
     TEST(cleanedBeforeError, (removeFile));
     TEST(!storage.IsDownloadInProgress(), (removeFile));
   }

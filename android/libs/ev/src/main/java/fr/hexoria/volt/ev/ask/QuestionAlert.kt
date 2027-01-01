@@ -3,7 +3,8 @@ package fr.hexoria.volt.ev.ask
 /**
  * How long the waiting question may cover the map of a car screen (Android Auto, CarPlay). Each question gets one
  * alert: new figures, a new route or a car that connects again do not bring it back once it is closed or timed out.
- * It comes back when the driver answered and is asked again, when it becomes critical, or after a long absence.
+ * It comes back when the driver answered and is asked again, when it becomes critical, after a long absence, or on
+ * another trip.
  * Without an answer the question goes on waiting on the phone and on the car's vehicle screen. Main thread only.
  *
  * @param clock monotonic, in milliseconds.
@@ -36,6 +37,11 @@ class QuestionAlert(private val board: DriverQuestionBoard, private val clock: (
     /** The driver closed the alert of the question [id], or its time is over. */
     fun closed(id: String) {
         shown[id]?.endMs = clock()
+    }
+
+    /** The trip the question [id] was about is over: the same question on the next one is a new one. */
+    fun forget(id: String) {
+        shown.remove(id)
     }
 
     private fun isNew(question: DriverQuestion, last: Shown, now: Long): Boolean =

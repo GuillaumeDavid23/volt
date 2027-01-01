@@ -10,6 +10,7 @@
 #include "terrain/twm_set.hpp"
 
 #include "platform/downloader_utils.hpp"
+#include "platform/http_request.hpp"
 #include "platform/local_country_file_utils.hpp"
 #include "platform/mwm_version.hpp"
 #include "platform/platform.hpp"
@@ -521,6 +522,16 @@ MwmSize Storage::GetRemainingDownloadSize(CountriesVec const & countries, bool w
 {
   auto const maps = GetOverallProgress(countries);
   MwmSize size = GetDownloadSize(countries, withTerrain) + maps.m_bytesTotal - maps.m_bytesDownloaded;
+  auto const subtractSaved = [&size](std::string const & path, MwmSize fileSize)
+  { size -= std::min(size, static_cast<MwmSize>(downloader::GetSavedFileProgress(path, fileSize))); };
+
+  for (auto const & country : CountriesSet(countries.begin(), countries.end()))
+  {
+    // The progress of a running download already includes what it resumed from.
+    auto const it = m_downloadingCountries.find(country);
+    if (it == m_downloadingCountries.end() || it->second.m_progress.m_bytesDownloaded == 0)
+      subtractSaved(GetFileDownloadPath(country, MapFileType::Map), GetCountryFile(country).GetRemoteSize());
+  }
   if (!withTerrain)
     return size;
 
@@ -529,9 +540,15 @@ MwmSize Storage::GetRemainingDownloadSize(CountriesVec const & countries, bool w
     if (auto const * coverage = m_terrainGrid.FindCoverage(country))
       blocks.insert(coverage->begin(), coverage->end());
   for (auto const index : blocks)
-    if (auto const it = m_terrainRequests.find(index);
-        it != m_terrainRequests.end() && it->second.m_state == TerrainRequest::State::Queued)
-      size += m_terrainGrid.GetBlock(index).m_size - it->second.m_bytesDownloaded;
+  {
+    auto const & block = m_terrainGrid.GetBlock(index);
+    auto const it = m_terrainRequests.find(index);
+    bool const isQueued = it != m_terrainRequests.end() && it->second.m_state == TerrainRequest::State::Queued;
+    if (isQueued)
+      size += block.m_size - it->second.m_bytesDownloaded;
+    if (!IsTerrainOnDisk(index) && (!isQueued || it->second.m_bytesDownloaded == 0))
+      subtractSaved(GetTerrainReadyPath(block), block.m_size);
+  }
   return size;
 }
 
@@ -625,6 +642,7 @@ bool Storage::EnqueueTerrain(CountryId const & countryId, CountriesSet & changed
     }
 
     request.m_state = TerrainRequest::State::Queued;
+    request.m_unwritable = false;
     request.m_downloadId = ++m_nextTerrainDownloadId;
     request.m_bytesDownloaded = request.m_lastNotifiedBytes = 0;
 
@@ -893,6 +911,7 @@ void Storage::OnTerrainBlockDownloaded(QueuedCountry const & queuedCountry, down
   {
     LOG(LWARNING, ("Terrain block download failed:", name, status));
     request.m_state = TerrainRequest::State::Failed;
+    request.m_unwritable = status == downloader::DownloadStatus::FileWriteFailed;
     SaveDownloadQueue();
     NotifyTerrainRegions(index);
     OnFinishDownloading();
@@ -1001,6 +1020,21 @@ CountriesSet Storage::GetFailedTerrainRegions() const
   return regions;
 }
 
+CountriesSet Storage::GetRegionsToRetry() const
+{
+  auto regions = m_failedCountries;
+  CountriesSet unwritable = m_unwritableCountries;
+  for (auto const & [index, request] : m_terrainRequests)
+  {
+    if (request.m_state != TerrainRequest::State::Failed)
+      continue;
+    auto & target = request.m_unwritable ? unwritable : regions;
+    target.insert(request.m_owners.begin(), request.m_owners.end());
+  }
+  std::erase_if(regions, [&](CountryId const & id) { return unwritable.contains(id); });
+  return regions;
+}
+
 void Storage::NotifyTerrainRegions(uint32_t index, bool allCoverage /* = false */)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
@@ -1104,6 +1138,7 @@ void Storage::Clear()
   m_justDownloaded.clear();
   m_failedCountries.clear();
   m_deniedCountries.clear();
+  m_unwritableCountries.clear();
   m_localFiles.clear();
   m_localFilesForFakeCountries.clear();
   m_localTerrainFiles.clear();
@@ -1230,6 +1265,15 @@ void Storage::RegisterAllLocalMaps(bool enableDiffs /* = false */)
   FindAllDiffs(m_dataDir, m_notAppliedDiffs);
   // if (enableDiffs)
   //   LoadDiffScheme();
+}
+
+std::vector<platform::CountryFile> Storage::GetLocalMapsOutsideTheList() const
+{
+  std::vector<platform::CountryFile> files;
+  for (auto const & [file, local] : m_localFilesForFakeCountries)
+    if (!IsWorldCountryID(file.GetName()))
+      files.push_back(file);
+  return files;
 }
 
 void Storage::RegisterAllLocalTerrain()
@@ -1999,6 +2043,14 @@ void Storage::OnMapDownloadFinished(CountryId const & countryId, DownloadStatus 
     m_deniedCountries.insert(countryId);
   else
     m_deniedCountries.erase(countryId);
+  if (status == DownloadStatus::FileWriteFailed)
+  {
+    m_unwritableCountries.insert(countryId);
+    // Before the failure is told: the screens wait for the last automatic try to show it.
+    m_downloadingPolicy->GiveUpRetry();
+  }
+  else
+    m_unwritableCountries.erase(countryId);
 
   if (status != DownloadStatus::Completed)
   {
@@ -2758,15 +2810,14 @@ void Storage::OnFinishDownloading()
                 [](auto const & entry) { return entry.second.m_state == TerrainRequest::State::Landed; });
 
   // The failed maps and terrain blocks share one auto-retry and its budget.
-  auto failed = m_failedCountries;
-  auto const failedTerrain = GetFailedTerrainRegions();
-  failed.insert(failedTerrain.begin(), failedTerrain.end());
-  m_downloadingPolicy->ScheduleRetry(failed, [this](CountriesSet const & needReload)
+  m_downloadingPolicy->ScheduleRetry(GetRegionsToRetry(), [this](CountriesSet const & needReload)
   {
     for (auto const & country : needReload)
       if (m_failedCountries.contains(country))
         DownloadNode(country, m_diffsDataSource->HasDiffFor(country), false /* withTerrain */);
-    DownloadTerrain(GetFailedTerrainRegions());
+    auto terrain = GetFailedTerrainRegions();
+    std::erase_if(terrain, [&](CountryId const & id) { return !needReload.contains(id); });
+    DownloadTerrain(terrain);
   });
 }
 
@@ -2804,6 +2855,9 @@ StatusAndError Storage::GetNodeStatusInfo(CountryTree::Node const & node,
     StatusAndError statusAndError = ParseStatus(status);
     if (status == Status::DownloadFailed && m_deniedCountries.contains(countryId))
       statusAndError.error = NodeErrorCode::AccessDenied;
+    // Not a connection problem: the user must free the phone's storage or reinstall, retrying will not help.
+    if (status == Status::DownloadFailed && m_unwritableCountries.contains(countryId))
+      statusAndError.error = NodeErrorCode::UnknownError;
     if (isDisputedTerritoriesCounted && IsDisputed(node))
       disputedTerritories.push_back(std::make_pair(countryId, statusAndError.status));
     return statusAndError;
@@ -3095,15 +3149,13 @@ void Storage::CancelDownloadNode(CountryId const & countryId, bool withTerrain /
 
   ForEachInSubtree(countryId, [&](CountryId const & descendantId, bool /* groupNode */)
   {
-    auto needNotify = false;
-    if (setQueue.count(descendantId) != 0 || m_downloadingCountries.contains(descendantId))
-      needNotify = DeleteCountryFilesFromDownloader(descendantId);
-
-    if (m_failedCountries.erase(descendantId) != 0)
-      needNotify = true;
-
-    if (needNotify)
+    // VoltNav: a failed map left the queue, but what it received is still on the disk.
+    bool const failed = m_failedCountries.erase(descendantId) != 0;
+    if (failed || setQueue.count(descendantId) != 0 || m_downloadingCountries.contains(descendantId))
+    {
+      DeleteCountryFilesFromDownloader(descendantId);
       NotifyStatusChangedForHierarchy(descendantId);
+    }
   });
   // A map-only (routing) cancel keeps the terrain of the installed maps, but a map that will
   // not be installed has no use for its terrain requests.

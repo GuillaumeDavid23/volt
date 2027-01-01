@@ -97,6 +97,37 @@ class TrafficEngineTest {
     }
 
     @Test
+    fun mapShieldsWithTheirNetworkGiveTheRoadNumbers() {
+        assertEquals(setOf("A13", "E5"), TrafficMatcher.normaliseRefs("FR:A-road/A 13;e-road/E 05"))
+        assertEquals(setOf("N22"), TrafficMatcher.normaliseRefs("FR:N-road/N 22"))
+    }
+
+    @Test
+    fun followsTheEventRoadRatherThanAShorterStreet() {
+        // The A13 bulges north between x = 500 and 1500; a one-way street cuts straight across (Paris, 12/2026).
+        val g = FakeRoadGraph()
+        val bulge = arrayOf(at(0.0, 0.0), at(500.0, 0.0), at(1000.0, 400.0), at(1500.0, 0.0), at(2000.0, 0.0))
+        val a13 = g.road("A 13", true, *bulge)
+        g.road("D 103", true, at(500.0, 0.0), at(1500.0, 0.0))
+        val location = TrafficLocation(listOf(at(250.0, 3.0), at(1750.0, 3.0)), "A13", EventDirection.ALONG)
+        val r = TrafficMatcher(g).match(location) as MatchResult.Matched
+        assertEquals(MatchConfidence.HIGH, r.confidence)
+        assertEquals(g.keys(a13, true), r.edges)
+    }
+
+    @Test
+    fun anchorsOnTheRoadBeforeItsSlipRoads() {
+        // One-way slip roads of the N22 run nearer the event point than the two-way N22 itself.
+        val g = FakeRoadGraph()
+        val n22 = g.road("N 22", false, at(0.0, 0.0), at(300.0, 0.0), at(1000.0, 0.0), at(2000.0, 0.0))
+        g.road("N 22", true, at(0.0, 6.0), at(100.0, 6.0), at(200.0, 6.0), at(300.0, 0.0), isLink = true)
+        val location = TrafficLocation(listOf(at(100.0, 4.0), at(1900.0, 4.0)), "N22", EventDirection.BOTH)
+        val r = TrafficMatcher(g).match(location) as MatchResult.Matched
+        assertEquals(MatchConfidence.HIGH, r.confidence)
+        assertEquals(g.keys(n22, true) + g.keys(n22, false), r.edges)
+    }
+
+    @Test
     fun neverFallsBackToAParallelRoad() {
         assertEquals(
             MatchResult.Unmatched(UnmatchedReason.ROAD_REF_MISMATCH),
@@ -392,10 +423,12 @@ class TrafficEngineTest {
         var notModified = false
         var override: HttpResponse? = null
         val etags = ArrayList<String?>()
+        val urls = ArrayList<String>()
 
         override fun get(url: String, etag: String?, maxBytes: Int): HttpResponse {
             if (offline) throw IOException("offline")
             etags += etag
+            urls += url
             override?.let { return it }
             if (notModified && etag != null) return HttpResponse(HttpResponse.NOT_MODIFIED, null, etag)
             val name = when {
@@ -432,6 +465,17 @@ class TrafficEngineTest {
         assertEquals(t0, times.changedAtMs)
         assertEquals(FreshnessPolicy.Age.STALE, FreshnessPolicy().eventsAge(times.referenceMs, later))
         assertTrue(http.etags.contains("\"datex2_situations_sample.xml\""))
+    }
+
+    @Test
+    fun aSpeedsOnlyProviderNeverAsksForTheEvents() {
+        val http = FakeHttp()
+        val update = BisonFuteDirProvider(eventsUrl = null).refresh(http, InMemoryTrafficStore(), t0)
+        assertTrue(update.snapshot!!.events.isEmpty())
+        assertNull(update.snapshot!!.eventsFeed)
+        assertFalse(update.snapshot!!.speeds.isEmpty())
+        assertEquals(setOf("MB631.B8"), update.speedLocations.keys)
+        assertTrue(http.urls.none { it.endsWith("content.xml") })
     }
 
     @Test

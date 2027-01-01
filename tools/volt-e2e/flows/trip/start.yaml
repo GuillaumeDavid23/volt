@@ -1,0 +1,107 @@
+# From the home screen to the guidance towards DEST.
+# EAT=yes: with a stop to eat on the way.
+appId: fr.hexoria.volt.debug
+env:
+  EAT: ${EAT || ""}
+name: Search the destination, choose a route, start
+tags: [reroute]
+---
+- runFlow: routes.yaml
+# Another route is chosen, then the first one again: the drive that follows needs its motorway exits.
+# The smart planner: its cards are in the folded sheet.
+- runFlow:
+    when:
+      visible:
+        id: volt_smart_card_role
+        index: 1
+    file: ../sub/smart-pick.yaml
+- runFlow:
+    when:
+      visible: ^(Comparer les|Compare the) [0-9]+ .*
+    commands:
+      - tapOn: ^(Comparer les|Compare the) [0-9]+ .*
+      - waitForAnimationToEnd
+      - takeScreenshot: 14-routes-compared
+      # A car without a charging plan: the total above the cards is the route guidance would follow
+      # (duration and distance; the arrival time moves by itself).
+      - runFlow:
+          when:
+            visible:
+              id: volt_plan_total
+          commands:
+            - copyTextFrom:
+                id: volt_plan_total
+            - evalScript: ${output.firstTotal = maestro.copiedText.split('km')[0]}
+      - tapOn:
+          id: volt_trip_alt_title
+          index: 1
+      # A longer route may bring the questions of a long trip.
+      - extendedWaitUntil:
+          visible:
+            id: (.*:id/)?(start|volt_quick_skip)
+          timeout: 60000
+      - waitForAnimationToEnd
+      - runFlow: ../sub/questions.yaml
+      - extendedWaitUntil:
+          visible:
+            id: start
+            enabled: true
+          timeout: 60000
+      - waitForAnimationToEnd
+      - takeScreenshot: 14-other-route-chosen
+      - runFlow:
+          when:
+            true: ${output.firstTotal != null}
+          commands:
+            - copyTextFrom:
+                id: volt_plan_total
+            - assertTrue: ${maestro.copiedText.split('km')[0] != output.firstTotal}
+      # PICK=B: the trip goes on with the other route.
+      - runFlow:
+          when:
+            true: ${PICK != 'B'}
+          commands:
+            - runFlow:
+                when:
+                  notVisible:
+                    id: volt_trip_alt_title
+                commands:
+                  - tapOn:
+                      text: ^(Comparer les|Compare the) [0-9]+ .*
+                      optional: true
+                  - waitForAnimationToEnd
+            - tapOn:
+                id: volt_trip_alt_title
+                index: 0
+- extendedWaitUntil:
+    visible:
+      id: start
+      enabled: true
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: 14-route-chosen
+- runFlow:
+    when:
+      true: ${EAT == "yes"}
+    file: ../scenarios/meal-stop.yaml
+- repeat:
+    while:
+      notVisible:
+        id: nav_bottom_frame
+    times: 4
+    commands:
+      - tapOn:
+          id: start
+          optional: true
+      - waitForAnimationToEnd
+      # First navigation only: the road safety notice, then the notifications of the guidance.
+      - tapOn:
+          text: ^(Accepter|Accept)$
+          optional: true
+      - tapOn:
+          id: .*permission_allow_button
+          optional: true
+      - waitForAnimationToEnd
+- assertVisible:
+    id: nav_bottom_frame
+- takeScreenshot: 15-guidance

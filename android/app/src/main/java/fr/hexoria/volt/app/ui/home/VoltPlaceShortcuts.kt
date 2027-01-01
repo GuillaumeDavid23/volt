@@ -38,8 +38,8 @@ object VoltPlaceShortcuts {
     }
 
     /**
-     * Straight-line distance from the last known position, said as such, or the place name when the position is
-     * unknown. Never a driving time or distance: the home sheet has not computed any route.
+     * Approximate distance (a straight line) from the last known position, or the place name when the
+     * position is unknown. Never a driving time or distance: the home sheet has not computed any route.
      */
     fun subtitle(context: Context, place: PlaceShortcut?): String {
         if (place == null) return context.getString(R.string.volt_home_place_set_address)
@@ -71,13 +71,15 @@ object VoltPlaceShortcuts {
     /** Route from the current position; from another screen, the map opens first. */
     fun routeTo(activity: Activity, place: PlaceShortcut) {
         if (activity is MwmActivity) {
-            activity.startLocationToPoint(
-                MapObject.createMapObject(MapObject.API_POINT, place.name, "", place.lat, place.lon),
-            )
+            activity.startLocationToPoint(destination(activity, place))
         } else {
             activity.startActivity(mapIntent(activity).putExtra(EXTRA_ROUTE_TO, place.kind.key))
         }
     }
+
+    /** Named « Domicile » or « Travail »: the name kept is an address, or a date when there was none. */
+    internal fun destination(context: Context, place: PlaceShortcut): MapObject =
+        MapObject.createMapObject(MapObject.API_POINT, title(context, place.kind), "", place.lat, place.lon)
 
     /** Requests of My places to the map. Returns true when the intent was one of them. */
     @JvmStatic
@@ -228,10 +230,8 @@ object VoltPlaceShortcuts {
     }
 
     private fun avoid(context: Context, name: String, lat: Double, lon: Double) {
-        VoltAvoidAreas.addCircle(lat, lon, AVOID_RADIUS_M, name, strict = true, expiresAtMs = null)
-        var text = context.getString(R.string.volt_place_avoid_added, name)
-        if (!VoltAvoidAreas.isEngineOn()) text += "\n" + context.getString(R.string.volt_place_avoid_engine_off)
-        Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+        VoltAvoidAreas.addCircle(lat, lon, AVOID_RADIUS_M, name, strict = true, expiresAtMs = null) ?: return
+        Toast.makeText(context, context.getString(R.string.volt_place_avoid_added, name), Toast.LENGTH_LONG).show()
     }
 
     private const val AVOID_RADIUS_M = 1000.0

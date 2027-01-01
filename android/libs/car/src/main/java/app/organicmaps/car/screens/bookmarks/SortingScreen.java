@@ -5,6 +5,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
 import androidx.car.app.CarContext;
 import androidx.car.app.model.Action;
+import androidx.car.app.model.CarColor;
 import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.Header;
 import androidx.car.app.model.ItemList;
@@ -12,10 +13,10 @@ import androidx.car.app.model.ListTemplate;
 import androidx.car.app.model.Row;
 import androidx.car.app.model.Template;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
-import androidx.core.graphics.drawable.IconCompat;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
 import app.organicmaps.car.util.UiHelpers;
+import app.organicmaps.car.util.VoltCarIcons;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.bookmarks.data.BookmarkCategory;
 import app.organicmaps.sdk.car.renderer.Renderer;
@@ -44,10 +45,8 @@ class SortingScreen extends BaseMapScreen
                        @NonNull Renderer surfaceRenderer, @NonNull BookmarkCategory bookmarkCategory)
   {
     super(carContext, organicMapsContext, surfaceRenderer);
-    mRadioButtonIcon =
-        new CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_radio_button_unchecked)).build();
-    mRadioButtonSelectedIcon =
-        new CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_radio_button_checked)).build();
+    mRadioButtonIcon = VoltCarIcons.tinted(carContext, R.drawable.ic_radio_button_unchecked, CarColor.DEFAULT);
+    mRadioButtonSelectedIcon = VoltCarIcons.tinted(carContext, R.drawable.ic_radio_button_checked, CarColor.DEFAULT);
 
     mBookmarkCategory = bookmarkCategory;
     mLastSortingType = mNewSortingType = getLastSortingType();
@@ -102,10 +101,10 @@ class SortingScreen extends BaseMapScreen
       final Row.Builder rowBuilder = new Row.Builder();
       rowBuilder.setTitle(getCarContext().getString(sortingTypeToStringRes(type)));
       if (type == lastSortingType)
-        rowBuilder.setImage(mRadioButtonSelectedIcon);
+        rowBuilder.setImage(mRadioButtonSelectedIcon, Row.IMAGE_TYPE_ICON);
       else
       {
-        rowBuilder.setImage(mRadioButtonIcon);
+        rowBuilder.setImage(mRadioButtonIcon, Row.IMAGE_TYPE_ICON);
         rowBuilder.setOnClickListener(() -> {
           if (type == DEFAULT_SORTING_TYPE)
             mBookmarkCategory.resetLastSortingType();

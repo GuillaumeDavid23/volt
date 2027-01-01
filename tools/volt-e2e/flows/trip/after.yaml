@@ -1,0 +1,26 @@
+# Arrived: the place reached stays on the map, and the home screen is one step back. No trip to resume any more.
+appId: fr.hexoria.volt.debug
+name: After the arrival
+tags: [reroute]
+---
+- assertNotVisible:
+    id: nav_bottom_frame
+- takeScreenshot: 30-arrived
+- repeat:
+    while:
+      notVisible:
+        id: volt_home_search
+    times: 3
+    commands:
+      - back
+- assertVisible:
+    id: volt_home_search
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: volt_home_search
+    timeout: 90000
+- assertNotVisible:
+    id: volt_resume_yes

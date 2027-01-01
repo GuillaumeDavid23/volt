@@ -45,7 +45,7 @@ public final class UiHelpers
     final CarIcon iconMinus = new CarIcon.Builder(IconCompat.createWithResource(context, R.drawable.ic_minus)).build();
 
     final Action panAction = new Action.Builder(Action.PAN).build();
-    final Action location = createLocationButton(context, locationHelper);
+    final Action location = createLocationButton(context, surfaceRenderer, locationHelper);
     final Action zoomIn = new Action.Builder().setIcon(iconPlus).setOnClickListener(surfaceRenderer::onZoomIn).build();
     final Action zoomOut =
         new Action.Builder().setIcon(iconMinus).setOnClickListener(surfaceRenderer::onZoomOut).build();
@@ -122,8 +122,7 @@ public final class UiHelpers
       return null;
 
     final Row.Builder builder = new Row.Builder();
-    builder.setImage(
-        new CarIcon.Builder(IconCompat.createWithResource(context, R.drawable.ic_operating_hours)).build());
+    VoltCarIcons.setIcon(builder, context, R.drawable.ic_volt_car_clock);
 
     if (isEmptyTT)
       builder.setTitle(ohStr);
@@ -173,7 +172,8 @@ public final class UiHelpers
   }
 
   @NonNull
-  private static Action createLocationButton(@NonNull CarContext context, @NonNull LocationHelper locationHelper)
+  private static Action createLocationButton(@NonNull CarContext context, @NonNull Renderer surfaceRenderer,
+                                             @NonNull LocationHelper locationHelper)
   {
     final Action.Builder builder = new Action.Builder();
     final int locationMode = Map.isEngineCreated() ? LocationState.getMode() : LocationState.NOT_FOLLOW_NO_POSITION;
@@ -204,6 +204,7 @@ public final class UiHelpers
     builder.setIcon(icon);
     builder.setOnClickListener(() -> {
       LocationState.nativeSwitchToNextMode();
+      surfaceRenderer.onMapMoved();
       if (!locationHelper.isActive() && LocationUtils.checkFineLocationPermission(context))
         locationHelper.start();
     });

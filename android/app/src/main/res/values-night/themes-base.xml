@@ -18,7 +18,7 @@
     <item name="android:colorBackgroundCacheHint">@null</item>
     <item name="android:windowActionBarOverlay">true</item>
     <item name="clickableBackground">?selectableItemBackground</item>
-    <item name="android:statusBarColor">?colorPrimary</item>
+    <item name="android:statusBarColor">?windowBackgroundForced</item>
     <item name="android:windowTranslucentNavigation">false</item>
 
     <item name="alertDialogTheme">@style/MwmTheme.AlertDialog</item>
@@ -27,8 +27,10 @@
     <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.App.LargeComponent</item>
     <item name="windowBackgroundForced">@color/bg_window</item>
     <item name="cardBackground">@color/bg_cards</item>
+    <!-- Volt: Material whitens raised surfaces at night, so panels turned grey beside our navy sheets. -->
+    <item name="elevationOverlayEnabled">false</item>
     <item name="searchToolbarTextAppearance">@style/MwmTextAppearance.Toolbar.Search</item>
-    <item name="searchToolbarEndIconTint">@android:color/white</item>
+    <item name="searchToolbarEndIconTint">?android:textColorSecondary</item>
     <item name="titleDialogTheme">@color/white_primary</item>
     <item name="textDialogTheme">@color/white_secondary</item>
     <item name="fullscreenDialogTheme">@style/MwmTheme.DialogFragment.Fullscreen</item>
@@ -143,7 +145,9 @@
     <item name="materialButtonStyle">@style/Volt.Button</item>
     <item name="materialButtonOutlinedStyle">@style/Volt.Button.Outlined</item>
     <item name="borderlessButtonStyle">@style/Volt.Button.Text</item>
+    <item name="checkboxStyle">@style/Volt.CheckBox</item>
     <item name="switchStyle">@style/Volt.Switch</item>
     <item name="preferenceTheme">@style/Volt.PreferenceTheme</item>
+    <item name="android:windowAnimationStyle">@style/Volt.Motion.Screen</item>
   </style>
 </resources>

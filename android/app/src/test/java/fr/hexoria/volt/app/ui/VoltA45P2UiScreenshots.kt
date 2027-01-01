@@ -69,7 +69,6 @@ class VoltA45P2UiScreenshots {
             R.layout.map_buttons_bookmarks,
             R.layout.map_buttons_menu,
             R.layout.map_buttons_help,
-            R.layout.map_status_track_recording,
         ).map { inflater.inflate(it, row1, false) }
         // Same calls as MyPositionButton.update, which needs the engine.
         listOf(LocationState.NOT_FOLLOW to singles[1], LocationState.FOLLOW to singles[2]).forEach { (mode, v) ->
@@ -266,7 +265,7 @@ class VoltA45P2UiScreenshots {
                 assertTrue(
                     "$name: '${v.text}' wider than its view",
                     (0 until layout.lineCount).all {
-                        layout.getLineWidth(it) <= room + 1
+                        layout.getLineMax(it) <= room + 1
                     },
                 )
                 assertTrue(

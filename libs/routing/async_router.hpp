@@ -9,6 +9,7 @@
 
 #include "base/thread.hpp"
 
+#include <atomic>
 #include <condition_variable>
 #include <memory>
 #include <mutex>
@@ -58,9 +59,22 @@ public:
   void SetGuidesTracks(GuidesTracks && guides);
   /// Interrupt routing and clear buffers
   void ClearState();
+  /// The same before another build, see IRouter::RetireRoute.
+  void RetireRoute(bool driven);
   /// Forward to the underlying IRouter. See IRouter::SwapAltRouteToActive.
   /// Refuses pending/running calculations and result IDs that do not match the cached adjustment state.
-  bool SwapAltRouteToActive(uint64_t routesId);
+  bool SwapAltRouteToActive(uint64_t routesId, size_t idx);
+
+  /// VoltNav: with a callback, a build that needs alternatives returns the active route first, then computes the
+  /// others and passes them to |callback| on the GUI thread (only them, to append; possibly none), unless a new
+  /// request or CancelAlternatives() stopped it. Found but not passed yet when a new request came, they are passed
+  /// after the route of the next request of the same trip. The router must support it (IRouter::SetDeferAlternatives).
+  using AlternativesCallback = std::function<void(std::shared_ptr<RoutesResult>)>;
+  void SetAlternativesCallback(AlternativesCallback callback);
+  /// Stops the alternatives of the last build if they are being computed (the driver started it).
+  void CancelAlternatives();
+  /// See IRouter::SelectTripVariant. Refused while a build runs or is asked.
+  bool SelectTripVariant(uint64_t tripId, size_t idx);
 
   bool FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
                                    EdgeProj & proj);
@@ -74,6 +88,13 @@ private:
   void ResetDelegate();
   static void LogCode(RouterResultCode code, double const elapsedSec);
 
+  /// Alternatives found, and whether the GUI thread passed them to the callback.
+  struct FoundAlternatives
+  {
+    std::shared_ptr<RoutesResult> m_result;
+    std::atomic<bool> m_delivered = false;
+  };
+
   /// Blocks callbacks when routing has been cancelled
   class RouterDelegateProxy : public std::enable_shared_from_this<RouterDelegateProxy>
   {
@@ -86,6 +107,7 @@ private:
     void OnReady(std::shared_ptr<RoutesResult> result, RouterResultCode resultCode);
     void OnNeedMoreMaps(uint64_t routeId, std::set<std::string> const & absentCounties);
     void OnRemoveRoute(RouterResultCode resultCode);
+    void OnAlternatives(AlternativesCallback const & callback, std::shared_ptr<FoundAlternatives> const & found);
     void Cancel();
 
     RouterDelegate const & GetDelegate() const { return m_delegate; }
@@ -117,13 +139,24 @@ private:
 
   /// Current request parameters
   bool m_clearState = false;
+  // The state to clear is only the route's (RetireRoute).
+  bool m_keepTrip = false;
+  // The retired route was being followed.
+  bool m_drivenTrip = false;
+  AlternativesCallback m_alternativesCallback;
+  // Id of the build whose alternatives are being computed, 0 = none.
+  uint64_t m_alternativesRouteId = 0;
+  static void Deliver(std::shared_ptr<RouterDelegateProxy> const & delegateProxy, AlternativesCallback const & callback,
+                      std::shared_ptr<FoundAlternatives> const & found);
+  std::shared_ptr<FoundAlternatives> m_foundAlternatives;
   Checkpoints m_checkpoints;
   GuidesTracks m_guides;
 
   m2::PointD m_startDirection = m2::PointD::Zero();
   bool m_adjustToPrevRoute = false;
   bool m_needAlternatives = true;
-  /// True while the routing thread has exclusive ownership of the router for a calculation request.
+  /// True while the routing thread has exclusive ownership of the router for a calculation request, its deferred
+  /// alternatives included.
   bool m_isCalculating = false;
   /// Id of the valid result represented by the router's adjustment caches. Requests and state
   /// clearing invalidate it immediately; only successful completion can publish a nonzero id.

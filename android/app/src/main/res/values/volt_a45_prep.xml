@@ -2,17 +2,35 @@
 <!-- Alpha 4.5 (A3 hybrid): preparation, comparison, timeline and charging screens. -->
 <resources>
   <!-- Preparation -->
-  <string name="volt_prep_km_arrival">%1$d km · arr. %2$s</string>
-  <string name="volt_prep_compare">Compare · %1$d</string>
-  <string name="volt_prep_charge_time">%1$s of charging</string>
+  <string name="volt_prep_km_arrival">%1$s km · arr. %2$s</string>
+  <string name="volt_prep_charge_time">%1$s stopped</string>
   <string name="volt_prep_departure">departure</string>
+  <string name="volt_prep_departure_origin">departure: %1$s</string>
   <string name="volt_prep_arrival">arrival</string>
   <string name="volt_prep_first_charge">First charge · %1$s</string>
   <string name="volt_prep_soc_range">%1$d → %2$d %%</string>
-  <string name="volt_prep_direct">%1$d %% → %2$d %% on arrival</string>
+  <string name="volt_prep_only_charge">Charge · %1$s</string>
   <string name="volt_prep_open">Details</string>
+  <plurals name="volt_prep_options_on">
+    <item quantity="one">%1$d on</item>
+    <item quantity="other">%1$d on</item>
+  </plurals>
+  <string name="volt_prep_add_stop">Add a stop</string>
+  <string name="volt_prep_save">Save trip</string>
   <string name="volt_prep_direct_none">No charging needed</string>
-  <string name="volt_prep_timeline_link">See the full timeline</string>
+  <!-- Departure time -->
+  <string name="volt_departure_now">Leaving now</string>
+  <string name="volt_departure_at">Leaving %1$s</string>
+  <string name="volt_departure_today">Today</string>
+  <string name="volt_departure_tomorrow">Tomorrow</string>
+  <!-- "tomorrow at 08:00", "Wed, Dec 30 at 08:00" -->
+  <string name="volt_departure_day_time">%1$s at %2$s</string>
+  <string name="volt_departure_title">Departure time</string>
+  <string name="volt_departure_note">Arrival, weather, charger hours and streets closed at certain hours follow this time. Current traffic and faults do not count for a later departure.</string>
+  <string name="volt_departure_battery">The battery level stays the one of today: correct it if the car drives or charges until then.</string>
+  <string name="volt_departure_past">This time has already gone by.</string>
+  <string name="volt_departure_leave_now">Leave now</string>
+  <string name="volt_departure_start_now">Leaving now: the trip is worked out again for this time. Tap “Start” once it is ready.</string>
   <!-- Comparison -->
   <string name="volt_prep_cell_arrival">Arrival</string>
   <string name="volt_prep_cell_charges">Charges</string>
@@ -24,8 +42,8 @@
   <string name="volt_prep_charging">Charging</string>
   <string name="volt_prep_time_left">Time left</string>
   <string name="volt_prep_time_left_estimate">Time left · estimate</string>
-  <string name="volt_prep_time_min">≈ %1$d min</string>
-  <string name="volt_prep_time_hours">≈ %1$d h %2$02d</string>
+  <string name="volt_prep_time_min">%1$d min</string>
+  <string name="volt_prep_time_hours">%1$d h %2$02d</string>
   <string name="volt_prep_reached_measured">Target reached</string>
   <string name="volt_prep_reached_estimate">Target probably reached</string>
   <string name="volt_prep_level_now">Level now</string>
@@ -33,4 +51,40 @@
   <string name="volt_prep_departure_estimated">Estimated departure</string>
   <string name="volt_prep_basis_measured">Level measured by the OBD2 adapter</string>
   <string name="volt_prep_update_level">Update the level</string>
+  <string name="volt_quick_before">Before you leave</string>
+  <string name="volt_quick_skip">Skip</string>
+  <string name="volt_quick_level">Your battery when leaving?</string>
+  <string name="volt_quick_level_hint">The level the car shows.</string>
+  <string name="volt_quick_fuel">What does the gauge show?</string>
+  <string name="volt_quick_fuel_hint">To know where to fill up.</string>
+  <string name="volt_quick_departure">When are you leaving?</string>
+  <string name="volt_quick_departure_hint">Arrival, weather and opening hours follow it.</string>
+  <string name="volt_quick_departure_now">Now</string>
+  <string name="volt_quick_departure_later">Later</string>
+  <string name="volt_quick_meal">A meal break on the way?</string>
+  <string name="volt_quick_meal_hint">Pick what suits you. VoltNav looks for food along the way, next to a charger if you charge.</string>
+  <string name="volt_quick_arrival_hint">VoltNav counts on it for the charge on the way and for the way back.</string>
+  <string name="volt_quick_way_back_hint">The battery would be too low on arrival to drive back without charging. VoltNav can plan more charge on the way.</string>
+  <string name="volt_quick_after">What will you do with the car there?</string>
+  <string name="volt_quick_after_hint">VoltNav keeps enough battery for what follows. For drives there it counts 40 km by default, which you can change in “Details”.</string>
+  <string name="volt_quick_after_drives">Drive around, then go back</string>
+  <string name="volt_quick_after_parked">Leave it parked, then go back</string>
+  <string name="volt_quick_after_stays">No drive back</string>
+  <string name="volt_quick_changed">The planned charge changes</string>
+  <string name="volt_quick_changed_text">With your answers, VoltNav plans: %1$s.\nBefore: %2$s.</string>
+  <string name="volt_quick_changed_ok">Got it</string>
+  <string name="volt_quick_changed_none">no charge</string>
+  <string name="volt_quick_wait">Preparing your trip…</string>
+  <!-- Advice of the preparation: "110 km/h", "4 min" -->
+  <plurals name="volt_advice_slower">
+    <item quantity="one">At %2$s at most, one charge less and %3$s saved (estimate)</item>
+    <item quantity="other">At %2$s at most, %1$d charges less and %3$s saved (estimate)</item>
+  </plurals>
+  <plurals name="volt_advice_slower_same">
+    <item quantity="one">At %2$s at most, one charge less without arriving later (estimate)</item>
+    <item quantity="other">At %2$s at most, %1$d charges less without arriving later (estimate)</item>
+  </plurals>
+  <string name="volt_advice_backup">Fallback: %1$s, %2$s after · arrival %3$d %%</string>
+  <string name="volt_advice_no_backup">Fallback: no other known charger within reach further on</string>
+  <string name="volt_advice_kmh">%1$d\u00A0km/h</string>
 </resources>

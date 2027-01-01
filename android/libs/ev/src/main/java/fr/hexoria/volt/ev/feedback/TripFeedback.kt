@@ -1,6 +1,6 @@
 package fr.hexoria.volt.ev.feedback
 
-import fr.hexoria.volt.ev.routing.MiniJson
+import fr.hexoria.volt.ev.voice.natural.MiniJson
 import java.util.Locale
 
 /** How the trip went, in the driver's words (A3-12). */
@@ -50,7 +50,7 @@ object TripFeedbackFile {
     /** Null for a line that is not a feedback (truncated write, other version): the others still load. */
     @JvmStatic
     fun parse(line: String): TripFeedback? = runCatching {
-        val m = MiniJson.parse(line) as Map<*, *>
+        val m = MiniJson.parseDoubles(line) as Map<*, *>
         TripFeedback(
             timeMs = (m["t"] as Double).toLong(),
             durationMin = (m["min"] as Double).toInt(),

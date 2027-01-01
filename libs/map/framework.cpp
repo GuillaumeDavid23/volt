@@ -41,6 +41,7 @@
 #include "indexer/feature_source.hpp"
 #include "indexer/feature_utils.hpp"
 #include "indexer/feature_visibility.hpp"
+#include "indexer/ftypes_matcher.hpp"
 #include "indexer/map_style_reader.hpp"
 #include "indexer/scales.hpp"
 #include "indexer/transliteration_loader.hpp"
@@ -493,8 +494,10 @@ void Framework::ShowNode(storage::CountryId const & countryId)
 
 void Framework::OnCountryFileDownloaded(storage::CountryId const &, storage::LocalFilePtr const localFile)
 {
-  // Soft reset to signal that mwm file may be out of date in routing caches.
-  m_routingManager.ResetRoutingSession();
+  // Soft reset to signal that mwm file may be out of date in routing caches. Volt: they hold nothing of a map that was
+  // not there, and maps arriving one after another would never let a calculation finish.
+  bool const outdatesRouting = !localFile || m_featuresFetcher.IsLoaded(localFile->GetCountryName());
+  bool const rebuildRoute = outdatesRouting && m_routingManager.ReleaseMaps();
 
   m2::RectD rect = mercator::Bounds::FullRect();
 
@@ -505,6 +508,9 @@ void Framework::OnCountryFileDownloaded(storage::CountryId const &, storage::Loc
     if (id.IsAlive())
       rect = id.GetInfo()->m_bordersRect;
   }
+
+  if (rebuildRoute)
+    m_routingManager.RebuildAfterMapChange();
 
   m_trafficManager.Invalidate();
   m_transitManager.Invalidate();
@@ -519,7 +525,7 @@ void Framework::OnCountryFileDownloaded(storage::CountryId const &, storage::Loc
 bool Framework::OnCountryFileDelete(storage::CountryId const & countryId, storage::LocalFilePtr const localFile)
 {
   // Soft reset to signal that mwm file may be out of date in routing caches.
-  m_routingManager.ResetRoutingSession();
+  bool const rebuildRoute = m_routingManager.ReleaseMaps();
 
   if (countryId == m_lastReportedCountry)
     m_lastReportedCountry = kInvalidCountryId;
@@ -535,6 +541,9 @@ bool Framework::OnCountryFileDelete(storage::CountryId const & countryId, storag
     m_featuresFetcher.DeregisterMap(platform::CountryFile(countryId));
     deferredDelete = true;
   }
+
+  if (rebuildRoute)
+    m_routingManager.RebuildAfterMapChange();
 
   InvalidateRect(rect);
   // Recomputed on the next viewport change, when the map is already gone.
@@ -799,6 +808,18 @@ bool Framework::FillUserMarkInfo(UserMark const * mark, place_page::Info & outIn
     auto const & event = static_cast<TrafficEventMark const *>(mark)->GetEvent();
     outInfo.SetCustomNames(event.m_title, event.m_subtitle);
     outInfo.SetMercator(event.m_position);
+    break;
+  }
+  case UserMark::Type::VOLT_CHARGER:
+  {
+    auto const & charger = static_cast<VoltChargerMark const *>(mark)->GetCharger();
+    // The charger of the map at the same place, if any, gives its details; the card of the app follows.
+    static ftypes::BaseCheckerEx const isCharger({{"amenity", "charging_station"}});
+    GetSelectionProcessor().FillPointInfo(outInfo, charger.m_position, {} /* customTitle */,
+                                          [](FeatureType & ft) { return isCharger(ft); });
+    if (!outInfo.IsFeature())
+      outInfo.SetCustomNames(charger.m_title, charger.m_subtitle);
+    outInfo.SetMercator(charger.m_position);
     break;
   }
   case UserMark::Type::TRACK_INFO:
@@ -1091,6 +1112,16 @@ void Framework::SetTrafficEvents(std::vector<TrafficEvent> && events)
     session.CreateUserMark<TrafficEventMark>(event.m_position)->SetEvent(std::move(event));
 }
 
+void Framework::SetVoltChargers(std::vector<VoltCharger> && chargers)
+{
+  m_routingManager.SetAppDrawsChargers(!chargers.empty());
+  auto session = GetBookmarkManager().GetEditSession();
+  session.ClearGroup(UserMark::Type::VOLT_CHARGER);
+  session.SetIsVisible(UserMark::Type::VOLT_CHARGER, true);
+  for (auto & charger : chargers)
+    session.CreateUserMark<VoltChargerMark>(charger.m_position)->SetCharger(std::move(charger));
+}
+
 void Framework::FillRoadTypeMarkInfo(RoadWarningMark const & roadTypeMark, place_page::Info & info) const
 {
   if (roadTypeMark.GetFeatureID().IsValid())
@@ -1303,9 +1334,11 @@ void Framework::LoadViewport()
     if (m_drapeEngine != nullptr)
       m_drapeEngine->SetModelViewAnyRect(rect, false /* isAnim */, false /* useVisibleViewport */);
   }
-  else
+  else if (m_drapeEngine != nullptr)
   {
-    ShowAll();
+    // VoltNav: a first start without a position opens on mainland France, not on the whole world.
+    m2::RectD const france(mercator::FromLatLon(42.3, -4.8), mercator::FromLatLon(51.1, 8.2));
+    m_drapeEngine->SetModelViewAnyRect(m2::AnyRectD(france), false /* isAnim */, false /* useVisibleViewport */);
   }
 }
 
@@ -1365,6 +1398,15 @@ void Framework::SetVisibleViewport(m2::RectD const & rect)
 
   m_visibleViewport = rect;
   m_drapeEngine->SetVisibleViewport(rect);
+}
+
+void Framework::SetScreenObstacles(std::vector<m2::RectF> && rects)
+{
+  if (m_screenObstacles == rects)
+    return;
+  m_screenObstacles = std::move(rects);
+  if (m_drapeEngine != nullptr)
+    m_drapeEngine->SetScreenObstacles(m_screenObstacles);
 }
 
 void Framework::ShowRect(m2::RectD const & rect, bool animation, bool useVisibleViewport)
@@ -2101,6 +2143,8 @@ void Framework::CreateDrapeEngine(ref_ptr<dp::GraphicsContextFactory> contextFac
   if (m_terrainLight)
     m_drapeEngine->SetTerrainLight(m_terrainLight->m_azimuthDeg, m_terrainLight->m_altitudeDeg,
                                    m_terrainLight->m_shadowGamma);
+  if (!m_screenObstacles.empty())
+    m_drapeEngine->SetScreenObstacles(m_screenObstacles);
 
   InvalidateUserMarks();
 

@@ -3,8 +3,10 @@ package fr.hexoria.volt.ev.garage
 import fr.hexoria.volt.ev.ChargingCurve
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.VehicleProfile
-import fr.hexoria.volt.ev.routing.MiniJson
 import fr.hexoria.volt.ev.routing.VehicleSize
+import fr.hexoria.volt.ev.tables.RemoteNumber
+import fr.hexoria.volt.ev.tables.RemoteSettings
+import fr.hexoria.volt.ev.voice.natural.MiniJson
 import java.text.Normalizer
 import kotlin.math.roundToInt
 
@@ -68,6 +70,9 @@ sealed interface CatalogChoice {
     }
 }
 
+/** Where figures of the catalogue come from, and under which licence. */
+data class CatalogSource(val name: String, val licence: String, val url: String)
+
 /**
  * The catalogue the driver picks a vehicle from. VoltNav's own profiles ([VehicleProfile.ALL], with charging curves)
  * come first; the open catalogue covers the rest. Its figures are third-party data ([Provenance.PROVIDER]) of uneven
@@ -76,8 +81,8 @@ sealed interface CatalogChoice {
 class VehicleCatalog(
     val entries: List<CatalogEntry>,
     private val curated: List<VehicleProfile> = VehicleProfile.ALL,
-    /** Attribution lines required by the source licences, shown in the add screen and the about page. */
-    val attributions: List<String> = emptyList(),
+    /** The sources to credit, as their licences require, shown in the add screen. */
+    val sources: List<CatalogSource> = emptyList(),
 ) {
     private val keys = entries.map { normalize("${it.make} ${it.model} ${it.year ?: ""} ${it.variant ?: ""}") }
     private val curatedKeys = curated.map { normalize(it.displayName) }
@@ -85,13 +90,29 @@ class VehicleCatalog(
     /**
      * Entries whose make, model, year and variant contain every word of [query] (accents, case and dashes ignored:
      * "e208", "e-208" and "E 208" all match). VoltNav profiles first, then the newest years. At most [limit].
+     * When nothing matches, one wrong letter per word is accepted: keyboards "correct" model names ("kona" typed,
+     * "Kong" written).
      */
     fun search(query: String, limit: Int = DEFAULT_LIMIT): List<CatalogChoice> {
         val words = normalize(query).split(' ').filter { it.isNotEmpty() }
         if (words.isEmpty()) return curated.map { CatalogChoice.Curated(it) }.take(limit)
-        fun matches(key: String) = words.all { w -> key.contains(w) || key.replace(" ", "").contains(w) }
-        val own = curated.indices.filter { matches(curatedKeys[it]) }.map { CatalogChoice.Curated(curated[it]) }
-        val open = entries.indices.filter { matches(keys[it]) }.map { CatalogChoice.Open(entries[it]) }
+        fun contains(key: String, w: String) = key.contains(w) || key.replace(" ", "").contains(w)
+        return choices(limit) { key, sold -> words.all { contains(key, it) || sold(it) } }.ifEmpty {
+            choices(limit) { key, sold ->
+                val keyWords = key.split(' ')
+                words.all { w -> contains(key, w) || sold(w) || keyWords.any { oneLetterApart(w, it) } }
+            }
+        }
+    }
+
+    /** [matches] gets the words of a car and whether a word is a year it was sold: « kona 2026 » for a 2023+ car. */
+    private fun choices(limit: Int, matches: (String, (String) -> Boolean) -> Boolean): List<CatalogChoice> {
+        val own = curated.indices.filter { i ->
+            matches(curatedKeys[i]) { w -> w.toIntOrNull()?.let { VehicleChooser.soldIn(curated[i], it) } == true }
+        }.map { CatalogChoice.Curated(curated[it]) }
+        val open = entries.indices.filter { i ->
+            matches(keys[i]) { w -> w.toIntOrNull()?.let { entries[i].yearsFrom(it) } == 0 }
+        }.map { CatalogChoice.Open(entries[it]) }
         return (own + open).take(limit)
     }
 
@@ -105,20 +126,21 @@ class VehicleCatalog(
          * catalogued cars close to the published highway figures of the profiles VoltNav checked by hand (e-208 160
          * Wh/km, Kona 141 Wh/km), on the cautious side.
          */
-        const val WLTP_TO_REFERENCE = 1.2
+        private val wltpToReference get() = RemoteSettings.current.number(RemoteNumber.WLTP_TO_REFERENCE)
 
         @JvmStatic
         fun parse(json: String): VehicleCatalog {
             val root =
-                runCatching { MiniJson.parse(json) }.getOrNull() as? Map<*, *> ?: return VehicleCatalog(emptyList())
+                runCatching { MiniJson.parseDoubles(json) }.getOrNull() as? Map<*, *>
+                    ?: return VehicleCatalog(emptyList())
             if ((root["version"] as? Double)?.toInt() != VERSION) return VehicleCatalog(emptyList())
             val entries = (root["entries"] as? List<*>).orEmpty().mapNotNull { e ->
                 (e as? Map<*, *>)?.let { runCatching { entry(it) }.getOrNull() }
             }
-            val attributions = (root["sources"] as? List<*>).orEmpty().mapNotNull { s ->
-                (s as? Map<*, *>)?.let { "${it["name"]} (${it["licence"]}), ${it["url"]}" }
+            val sources = (root["sources"] as? List<*>).orEmpty().mapNotNull { s ->
+                (s as? Map<*, *>)?.let { CatalogSource("${it["name"]}", "${it["licence"]}", "${it["url"]}") }
             }
-            return VehicleCatalog(entries, attributions = attributions)
+            return VehicleCatalog(entries, sources = sources)
         }
 
         private fun entry(m: Map<*, *>): CatalogEntry {
@@ -166,6 +188,17 @@ class VehicleCatalog(
             .replace(Regex("[^a-z0-9]+"), " ")
             .trim()
 
+        /** One letter replaced, added or missing. Never on short words or on numbers: "208" is not "308". */
+        internal fun oneLetterApart(a: String, b: String): Boolean {
+            if (minOf(a.length, b.length) < MIN_TYPO_LETTERS || (a + b).any { it.isDigit() }) return false
+            if (a.length < b.length) return oneLetterApart(b, a)
+            val start = a.commonPrefixWith(b).length
+            val rest = b.drop(if (a.length == b.length) start + 1 else start)
+            return a != b && a.drop(start + 1) == rest
+        }
+
+        private const val MIN_TYPO_LETTERS = 4
+
         /**
          * Garage vehicle prefilled from [entry]. Catalogue figures are [Provenance.PROVIDER] with the source cited;
          * the consumption (from the WLTP range) and the charging curve (from the peak power) are estimates. [year] is
@@ -209,6 +242,7 @@ class VehicleCatalog(
             "openev2020" -> "Open EV Data 2020"
             "ademe" -> "ADEME Car Labelling"
             "ademe-old" -> "ADEME 2012-2015"
+            "hyundai" -> "Hyundai, ev-database.org"
             else -> entry.source
         }
 
@@ -242,11 +276,11 @@ class VehicleCatalog(
             fun <T : Any> provider(value: T) = Sourced(value, Provenance.PROVIDER, source)
             val electric = entry.powertrain == Powertrain.ELECTRIC
             val wltpConsumption = entry.usableKwh?.let { kwh ->
-                entry.wltpKm?.let { km -> (kwh * WH_PER_KWH / km * WLTP_TO_REFERENCE).roundToInt().toDouble() }
+                entry.wltpKm?.let { km -> (kwh * WH_PER_KWH / km * wltpToReference).roundToInt().toDouble() }
             }
             // A missing figure of an electric car gets the same cautious default as a car typed by hand.
             val consumption =
-                wltpConsumption?.let { Sourced.estimated(it, "WLTP range x $WLTP_TO_REFERENCE ($source)") }
+                wltpConsumption?.let { Sourced.estimated(it, "WLTP range x $wltpToReference ($source)") }
                     ?: entry.meanWhKm?.let { Sourced.estimated(it, source) }
                     ?: Sourced.estimated(GarageEntries.DEFAULT_CONSUMPTION_WH_KM, GarageEntries.DEFAULT_SOURCE)
                         .takeIf { electric }

@@ -12,8 +12,8 @@
     android:layout_height="match_parent"
     android:backgroundTint="@color/routing_bottom_manage_route_background">
 
-    <!-- Volt: fading edges, so text scrolled under the transport modes bar fades out instead of half showing (V3). -->
-    <androidx.recyclerview.widget.RecyclerView
+    <!-- Volt: a bottom fading edge, so text scrolled under the bar of buttons fades out instead of half showing (V3). -->
+    <fr.hexoria.volt.app.ui.VoltBottomFadeList
       android:id="@+id/manage_route_list"
       android:layout_width="match_parent"
       android:layout_height="match_parent"

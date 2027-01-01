@@ -13,6 +13,8 @@ import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
 import app.organicmaps.sdk.settings.SpeedCameraMode
 import app.organicmaps.sdk.util.StringUtils
+import fr.hexoria.volt.app.voice.spokenContext
+import fr.hexoria.volt.app.voice.textLocale
 import fr.hexoria.volt.ev.announce.AnnouncementUrgency
 import fr.hexoria.volt.ev.announce.DriverAnnouncement
 import fr.hexoria.volt.ev.announce.DriverAnnouncements
@@ -26,14 +28,12 @@ import fr.hexoria.volt.ev.radar.SpeedAssistCue
 import fr.hexoria.volt.ev.radar.SpeedAssistCueKind
 import fr.hexoria.volt.ev.radar.SpeedAssistEngine
 import fr.hexoria.volt.ev.radar.SpeedAssistPrefs
-import fr.hexoria.volt.ev.radar.SpeedAssistState
 import fr.hexoria.volt.ev.radar.SpeedCameraRules
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
  * Speed assistant during navigation (see [SpeedAssistEngine]): danger zones where the law allows them, speeding
- * warnings everywhere. Fed by every navigation update; its [state] is read by the navigation panel.
+ * warnings everywhere. Fed by every navigation update; the navigation panel and Android Auto read [SpeedAssistBoard].
  *
  * The camera warnings inherited from Organic Maps give the exact position of each camera, which French law
  * forbids: they are switched off for good (mode NEVER, which also hides the camera mark on the route), and the
@@ -58,16 +58,11 @@ object SpeedAssistCenter {
 
     private val engine = SpeedAssistEngine()
     private val voice = PendingAnnouncement()
-    private var lastLookupMs = Long.MIN_VALUE
+    private var lastLookupMs: Long? = null
     private var rule = CameraRule.FORBIDDEN
     private var zones: List<DangerZone>? = null
     private var listening = false
     private var coreListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
-
-    /** What the navigation panel shows now. */
-    @Volatile
-    var state: SpeedAssistState = SpeedAssistState.NONE
-        private set
 
     /** Switches the exact-position camera warnings of Organic Maps off. Needs the native core (VoltAppStart). */
     @JvmStatic
@@ -90,7 +85,7 @@ object SpeedAssistCenter {
         startListening()
         val now = SystemClock.elapsedRealtime()
         val location = MwmApplication.from(app).locationHelper.savedLocation
-        if (now - lastLookupMs >= LOOKUP_MS) {
+        if (lastLookupMs?.let { now - it < LOOKUP_MS } != true) {
             lastLookupMs = now
             // No map under the vehicle: no camera data either, keep the last rule.
             location?.let { MapManager.nativeFindCountry(it.latitude, it.longitude) }
@@ -101,9 +96,8 @@ object SpeedAssistCenter {
         val limitKmh = info.speedLimitMps.takeIf { it > 0 }?.let { (it * MPS_TO_KMH).roundToInt() }
         val passed = Framework.nativeGetRouteDistanceFromBeginM()
         val next = engine.update(passed, speedKmh, limitKmh, routeZones, rule, prefs(app), now)
-        state = next
         SpeedAssistBoard.publish(next, now)
-        next.cues.lastOrNull()?.let { voice.set(announcement(app, it), now) }
+        next.cues.lastOrNull()?.let { voice.set(announcement(spokenContext(app), it), now) }
         voice.flush(now, location?.takeIf { it.hasSpeed() }?.speed?.toDouble(), DriverAnnouncements::submit)
     }
 
@@ -114,15 +108,14 @@ object SpeedAssistCenter {
         engine.reset()
         voice.clear()
         zones = null
-        lastLookupMs = Long.MIN_VALUE
-        state = SpeedAssistState.NONE
+        lastLookupMs = null
         SpeedAssistBoard.clear()
     }
 
-    /** Banner text for the navigation panel, or null when not in a danger zone. */
+    /** Banner text for the navigation panel, or null when not in a danger zone or without a recent position. */
     @JvmStatic
     fun banner(context: Context): String? {
-        val remaining = state.zoneRemainingM ?: return null
+        val remaining = SpeedAssistBoard.current(SystemClock.elapsedRealtime()).zoneRemainingM ?: return null
         return context.getString(R.string.volt_assist_banner, distance(context, remaining, spoken = false))
     }
 
@@ -185,7 +178,7 @@ object SpeedAssistCenter {
     // Zones exist only in France: metric units.
     private fun distance(context: Context, meters: Double, spoken: Boolean): String = if (meters >= METERS_PER_KM) {
         val km = String.format(
-            Locale.getDefault(),
+            context.textLocale(),
             "%.1f",
             meters / METERS_PER_KM,
         ).removeSuffix(",0").removeSuffix(".0")

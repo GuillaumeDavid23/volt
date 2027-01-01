@@ -20,6 +20,7 @@
 #include "map/traffic_event_mark.hpp"
 #include "map/traffic_manager.hpp"
 #include "map/transit/transit_reader.hpp"
+#include "map/volt_charger_mark.hpp"
 
 #include "drape_frontend/drape_api.hpp"
 #include "drape_frontend/drape_engine.hpp"
@@ -210,6 +211,8 @@ protected:
   };
   // The last SetTerrainLight, re-applied to a re-created drape engine.
   std::optional<TerrainLight> m_terrainLight;
+  // Re-applied the same way.
+  std::vector<m2::RectF> m_screenObstacles;
 
   // Note. |m_routingManager| should be declared before |m_trafficManager|
   RoutingManager m_routingManager;
@@ -600,6 +603,8 @@ public:
   /// horizon, and the shadow gamma (the gentle slopes lift, 1 = linear).
   void SetTerrainLight(double azimuthDeg, double altitudeDeg, double shadowGamma);
   void SetVisibleViewport(m2::RectD const & rect);
+  /// Volt: no name and no icon of the map is drawn on |rects| (pixels), which the application's controls cover.
+  void SetScreenObstacles(std::vector<m2::RectF> && rects);
 
   void ShowRect(m2::RectD const & rect, bool animation = true, bool useVisibleViewport = false);
   void ShowRect(m2::AnyRectD const & rect, bool animation = true, bool useVisibleViewport = false);
@@ -846,6 +851,9 @@ public:
   // Volt: replaces the road events shown on the map. An event without a subtitle, which gives its producer and time, is
   // not shown.
   void SetTrafficEvents(std::vector<TrafficEvent> && events);
+  // Volt: replaces the chargers of the app on the map. While there are some, the chargers of the map are hidden; none
+  // gives them back, so the map never goes without chargers when the app's data could not be read.
+  void SetVoltChargers(std::vector<VoltCharger> && chargers);
 
   RoutingManager & GetRoutingManager() { return m_routingManager; }
   RoutingManager const & GetRoutingManager() const { return m_routingManager; }

@@ -10,7 +10,6 @@ import androidx.fragment.app.Fragment
 import androidx.work.WorkInfo
 import app.organicmaps.R
 import fr.hexoria.volt.app.VoltDevTools
-import fr.hexoria.volt.app.voice.VoltNavVoice
 
 /**
  * The VoltNav Natural card of Settings › Navigation voice: download, update and delete the voice pack (in the
@@ -63,7 +62,7 @@ class NaturalVoiceCard(private val fragment: Fragment, view: View, private val o
         action.visibility = if (ready && !running) View.GONE else View.VISIBLE
         action.text = actionText(pack, running)
         delete.visibility = if (pack == NaturalVoice.PackStatus.MISSING || running) View.GONE else View.VISIBLE
-        val used = NaturalVoice.isEnabled(ctx) && VoltNavVoice.load(ctx).engine == NaturalEngine.ENGINE_ID
+        val used = NaturalVoice.isUsed(ctx)
         use.setOnCheckedChangeListener(null)
         use.isChecked = used && ready
         use.isEnabled = ready && !running

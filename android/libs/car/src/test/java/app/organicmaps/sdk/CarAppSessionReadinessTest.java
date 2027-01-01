@@ -4,14 +4,19 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.location.Location;
 import android.net.Uri;
 import androidx.car.app.CarContext;
 import androidx.car.app.HandshakeInfo;
@@ -37,6 +42,7 @@ import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.location.LocationHelper;
+import app.organicmaps.sdk.location.LocationListener;
 import app.organicmaps.sdk.location.LocationState;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.StringUtils;
@@ -47,6 +53,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.robolectric.RobolectricTestRunner;
@@ -65,6 +72,8 @@ public class CarAppSessionReadinessTest
   private final List<String> mDelivered = new ArrayList<>();
   private final RoutingController mRouting = mock(RoutingController.class);
   private final DisplayManager mDisplay = mock(DisplayManager.class);
+  private final LocationHelper mLocation = mock(LocationHelper.class);
+  private final Renderer mRenderer = mock(Renderer.class);
   private MockedStatic<RoutingController> mController;
   private MockedStatic<RendererFactory> mRenderers;
   private MockedStatic<IntentUtils> mIntents;
@@ -93,12 +102,11 @@ public class CarAppSessionReadinessTest
     final TestCarContext context = TestCarContext.createCarContext(RuntimeEnvironment.getApplication());
     context.updateHandshakeInfo(new HandshakeInfo("test", CarAppApiLevels.getLatest()));
     final OrganicMaps sdk = mock(OrganicMaps.class);
-    when(sdk.getLocationHelper()).thenReturn(mock(LocationHelper.class));
+    when(sdk.getLocationHelper()).thenReturn(mLocation);
     when(sdk.getMapsReadiness()).thenReturn(mReadiness);
     when(mDisplay.isCarDisplayUsed()).thenReturn(true);
-    final Renderer renderer = mock(Renderer.class);
     mRenderers = mockStatic(RendererFactory.class);
-    mRenderers.when(() -> RendererFactory.create(any(), any(), any(), any())).thenReturn(renderer);
+    mRenderers.when(() -> RendererFactory.create(any(), any(), any(), any())).thenReturn(mRenderer);
     mSensors = mockConstruction(CarSensorsManager.class);
     mScreens = mockConstruction(ScreenManager.class);
     mSession = new Session(sdk, mDisplay);
@@ -120,6 +128,32 @@ public class CarAppSessionReadinessTest
     mTheme.close();
     mLogger.close();
     mController.close();
+  }
+
+  @Test
+  public void nightSaidByTheCarIsKeptForTheWholeSession()
+  {
+    mTheme.verify(() -> ThemeUtils.setCarConfiguration(null));
+    final Configuration night = new Configuration();
+    night.uiMode = Configuration.UI_MODE_TYPE_CAR | Configuration.UI_MODE_NIGHT_YES;
+    mSession.onCarConfigurationChanged(night);
+    mTheme.verify(() -> ThemeUtils.setCarConfiguration(night));
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mTheme.verify(() -> ThemeUtils.setCarConfiguration(null), times(1));
+  }
+
+  @Test
+  public void speedIsUnknownOnceThePositionIsLost()
+  {
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    final ArgumentCaptor<LocationListener> listener = ArgumentCaptor.forClass(LocationListener.class);
+    verify(mLocation).addListener(listener.capture());
+    clearInvocations(mRenderer);
+    listener.getValue().onLocationUpdated(new Location("gps"));
+    verify(mRenderer, never()).setCurrentSpeed(eq(Renderer.UNKNOWN_SPEED), any());
+    listener.getValue().onLocationUpdateTimeout();
+    listener.getValue().onLocationDisabled();
+    verify(mRenderer, times(2)).setCurrentSpeed(eq(Renderer.UNKNOWN_SPEED), any());
   }
 
   @Test
@@ -161,7 +195,7 @@ public class CarAppSessionReadinessTest
   @Test
   public void stoppedSessionRestoresTheRouteOnlyAfterRestart()
   {
-    when(mRouting.hasSavedRoute()).thenReturn(true);
+    mSession.mSavedTrip = true;
     mLifecycle.moveToState(Lifecycle.State.STARTED);
     mLifecycle.moveToState(Lifecycle.State.CREATED);
     // A display handoff can call onStart without starting the AndroidX Session.
@@ -211,6 +245,43 @@ public class CarAppSessionReadinessTest
   }
 
   @Test
+  public void aTouchOnTheMapDoesNotChangeTheDestinationOfAPreparedTrip()
+  {
+    when(mRouting.isPlanning()).thenReturn(true);
+    when(mRenderer.takeMapTouch()).thenReturn(true);
+    NativeFramework.sDeactivatedPopups = 0;
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    clearInvocations(mManager);
+    mSession.onPlacePageActivated(MapObject.createMapObject(MapObject.POI, "Power line", "", 1, 2));
+    verify(mManager, never()).push(any());
+    assertEquals(1, NativeFramework.sDeactivatedPopups);
+
+    // Asked by voice or by another app: this is a new destination.
+    when(mRenderer.takeMapTouch()).thenReturn(false);
+    mSession.onPlacePageActivated(MapObject.createMapObject(MapObject.POI, "Place", "", 1, 2));
+    verify(mManager).push(any());
+  }
+
+  /// The engine tells that what was touched is closed: the car went back home while the trip was still prepared.
+  @Test
+  public void aTouchOnTheMapKeepsTheScreenOfAPreparedTrip()
+  {
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    final PlaceScreen trip = mock(PlaceScreen.class);
+    when(mManager.getTop()).thenReturn(trip);
+    clearInvocations(mManager);
+    when(mRouting.isPlanning()).thenReturn(true);
+    mSession.onPlacePageDeactivated();
+    verify(mManager, never()).popToRoot();
+
+    when(mRouting.isPlanning()).thenReturn(false);
+    mSession.onPlacePageDeactivated();
+    verify(mManager).popToRoot();
+  }
+
+  @Test
   public void placeDuringAPhoneTrackSessionIsOnlyDeselected()
   {
     when(mRouting.isFollowingTrack()).thenReturn(true);
@@ -242,9 +313,30 @@ public class CarAppSessionReadinessTest
   }
 
   @Test
-  public void routeIsNotRestoredAfterThePhoneTookTheDisplay()
+  public void anInterruptedTripIsRestoredOnlyByTheApp()
   {
     when(mRouting.hasSavedRoute()).thenReturn(true);
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    assertEquals(1, mSession.mRestored);
+    verify(mManager, never()).push(any());
+    verify(mRouting, never()).restoreRoute();
+  }
+
+  @Test
+  public void aTripAlreadyThereIsNotRestoredAgain()
+  {
+    when(mRouting.isPlanning()).thenReturn(true);
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    assertEquals(0, mSession.mRestored);
+    verify(mManager).push(any(PlaceScreen.class));
+  }
+
+  @Test
+  public void routeIsNotRestoredAfterThePhoneTookTheDisplay()
+  {
+    mSession.mSavedTrip = true;
     mLifecycle.moveToState(Lifecycle.State.STARTED);
     // The phone owns the display, but its posted handoff callback has not stopped the session yet.
     when(mDisplay.isCarDisplayUsed()).thenReturn(false);
@@ -263,6 +355,18 @@ public class CarAppSessionReadinessTest
     verify(mManager, never()).push(any());
   }
 
+  /// Volt: "navigate to…" said while VoltNav is closed opens the session with it, and is not sent again.
+  @Test
+  public void aDestinationThatOpensTheSessionIsNotLost()
+  {
+    mSession.onCreateScreen(intent("first"));
+    mSession.onCreateScreen(new Intent(Intent.ACTION_MAIN));
+    assertEquals(List.of(), mDelivered);
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    assertEquals(List.of(intent("first").getDataString()), mDelivered);
+  }
+
   private static Intent intent(String name)
   {
     return new Intent(CarContext.ACTION_NAVIGATE, Uri.parse("geo:1,2?q=" + name));
@@ -270,6 +374,16 @@ public class CarAppSessionReadinessTest
 
   private static final class Session extends CarAppSessionBase
   {
+    boolean mSavedTrip;
+    int mRestored;
+
+    @Override
+    protected boolean restoreSavedTrip()
+    {
+      ++mRestored;
+      return mSavedTrip;
+    }
+
     Session(OrganicMaps sdk, DisplayManager display)
     {
       super(sdk, display, mock(SessionInfo.class), true);

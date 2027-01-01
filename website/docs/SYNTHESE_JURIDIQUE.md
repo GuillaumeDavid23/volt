@@ -20,12 +20,12 @@ Les points 3 et 20 apparaissent dans deux catégories, d'où 35 entrées pour 33
 
 ## Liste consolidée des 17 points qui demandaient Guillaume (état au 18/12, 21 h 45)
 
-Deux sont déjà tranchés : le domaine (point 3, `volt.hexoria.fr`) et l'adresse de contact (point 4, `contact@hexoria.fr`). Il en reste **15**, rangés par échéance. Les mentions légales restent en brouillon jusqu'au point 12.
+Deux sont déjà tranchés : le domaine (point 3, `volt.hexoria.fr`) et l'adresse de contact (point 4, `contact@hexoria.fr`, existante, décision du 22/12). Il en reste **15**, rangés par échéance. Les mentions légales restent en brouillon jusqu'au point 12.
 
 | # | Échéance | Sujet | Ce qu'il faut de Guillaume | Ma recommandation |
 |---|---|---|---|---|
 | 3 | — | Domaine unique | **Tranché** : `volt.hexoria.fr` | — |
-| 4 | Avant le site | Adresse de contact | **Décidé le 22/12** : `contact@hexoria.fr`, qui existe déjà | Rien à créer |
+| 4 | Avant le site | Adresse de contact | **Décidé le 22/12** : `contact@hexoria.fr`, qui existe déjà | Je retire alors la mention « pas encore opérationnelle » |
 | 12 | Avant le site | Identité d'Hexoria | Un extrait Kbis ou RNE récent | Je corrige les mentions légales ensuite et retire le brouillon |
 | 13 | Avant le site | Hébergeur | L'entité IONOS du contrat ou d'une facture | Je complète le nom, l'adresse et le téléphone (obligatoire) |
 | 16 | Avant le site | Délégué à la protection des données | Confirmer « aucun » | Aucun |

@@ -6,11 +6,13 @@ tags: [e2e, voice]
 ---
 - launchApp
 - runFlow: sub/home.yaml
-- runFlow: sub/welcome.yaml
 - tapOn:
     id: menu_button
 - tapOn: Settings
-- tapOn: ^Navigation and voice$
+- scrollUntilVisible:
+    element: ^Advanced settings$
+- tapOn: ^Advanced settings$
+- tapOn: ^Trials and repairs$
 - scrollUntilVisible:
     element: Navigation voice \(experimental\)
 - tapOn: Navigation voice (experimental)
@@ -57,6 +59,7 @@ tags: [e2e, voice]
 - assertVisible:
     id: volt_voice_mode_system
     checked: true
+- back
 - back
 - back
 - back

@@ -246,13 +246,6 @@ public class PlacePageController
       Framework.nativeDeactivateMapSelectionCircle(false);
   }
 
-  private void onTrackRecordingSelected()
-  {
-    if (ChoosePositionMode.get() == ChoosePositionMode.None)
-      Framework.nativeDeactivatePopup();
-    Framework.nativeDeactivateMapSelectionCircle(false);
-  }
-
   @Nullable
   public ArrayList<MenuBottomSheetItem> getMenuBottomSheetItems(String id)
   {
@@ -525,8 +518,6 @@ public class PlacePageController
     case BOOKMARK_SAVE, BOOKMARK_DELETE -> onBookmarkBtnClicked();
     case TRACK_NAVIGATE -> onTrackNavigateClicked();
     case TRACK_DELETE -> onTrackRemoveClicked();
-    case TRACK_RECORDING_SAVE -> mPlacePageListener.onTrackRecordingSaved();
-    case TRACK_RECORDING_DELETE -> mPlacePageListener.onTrackRecordingCancelled();
     case BACK -> onBackBtnClicked();
     case ROUTE_FROM -> onRouteFromBtnClicked();
     case ROUTE_TO -> onRouteToBtnClicked();
@@ -661,13 +652,23 @@ public class PlacePageController
 
   private void onRouteAddBtnClicked()
   {
-    if (mMapObject != null)
+    if (mMapObject == null)
+      return;
+    // VoltNav: without leaving the guidance.
+    if (fr.hexoria.volt.app.VoltDriverStops.add(requireContext(), mMapObject))
+      ((MwmActivity) requireActivity()).onAddedStop();
+    else
       RoutingController.get().commitStopPick(mMapObject);
   }
 
   private void onRouteRemoveBtnClicked()
   {
-    if (mMapObject != null)
+    if (mMapObject == null)
+      return;
+    // VoltNav: without leaving the guidance.
+    if (fr.hexoria.volt.app.VoltDriverStops.remove(requireContext(), mMapObject))
+      ((MwmActivity) requireActivity()).onRemovedStop();
+    else
       RoutingController.get().removeStop(mMapObject);
   }
 
@@ -768,11 +769,6 @@ public class PlacePageController
         // And move the bookmark button at the end
         if (needToShowRoutingButtons && RoutingController.get().isStopPointAllowed())
           buttons.add(PlacePageButtons.ButtonType.ROUTE_ADD);
-        else if (mapObject.isTrackRecording())
-        {
-          buttons.add(PlacePageButtons.ButtonType.TRACK_RECORDING_DELETE);
-          buttons.add(PlacePageButtons.ButtonType.TRACK_RECORDING_SAVE);
-        }
         else
         {
           buttons.add(mapObject.isBookmark() ? PlacePageButtons.ButtonType.BOOKMARK_DELETE
@@ -814,8 +810,6 @@ public class PlacePageController
       // Place page will automatically open when the bottom sheet content is loaded so we can compute the peek height
       createPlacePageFragments();
       updateButtons(mapObject, showBackButton, !(mMapObject.isMyPosition() || mMapObject.isTrackRecording()));
-      if (mMapObject.isTrackRecording())
-        onTrackRecordingSelected();
     }
     else
     {
@@ -871,8 +865,6 @@ public class PlacePageController
   public interface PlacePageListener
   {
     void onPlacePageRequestToggleRouteSettings(@NonNull RoadType roadType);
-    void onTrackRecordingSaved();
-    void onTrackRecordingCancelled();
     void onPlacePageActiveChanged(boolean active);
   }
 }

@@ -591,6 +591,9 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
             transport.drain(DRAIN_MS)
             return Outcome.INVALID
         }
+        if (Elm327.wasReset(request.command, raw)) {
+            throw ObdLinkLossException(LinkLossReason.LINK_ERROR, "the adapter restarted and lost its settings")
+        }
         val kind = Elm327.classify(raw)
         if (kind == ResponseKind.INTERRUPTED) transport.drain(DRAIN_MS)
         return when (kind) {
@@ -609,18 +612,7 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
     private fun decode(request: ObdRequest, raw: String, kind: ResponseKind): Outcome {
         val data = Elm327.parsePayload(raw, request.rxHeader)?.let { request.dataBytes(it) }
         if (data == null) {
-            val nrc = Elm327.negativeResponseCode(raw)
-            val why = if (nrc !=
-                null
-            ) {
-                String.format(Locale.ROOT, "negative response NRC=0x%02X", nrc)
-            } else {
-                "unparsable (${kind.name})"
-            }
-            log.exchange(request.command, raw, why)
-            if (nrc != null) availability.silent(request.signals.map { it.signal }, carAwake())
-            stats = stats.copy(invalidAnswers = stats.invalidAnswers + 1, lastError = "${request.command}: $why")
-            consecutiveFailures++
+            unreadable(request, raw, kind)
             return Outcome.INVALID
         }
         val now = clock()
@@ -659,6 +651,25 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
             stats = stats.copy(invalidAnswers = stats.invalidAnswers + 1, lastError = "${request.command}: implausible")
             Outcome.INVALID
         }
+    }
+
+    /** No value in [raw]: refused by the car, or damaged. */
+    private fun unreadable(request: ObdRequest, raw: String, kind: ResponseKind) {
+        val nrc = Elm327.negativeResponseCode(raw)
+        val why = if (nrc !=
+            null
+        ) {
+            String.format(Locale.ROOT, "negative response NRC=0x%02X", nrc)
+        } else {
+            "unparsable (${kind.name})"
+        }
+        log.exchange(request.command, raw, why)
+        if (nrc != null && nrc != Elm327.NRC_PENDING) {
+            availability.silent(request.signals.map { it.signal }, carAwake())
+        }
+        stats = stats.copy(invalidAnswers = stats.invalidAnswers + 1, lastError = "${request.command}: $why")
+        // A refusal is an answer: the link works, reopening it would change nothing.
+        if (nrc != null) consecutiveFailures = 0 else consecutiveFailures++
     }
 
     private fun updateState(outcomes: List<Outcome>) {

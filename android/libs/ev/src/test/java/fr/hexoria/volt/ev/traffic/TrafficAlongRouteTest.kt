@@ -15,14 +15,14 @@ class TrafficAlongRouteTest {
         listOf(RoutePoint(50.0, 2.0, 0.0, 0.0), RoutePoint(50.1, 2.0, 11_132.0, 600.0)),
     )
 
-    private fun event(id: String, vararg points: GeoPoint, endMs: Long? = null) = TrafficEvent(
+    private fun event(id: String, vararg points: GeoPoint, endMs: Long? = null, versionMs: Long = t0) = TrafficEvent(
         id,
         TrafficEventType.CLOSURE,
         EventCertainty.CERTAIN,
         TrafficLocation(points.toList(), "N1", EventDirection.BOTH),
         t0 - hour,
         endMs,
-        t0,
+        versionMs,
         null,
         source,
     )
@@ -51,5 +51,14 @@ class TrafficAlongRouteTest {
     @Test
     fun endedEventsAreLeftOut() {
         assertTrue(route.place(listOf(event("old", GeoPoint(50.02, 2.0), endMs = t0 - 1)), t0).isEmpty())
+    }
+
+    @Test
+    fun openEndedEventSilentForMonthsIsLeftOut() {
+        val day = 24 * hour
+        val silent = event("silent", GeoPoint(50.02, 2.0), versionMs = t0 - 61 * day)
+        val recent = event("recent", GeoPoint(50.03, 2.0), versionMs = t0 - 59 * day)
+        val withEnd = event("withEnd", GeoPoint(50.04, 2.0), endMs = t0 + day, versionMs = t0 - 200 * day)
+        assertEquals(listOf("recent", "withEnd"), route.place(listOf(silent, recent, withEnd), t0).map { it.event.id })
     }
 }

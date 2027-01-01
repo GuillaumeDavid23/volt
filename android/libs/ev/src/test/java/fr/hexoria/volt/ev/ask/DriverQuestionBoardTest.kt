@@ -50,4 +50,41 @@ class DriverQuestionBoardTest {
         board.answer("level-after-charge", DriverAnswer.No)
         assertEquals(DriverQuestion.ConfirmLevel(20), board.current)
     }
+
+    @Test
+    fun aLevelToTypeWaitsForTheCarToStandStill() {
+        var changes = 0
+        board.addListener { changes++ }
+        board.standing = false
+        board.ask(DriverQuestion.LevelAfterCharge(20)) {}
+        assertNull(board.current)
+        val filled = DriverQuestion.FuelFilled
+        board.ask(filled) {}
+        assertEquals("one tap is enough for this one", filled, board.current)
+        board.answer(filled.id, DriverAnswer.Yes)
+        assertNull(board.current)
+        val before = changes
+        board.standing = true
+        assertEquals(DriverQuestion.LevelAfterCharge(20), board.current)
+        board.standing = true
+        assertEquals("told once", before + 1, changes)
+        board.standing = false
+        assertNull("it drives on without an answer", board.current)
+    }
+
+    @Test
+    fun aQuestionStaysOpenUntilItIsAnsweredOrGone() {
+        board.open("check-level")
+        assertFalse("nothing asked", board.isOpen("check-level"))
+        board.ask(DriverQuestion.CheckLevel(54)) {}
+        board.open("check-level")
+        board.ask(DriverQuestion.CheckLevel(53)) {}
+        assertTrue("new figure, same list", board.isOpen("check-level"))
+        board.answer("check-level", DriverAnswer.Correct(-2))
+        assertFalse(board.isOpen("check-level"))
+        board.ask(DriverQuestion.CheckLevel(51)) {}
+        board.open("check-level")
+        board.withdraw("check-level")
+        assertFalse(board.isOpen("check-level"))
+    }
 }

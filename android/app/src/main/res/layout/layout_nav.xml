@@ -6,6 +6,13 @@
   android:layout_width="match_parent"
   android:layout_height="match_parent">
 
+  <!-- VoltNav: the road ahead at the forks of fast roads, between the map and the banner. -->
+  <fr.hexoria.volt.app.VoltJunctionOverlay
+    android:id="@+id/volt_junction_view"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:visibility="gone" />
+
   <include layout="@layout/layout_nav_top" />
 
   <androidx.coordinatorlayout.widget.CoordinatorLayout

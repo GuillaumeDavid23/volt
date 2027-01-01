@@ -66,6 +66,9 @@ private:
   ChoosePositionMode m_isChoosePositionMode = ChoosePositionMode::None;
   bool m_isSurfaceDestroyed = false;
 
+  /// @return true if the drawn map outlives the current state of the surface: its colors must be updated explicitly.
+  bool AreGraphicsKept() const;
+
 public:
   Framework(std::function<void()> && afterMapsLoaded);
 

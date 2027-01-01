@@ -23,3 +23,10 @@ VOLT_PKG="${VOLT_PKG:-fr.hexoria.volt.debug}"
 VOLT_LAUNCHER="app.organicmaps.DownloadResourcesActivity"
 VOLT_MAIN="app.organicmaps.MwmActivity"
 VOLT_OUT="${VOLT_OUT:-$HOME/voltnav-test/runs/$(date +%Y%m%d-%H%M%S)}"
+
+# On the developer PC (WSL), every campaign first checks VoltNav's disk cap and the free space of C:
+# (tools/volt/disk_guard.sh); CI runners have no /mnt/c and skip it.
+if [ -z "${CI:-}" ] && [ -d /mnt/c ] && [ -z "${VOLT_DISK_GUARD_DONE:-}" ]; then
+  export VOLT_DISK_GUARD_DONE=1
+  bash "$(dirname "${BASH_SOURCE[0]}")/../volt/disk_guard.sh" check || exit 1
+fi

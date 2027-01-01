@@ -14,6 +14,8 @@ tags: [reroute]
 - takeScreenshot: navigation-panel-open
 - tapOn:
     id: stop
+# « Stop navigation? »
+- tapOn: ^End$
 - extendedWaitUntil:
     notVisible:
       id: nav_bottom_frame

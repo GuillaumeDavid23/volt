@@ -1,6 +1,23 @@
 # CI VoltNav (GitHub Actions)
 
-Un seul workflow actif : `.github/workflows/volt-android.yaml` (« VoltNav Android »). Il tourne sur les PR et les push de `main`, des branches d'intégration `integration/**` (par exemple `integration/alpha-2`) et des branches de correctifs d'une alpha publiée `release/**` (par exemple `release/alpha-1`), avec les mêmes règles ; les PR vers ces branches sont traitées comme celles vers `main`. Les workflows upstream restent désactivés dans les réglages du dépôt.
+## Depuis le 25/12/2026 : protection du socle 6.1
+
+Méthode et niveaux de contrôle : [METHODE.md](METHODE.md) §3. Ce qui a changé dans le workflow :
+
+- La candidate `claude/voltnav-61-candidate` est vérifiée en entier après chaque fusion : une exécution va au bout, puis seule la tête la plus récente repart. Elle écrit aussi les caches lus par ses PR.
+- Le job « Plan » choisit les suites C++ que la modification peut atteindre (`tools/volt/modules.py ci`) ; après une fusion, toutes.
+- Tâches ajoutées et exigées par « Ready to merge » : « App and Android Auto tests » (avec le SDK), « Server and tool tests », « Engine tests (C++) ».
+- Tâches ajoutées, non exigées, lancées après une fusion dans la candidate, à la main, ou par étiquette sur une PR : « Trips on emulator » (étiquette `e2e`), « Whole trip » (étiquette `trip`, cartes VoltNav en service) et « Google Play bundle » (étiquette `bundle`).
+- Avant une livraison : « VoltNav delivered app » (`volt-delivered-trip.yaml`, à la main ou étiquette `delivered`) joue sur émulateur la variante Google Play compactée : installation neuve, mise à jour depuis la version livrée avant, autre itinéraire choisi puis suivi, trajets entiers thermique et électrique. Ni arm64, ni découpage et signature par Google Play, ni arrêt à la borne. Les cartes de la destination et leurs index de recherche sont gardés d'un essai à l'autre (`tools/volt-e2e/phone_data.py`) : chaque fichier est contrôlé avant d'aller sur le téléphone, et le nom du cache change avec les cartes ou les index en service. Les premières cartes viennent toujours de notre serveur, et un essai par série (`VOLT_FRESH`) télécharge tout, comme sur un téléphone neuf.
+  Une seule partie, par étiquette : `delivered-freeze` (version gelée), `delivered-low` (batterie), `delivered-new` (installation neuve, recharges), `delivered-replan` (arrêts changés après une recharge, mise à jour pendant un trajet), `delivered-energy` (vitesse réelle, environ 2 h), `delivered-restart`, `delivered-fix`, `delivered-meal`, `delivered-toll`.
+- Chaque tâche de tests affiche ce qui a tourné, échoué, et ce qui s'est ignoré tout seul (`tools/volt/test_report.py`). Une suite vide est un échec : le premier passage des tests C++ était vert sans avoir rien lancé.
+- Campagne énergétique ([ENERGY_CAMPAIGN.md](ENERGY_CAMPAIGN.md)) : 258 trajets simulés, joués avec les tests de `libs/ev` à chaque passage.
+- Plafonds de taille et de durée : `tools/volt/budgets.json`.
+- Depuis le 26/12/2026, « Trips on emulator » se partage entre quatre émulateurs (deux groupes d'écrans, itinéraires, interruptions) avec une seule APK x86_64, et le démarrage et la mise à jour tournent en même temps. Les mêmes scénarios tournent, `check_test.py` vérifie qu'aucun n'est oublié et que chaque module Android qui a des tests est lancé. Mesures : [CHECKS.md](CHECKS.md).
+
+Données nationales : `.github/workflows/volt-data.yaml` (« VoltNav data ») ne tourne que si une table ou son outil change. Il construit et contrôle la publication, sans secret ([REMOTE_UPDATES.md](REMOTE_UPDATES.md) §7).
+
+Pour l'application, un seul workflow actif : `.github/workflows/volt-android.yaml` (« VoltNav Android »). Il tourne sur les PR et les push de `main`, des branches d'intégration `integration/**` (par exemple `integration/alpha-2`) et des branches de correctifs d'une alpha publiée `release/**` (par exemple `release/alpha-1`), avec les mêmes règles ; les PR vers ces branches sont traitées comme celles vers `main`. Les workflows upstream restent désactivés dans les réglages du dépôt.
 
 Alpha 6 : les PR des fils vers la branche d'intégration `claude/project-thread-gm7j0x` passent par le même job « Plan » : compilation native complète (NDK) dès que `libs/`, `data/` ou la construction changent, contrôles rapides sinon. La tête figée de cette branche est compilée par un seul lancement manuel avant chaque campagne ; le commit, la version et l'empreinte de l'APK essayée vont dans le rapport de campagne.
 

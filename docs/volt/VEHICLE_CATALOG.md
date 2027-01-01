@@ -1,7 +1,7 @@
 # Vehicle catalogue (Alpha 3, lot A3-2)
 
 The « Add a vehicle » screen and the first-launch offer search one file shipped in the APK:
-`android/app/src/main/assets/volt/vehicle_catalog.json`. It is built by `tools/volt/vehicle_catalog.py` from four open datasets (3 819 cars on 22/12/2026). Their licences ship next to it in `assets/volt/vehicle_catalog_LICENSES.txt` (copy: `docs/volt/licenses/VEHICLE_CATALOG.txt`).
+`android/app/src/main/assets/volt/vehicle_catalog.json`. It is built by `tools/volt/vehicle_catalog.py` from four open datasets (3 819 cars on 22/12/2026) and three cars checked by hand. Their licences ship next to it in `assets/volt/vehicle_catalog_LICENSES.txt` (copy: `docs/volt/licenses/VEHICLE_CATALOG.txt`).
 
 ## Sources
 
@@ -11,6 +11,19 @@ The « Add a vehicle » screen and the first-launch offer search one file shippe
 | Combustion, hybrid, plug-in hybrid | [ADEME Car Labelling](https://www.data.gouv.fr/datasets/ademe-car-labelling), one entry per make + model + commercial description + energy, highest mixed WLTP consumption kept | Licence Ouverte 2.0: attribution (shown in the picker and the licence file) | file of 2026-12-22, cars on sale now | 558 |
 | Electric, 2011-2020 | [open-ev-data](https://github.com/OpenChargingCloud/open-ev-data): usable capacity, AC and DC power, sockets, mean consumption | MIT (text shipped) | commit 051ec6f (2020-07-30) | 109 |
 | Combustion, hybrid, plug-in hybrid, 2012-2015 | [ADEME yearly files](https://www.data.gouv.fr/datasets/emissions-de-co2-et-de-polluants-des-vehicules-commercialises-en-france), one entry per make + model + energy + power, median consumption and mass | Licence Ouverte | June 2012, June 2013, March 2014, March 2015 | 2 392 |
+| Hyundai Inster (42 kWh, 49 kWh, Cross 49 kWh), in none of the above | Hyundai sheets, see below | figures only, no database copied | 27/12/2026 | 3 |
+
+### Hyundai Inster (`CHECKED_ENTRIES`)
+
+| Figure | 42 kWh | 49 kWh | Cross 49 kWh | Source |
+|---|---|---|---|---|
+| Usable capacity | 39.0 | 46.0 | 46.0 | not published by Hyundai (42 and 49 are nominal): ev-database cars [2230](https://ev-database.org/car/2230/Hyundai-INSTER-Standard-Range) and [2231](https://ev-database.org/car/2231/Hyundai-INSTER-Long-Range); 46.0 also in the [auto motor und sport test](https://www.auto-motor-und-sport.de/test/hyundai-inster-mit-49-kwh-akku-im-test/technische-daten/); the Cross has the same battery |
+| WLTP range, 17-inch wheels where they exist | 323 km | 359 km | 359 km | [French price list and sheet, 2 November 2026](https://www.hyundai.news/newsroom/dam/fr/fiches-tarif-et-%C3%A9quipements-2026/novembre-2026/Fiche%20technique%2C%20tarif%2C%20%C3%A9quipements%20-%20INSTER%20-%20Novembre%202026.pdf) |
+| Mass with driver | 1386 kg | 1416 kg | 1439 kg | same |
+| AC, DC peak | 11, 74 kW | 11, 85 kW | 11, 85 kW | [German technical data](https://www.hyundai.news/newsroom/dam/de/Pressemappen/Hyundai_INSTER_Technische_Daten_0226.pdf) |
+| Size (height with roof bars, for the toll class) | 3825 × 1610 × 1610 mm | same | 3845 × 1610 × 1610 mm | French sheet |
+
+No drag coefficient was found: the energy model uses the class defaults, on the cautious side, with their wider uncertainty, until trips correct them. The heat pump is an option in France. Nothing was measured on a real Inster, and no OBD2 profile exists for it.
 
 All these licences allow a paid version of VoltNav. No personal data. No vehicle registration lookup: see [PLATE_LOOKUP.md](PLATE_LOOKUP.md).
 
@@ -44,7 +57,7 @@ Optional fields: `year`, `variant`, `fuel` (`FuelType` name), `usableKwh`, `maxA
 ## Known limits (checked on 16/12/2026)
 
 - OpenEV Data is young and uneven. Examples found while building the file: the e-208 2023 is listed with 46 kWh net, 100 kW motor and 362 km, which are the 2020 figures (ev-database gives 48.1 kWh for the 2023 car); the 2024 and 2025 e-208 show 50 kWh, which looks like the gross capacity; the Kona Electric "Standard Range" 2023 has the first-generation 39 kWh battery and 7.2 kW single-phase AC. Hence the provenance shown next to every value, the correction in « Mes véhicules », and VoltNav's own profiles listed first.
-- Corrections at generation (`OPENEV_CORRECTIONS` in `tools/volt/vehicle_catalog.py`, 18/12/2026): Hyundai Kona Electric 2023-2025 is the 2nd generation, but OpenEV gave it 36/58 kWh, 305/484 km and 4180 mm (none of its versions). Replaced by ev-database cars 1829 (48.4 kWh, 1690 kg, 75 kW DC, 377 km) and 1830 (65.4 kWh, 1773 kg, 105 kW DC, 514 km), 11 kW AC, 4355 × 1825 × 1575 mm, variants named « 48 kWh » / « 65 kWh ». The 48 kWh entries get the Kona physics parameters (`EnergyParamsCatalog`). `KonaParamsTest` checks the shipped file.
+- Corrections at generation (`OPENEV_CORRECTIONS` in `tools/volt/vehicle_catalog.py`, 18/12/2026): Hyundai Kona Electric 2023-2025 is the 2nd generation, but OpenEV gave it 36/58 kWh, 305/484 km and 4180 mm (none of its versions). Replaced by ev-database cars 1829 (48.4 kWh, 1690 kg, 75 kW DC, 377 km) and 1830 (65.4 kWh, 1773 kg, 105 kW DC, 514 km), 11 kW AC, 4355 × 1825 × 1575 mm, variants named « 48 kWh » / « 65 kWh ». The 48 kWh entries get the Kona physics parameters (`EnergyParamsCatalog`). `KonaParamsTest` checks the shipped file. Still sold with these figures in 2026 ([Hyundai France, technical sheet and prices, November 2026](https://www.hyundai.news/newsroom/dam/fr/fiches-tarif-et-%C3%A9quipements-2026/novembre-2026/Fiche%20technique%2C%20tarif%2C%20%C3%A9quipements%20-%20KONA%20Electric%20-%20Novembre%202026.pdf)): the 65 kWh entry of 2025 runs to 2026, or the year 2026 only offered the 48 kWh one.
 - No charging curves and no consumption in OpenEV: both are estimates until trips or OBD2 correct them (lot A3-3).
 - 71 electric entries have no WLTP range (only Chinese cycles) and 39 no DC power: they use the cautious defaults.
 - **Gaps**: combustion cars of 2016-2025 no longer on sale, and electric cars first sold in 2021-2022 and dropped since. The nearest known version is offered. The European Environment Agency's registrations (`CO2 emissions from new passenger cars`, mass and WLTP consumption per version, every year since 2010) would fill the first gap; its servers were down on 22/12/2026 (« Temporary disruption »): to try again.

@@ -10,7 +10,7 @@ This checkout is **Volt**, an EV-navigation fork. Docs: `docs/volt/` (start with
 - The repository is public: never write the place, day, hour or id of a real trip in a file, commit or PR, and never add a tester's data in any form. Run `python3 tools/volt/trip_privacy_check.py` before pushing docs or tests; real trips are replayed privately by `tools/volt/energy_bench/`.
 - Do not claim a feature works on the car or Android Auto unless it was tested there; update `docs/volt/ROADMAP.md` status honestly.
 - Volt CI economy (`docs/volt/ALPHA2_PLAN.md` §5): keep PRs draft while developing, batch commits before pushing, no redundant `workflow_dispatch`, at most one re-run after reading the log; integration merges go in coherent waves. Never lower the pre-merge requirements.
-- Volt checks: `cd android && ./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck`.
+- Volt checks, one command that picks the tests from the changed files (`docs/volt/CHECKS.md`): `python3 tools/volt/check.py quick` while writing, `feature` before pushing, `release` before a delivery. Same checks by hand: `cd android && ./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck`.
 - Volt commits: same `[subsystem]` format; no AI attribution trailers.
 
 Organic Maps (OM) is an open-source, privacy-focused offline maps & GPS app built on OpenStreetMap data.

@@ -11,7 +11,7 @@ modifiée.
 - **Les proches passent par le test interne de Google Play**, plus par une APK : [PLAY_INTERNAL_TEST_PREP.md](PLAY_INTERNAL_TEST_PREP.md).
   Variante `googlePlaytest`, identifiant `fr.hexoria.volt`, non débogable, mises à jour par Play. L'APK privée reste
   l'outil de développement de Guillaume. **K1 ne bloque donc plus les invitations.**
-- **Rien d'obligatoire** : VoltNav s'ouvre aussi « sans invitation », et le prénom est facultatif. Les cartes se
+- **Rien d'obligatoire** : VoltNav s'ouvre aussi « sans invitation », et l'adresse e-mail est facultative ; seul un testeur choisit un pseudo, unique. Les cartes se
   téléchargeront sans invitation, sans compte et sans télémétrie (Guillaume, 22/12), une fois les licences validées.
   D'ici là, le serveur reste fermé.
 - La page d'invitation distingue Android et iPhone. Le lien TestFlight reste vide tant qu'il n'existe pas : la page le
@@ -21,7 +21,7 @@ modifiée.
 ## 1. En bref
 
 Un testeur reçoit un lien, un QR code ou un code de 12 caractères. Il installe VoltNav depuis Google Play, donne un
-pseudonyme s'il le veut, choisit ce qu'il partage (rien par défaut), puis conduit. Aucun mot de passe. Chaque téléphone a son propre accès, que
+pseudo que personne d'autre n'a (obligatoire, 25/12), choisit ce qu'il partage (rien par défaut), puis conduit. Aucun mot de passe. Chaque téléphone a son propre accès, que
 l'on peut couper seul.
 
 | Brique | Choix | Pourquoi |
@@ -47,13 +47,23 @@ Application ── code ──► voltnav-testers ── crée un appareil ─�
 ## 2. Invitation et inscription
 
 - Code de 12 caractères (60 bits) sans lettres ambiguës. Le serveur n'en garde qu'une empreinte : il s'affiche une fois.
+- **Cartes proposées** : le lien peut finir par des numéros de département, `…/invitation#CODE.80.62`, cinq au plus. Ils
+  s'écrivent dans le formulaire d'invitation du back-office, qui ne les envoie pas au serveur : le lien seul les porte.
+  La page d'invitation les passe à l'application avec le code. Le testeur retrouve ces cartes cochées dans « Cartes
+  autour de vous », même sans donner sa position ; rien ne se télécharge avant son appui. Le code tapé à la main ne les
+  porte pas. À l'ouverture d'un tel lien, une application ou une page d'avant le 25/12 ne reconnaît pas le code : la
+  page d'invitation du site doit donc être à jour avant le premier lien de ce type.
 - Le code est après le `#` du lien : le navigateur ne l'envoie pas en ouvrant la page, il n'est dans aucun journal.
-- Réglables : durée (1 à 365 jours, 30 par défaut), nombre d'utilisations (2 par défaut : installation, puis
-  réinstallation), groupe, canal. Une invitation se révoque sans couper les téléphones déjà inscrits.
+- **Une invitation personnelle ouvre un seul premier téléphone**, quoi qu'on demande au serveur ; celles créées avant le 24/12
+  sont ramenées à une place au démarrage. Un lien transmis ou ouvert par quelqu'un d'autre ne mène donc jamais au profil de la
+  première personne. Une invitation de groupe a plusieurs places : chacune crée un profil différent.
+- Réglables : durée (1 à 365 jours, 30 par défaut), groupe, canal. Une invitation se révoque sans couper les téléphones déjà
+  inscrits. Le libellé, souvent un prénom, reste dans le back-office : la page d'invitation ne le reçoit pas.
 - **Lien ouvert alors que VoltNav est fermé** : l'écran de démarrage charge les cartes, puis rend la main à l'inscription avec
   le lien et le code (`waitsBehindSplash`). Avant le 23/12 au soir, il ouvrait la carte et l'invitation était perdue.
 - **Lien perdu pendant l'installation** : c'est le cas normal, l'application ne reçoit pas le lien de la page. La page garde donc trois chemins : le bouton « Ouvrir VoltNav », rouvrir le lien, ou recopier le code.
-- Réinstallation : le même code tant qu'il lui reste une utilisation. Changement de téléphone : l'ancien affiche un code
+- Réponse perdue : la même installation redemande avec le même code, sans rien consommer. Après une désinstallation, le code
+  ne marche plus : code de récupération du profil, ou « Nouveau téléphone » dans le back-office. Changement de téléphone : l'ancien affiche un code
   valable 15 minutes, et son accès est coupé quand le nouveau s'en sert. Téléphone perdu : « Nouveau téléphone » dans le
   back-office, puis révocation de l'ancien.
 - Trois téléphones au plus par testeur. Une inscription envoyée deux fois donne un seul accès.
@@ -175,6 +185,29 @@ Connexion : mot de passe de 14 caractères au moins (scrypt), code à usage uniq
 - Les 500 derniers mètres sont masqués partout, borne comprise. Le journal joint à un plantage ne contient ni position, ni
   donnée d'énergie d'un testeur.
 
+### Ce que chaque accès ouvre
+
+Les fichiers déjà sur le téléphone restent utilisables dans tous les cas. Tableau essayé par
+`test_each_kind_of_access_opens_what_the_table_says`.
+
+| | Navigation, cartes 261223 | Packs de recherche, prix, trafic | APK privées | Signaler, missions | Partager des mesures |
+|---|---|---|---|---|---|
+| Sans invitation ni profil | oui | non | non | non | non |
+| Profil sans invitation | oui | non | non | non | oui, si choisi |
+| Testeur, Google Play | oui | oui | non, Google Play seul | oui | oui, si choisi |
+| Testeur, canal privé | oui | oui | oui, selon le déploiement | oui | oui, si choisi |
+| Suspendu | oui | oui | non | non | ce qui était choisi continue ; rien de nouveau |
+| Retiré, ou parti | oui | non | non | non | non |
+| Mot de passe commun historique | oui | oui | oui | non | non |
+
+Un accès suspendu garde les données de recherche : les conditions publiées ne citent pas leur arrêt. Le retrait de
+l'accès les ferme, si l'abus l'exige.
+
+**Mot de passe commun** : il ne sert plus qu'aux téléphones installés avant les invitations, dont l'Alpha 5. Personne ne
+le reçoit plus. Il ne se retire pas d'un coup : chaque téléphone concerné rejoint d'abord avec une invitation (l'app
+remplace alors elle-même l'ancien accès), puis Guillaume décide du retrait. Tant qu'il existe, un accès retiré peut être
+contourné par qui le connaît : c'est la raison de le fermer avant d'élargir le test.
+
 ### Limites connues
 
 - Le masquage des traces ne connaît que Domicile, Travail, le départ et l'arrivée. Un autre lieu privé où l'on passe sans
@@ -274,6 +307,13 @@ e4ec4fa5, puis le 23/12 avec les fichiers privés. Elle ne remplace ni l'essai s
 
 État : à faire. Les étapes 3 à 6 et 8 passent en essais automatiques avec des serveurs locaux, sauf l'arrêt forcé ; aucune n'a été jouée sur le
 serveur en service.
+
+**Ce qu'un effacement atteint** : chaque demande de jeton crée un nouvel accès de télémétrie. L'effacement ne suit donc pas le
+dernier, il nomme chaque téléphone du testeur, révoqués compris, et le serveur de télémétrie retrouve tous les accès que ce
+téléphone a eus (`/v1/phones/<téléphone>`). Rien n'est confirmé avant sa réponse. Un téléphone révoqué n'est oublié, au bout de
+30 jours, qu'une fois ses mesures effacées. Chaque heure, `settle` termine l'effacement d'une personne déjà effacée dont il resterait
+des mesures (version d'avant le 24/12, arrêt au mauvais moment, sauvegarde remise). Des mesures d'un téléphone inconnu, sans preuve
+d'effacement, ne sont ni devinées ni effacées seules : `manage.py orphans` les liste, `manage.py orphans erase <téléphone>` les efface.
 
 **Demande de suppression par e-mail** : elle vient de l'adresse donnée à l'inscription ou au profil, sinon voir
 [IDENTITY.md](IDENTITY.md) §6. `docker exec voltnav-testers python3 manage.py find <e-mail>` donne l'identifiant,
@@ -378,3 +418,5 @@ Cette APK ne sert que sur l'émulateur : `10.0.2.2` n'existe pas sur un téléph
 publiques. À jouer : créer un profil sans code, noter le code de récupération, effacer les données de l'application,
 retrouver le profil avec le code, changer de pseudo, supprimer le profil ; puis entrer avec l'invitation et choisir un
 pseudo ; vérifier que les cinq partages sont éteints, en allumer un, puis tout effacer.
+
+Les scénarios de la 6.1, avec un réseau qui coupe ou qui perd les réponses : [TESTERS_EMULATOR.md](TESTERS_EMULATOR.md).

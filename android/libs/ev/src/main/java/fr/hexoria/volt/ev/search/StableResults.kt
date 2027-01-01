@@ -28,9 +28,12 @@ data class ResultRow<T>(
  * - The first batch is held at most [firstHoldMs] for the engine's next one, then shown.
  * - Until the engine's last batch, shown rows do not move nor go: new rows come below them. The last batch gives
  *   the engine's order, once: the place asked for comes first even when it arrives after other rows (the town
- *   « abbeville » comes with the maps, after the packs' shops; pinning the first rows put it 4th, 23/12).
- * - Online results go after the local ones (their scores are not comparable), without the ones the list
- *   already has (SearchDedup), and only fill the list: they never move a local row.
+ *   « abbeville » comes with the maps, after the packs' shops; pinning the first rows put it 4th, 23/12). Once the
+ *   user touched or scrolled the list during the search, the last batch only adds below: rows being read stay.
+ * - Online results come without the ones the list already has (SearchDedup). Their arrival never moves a shown
+ *   row: before the engine's last batch and after it, they come below. Only the single reorder of the last batch
+ *   places them by relevance: one named as typed goes before the first local row named less so ([HybridOrder]),
+ *   the others follow the local ones, and local rows keep their order among themselves.
  * - While the finger is on the list ([hold]), nothing changes; the latest state is applied on release.
  * - [rowAt] gives the row that is shown, never what an index means in a newer batch.
  */
@@ -43,19 +46,58 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
     private var pending = false
     private var finished = false
 
+    /** The last local batch was shown in its final order: later online rows only come below. */
+    private var finalShown = false
+
+    /** The user touched or scrolled the list during this search: its last batch no longer reorders it. */
+    var touched = false
+        private set
+
+    /** The last row index the user could see while touching the list; -1 when not told (all shown rows count). */
+    var seen = -1
+        private set
+
+    /**
+     * The list shows rows up to [lastVisible] (index in [shown]) while touched or scrolled. Only the rows the user
+     * could see, and [SEEN_MARGIN] more, stay in place; the rows below follow the engine's order.
+     */
+    fun seen(lastVisible: Int) {
+        if (lastVisible >= 0) seen = maxOf(seen, lastVisible)
+    }
+
+    /** The words typed: every row found shares them, so they never tell that two rows are one place. */
+    private var queryWords = emptySet<String>()
+    private var queryText = ""
+    private var narrow: ((ResultRow<T>) -> Boolean)? = null
+
     /** Rows as shown now. */
     var shown: List<ResultRow<T>> = emptyList()
         private set
 
-    /** A new search; rows of an older one are ignored from now on. [keep] rows may stay (text narrowed). */
-    fun start(generation: Long, keep: (ResultRow<T>) -> Boolean = { false }) {
+    /**
+     * A new search; rows of an older one are ignored from now on. [keep] rows may stay (text narrowed). With the
+     * finger on the list, the others go only on release, so a row is never taken from under it.
+     */
+    fun start(generation: Long, query: String = "", keep: (ResultRow<T>) -> Boolean = { false }) {
         this.generation = generation
+        queryWords = SearchDedup.fold(query).split(' ').filter { it.isNotEmpty() }.toSet()
+        queryText = query
         local = emptyList()
         online = emptyList()
         firstBatchAtMs = -1
-        pending = false
         finished = false
-        shown = shown.filter(keep)
+        finalShown = false
+        touched = held
+        if (!held) seen = -1
+        if (held) {
+            val before = narrow
+            narrow = if (before == null) keep else { r -> before(r) && keep(r) }
+            pending = true
+        } else {
+            pending = false
+            narrow = null
+            shown = shown.filter(keep)
+        }
     }
 
     /** A local batch (the whole current list of the engine). Returns true when [shown] changed. */
@@ -84,6 +126,7 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
     /** The finger is on the list (true) or left it (false). */
     fun hold(down: Boolean): Boolean {
         held = down
+        if (down) touched = true
         return if (!down && pending) publish() else false
     }
 
@@ -96,16 +139,44 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
             return false
         }
         pending = false
+        val narrowed = narrow?.let { keep ->
+            narrow = null
+            show(shown.filter(keep))
+        } ?: false
         val known = local.map { LocalPoint(it.name, it.lat, it.lon) }
         val extra = online.filter { o ->
             local.none { it.key == o.key } && known.none { SearchDedup.same(LocalPoint(o.name, o.lat, o.lon), it) }
         }
-        val found = distinct(local + extra)
-        return if (finished) publishFinal(found) else publishAppending(found)
+        val found = distinct(HybridOrder.merge(queryText, local, extra))
+        val published = when {
+            touched || finalShown -> publishKeepingShown(found)
+            !finished -> publishAppending(found)
+            else -> publishFinal(found)
+        }
+        return published || narrowed
     }
 
-    /** The engine's order: what it ranks first is shown first, online rows below. */
-    private fun publishFinal(found: List<ResultRow<T>>): Boolean = show(found)
+    /** The engine's order, with the online rows named as typed among the local ones ([HybridOrder]). */
+    private fun publishFinal(found: List<ResultRow<T>>): Boolean {
+        finalShown = true
+        return show(found)
+    }
+
+    /**
+     * Any batch of a list the user touched: every row the user could see ([seen]) stays where it is, with its newest
+     * data when the engine still gives it, or as the map's row that replaces a pack place (« Parking Saint-Leu » in
+     * the place of « Parking EFFIA … St Leu »). A seen row the engine dropped with no replacement stays too. Below,
+     * the engine's order: a car park 500 m away that comes in a later batch is not buried under rows 1 km away
+     * nobody saw. Before the last batch, unseen rows the engine does not give (yet) stay at the end.
+     */
+    private fun publishKeepingShown(found: List<ResultRow<T>>): Boolean {
+        val limit = if (seen < 0) shown.size else minOf(shown.size, seen + 1 + SEEN_MARGIN)
+        val used = HashSet<String>()
+        val kept = shown.take(limit).map { r -> counterpart(r, found, used) ?: r.also { used += it.key } }
+        val below = found.filter { it.key !in used }
+        val waiting = if (finished) emptyList() else shown.drop(limit).filter { r -> found.none { it.key == r.key } }
+        return show(distinct(kept + below + waiting))
+    }
 
     /**
      * Until the engine's last batch, the rows it confirms keep their order (with their newest data) and new rows
@@ -133,6 +204,7 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
                 it.key !in used && it.key !in shownKeys && SearchDedup.same(LocalPoint(it.name, it.lat, it.lon), point)
             }
             ?: onlyNamesake(row, found, used, shownKeys)
+            ?: renamed(row, found, used, shownKeys)
             ?: return null
         used += c.key
         return c
@@ -140,8 +212,9 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
 
     /**
      * A town's point differs between Places (commune centre) and the map (place node) by a few hundred metres, more
-     * than [SearchDedup.same] allows. The one row of the same name within [NAMESAKE_M] stands for it; with two or more
-     * (two shops of a chain), none does, so two places are never taken for one.
+     * than [SearchDedup.same] allows. The one row of the same name within [NAMESAKE_M] stands for it. With another row
+     * of that name within [NAMESAKE_AMBIGUOUS_M] (two shops of a chain, or a station named after its town next to the
+     * town's own row, farther away), none does, so two places are never taken for one.
      */
     private fun onlyNamesake(
         row: ResultRow<T>,
@@ -150,11 +223,32 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
         shownKeys: Set<String>,
     ): ResultRow<T>? {
         val name = SearchDedup.fold(row.name)
-        val near = found.filter {
-            SearchDedup.fold(it.name) == name && SearchDedup.distanceM(it.lat, it.lon, row.lat, row.lon) <= NAMESAKE_M
+        val namesakes = found.filter {
+            SearchDedup.fold(it.name) == name &&
+                SearchDedup.distanceM(it.lat, it.lon, row.lat, row.lon) <= NAMESAKE_AMBIGUOUS_M
         }
-        val only = near.singleOrNull() ?: return null
+        val only = namesakes.singleOrNull() ?: return null
+        if (SearchDedup.distanceM(only.lat, only.lon, row.lat, row.lon) > NAMESAKE_M) return null
         return only.takeIf { it.key !in used && it.key !in shownKeys }
+    }
+
+    /**
+     * A shown row the batch no longer gives, replaced by the engine with the map's row of the same place under another
+     * name and key ([SearchDedup.samePlaceRenamed]): « Parking EFFIA … St Leu » becomes « Parking Saint-Leu ». The one
+     * new row that matches takes its place; with two, none does.
+     */
+    private fun renamed(
+        row: ResultRow<T>,
+        found: List<ResultRow<T>>,
+        used: Set<String>,
+        shownKeys: Set<String>,
+    ): ResultRow<T>? {
+        if (found.any { it.key == row.key }) return null
+        val point = LocalPoint(row.name, row.lat, row.lon)
+        return found.filter {
+            it.key !in used && it.key !in shownKeys &&
+                SearchDedup.samePlaceRenamed(LocalPoint(it.name, it.lat, it.lon), point, queryWords)
+        }.singleOrNull()
     }
 
     private fun show(next: List<ResultRow<T>>): Boolean {
@@ -171,5 +265,7 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
     companion object {
         const val FIRST_HOLD_MS = 120L
         const val NAMESAKE_M = 1_000.0
+        const val NAMESAKE_AMBIGUOUS_M = 5_000.0
+        const val SEEN_MARGIN = 1
     }
 }

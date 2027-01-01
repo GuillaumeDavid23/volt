@@ -33,6 +33,20 @@ class ChargeAvailabilityTest {
     }
 
     @Test
+    fun twoReportsOfTheSameTimeThatDisagreeAreNotBelieved() {
+        val lines = listOf(
+            "A1,en_service,libre,2026-12-17 09:50:00+00:00",
+            "A1,hors_service,inconnu,2026-12-17 09:50:00+00:00",
+        )
+        listOf(lines, lines.reversed()).forEach { order ->
+            val text = (listOf(csv.lines()[0].substringBefore(",etat_prise")) + order).joinToString("\n")
+            val a = ChargeAvailability.parse(text.reader().buffered()) { stations[it] }.getValue("A")
+            assertEquals(1, a.unknown)
+            assertEquals(1, a.points)
+        }
+    }
+
+    @Test
     fun aRecentFreeReportIsShownOnlyForANearStop() {
         val a = status.getValue("A")
         assertEquals(Availability.AVAILABLE, AvailabilityPolicy.shown(a, now, etaS = 10 * 60.0))
@@ -43,6 +57,47 @@ class ChargeAvailabilityTest {
     fun anOldReportIsUnknown() {
         assertEquals(Availability.UNKNOWN, AvailabilityPolicy.shown(status.getValue("C"), now, 0.0))
         assertFalse(AvailabilityPolicy.outOfService(status.getValue("C"), now))
+    }
+
+    private fun station(vararg points: String): StationStatus {
+        val lines = points.mapIndexed { i, point -> "A$i,$point" }
+        val text = (listOf("id_pdc_itinerance,etat_pdc,occupation_pdc,horodatage") + lines).joinToString("\n")
+        return ChargeAvailability.parse(text.reader().buffered()) { "A" }.getValue("A")
+    }
+
+    @Test
+    fun theChangeOfAnotherPointDoesNotRefreshAState() {
+        val oldFree = "en_service,libre,2026-12-17 06:50:00+00:00"
+        val recentFree = "en_service,libre,2026-12-17 09:50:00+00:00"
+        val oldOccupied = "en_service,occupe,2026-12-17 06:50:00+00:00"
+        val broken = "hors_service,inconnu,2026-12-17 09:59:00+00:00"
+        fun occupied(at: String) = "en_service,occupe,2026-12-17 $at:00+00:00"
+
+        // The old « free » is not shown, and the station is not called occupied: that point may still be free.
+        val mixed = station(oldFree, occupied("09:59"))
+        assertEquals(
+            StatusShown.Reported(Availability.UNKNOWN, 60_000L),
+            AvailabilityPolicy.explain(mixed, true, now, 0.0),
+        )
+        assertEquals(Availability.UNKNOWN, AvailabilityPolicy.shown(station(oldFree, broken), now, 0.0))
+        assertEquals(Availability.UNKNOWN, AvailabilityPolicy.shown(station(oldOccupied, broken), now, 0.0))
+        // Each state is told with its own age.
+        assertEquals(
+            StatusShown.Reported(Availability.AVAILABLE, 10 * 60_000L),
+            AvailabilityPolicy.explain(station(recentFree, occupied("09:59")), true, now, 0.0),
+        )
+        assertEquals(
+            StatusShown.Reported(Availability.OCCUPIED, 5 * 60_000L),
+            AvailabilityPolicy.explain(station(occupied("09:55"), oldOccupied, broken), true, now, 0.0),
+        )
+    }
+
+    /** Seen in the national file on 29/12/2026: three points broken for a day, the last one for an hour. */
+    @Test
+    fun aStationWhoseLastPointJustBrokeDownIsOutOfService() {
+        val old = "hors_service,inconnu,2026-12-16 05:00:00+00:00"
+        val s = station(old, old, "hors_service,inconnu,2026-12-17 09:00:00+00:00", old)
+        assertTrue(AvailabilityPolicy.outOfService(s, now))
     }
 
     @Test

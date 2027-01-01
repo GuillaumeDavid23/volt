@@ -190,6 +190,20 @@ class FuelPricesTest {
         assertEquals(setOf("fuel-prices-FR.tsv.gz", "fuel-brands-osm-FR.tsv.gz"), tmp.root.list()!!.toSet())
     }
 
+    /** A trip is estimated with the usual price around the car, never with an old one nor with one or two. */
+    @Test
+    fun theUsualPriceNeedsSeveralRecentOnes() {
+        fun around(vararg diesel: Pair<Double, Long>) = parse(
+            file().lines().take(4).joinToString("\n") + "\n" + diesel.withIndex().joinToString("\n") { (i, p) ->
+                "fr:$i\t50.${100 + i}\t1.835\t100\t\tB7:${p.first}:${now - p.second * DAY}\t\t\t\t80100\tAbbeville"
+            },
+        ).typicalNear(50.1, 1.835, FuelCode.B7, now)
+        assertEquals(1.70, around(1.90 to 0, 1.60 to 1, 1.70 to 6)!!, 0.0)
+        assertNull("two are not enough", around(1.90 to 0, 1.60 to 1))
+        assertNull("older than a week", around(1.90 to 0, 1.60 to 1, 1.70 to 9))
+        assertNull(parse().typicalNear(48.0, 2.0, FuelCode.B7, now))
+    }
+
     private fun assertThrows(block: () -> Any?) {
         try {
             block()

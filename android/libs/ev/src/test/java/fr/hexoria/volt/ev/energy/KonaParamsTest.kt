@@ -1,5 +1,6 @@
 package fr.hexoria.volt.ev.energy
 
+import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.EVRoutePlanner
@@ -9,7 +10,9 @@ import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.garage.VehicleCatalog
 import fr.hexoria.volt.ev.trip.EnergyStatus
+import fr.hexoria.volt.ev.trip.PlanCheck
 import fr.hexoria.volt.ev.trip.RouteValidation
+import fr.hexoria.volt.ev.trip.StopPruning
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -43,6 +46,8 @@ class KonaParamsTest {
         // The heat pump depends on the country: the cautious heater until the driver can say.
         assertEquals(HeaterKind.RESISTIVE, p.heater)
         assertTrue(p.sources.any { "ESTIMATED" in it })
+        val bigger = EnergyParamsCatalog.forProfile(kona, "openev:hyundai/kona_electric/2025/kona_electric_long_range")
+        assertEquals(p.cdA, bigger.cdA, 0.0)
         // The open catalogue's entries of the same car get them too.
         val fromCatalog = EnergyParamsCatalog.forProfile(kona, "openev:hyundai/kona_electric/2024/kona_electric")
         assertEquals(p.cdA, fromCatalog.cdA, 0.0)
@@ -110,5 +115,37 @@ class KonaParamsTest {
         assertEquals(1, plans)
         assertTrue(v.plan.stops.isEmpty())
         assertTrue(v.status is EnergyStatus.BelowReserve)
+    }
+
+    /**
+     * A long winter road from a full battery: the estimate alone reaches the destination, not its prudent side. The
+     * stop was then planned for nothing (45 to 45 %, or 18 to 19 %). SYNTHETIC roads.
+     */
+    @Test
+    fun aStopMadeForSafetyIsWorthStopping() {
+        val estimator = estimator(EnergyParamsCatalog.forProfile(kona), 5.0)
+        val prefs = PlannerPreferences()
+        var raised = 0
+        for (km in 150..240) {
+            val route = List(km) { RouteSegment(1.0, 110.0) }
+            val at = listOf(km * 0.65)
+            val charger = ChargingStation("c", "C", 0.0, 0.0, 150.0, setOf(Connector.CCS), source = "t")
+            val plan = EVRoutePlanner(kona, estimator).plan(route, 100.0, listOf(StationOnRoute(charger, at[0], 0.4)))
+            val stop = plan.stops.singleOrNull()?.takeIf { plan.feasible }
+            stop?.let { assertTrue("$km km: $it", it.departureSocPercent - it.arrivalSocPercent >= 3.0) }
+            if (stop == null || stop.atLeastPoints == 0.0) continue
+            raised++
+            val pruned = StopPruning.prune(route, at, plan.stops, 100.0, kona, estimator, prefs, { false })
+            assertEquals(plan.stops, pruned.kept)
+            val check = PlanCheck.run(route, at, plan.stops, 100.0, kona, estimator, prefs)
+            val leg = check.legs.first()
+            assertEquals(stop.atLeastPoints, leg.chargedPoints, 1e-6)
+            // The trip taken up: its stop comes back bare, and is given the same charge.
+            val bare = listOf(ChargeStop(stop.stationOnRoute, 0.0, 0.0, 0.0))
+            val again = StopPruning.prune(route, at, bare, 100.0, kona, estimator, prefs, { false })
+            val same = PlanCheck.run(route, at, again.onRouteOf(bare), 100.0, kona, estimator, prefs)
+            assertEquals("$km km", check.arrivalSocPercent, same.arrivalSocPercent, 1e-6)
+        }
+        assertTrue("never met", raised > 0)
     }
 }

@@ -113,7 +113,12 @@ public abstract class BaseToolbarActivity extends BaseMwmFragmentActivity
     final FragmentFactory factory = manager.getFragmentFactory();
     final Fragment fragment = factory.instantiate(getClassLoader(), name);
     fragment.setArguments(args);
-    manager.beginTransaction().replace(resId, fragment, name).addToBackStack(null).commitAllowingStateLoss();
+    manager.beginTransaction()
+        .setCustomAnimations(R.animator.volt_page_in, R.animator.volt_page_out, R.animator.volt_page_in_back,
+                             R.animator.volt_page_out_back)
+        .replace(resId, fragment, name)
+        .addToBackStack(null)
+        .commitAllowingStateLoss();
     manager.executePendingTransactions();
 
     if (title != null)

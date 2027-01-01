@@ -136,6 +136,12 @@ public class RoutingController
 
     /** Any other result (cancelled, not found, maps missing), with its {@link ResultCodes} value. */
     default void onRouteFailed(int resultCode) {}
+
+    /**
+     * VoltNav: the search of the other routes of the built one ended, maybe without any. Never comes when another build
+     * or the navigation started meanwhile.
+     */
+    default void onRouteVariantsReady() {}
   }
 
   private static final RoutingController sInstance = new RoutingController();
@@ -225,8 +231,19 @@ public class RoutingController
       listener.onRouteBuilt();
   }
 
+  private void onRouteVariantsReady()
+  {
+    for (final RouteBuiltListener listener : mRouteBuiltListeners)
+      listener.onRouteVariantsReady();
+    updatePlan();
+  }
+
   private final RoutingProgressListener mRoutingProgressListener = progress ->
   {
+    // VoltNav: the route is on screen, the router searches the others: no bar moves, and the host would draw the whole
+    // plan again at each step.
+    if (mBuildState == BuildState.BUILT)
+      return;
     mLastBuildProgress = (int) progress;
     updateProgress();
   };
@@ -391,7 +408,7 @@ public class RoutingController
   public void initialize(@NonNull LocationHelper locationHelper)
   {
     mLocationHelper = locationHelper;
-    mLastRouterType = Router.get();
+    mLastRouterType = Router.restore();
 
     Framework.nativeSetRoutingListener(mRoutingListener);
     Framework.nativeSetRouteProgressListener(mRoutingProgressListener);
@@ -400,6 +417,7 @@ public class RoutingController
         setStartPoint(locationHelper.getMyPosition());
     }));
     Framework.nativeSetTrackEntryTapListener(() -> UiThread.run(this::onCoreStartedTrackBuild));
+    Framework.nativeSetRouteVariantsListener(() -> UiThread.run(this::onRouteVariantsReady));
     BookmarkManager.INSTANCE.addCategoriesUpdatesListener(mBookmarksListener);
     mInitialized = true;
   }
@@ -641,7 +659,7 @@ public class RoutingController
     }
     setState(State.PREPARE);
 
-    mLastRouterType = routerType;
+    mLastRouterType = routerType.offered();
     Router.set(mLastRouterType);
 
     if (startPoint != null || endPoint != null)
@@ -748,6 +766,10 @@ public class RoutingController
     final FollowTrackResult result = FollowTrackResult.valueOf(Framework.nativeNavigateTrack(trackId));
     if (result != FollowTrackResult.Ok)
       return result;
+    // A track recorded on foot asks for that profile; the preview build in flight is replaced.
+    final Router profile = Router.getRender();
+    if (profile.offered() != profile)
+      Framework.nativeSetFollowTrackProfile(profile.offered().getType());
     // The core has already closed the previous session as part of NavigateTrack; cancel() here
     // would close the just-started build with it (nativeCloseRouting), so only the Java-side
     // session state is reset.
@@ -1601,9 +1623,10 @@ public class RoutingController
   /**
    * Changes the routing profile and rebuilds when the profile differs.
    */
-  public void setRouterType(Router router)
+  public void setRouterType(Router requested)
   {
     checkMapsReady();
+    final Router router = requested.offered();
     Logger.d(TAG, "setRouterType: " + mLastRouterType + " -> " + router);
 
     // Nothing to rebuild when the already selected router type is tapped again.

@@ -47,7 +47,7 @@ class VoltNearestChargersTest {
         source = "test",
     )
 
-    private fun ids() = VoltNearestChargers.around(app, 50.0, 2.0)?.stations?.map { it.id }
+    private fun ids() = VoltNearestChargers.around(50.0, 2.0, VoltNearestChargers.car(app))?.stations?.map { it.id }
 
     @Test
     fun `a missing catalogue is not an absence of chargers`() = assertNull(ids())
@@ -58,11 +58,11 @@ class VoltNearestChargersTest {
         VoltGarage.update(app) { it.put(GarageVehicle.fromProfile(VehicleProfile.PEUGEOT_E208_2020)) }
         VoltVehicle.use(null, VehicleProfile.PEUGEOT_E208_2020)
         assertEquals(listOf("near", "far"), ids())
-        assertNull(VoltNearestChargers.around(app, 50.0, 2.0)?.withinReach)
+        assertNull(VoltNearestChargers.around(50.0, 2.0, VoltNearestChargers.car(app))?.withinReach)
 
         VoltVehicle.use(ManualVehicleDataProvider().apply { enter(12.0) }, VehicleProfile.PEUGEOT_E208_2020)
         assertEquals(listOf("near"), ids())
-        assertEquals(true, VoltNearestChargers.around(app, 50.0, 2.0)?.withinReach)
+        assertEquals(true, VoltNearestChargers.around(50.0, 2.0, VoltNearestChargers.car(app))?.withinReach)
     }
 
     @Test

@@ -3,11 +3,11 @@ package fr.hexoria.volt.app.obd
 import android.content.Context
 import android.text.InputType
 import android.view.View
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.ui.VoltForm
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.energy.ArrivalCaveat
 import fr.hexoria.volt.ev.energy.ArrivalCheck
@@ -115,9 +115,9 @@ class ArrivalCheckSection(private val ctx: Context, content: LinearLayout, heade
 
     private fun askLevel() {
         val check = typable(ArrivalCheckRecorder.checks()) ?: return
-        val input = EditText(ctx).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-        }
+        val form = VoltForm.column(ctx)
+        val input = VoltForm.bare(ctx, InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL, null)
+        form.addView(input)
         MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_arrival_check_type)
             .setMessage(
@@ -127,7 +127,7 @@ class ArrivalCheckSection(private val ctx: Context, content: LinearLayout, heade
                     time(check.arrivedAtMs),
                 ),
             )
-            .setView(input)
+            .setView(form)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val value = input.text.toString().replace(',', '.').toDoubleOrNull()
                 if (value == null || !ArrivalCheckRecorder.typeArrivalLevel(check, value)) {

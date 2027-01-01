@@ -181,6 +181,12 @@ bool IsUsefulNondrawableType(uint32_t type, GeomType geomType = GeomType::Undefi
   if ((geomType == GeomType::Line || geomType == GeomType::Undefined) && ftypes::IsRoundAboutChecker::Instance()(type))
     return true;
 
+  // Volt: the vehicle style draws no speed camera (their position must not be shown, docs/volt/reviews/pr11-radars.md),
+  // but routing still needs the nodes for its speedcams section (danger zones).
+  static uint32_t const speedCamera = cl.GetTypeByPath({"highway", "speed_camera"});
+  if ((geomType == GeomType::Point || geomType == GeomType::Undefined) && type == speedCamera)
+    return true;
+
   ftype::TruncValue(type, 1);
   if (geomType == GeomType::Line || geomType == GeomType::Undefined)
   {

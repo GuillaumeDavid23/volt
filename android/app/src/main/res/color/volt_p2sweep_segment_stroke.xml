@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Segmented choice outline: brand cyan on the chosen one, as the other Volt selected tiles. -->
+<!-- Segmented choice outline: brand color on the chosen one, as the other Volt selected tiles. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
   <item android:color="@color/volt_stroke" android:state_enabled="false" />
-  <item android:color="@color/volt_cyan" android:state_checked="true" />
+  <item android:color="@color/volt_brand" android:state_checked="true" />
   <item android:color="@color/volt_stroke_strong" />
 </selector>

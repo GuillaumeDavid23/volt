@@ -26,7 +26,10 @@ class VehicleCatalogTest {
     @Test
     fun brokenEntriesAreSkippedAndAttributionsKept() {
         assertEquals(2, catalog.entries.size)
-        assertEquals(listOf("OpenEV Data (CDLA-Permissive-2.0), https://example.org"), catalog.attributions)
+        assertEquals(
+            listOf(CatalogSource("OpenEV Data", "CDLA-Permissive-2.0", "https://example.org")),
+            catalog.sources,
+        )
     }
 
     @Test
@@ -41,6 +44,42 @@ class VehicleCatalogTest {
         assertEquals(1, catalog.search("RENAULT 5 é-tech").size)
         assertEquals(1, catalog.search("5etech").size)
         assertTrue(catalog.search("tesla").none { it is CatalogChoice.Open })
+    }
+
+    /** Seen on an emulator: the keyboard wrote "Kong 2024" for "kona 2024" and the car was "not found". */
+    @Test
+    fun aNameChangedByTheKeyboardStillFindsTheCar() {
+        val file = File("../../app/src/main/assets/volt/${VehicleCatalog.FILE_NAME}")
+        val shipped = VehicleCatalog.parse(file.readText())
+        val konas = shipped.search("kona 2024")
+        assertTrue(konas.isNotEmpty())
+        assertTrue(shipped.search("Kong 2024").containsAll(konas))
+        assertEquals(catalog.search("clio"), catalog.search("Cloio"))
+        assertEquals(catalog.search("renault"), catalog.search("renaut"))
+    }
+
+    /** Seen on an emulator: « kona 2026 » found nothing, the car being listed as « 2023+ » or « 2025 to 2026 ». */
+    @Test
+    fun aYearTheCarWasSoldInFindsIt() {
+        val file = File("../../app/src/main/assets/volt/${VehicleCatalog.FILE_NAME}")
+        val shipped = VehicleCatalog.parse(file.readText())
+        val batteries = shipped.search("kona 2026").map {
+            VehicleChooser.vehicle(it, "k", 2026).battery?.usableKwh?.value
+        }
+        assertEquals(setOf(48.4, 65.4), batteries.toSet())
+        assertTrue(shipped.search("e208 2021").contains(CatalogChoice.Curated(VehicleProfile.PEUGEOT_E208_2020)))
+        assertTrue(!shipped.search("e208 2021").contains(CatalogChoice.Curated(VehicleProfile.PEUGEOT_E208_2023)))
+        assertTrue(shipped.search("kona 2031").none { it is CatalogChoice.Open })
+    }
+
+    @Test
+    fun aWrongLetterIsOnlyAcceptedInLongWordsAndWhenNothingMatches() {
+        assertTrue(catalog.search("clia").all { (it as CatalogChoice.Open).entry.id == "ademe:clio" })
+        assertTrue(catalog.search("cl1o").isEmpty()) // digits are never guessed
+        assertTrue(catalog.search("clxx").isEmpty())
+        assertTrue(!VehicleCatalog.oneLetterApart("208", "308"))
+        assertTrue(!VehicleCatalog.oneLetterApart("clio", "clio"))
+        assertTrue(!VehicleCatalog.oneLetterApart("bmw", "bm"))
     }
 
     @Test

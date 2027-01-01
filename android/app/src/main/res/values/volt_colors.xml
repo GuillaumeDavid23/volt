@@ -15,6 +15,8 @@
   <!-- Status -->
   <color name="volt_success">#FF15803D</color>
   <!-- Energy green: battery and charging accents. -->
+  <!-- The battery planned at the destination, as in the car. -->
+  <color name="volt_arrival">#FF007D66</color>
   <color name="volt_energy">@color/volt_success</color>
   <color name="volt_success_container">#1A16A34A</color>
   <color name="volt_success_stroke">#4D16A34A</color>
@@ -67,8 +69,11 @@
   <color name="volt_on_road_shield">#FF111111</color>
   <color name="volt_preview_map">#FF0E1724</color>
   <color name="volt_preview_land">#FF13241D</color>
+  <!-- Over the preview map, dark by day too. -->
+  <color name="volt_garage_on_preview">#FFFFFFFF</color>
+  <color name="volt_garage_pill">#CC1E2D47</color>
   <color name="volt_preview_road">#FF3A4659</color>
-  <color name="volt_preview_route">#FF1E9BFF</color>
+  <color name="volt_preview_route">#FF2BC4FF</color>
   <!-- Alpha 4.5 « A3 hybride » tokens (docs/design/alpha45/a3-hybride/A3_HYBRIDE.md). -->
   <!-- Primary action (Démarrer, Reprendre…): night blue with a cyan icon by day, cyan at night. -->
   <color name="volt_cta_bg">#FF0B1220</color>

@@ -20,11 +20,14 @@ import app.organicmaps.sdk.util.StringUtils;
 import app.organicmaps.util.UiUtils;
 import app.organicmaps.util.WindowInsetUtils.PaddingInsetsListener;
 import app.organicmaps.widget.WheelProgressView;
+import fr.hexoria.volt.app.maps.VoltOfflineDownload;
 import java.util.List;
 
 public class OnmapDownloader
 {
   private static boolean sAutodownloadLocked;
+  // Once per process: asked again while its dialog is open, Android answers as if it were refused.
+  private static boolean sNotificationsAsked;
 
   private final Context mContext;
   private final View mFrame;
@@ -43,6 +46,7 @@ public class OnmapDownloader
     @Override
     public void onStatusChanged(List<MapManager.StorageCallbackData> data)
     {
+      askNotifications(data);
       if (mCurrentCountry == null)
         return;
 
@@ -90,6 +94,20 @@ public class OnmapDownloader
         }
       };
 
+  // VoltNav: a download goes on once the app is left, and its notification shows and cancels it. Never while driving.
+  private void askNotifications(List<MapManager.StorageCallbackData> data)
+  {
+    if (sNotificationsAsked || !(mContext instanceof MwmActivity activity) || RoutingController.get().isNavigating())
+      return;
+    for (MapManager.StorageCallbackData item : data)
+      if (item.newStatus == CountryItem.STATUS_PROGRESS)
+      {
+        sNotificationsAsked = true;
+        activity.requestPostNotificationsPermission();
+        return;
+      }
+  }
+
   private static boolean isMapDownloading(@Nullable CountryItem country)
   {
     if (country == null)
@@ -115,7 +133,7 @@ public class OnmapDownloader
     // Volt: also hidden while a route is planned, where the planning sheet lists the maps the trip needs (the bubble
     // stood mid-map, « Oise · Download », during the Amiens campaign).
     boolean showFrame = mCurrentCountry != null && !mCurrentCountry.present && !RoutingController.get().isNavigating()
-                        && !RoutingController.get().isPlanning();
+                     && !RoutingController.get().isPlanning();
     if (showFrame)
     {
       boolean enqueued = (mCurrentCountry.status == CountryItem.STATUS_ENQUEUED);
@@ -156,7 +174,11 @@ public class OnmapDownloader
           }
           else
           {
-            sizeText = StringUtils.getFileSizeString(mContext, mCurrentCountry.downloadSize);
+            // Volt: « Retry » alone did not say that the phone is offline.
+            sizeText =
+                failed
+                    ? mContext.getString(VoltOfflineDownload.whyFailed(mCurrentCountry.id, mCurrentCountry.errorCode))
+                    : StringUtils.getFileSizeString(mContext, mCurrentCountry.downloadSize);
 
             if (shouldAutoDownload && Config.isAutodownloadEnabled() && !sAutodownloadLocked && !failed
                 && ConnectionState.INSTANCE.isWifiConnected())

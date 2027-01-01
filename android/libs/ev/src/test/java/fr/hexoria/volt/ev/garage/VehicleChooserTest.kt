@@ -17,6 +17,15 @@ class VehicleChooserTest {
         chooser.versions(make, model, year, p).map { it.choice }
 
     @Test
+    fun `both batteries of the Kona sold in 2026 are offered once`() {
+        val konas = versions("Hyundai", "Kona Electric", 2026, Powertrain.ELECTRIC).map { choice ->
+            VehicleChooser.vehicle(choice, "k", 2026).battery!!.usableKwh!!.value
+        }
+        assertEquals(listOf(48.4, 65.4), konas.sorted())
+        assertTrue(chooser.versions("Hyundai", "Kona Electric", 2026, Powertrain.ELECTRIC).all { it.exactYear })
+    }
+
+    @Test
     fun `each make is listed once whatever the source writes`() {
         val keys = chooser.makes.map { VehicleCatalog.normalize(it).replace(" ", "") }
         assertEquals(keys.size, keys.toSet().size)
@@ -78,6 +87,22 @@ class VehicleChooserTest {
         assertNull(battery?.maxDcKw)
         assertEquals(22.0, battery?.planningCurve()?.value?.peakKw ?: 0.0, 0.0)
         assertFalse(battery?.connectors.orEmpty().any { it.name == "CCS" })
+    }
+
+    /** In no open dataset: checked by hand (docs/volt/VEHICLE_CATALOG.md). */
+    @Test
+    fun `the Hyundai Inster is found with both batteries`() {
+        assertTrue("Inster" in chooser.models("Hyundai"))
+        for (year in listOf(2025, 2026)) {
+            val choices = chooser.versions("Hyundai", "Inster", year, Powertrain.ELECTRIC)
+            assertTrue(choices.all { it.exactYear })
+            val vehicles = choices.map { VehicleChooser.vehicle(it.choice, "id", year) }
+            assertEquals(listOf("42 kWh", "49 kWh", "Cross 49 kWh"), vehicles.map { it.variant })
+            assertEquals(listOf(39.0, 46.0, 46.0), vehicles.map { it.battery?.usableKwh?.value })
+            assertTrue(vehicles.all { it.toEnergyProfile() != null })
+        }
+        assertEquals(3, catalog.search("inster").size)
+        assertEquals(2, catalog.search("hyundai inster 49").size)
     }
 
     @Test

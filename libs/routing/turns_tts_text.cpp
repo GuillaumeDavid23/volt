@@ -12,6 +12,7 @@
 #include <regex>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace routing::turns::sound
 {
@@ -78,6 +79,21 @@ bool IsSpacelessLanguage(std::string const & locale)
 {
   return locale == "ja" || locale.starts_with("zh") || locale.starts_with("yue");
 }
+
+/// @return the article a French speaker puts before the number of a road, empty before a name.
+std::string_view GetFrenchRoadArticle(std::string_view road)
+{
+  if (road.size() < 2 || !strings::IsASCIIDigit(road[road[1] == ' ' && road.size() > 2 ? 2 : 1]))
+    return {};
+  switch (road[0])
+  {
+  case 'A': return "l'";
+  case 'D':
+  case 'M':
+  case 'N': return "la ";
+  default: return {};
+  }
+}
 }  //  namespace
 
 void GetTtsText::SetLocale(std::string const & locale)
@@ -135,6 +151,10 @@ void FormatFullRoadName(RouteSegment::RoadNameInfo & road, std::string & name)
 
   name = strings::JoinStrings(outArr.begin(), outArr.end(), "; ");
 
+  // VoltNav: some signs are mapped with a non-breaking space ("A 131").
+  while (strings::ReplaceFirst(name, "\xC2\xA0", " "))
+    ;
+
   strings::Trim(name);
 }
 
@@ -177,6 +197,12 @@ std::string GetTtsText::GetTurnNotification(Notification const & notification) c
   // In the future we could use the full RoadNameInfo struct to do some nice formatting.
   std::string streetOut;
   RouteSegment::RoadNameInfo nsi = notification.m_nextStreetInfo;  // extract non-const
+
+  // VoltNav: "exit 5, A 39, toward Dole" where the language has a word for it.
+  bool const onlyTowns = nsi.m_junction_ref.empty() && nsi.m_destination_ref.empty() && !nsi.m_destination.empty();
+  bool const hasToward = HasSignPhrase();
+  if (hasToward && !nsi.m_destination.empty())
+    nsi.m_destination = GetTextByIdTrimmed("toward") + " " + nsi.m_destination;
   FormatFullRoadName(nsi, streetOut);
 
   if (!streetOut.empty())
@@ -195,7 +221,7 @@ std::string GetTtsText::GetTurnNotification(Notification const & notification) c
 
     // Normally use "onto" for "turn right onto Main St" unless it's "NULL"
     std::string ontoStr = GetTextByIdTrimmed("onto");
-    if (ontoStr == "NULL")
+    if (ontoStr == "NULL" || (hasToward && onlyTowns))
       ontoStr.clear();
 
     // If the nextStreetInfo has an exit number, we'll announce it
@@ -223,6 +249,10 @@ std::string GetTtsText::GetTurnNotification(Notification const & notification) c
       if (dirVerb == "NULL")
         dirVerb.clear();
     }
+
+    // VoltNav: "sur l'A 29", "sur la D 925".
+    if (localeKey == "fr" && !ontoStr.empty())
+      streetOut.insert(0, GetFrenchRoadArticle(streetOut));
 
     if (localeKey == "hu")
     {
@@ -288,6 +318,48 @@ std::string GetTtsText::GetTurnNotification(Notification const & notification) c
   return out;
 }
 
+std::string GetTtsText::GetRoundaboutNotification(Notification const & enter, uint8_t exitNum) const
+{
+  auto const lowerFirst = [](std::string & s)
+  {
+    if (!s.empty())
+      s[0] = strings::AsciiToLower(s[0]);
+  };
+
+  if (!HasRoundaboutPhrase())
+    return {};
+
+  std::string out = GetTextByIdTrimmed("at_the_roundabout");
+  Notification exit{0 /* distanceUnits */, exitNum, true /* useThenInsteadOfDistance */, CarDirection::LeaveRoundAbout,
+                    enter.m_lengthUnits};
+  std::string const exitId = GetDirectionTextId(exit);
+  std::string exitStr = GetTextByIdTrimmed(exitId);
+  if (exitId == "leave_the_roundabout" || exitStr.empty())
+    return {};
+
+  if (enter.m_distanceUnits > 0)
+  {
+    lowerFirst(out);
+    out = GetTextByIdTrimmed(GetDistanceTextId(enter)) + ", " + out;
+  }
+  lowerFirst(exitStr);
+  out += " " + exitStr;
+
+  auto road = enter.m_nextStreetInfo;
+  std::string const towns = std::exchange(road.m_destination, {});
+  std::string roadStr;
+  FormatFullRoadName(road, roadStr);
+  if (roadStr.empty() && towns.empty())
+    return out;
+
+  RemoveLastDot(out);
+  if (!roadStr.empty())
+    out += " " + GetTextByIdTrimmed("onto") + " " + std::string(GetFrenchRoadArticle(roadStr)) + roadStr;
+  if (!towns.empty())
+    out += ", " + GetTextByIdTrimmed("toward") + " " + towns;
+  return out;
+}
+
 std::string GetTtsText::GetRecalculatingNotification() const
 {
   return GetTextById("route_recalculating");
@@ -306,6 +378,18 @@ std::string GetTtsText::GetOffTrackNotification() const
 std::string GetTtsText::GetTrackApproachNotification() const
 {
   return GetTextById("proceed_to_the_track");
+}
+
+bool GetTtsText::HasSignPhrase() const
+{
+  auto const toward = GetTextByIdTrimmed("toward");
+  return !toward.empty() && toward != "NULL";
+}
+
+bool GetTtsText::HasRoundaboutPhrase() const
+{
+  auto const phrase = GetTextByIdTrimmed("at_the_roundabout");
+  return !phrase.empty() && phrase != "NULL";
 }
 
 std::string GetTtsText::GetLocale() const

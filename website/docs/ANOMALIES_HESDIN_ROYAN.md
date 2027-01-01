@@ -3,8 +3,7 @@
 18/12/2026. Enquête hors téléphone, sur le moteur réel : routeur C++ (`volt_routing_bench` avec `bench.patch`) et
 `android/libs/ev` inchangée, compilée pour la JVM par le pipeline du démonstrateur. Commit moteur `1a628482`
 (tête de `claude/project-thread-gm7j0x`, Alpha 4 intégrée ; mêmes sources de routage et de planification que
-`89449aa6`, sur lequel les deux cas ont été vus). Cartes Organic Maps `261110`. Boufflers (centre du village,
-50,258 ; 2,019) est utilisé ici comme cas de test interne ; il n'apparaît plus sur le site public.
+`89449aa6`, sur lequel les deux cas ont été vus). Cartes Organic Maps `261110`. Un départ rural (50,250 ; 2,040) est utilisé ici comme cas de test interne ; il n'apparaît plus sur le site public.
 
 Rien n'a été modifié dans `libs/ev` ni dans le routeur : ce document est une recommandation.
 
@@ -13,7 +12,7 @@ Rien n'a été modifié dans `libs/ev` ni dans le routeur : ce document est une 
 | Cas | Verdict | Cause | Correctif proposé |
 |---|---|---|---|
 | Hesdin, e-208, 20 %, hiver : recharge à ~2 km de l'arrivée | **Vrai défaut du moteur** (incohérence entre deux règles) | `EVRoutePlanner.withoutLastTopUp` retire le dernier « appoint » si l'arrivée garde la marge *de borne* (10 %) ; `PlanCheck` / `TripPreparation.settledWithoutStops` exigent la marge *de destination* (15 %). Deux relances relèvent les marges jusqu'à ce que l'appoint ne soit plus retiré, puis le plan recharge davantage (marges relevées) | Faire porter la décision par le plan (comme `lowFirstLeg`) et l'appliquer au contrôle ; test de non-régression ci-dessous |
-| Royan : 711 km au banc contre 681 km sur le téléphone | **Pas un artefact du banc ; pas de défaut établi du moteur.** Les 681 km ne se reproduisent avec aucune configuration depuis le centre de Boufflers | Le banc est conforme au rejeu sur émulateur (713 km, Alpha 3, Orne installée). Les 681 km viennent d'un départ « ma position » (pas le centre du village) avec le moteur Alpha 3 : à vérifier dans la trace du téléphone. Effet réel trouvé en chemin : **l'itinéraire dépend des cartes installées** (Amiens → Royan : 653 km par Paris avec l'Île-de-France, 702 km par Rouen sans) | Relire la trace S26 ; tests Royan synthétiques recalés sur un profil exporté du routeur ; téléchargement des cartes du couloir avant le calcul final |
+| Royan : 711 km au banc contre une distance plus courte sur le téléphone | **Pas un artefact du banc ; pas de défaut établi du moteur.** La distance du téléphone ne se reproduisent avec aucune configuration depuis le départ rural | Le banc est conforme au rejeu sur émulateur (713 km, Alpha 3, Orne installée). La distance du téléphone viennent d'un départ « ma position » (pas le centre du village) avec le moteur Alpha 3 : à vérifier dans la trace du téléphone. Effet réel trouvé en chemin : **l'itinéraire dépend des cartes installées** (Amiens → Royan : 653 km par Paris avec l'Île-de-France, 702 km par Rouen sans) | Relire la trace S26 ; tests Royan synthétiques recalés sur un profil exporté du routeur ; téléchargement des cartes du couloir avant le calcul final |
 
 Le même défaut Hesdin se produit **au départ d'Amiens** (5 résultats publiés sur 413, §1.4). Le cas Royan ne dépend
 pas du point de départ mais des cartes chargées (§2.3).
@@ -22,7 +21,7 @@ pas du point de départ mais des cartes chargées (§2.3).
 
 ### 1.1 Constat
 
-Boufflers → Hesdin (16,9 km, sans autoroute), départ 20 %, hiver (2 °C), les trois véhicules : un arrêt à
+Départ rural → Hesdin (16,9 km, sans autoroute), départ 20 %, hiver (2 °C), les trois véhicules : un arrêt à
 « Action – Sainte-Austreberthe », km 14,8, à ~2 km de l'arrivée ; e-208 (2020) 14,7 → 22 %, 7 min 13 s. L'été,
 aucun arrêt (arrivée 15,6 %).
 
@@ -59,7 +58,7 @@ suffisant : c'est un plan **à un arrêt dont l'arrêt a été retiré** après 
 1. `EVRoutePlanner.withoutLastTopUp` (EVRoutePlanner.kt) : un dernier arrêt qui ajoute moins de
    `TOP_UP_MAX_POINTS` (5 points) est retiré si l'arrivée sans lui reste au-dessus de
    `prefs.reservePercent(prefs.stationMinSocPercent, spread)` = max(10, 5 + 0,62) = **10 %**. C'est voulu (commentaire :
-   « Boufflers to Abbeville from 20 %: 15 to 16 % two kilometres before arriving »). Le plan rendu dit
+   « from 20 %: 15 to 16 % two kilometres before arriving »). Le plan rendu dit
    `feasible = true`, 0 arrêt, arrivée 14 %.
 2. `TripPreparation.planned` passe à `Ready` (0 arrêt), puis `VoltTripPrep.settleWithoutStops` lance
    `PlanCheck.run` sans arrêt : la destination y est jugée avec `arrivalMinSocPercent` = **15 %** ;
@@ -111,7 +110,7 @@ Test de non-régression (JVM, `trip/`) : route plate synthétique de 17 km, prof
 de l'arrivée et un départ à 18 % doit garder l'arrêt (manque réel). Ajouter les cas Amiens → Beauvais (Kona 40 %
 été) au jeu de rejeu du banc.
 
-## 2. Royan : 711 km au banc contre 681 km sur le téléphone
+## 2. Royan : 711 km au banc contre une distance plus courte sur le téléphone
 
 ### 2.1 Mesures (reproductibles)
 
@@ -126,30 +125,30 @@ $B --data_path=WORK/maps-v1/ --resources_path=WORK/res/ --profile=fast --export_
 
 | Départ → Royan | Cartes | Options | Distance | Durée | Péage | Passe par |
 |---|---|---|---|---|---|---|
-| Boufflers (centre) | 17 (Alpha 3) | aucune | 710,7 km | 6 h 38 | 513,6 km | Rouen, A28, A10 |
-| Boufflers (centre) | 39 (+ IdF, Loiret…) | aucune | 710,7 km | 6 h 38 | 513,6 km | Rouen, A28, A10 |
-| Boufflers (centre) | 39 | éviter les péages | 667,1–667,5 km | 9 h 43 | 0 | nationales |
-| Boufflers, forcé par Paris (A10 à Massy) | 39 | aucune | 715,3 km | 6 h 59 | 540,4 km | Paris, A10 |
-| Boufflers, forcé par Beauvais | 39 | aucune | 710,3 km | 7 h 03 | 549,1 km | A16, Paris, A10 |
+| Départ rural | 17 (Alpha 3) | aucune | 710,7 km | 6 h 38 | 513,6 km | Rouen, A28, A10 |
+| Départ rural | 39 (+ IdF, Loiret…) | aucune | 710,7 km | 6 h 38 | 513,6 km | Rouen, A28, A10 |
+| Départ rural | 39 | éviter les péages | 667,1–667,5 km | 9 h 43 | 0 | nationales |
+| Départ rural, forcé par Paris (A10 à Massy) | 39 | aucune | 715,3 km | 6 h 59 | 540,4 km | Paris, A10 |
+| Départ rural, forcé par Beauvais | 39 | aucune | 710,3 km | 7 h 03 | 549,1 km | A16, Paris, A10 |
 | Amiens (gare) | 17 | aucune | **702,2 km** | 6 h 30 | 571,1 km | Rouen, A28, A10 |
 | Amiens (gare) | 39 | aucune | **652,8 km** | 6 h 10 | 524,2 km | A16, Paris, A10 |
 
 Les quatre profils (`fast`, `intelligent`, `economic`, `comfort`) donnent exactement le même itinéraire sur ces
 trajets. Référence de l'époque (ALPHA3_PLANNER_REVIEW §6, émulateur, 948d7d72, « Orne déjà installée ») : 713 km
-depuis Boufflers ; « sans carte au départ » : 736 km.
+depuis le départ rural ; « sans carte au départ » : 736 km.
 
 ### 2.2 Analyse
 
 - **Le banc n'est pas en cause** : il lit la distance par `routing::volt::GetRouteSummary`, comme l'application
-  (`nativeGetRouteSummary`), et retrouve à 2 km près le rejeu émulateur depuis Boufflers (713 km).
-- **Ni les cartes, ni le profil, ni les péages n'expliquent 681 km** depuis le centre de Boufflers : avec ou sans
+  (`nativeGetRouteSummary`), et retrouve à 2 km près le rejeu émulateur depuis le départ rural (713 km).
+- **Ni les cartes, ni le profil, ni les péages n'expliquent la distance du téléphone** depuis le départ rural : avec ou sans
   l'Île-de-France, le meilleur temps passe par Rouen (710,7 km) ; le passage par Paris est plus long (710–715 km) ;
   sans péage, 667 km mais près de 10 h, ce que l'essai n'a pas affiché.
-- **681 km = « ma position → Royan »** (ALPHA3_PLANNER_REVIEW, ligne 3) : départ GPS réel, pas le centre du village,
+- **La distance du téléphone vient d'un autre point de départ** que celui du banc : les deux chiffres ne sont pas comparables tels quels.
   avec le moteur de l'Alpha 3 (avant les corrections de pondération et de couloir). Un départ de quelques kilomètres
   plus au sud-est, ou un itinéraire choisi avant la pose des cartes manquantes, suffit à un écart de 30 km. On ne peut
   pas conclure sans la trace du téléphone.
-- Les tests `RoyanScenarioTest` et `RoyanPrudenceTest` sont **synthétiques**, mis à l'échelle de ces 681 km
+- Les tests `RoyanScenarioTest` et `RoyanPrudenceTest` sont **synthétiques**, mis à l'échelle de la distance du téléphone
   (points choisis à la main, 118 km/h) : ils ne disent rien de la distance réelle du routeur.
 
 Verdict : comportement attendu du routeur sur les données du banc ; écart d'origine non établie, très probablement
@@ -168,8 +167,8 @@ démonstrateur : le jeu public est calculé avec toutes les cartes du couloir.
 1. Relire la trace de l'essai S26 (`royan96-volt.txt`, ALPHA4_GLOBAL_REVIEW) : point de départ arrondi, version, liste
    des cartes installées, distance du premier itinéraire et de l'itinéraire final. Si le départ est connu, rejouer
    `--export_tsv` depuis ce point avec les deux jeux de cartes.
-2. Recaler `RoyanScenarioTest`/`RoyanPrudenceTest` sur un profil exporté du routeur (Boufflers → Royan, 711 km,
-   `--export_tsv`, comme le démonstrateur), ou au moins documenter que 681 km est une mise à l'échelle.
+2. Recaler `RoyanScenarioTest`/`RoyanPrudenceTest` sur un profil exporté du routeur (départ rural → Royan, 711 km,
+   `--export_tsv`, comme le démonstrateur), ou au moins documenter que cette distance est une mise à l'échelle.
 3. Couloir : avant le calcul final, vérifier que les cartes du rectangle départ–arrivée élargi (ou des régions
    traversées par la meilleure alternative) sont installées, et proposer leur téléchargement ; test de banc :
    Amiens → Royan avec 17 puis 39 cartes, l'écart doit être signalé à l'utilisateur.
@@ -190,8 +189,8 @@ démonstrateur : le jeu public est calculé avec toutes les cartes du couloir.
 
 ## 4. Fichiers et données
 
-- Itinéraires exportés : `demo-work/run/routes` (jeu Boufflers, 17 cartes), `demo-work/run-public/routes` (jeu
+- Itinéraires exportés : `demo-work/run/routes` (jeu « départ rural », 17 cartes), `demo-work/run-public/routes` (jeu
   public), `demo-work/royan-exp/` (tableau §2.1).
 - Expérience Hesdin : `demo-work/exp/src/main/kotlin/fr/hexoria/volt/demo/Experiment.kt` (jetable, hors dépôt).
-- Pilote : `website/tools/demo-pipeline/` ; jeu interne Boufflers : `trips.internal.json`
+- Pilote : `website/tools/demo-pipeline/` ; jeu interne « départ rural » : `trips.internal.json`
   (`run.sh … internal`, jamais publié).

@@ -11,20 +11,22 @@
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:layout_marginBottom="@dimen/margin_base"
-    android:textAppearance="@style/MwmTextAppearance.Title" />
+    android:textAppearance="@style/Volt.Fin2.Dialog.Title" />
   <com.google.android.material.textfield.TextInputLayout
     android:id="@+id/et__input_layout"
-    style="?fontBody1"
+    style="@style/MwmWidget.TextInput.Filled"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    app:boxBackgroundColor="@color/volt_surface_high"
     app:hintEnabled="false">
     <com.google.android.material.textfield.TextInputEditText
       android:id="@+id/et__input"
-      style="@style/MwmWidget.Editor.CustomTextInput"
+      style="@style/MwmWidget.TextInput.Filled.EditText"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:inputType="text|textCapSentences"
-      android:padding="@dimen/margin_half_double_plus"
+      android:paddingTop="@dimen/volt_space_l"
+      android:paddingBottom="@dimen/volt_space_l"
       android:maxLength="100"
       android:singleLine="true" />
   </com.google.android.material.textfield.TextInputLayout>

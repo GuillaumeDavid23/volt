@@ -15,6 +15,7 @@
 #include "map/place_page_info.hpp"
 #include "map/routing_mark.hpp"
 #include "map/user_mark.hpp"
+#include "map/volt_motorway_areas.hpp"
 #include "map/volt_toll_booths.hpp"
 
 #include "storage/country_info_getter.hpp"
@@ -41,9 +42,12 @@
 #include "indexer/validate_and_format_contacts.hpp"
 
 #include "routing/following_info.hpp"
+#include "routing/road_access.hpp"
 #include "routing/route_speed_cameras.hpp"
 #include "routing/routing_options.hpp"
 #include "routing/speed_camera_manager.hpp"
+#include "routing/volt_closures.hpp"
+#include "routing/volt_route_choice.hpp"
 #include "routing/volt_route_profile.hpp"
 #include "routing/volt_stops.hpp"
 
@@ -71,6 +75,7 @@
 #include <functional>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -432,11 +437,16 @@ void Framework::SetMapStyle(MapStyle mapStyle)
   m_work.SetMapStyle(mapStyle);
 }
 
+bool Framework::AreGraphicsKept() const
+{
+  // Vulkan never recreates geometry and textures. OpenGL recreates them only after a real destruction of the surface:
+  // they survive a configuration change (day/night), and the old colors with them.
+  return m_vulkanContextFactory || (m_oglContextFactory && !m_isSurfaceDestroyed);
+}
+
 void Framework::MarkMapStyle(MapStyle mapStyle)
 {
-  // In case of Vulkan rendering we don't recreate geometry and textures data, so
-  // we need use SetMapStyle instead of MarkMapStyle in all cases.
-  if (m_vulkanContextFactory)
+  if (AreGraphicsKept())
     m_work.SetMapStyle(mapStyle);
   else
     m_work.MarkMapStyle(mapStyle);
@@ -449,8 +459,7 @@ MapStyle Framework::GetMapStyle() const
 
 void Framework::SetMapTheme(MapTheme theme, bool isRenderingActive)
 {
-  // Vulkan keeps its geometry and textures, see MarkMapStyle().
-  if (isRenderingActive || m_vulkanContextFactory)
+  if (isRenderingActive || AreGraphicsKept())
     m_work.SetMapTheme(theme);
   else
     m_work.MarkMapTheme(theme);
@@ -816,7 +825,7 @@ void CallRouteRecommendationListener(std::shared_ptr<jobject> listener, RoutingM
   env->CallVoidMethod(*listener, methodId, routing_jni::GetRouteRecommendationType(env, recommendation));
 }
 
-void CallTrackEntryTapListener(std::shared_ptr<jobject> listener)
+void CallRunnable(std::shared_ptr<jobject> listener)
 {
   JNIEnv * env = jni::GetEnv();
   env->CallVoidMethod(*listener, jni::GetMethodID(env, *listener, "run", "()V"));
@@ -1449,6 +1458,8 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVehicleMarker(JNIEnv 
     decl.m_arrowMeshPath = "car.obj";
     decl.m_arrowMeshTexturePath = jni::ToNativeString(env, carTexture);
     decl.m_shadowMeshPath = "car_shadow.obj";
+    decl.m_headlightsMeshPath = "car_headlights.obj";
+    decl.m_isVehicle = true;
     // The texture is painted per color (with real light colors): draw it untinted.
     decl.m_color = dp::Color::White();
   }
@@ -1470,6 +1481,39 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVehicleMarker(JNIEnv 
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVehicleEnergy(JNIEnv *, jclass, jint energy)
 {
   frm()->GetRoutingManager().SetVehicleEnergy(static_cast<df::VehicleEnergy>(energy));
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVoltChargers(JNIEnv * env, jclass, jdoubleArray lat,
+                                                                        jdoubleArray lon, jfloatArray powerKw,
+                                                                        jbooleanArray toConfirm, jobjectArray titles,
+                                                                        jobjectArray subtitles)
+{
+  jsize const count = env->GetArrayLength(lat);
+  CHECK(env->GetArrayLength(lon) == count && env->GetArrayLength(powerKw) == count &&
+            env->GetArrayLength(toConfirm) == count && env->GetArrayLength(titles) == count &&
+            env->GetArrayLength(subtitles) == count,
+        ("Volt chargers: arrays of different sizes"));
+  std::vector<jdouble> lats(count), lons(count);
+  std::vector<jfloat> kws(count);
+  std::vector<jboolean> doubts(count);
+  env->GetDoubleArrayRegion(lat, 0, count, lats.data());
+  env->GetDoubleArrayRegion(lon, 0, count, lons.data());
+  env->GetFloatArrayRegion(powerKw, 0, count, kws.data());
+  env->GetBooleanArrayRegion(toConfirm, 0, count, doubts.data());
+
+  auto const getString = [env](jobjectArray array, jsize i)
+  {
+    jni::TScopedLocalRef const value(env, env->GetObjectArrayElement(array, i));
+    return jni::ToNativeString(env, static_cast<jstring>(value.get()));
+  };
+  std::vector<VoltCharger> chargers;
+  chargers.reserve(count);
+  for (jsize i = 0; i < count; ++i)
+  {
+    chargers.push_back({mercator::FromLatLon(lats[i], lons[i]), kws[i], doubts[i] == JNI_TRUE, getString(titles, i),
+                        getString(subtitles, i)});
+  }
+  frm()->SetVoltChargers(std::move(chargers));
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetTrafficEvents(JNIEnv * env, jclass, jobjectArray events)
@@ -1585,13 +1629,78 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteSummary(
   return result;
 }
 
-// Volt: flat [active (0/1), distM, timeS, tollM] per route variant of the latest result (the active one and its
-// alternatives, in result order), null without a valid route. Used to compare routes in the planning panel.
-JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariants(JNIEnv * env, jclass)
+// Volt: [meters, 1 when a nearer road is closed right now] between the end of the route and the destination, null
+// without a route or when it ends there (routing::Route::VoltArrival).
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetVoltArrivalShift(JNIEnv * env, jclass)
 {
   auto const & session = frm()->GetRoutingManager().RoutingSession();
-  auto const result = session.GetLastResult();
-  if (!session.IsRouteValid() || !result || !result->IsValid())
+  if (!session.IsRouteValid())
+    return nullptr;
+  auto const & arrival = session.GetRoute()->GetVoltArrival();
+  if (!arrival.IsMoved())
+    return nullptr;
+  jdouble const values[] = {arrival.m_shiftM, arrival.m_closedNow ? 1.0 : 0.0};
+  jdoubleArray const result = env->NewDoubleArray(2);
+  env->SetDoubleArrayRegion(result, 0, 2, values);
+  return result;
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVoltDeparture(JNIEnv *, jclass, jlong epochS)
+{
+  routing::SetVoltDeparture(static_cast<time_t>(epochS));
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVoltLongTripAlternatives(JNIEnv *, jclass, jboolean enabled)
+{
+  routing::volt::SetLongTripAlternatives(enabled == JNI_TRUE);
+}
+
+// Volt: ids of the reported closures the current route was built to avoid (routing::volt::Closures), null without a
+// route.
+JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetVoltAvoidedClosures(JNIEnv * env, jclass)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  if (!session.IsRouteValid())
+    return nullptr;
+  return jni::ToJavaStringArray(env, session.GetRoute()->GetVoltAvoidedClosures());
+}
+
+// Volt: the car roads within |marginM| of the box of two points, one routing::volt::ForEachCarRoadLine line each, for
+// the traffic matcher of the app (android/libs/ev ClosureAvoidance). Reads map data only; any thread.
+JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeVoltCarRoadsAround(JNIEnv * env, jclass, jdouble lat1,
+                                                                                   jdouble lon1, jdouble lat2,
+                                                                                   jdouble lon2, jdouble marginM)
+{
+  m2::RectD rect;
+  rect.Add(mercator::FromLatLon(lat1, lon1));
+  rect.Add(mercator::FromLatLon(lat2, lon2));
+  rect.Inflate(mercator::MetersToMercator(marginM), mercator::MetersToMercator(marginM));
+  std::vector<std::string> lines;
+  routing::volt::ForEachCarRoadLine(frm()->GetDataSource(), rect,
+                                    [&lines](std::string const & line) { lines.push_back(line); });
+  return jni::ToJavaStringArray(env, lines);
+}
+
+// Volt: the routes proposed for the car trip on screen. The router finds them after its first route and keeps them,
+// with the same indices, while VoltNav's charging stops are on the route; until then, the route shown. Null without
+// one.
+static std::shared_ptr<routing::RoutesResult const> GetVoltVariants()
+{
+  auto const & manager = frm()->GetRoutingManager();
+  auto const & session = manager.RoutingSession();
+  auto const shown = session.GetLastResult();
+  if (!session.IsRouteValid() || !shown || !shown->IsValid())
+    return nullptr;
+  auto const trip = manager.GetTripVariants();
+  return trip && trip->IsValid() ? trip : shown;
+}
+
+// Volt: flat [active (0/1), distM, timeS, tollM, motorwayM] per route variant of GetVoltVariants (the chosen one and
+// its alternatives, in result order), null without a valid route. Used to compare routes in the planning panel.
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariants(JNIEnv * env, jclass)
+{
+  auto const result = GetVoltVariants();
+  if (!result)
     return nullptr;
   std::vector<jdouble> values;
   for (size_t i = 0; i < result->m_routes.size(); ++i)
@@ -1600,13 +1709,30 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariants
     if (!route.IsValid())
       continue;
     auto const summary = routing::volt::GetRouteSummary(route);
-    values.insert(values.end(),
-                  {i == result->m_activeIdx ? 1.0 : 0.0, summary.m_distanceM, summary.m_timeS, summary.m_tollM});
+    values.insert(values.end(), {i == result->m_activeIdx ? 1.0 : 0.0, summary.m_distanceM, summary.m_timeS,
+                                 summary.m_tollM, summary.m_motorwayM});
   }
   jdoubleArray array = env->NewDoubleArray(static_cast<jsize>(values.size()));
   CHECK(array, ());
   env->SetDoubleArrayRegion(array, 0, static_cast<jsize>(values.size()), values.data());
   return array;
+}
+
+// Volt: per valid variant, in the order of nativeGetRouteVariants, the roads that tell which way it goes ("A 29").
+JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariantRoads(JNIEnv * env, jclass)
+{
+  auto const result = GetVoltVariants();
+  if (!result)
+    return nullptr;
+  std::vector<std::vector<routing::volt::RoadLength>> roads;
+  for (auto const & route : result->m_routes)
+    if (route.IsValid())
+      roads.push_back(routing::volt::GetRoadLengths(route));
+  auto const telling = routing::volt::GetTellingRoads(roads);
+  jni::TScopedLocalClassRef const arrayClass(env, env->FindClass("[Ljava/lang/String;"));
+  return jni::ToJavaArray(env, static_cast<jclass>(arrayClass.get()), telling,
+                          [](JNIEnv * env, std::vector<std::string> const & names)
+  { return jni::ToJavaStringArray(env, names); });
 }
 
 // Volt: energy profile ([lat, lon, distM, timeS, altM] per point, like nativeGetRouteEnergyProfile) of the
@@ -1615,9 +1741,8 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariants
 JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariantEnergyProfile(JNIEnv * env, jclass,
                                                                                              jint ordinal)
 {
-  auto const & session = frm()->GetRoutingManager().RoutingSession();
-  auto const result = session.GetLastResult();
-  if (!session.IsRouteValid() || !result || !result->IsValid())
+  auto const result = GetVoltVariants();
+  if (!result)
     return nullptr;
   jint valid = 0;
   for (auto const & base : result->m_routes)
@@ -1670,9 +1795,8 @@ JNIEXPORT jintArray Java_app_organicmaps_sdk_Framework_nativeGetRouteRoadProfile
 JNIEXPORT jintArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariantRoadProfile(JNIEnv * env, jclass,
                                                                                         jint ordinal)
 {
-  auto const & session = frm()->GetRoutingManager().RoutingSession();
-  auto const result = session.GetLastResult();
-  if (!session.IsRouteValid() || !result || !result->IsValid())
+  auto const result = GetVoltVariants();
+  if (!result)
     return nullptr;
   jint valid = 0;
   for (auto const & base : result->m_routes)
@@ -1685,27 +1809,102 @@ JNIEXPORT jintArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariantRoad
   return nullptr;
 }
 
-// Volt: makes the |ordinal|-th valid variant of the latest result the active route, as a tap on its line does.
+// Volt: makes the |ordinal|-th variant of GetVoltVariants the driver's one. Shown at once on the direct route, as a tap
+// on its line does; with charging stops on the route it only rules the next builds.
 JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeSelectRouteVariant(JNIEnv *, jclass, jint ordinal)
 {
-  auto const result = frm()->GetRoutingManager().RoutingSession().GetLastResult();
+  auto const result = GetVoltVariants();
   if (!result)
     return false;
+  auto & manager = frm()->GetRoutingManager();
+  bool const trip = result == manager.GetTripVariants();
   jint valid = 0;
   for (size_t i = 0; i < result->m_routes.size(); ++i)
   {
     if (!result->m_routes[i].IsValid())
       continue;
     if (valid++ == ordinal)
-      return frm()->GetRoutingManager().SwapActiveAlternative(i);
+      return trip ? manager.SelectTripVariant(i) : manager.SwapActiveAlternative(i);
   }
   return false;
 }
 
-// Volt (A3-6): names of the toll booths on a polyline given as flat [lat, lon, ...], in order. Reads map data only,
-// so it may run off the main thread (the route itself is read on the main thread by nativeGetRouteEnergyProfile).
-JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetTollBoothsAlong(JNIEnv * env, jclass,
-                                                                                   jdoubleArray latLon)
+// VoltNav: see RoutingManager::FollowVoltVariant. Order of nativeGetRouteVariants.
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeFollowVoltVariant(JNIEnv *, jclass, jint ordinal)
+{
+  auto & manager = frm()->GetRoutingManager();
+  auto const trip = manager.GetTripVariants();
+  if (!trip)
+    return false;
+  jint valid = 0;
+  for (size_t i = 0; i < trip->m_routes.size(); ++i)
+    if (trip->m_routes[i].IsValid() && valid++ == ordinal)
+      return manager.FollowVoltVariant(i);
+  return false;
+}
+
+// VoltNav: see RoutingManager::SetVoltRouteLabels. Order of nativeGetRouteVariants.
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVoltRouteLabels(JNIEnv * env, jclass, jobjectArray labels)
+{
+  jsize const count = env->GetArrayLength(labels);
+  std::vector<std::string> texts;
+  texts.reserve(count);
+  for (jsize i = 0; i < count; ++i)
+  {
+    jni::TScopedLocalRef const text(env, env->GetObjectArrayElement(labels, i));
+    texts.push_back(jni::ToNativeString(env, static_cast<jstring>(text.get())));
+  }
+  frm()->GetRoutingManager().SetVoltRouteLabels(std::move(texts));
+}
+
+// VoltNav: which of the routes proposed the current one is: 1 = toll-free, 2 = shorter roads, then where the trip
+// started when it is the second toll-free one, and a place only that one goes by. Null without a car route.
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRoutePick(JNIEnv * env, jclass)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  if (!session.IsRouteValid() || !session.GetRoute()->GetVoltPick())
+    return nullptr;
+  auto const & pick = *session.GetRoute()->GetVoltPick();
+  std::vector<jdouble> values{static_cast<jdouble>((pick.m_avoidTolls ? 1 : 0) | (pick.m_shorter ? 2 : 0))};
+  if (pick.m_secondFrom)
+  {
+    auto const from = mercator::ToLatLon(*pick.m_secondFrom);
+    values.push_back(from.m_lat);
+    values.push_back(from.m_lon);
+    if (pick.m_secondBy)
+    {
+      auto const by = mercator::ToLatLon(*pick.m_secondBy);
+      values.push_back(by.m_lat);
+      values.push_back(by.m_lon);
+    }
+  }
+  auto const size = static_cast<jsize>(values.size());
+  jdoubleArray result = env->NewDoubleArray(size);
+  if (result)
+    env->SetDoubleArrayRegion(result, 0, size, values.data());
+  return result;
+}
+
+// VoltNav: the next route to this destination goes on as that one, null to forget it.
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetResumedRoutePick(JNIEnv * env, jclass, jdouble lat,
+                                                                            jdouble lon, jdoubleArray pick)
+{
+  std::optional<routing::volt::RoutePick> resumed;
+  if (pick)
+  {
+    std::vector<jdouble> values(env->GetArrayLength(pick));
+    env->GetDoubleArrayRegion(pick, 0, static_cast<jsize>(values.size()), values.data());
+    auto const bits = values.empty() ? 0 : static_cast<int>(values[0]);
+    resumed = routing::volt::RoutePick{(bits & 1) != 0, (bits & 2) != 0, std::nullopt, std::nullopt};
+    if (values.size() >= 3)
+      resumed->m_secondFrom = mercator::FromLatLon(values[1], values[2]);
+    if (values.size() >= 5)
+      resumed->m_secondBy = mercator::FromLatLon(values[3], values[4]);
+  }
+  routing::volt::SetResumedRoutePick(mercator::FromLatLon(lat, lon), resumed);
+}
+
+static std::vector<m2::PointD> ToPolyline(JNIEnv * env, jdoubleArray latLon)
 {
   jsize const size = env->GetArrayLength(latLon);
   std::vector<jdouble> values(static_cast<size_t>(size));
@@ -1714,7 +1913,25 @@ JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetTollBoothsAlo
   polyline.reserve(values.size() / 2);
   for (size_t i = 0; i + 1 < values.size(); i += 2)
     polyline.push_back(mercator::FromLatLon(values[i], values[i + 1]));
-  return jni::ToJavaStringArray(env, volt::GetTollBoothsAlong(frm()->GetDataSource(), polyline));
+  return polyline;
+}
+
+// Volt (A3-6): names of the toll booths on a polyline given as flat [lat, lon, ...], in order. Reads map data only,
+// so it may run off the main thread (the route itself is read on the main thread by nativeGetRouteEnergyProfile).
+JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetTollBoothsAlong(JNIEnv * env, jclass,
+                                                                                   jdoubleArray latLon)
+{
+  return jni::ToJavaStringArray(env, volt::GetTollBoothsAlong(frm()->GetDataSource(), ToPolyline(env, latLon)));
+}
+
+// Volt: rest and service areas along a polyline, one line each (volt::ToLine). Off the main thread, as above.
+JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeVoltMotorwayAreasAlong(JNIEnv * env, jclass,
+                                                                                       jdoubleArray latLon)
+{
+  std::vector<std::string> lines;
+  for (auto const & area : volt::GetMotorwayAreasAlong(frm()->GetDataSource(), ToPolyline(env, latLon)))
+    lines.push_back(volt::ToLine(area));
+  return jni::ToJavaStringArray(env, lines);
 }
 
 // Volt (planner D1): flat [lat, lon, routeM] per station -> access request id (0: no car route).
@@ -1827,8 +2044,13 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetRoutingRecommendation
 
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetTrackEntryTapListener(JNIEnv *, jclass, jobject listener)
 {
-  frm()->GetRoutingManager().SetTrackEntryTapListener(
-      std::bind(&CallTrackEntryTapListener, jni::make_global_ref(listener)));
+  frm()->GetRoutingManager().SetTrackEntryTapListener(std::bind(&CallRunnable, jni::make_global_ref(listener)));
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetRouteVariantsListener(JNIEnv *, jclass, jobject listener)
+{
+  frm()->GetRoutingManager().SetTripVariantsListener([listener = jni::make_global_ref(listener)](uint64_t, size_t)
+  { CallRunnable(listener); });
 }
 
 JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeDeactivatePopup(JNIEnv * env, jclass)
@@ -1865,9 +2087,24 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeVoltAddStopWhileFoll
       static_cast<size_t>(position));
 }
 
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeVoltReplaceStopWhileFollowing(
+    JNIEnv * env, jclass, jstring title, jstring subtitle, jdouble lat, jdouble lon, jdouble replacedLat,
+    jdouble replacedLon)
+{
+  return frm()->GetRoutingManager().ReplaceVoltStopWhileFollowing(
+      MakeRouteMarkData(env, title, subtitle, RouteMarkType::Intermediate, false /* isMyPosition */, lat, lon),
+      mercator::FromLatLon(replacedLat, replacedLon));
+}
+
 JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeVoltStopStatus(JNIEnv *, jclass)
 {
   return static_cast<jint>(frm()->GetRoutingManager().GetVoltStopStatus());
+}
+
+// Volt (6.1.1): the car stands at the next stop, short of its point.
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeVoltPassStop(JNIEnv *, jclass)
+{
+  return static_cast<jboolean>(frm()->GetRoutingManager().PassVoltStop());
 }
 
 JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeContinueRouteToPoint(JNIEnv * env, jclass, jstring title,
@@ -2174,6 +2411,17 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVisibleRect(JNIEnv * 
                                                                        jint right, jint bottom)
 {
   frm()->SetVisibleViewport(m2::RectD(left, top, right, bottom));
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetScreenObstacles(JNIEnv * env, jclass, jintArray sides)
+{
+  jsize const count = env->GetArrayLength(sides);
+  std::vector<jint> values(count);
+  env->GetIntArrayRegion(sides, 0, count, values.data());
+  std::vector<m2::RectF> rects;
+  for (size_t i = 0; i + 3 < values.size(); i += 4)
+    rects.emplace_back(values[i], values[i + 1], values[i + 2], values[i + 3]);
+  frm()->SetScreenObstacles(std::move(rects));
 }
 
 JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeIsRouteFinished(JNIEnv * env, jclass)

@@ -45,6 +45,9 @@ public final class RoutingInfo
   public final double speedLimitMps;
   private final boolean speedCamLimitExceeded;
   private final boolean shouldPlayWarningSignal;
+  // VoltNav: the roads around the next fork, close to a fork of a fast road only.
+  @Nullable
+  public final JunctionView junctionView;
 
   private RoutingInfo(Distance distToTarget, Distance distToTurn, String currentStreet, String nextStreet,
                       @Nullable RoadShieldInfo nextStreetRoadShields, String nextNextStreet,
@@ -52,7 +55,7 @@ public final class RoutingInfo
                       @NonNull CarDirection carTurnDirection, @NonNull CarDirection carNextTurnDirection,
                       @NonNull PedestrianDirection pedestrianDirection, int exitNum, int totalTime,
                       @Nullable LaneInfo[] lanes, double speedLimitMps, boolean speedLimitExceeded,
-                      boolean shouldPlayWarningSignal)
+                      boolean shouldPlayWarningSignal, @Nullable JunctionView junctionView)
   {
     this.distToTarget = distToTarget;
     this.distToTurn = distToTurn;
@@ -71,6 +74,7 @@ public final class RoutingInfo
     this.speedLimitMps = speedLimitMps;
     this.speedCamLimitExceeded = speedLimitExceeded;
     this.shouldPlayWarningSignal = shouldPlayWarningSignal;
+    this.junctionView = junctionView;
   }
 
   public boolean isSpeedCamLimitExceeded()

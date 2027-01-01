@@ -21,7 +21,7 @@ object VoltManeuverText {
         CarDirection.EnterRoundAbout to R.string.volt_maneuver_roundabout,
         CarDirection.LeaveRoundAbout to R.string.volt_maneuver_leave_roundabout,
         CarDirection.StayOnRoundAbout to R.string.volt_maneuver_stay_roundabout,
-        CarDirection.ReachedYourDestination to R.string.volt_maneuver_arrived,
+        CarDirection.ReachedYourDestination to R.string.volt_maneuver_arrive,
         CarDirection.ExitHighwayToLeft to R.string.volt_maneuver_exit_left,
         CarDirection.ExitHighwayToRight to R.string.volt_maneuver_exit_right,
     )

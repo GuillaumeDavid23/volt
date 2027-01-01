@@ -1,0 +1,3 @@
+offline-2
+1000 active Region_A
+2000 paused Region B

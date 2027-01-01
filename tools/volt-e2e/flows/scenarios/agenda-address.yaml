@@ -1,0 +1,43 @@
+# The calendar is asked for by the row of the home sheet only; then one tap on an appointment opens its trip.
+appId: fr.hexoria.volt.debug
+name: An appointment with an address
+tags: [reroute]
+---
+# Maestro allows everything by default.
+- launchApp:
+    permissions:
+      calendar: deny
+- runFlow: ../sub/home.yaml
+- runFlow: ../sub/locate.yaml
+- tapOn:
+    id: volt_home_handle
+- extendedWaitUntil:
+    visible: ^Show my appointments here$
+    timeout: 15000
+- assertNotVisible: ^Workshop$
+- takeScreenshot: agenda-asked
+- tapOn: ^Show my appointments here$
+- extendedWaitUntil:
+    visible:
+      id: com\.android\.permissioncontroller:id/permission_allow_button
+    timeout: 15000
+- tapOn:
+    id: com\.android\.permissioncontroller:id/permission_allow_button
+- extendedWaitUntil:
+    visible: ^Workshop$
+    timeout: 15000
+- assertVisible: .*16 rue Pasteur 80550 Le Crotoy
+- assertVisible: ^Library$
+- takeScreenshot: agenda-shown
+- tapOn: ^Workshop$
+# The trip itself: the search would mean that the address was not recognised.
+- extendedWaitUntil:
+    visible: ^To Workshop.*
+    timeout: 60000
+# Planned to be there for the hour of the appointment, so left later.
+- extendedWaitUntil:
+    visible: ^(Leaving (?!now)|Departure ).*
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: agenda-trip
+- runFlow: ../sub/home.yaml

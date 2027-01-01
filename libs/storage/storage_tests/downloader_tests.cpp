@@ -8,6 +8,8 @@
 #include "platform/platform.hpp"
 #include "platform/platform_tests_support/writable_dir_changer.hpp"
 
+#include "coding/file_writer.hpp"
+
 #include "base/file_name_utils.hpp"
 #include "base/logging.hpp"
 
@@ -199,7 +201,9 @@ public:
   void OnDownloadProgress(storage::QueuedCountry const &, downloader::Progress const &) override {}
   void OnDownloadFinished(storage::QueuedCountry const &, downloader::DownloadStatus status) override
   {
-    TEST_EQUAL(status, downloader::DownloadStatus::Failed, ());
+    // A request that cannot create its file fails as FileWriteFailed, before any transfer.
+    TEST(status == downloader::DownloadStatus::Failed || status == downloader::DownloadStatus::FileWriteFailed,
+         (status));
     ++m_failures;
   }
 
@@ -260,7 +264,10 @@ UNIT_CLASS_TEST(HttpDownloaderTest, ReplaceFromStartCallback)
       else if (failReplacement)
       {
         // Force request creation to fail: the old attempt must still stay cancelled.
-        TEST_EQUAL(Platform::RmDir(base::GetDirectory(country.GetFileDownloadPath())), Platform::ERR_OK, ());
+        // A missing folder would be made again, a file in its place cannot.
+        auto const dir = base::GetDirectory(country.GetFileDownloadPath());
+        TEST_EQUAL(Platform::RmDir(dir), Platform::ERR_OK, ());
+        FileWriter(dir).Write("x", 1);
       }
     };
     Enqueue("Wonderland_West");

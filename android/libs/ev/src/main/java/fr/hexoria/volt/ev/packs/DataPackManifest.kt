@@ -283,6 +283,12 @@ object DataPackPlan {
         e.schema in e.kind.schemas && (current == null || order(current, e) < 0)
     }
 
+    /** The downloaded file and the decompressed one coexist until the rename. */
+    private fun needed(e: DataPackEntry) = if (e.gzip) e.size + e.installedSize else e.size
+
+    /** The phone keeps [RESERVE_BYTES] free while [e] is installed. */
+    fun fits(e: DataPackEntry, freeBytes: Long): Boolean = freeBytes - needed(e) >= RESERVE_BYTES
+
     fun plan(
         manifests: List<DataPackManifest>,
         regions: Set<String>,
@@ -292,8 +298,7 @@ object DataPackPlan {
         var free = device.freeBytes
         return wanted(manifests, regions).map { e ->
             val current = installed.firstOrNull { it.id == e.id }
-            // The downloaded file and the decompressed one coexist until the rename.
-            val needed = if (e.gzip) e.size + e.installedSize else e.size
+            val needed = needed(e)
             when {
                 e.schema !in e.kind.schemas || e.minApp > device.appVersionCode -> DataPackAction.NeedsAppUpdate(e)
 
@@ -303,7 +308,7 @@ object DataPackPlan {
 
                 device.metered && device.wifiOnly -> DataPackAction.WaitingForWifi(e)
 
-                free - needed < RESERVE_BYTES -> DataPackAction.NotEnoughSpace(e, needed + RESERVE_BYTES - free)
+                !fits(e, free) -> DataPackAction.NotEnoughSpace(e, needed + RESERVE_BYTES - free)
 
                 else -> {
                     free -= e.installedSize

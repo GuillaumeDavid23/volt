@@ -56,6 +56,18 @@ class PlannerTest {
         assertEquals(1.2, e.correctionFactor, 0.01)
     }
 
+    /** 423 French sites declare a fast charge and a Type 2 socket only: the plan counted on CCS there. */
+    @Test
+    fun aType2OnlySiteIsNeverAFastCharger() {
+        val site = station("t2", 100.0, 150.0)
+        val type2 = site.copy(station = site.station.copy(connectors = setOf(Connector.TYPE2)))
+        assertEquals(profile.maxAcKw, type2.station.powerForKw(profile), 0.0)
+        assertFalse(planner.plan(motorway(250.0), 90.0, listOf(type2)).feasible)
+        val plan = planner.plan(motorway(250.0), 90.0, listOf(type2, station("ccs", 105.0, 50.0)))
+        assertEquals("ccs", plan.stops.first().stationOnRoute.station.id)
+        assertEquals(0.0, type2.station.copy(connectors = setOf(Connector.CHADEMO)).powerForKw(profile), 0.0)
+    }
+
     @Test
     fun shortTripNeedsNoStop() {
         val plan = planner.plan(motorway(80.0), 65.0, listOf(station("a", 40.0, 100.0)))
@@ -234,5 +246,24 @@ class PlannerTest {
         assertTrue(m.kept in 1..40)
         assertTrue(m.statesExplored > 0 && m.edgesEvaluated > 0)
         assertTrue(m.chargeCurveCalls > 0)
+    }
+
+    /** A charger to confirm (open data years old, cut id) only when the confirmed ones do not make the trip. */
+    @Test
+    fun aChargerToConfirmComesAfterTheConfirmedOnes() {
+        val doubtful = station("doubt", 120.0, 150.0).let {
+            it.copy(station = it.station.copy(doubts = setOf(ChargerDoubt.NOT_UPDATED)))
+        }
+        val sure = station("sure", 125.0, 100.0, detour = 3.0)
+        val plan = planner.plan(motorway(250.0), 90.0, listOf(doubtful, sure))
+        assertTrue(plan.feasible)
+        assertEquals(listOf("sure"), plan.stops.map { it.stationOnRoute.station.id })
+
+        val alone = planner.plan(motorway(250.0), 90.0, listOf(doubtful))
+        assertEquals(listOf("doubt"), alone.stops.map { it.stationOnRoute.station.id })
+
+        val pinned = PlannerPreferences(pinnedStationIds = setOf("doubt"))
+        val chosen = planner.plan(motorway(250.0), 90.0, listOf(doubtful, sure), pinned)
+        assertEquals(listOf("doubt"), chosen.stops.map { it.stationOnRoute.station.id })
     }
 }

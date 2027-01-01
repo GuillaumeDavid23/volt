@@ -3,6 +3,8 @@ package fr.hexoria.volt.app.search
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
+import app.organicmaps.BuildConfig
 import app.organicmaps.sdk.search.SearchResult
 import fr.hexoria.volt.ev.search.ResultRow
 import fr.hexoria.volt.ev.search.ResultSource
@@ -19,20 +21,31 @@ class VoltSearchList(private val onShown: (List<ResultRow<SearchResult>>) -> Uni
     private val tick = Runnable { if (stable.tick()) onShown(stable.shown) }
     private var touching = false
     private var scrolling = false
+    private var batch = 0
 
     /** Generation of the running search, to give back with its online results. */
     var generation = 0L
         private set
 
-    /** A new search starts; the rows whose keys are in [keep] (still shown after narrowing) may stay. */
-    fun start(keep: Set<String>) {
+    /** A new search of [query] starts; the rows whose keys are in [keep] (still shown after narrowing) may stay. */
+    fun start(keep: Set<String>, query: String) {
         main.removeCallbacks(tick)
-        stable.start(++generation) { it.key in keep }
+        batch = 0
+        stable.start(++generation, query) { it.key in keep }
     }
 
     /** The engine's current results for the running search; [last] when it ended. */
     fun local(results: Array<SearchResult>, last: Boolean) {
-        val changed = stable.onLocal(generation, rows(results, ResultSource.LOCAL), now(), last)
+        val rows = rows(results, ResultSource.LOCAL)
+        val changed = stable.onLocal(generation, rows, now(), last)
+        if (BuildConfig.DEBUG) {
+            // One line a batch, to tell a batch that came before a touch from one that came after (debug builds).
+            Log.d(
+                TAG,
+                "search $generation batch ${++batch} last=$last touched=${stable.touched} seen=${stable.seen} " +
+                    "changed=$changed got=${keys(rows)} shown=${keys(stable.shown)}",
+            )
+        }
         if (changed) {
             main.removeCallbacks(tick)
             onShown(stable.shown)
@@ -52,6 +65,9 @@ class VoltSearchList(private val onShown: (List<ResultRow<SearchResult>>) -> Uni
         touching = down
         if (down) stable.hold(true) else main.post { release() }
     }
+
+    /** The last row index on screen, told while the list is touched or scrolled. */
+    fun seen(lastVisible: Int) = stable.seen(lastVisible)
 
     /** The list is dragged or still flinging. */
     fun scroll(moving: Boolean) {
@@ -75,6 +91,10 @@ class VoltSearchList(private val onShown: (List<ResultRow<SearchResult>>) -> Uni
         }
 
         private const val KEY_PRECISION = 10_000.0
+        private const val TAG = "VoltSearchList"
+        private const val LOGGED = 40
+
+        private fun keys(rows: List<ResultRow<SearchResult>>) = rows.take(LOGGED).joinToString { it.key }
 
         private fun rows(results: Array<SearchResult>, source: ResultSource) = results.map {
             ResultRow(key(it), it.name.orEmpty(), it.lat, it.lon, source, it)

@@ -1,0 +1,551 @@
+name: VoltNav delivered app
+# The app as Google Play receives it (googlePlaytest: R8, unused resources removed), built for the emulator, signed with
+# the public debug key and driven by tools/volt-e2e/trip.sh. Before a delivery: by hand, or with the label "delivered" on
+# a pull request, which plays everything on the commit named by FIX, over the last version delivered. The scenario receiver of the debug build is
+# added: it gives the route to drive along. The label "delivered-fix" plays the check of a small fix only: the update, then
+# an electric trip taken up after the app was killed, with its charge (charge-stop.sh); "delivered-meal", the stop to eat;
+# "delivered-restart", the guidance stopped then started again after a charge (restart.sh);
+# "delivered-energy", the level at the end after a charge, driven at real speed (charge-energy.sh);
+# "delivered-toll", the tolls of the routes (toll.sh); "delivered-new", a new phone, then a charge ended with less than at
+# the start, then a car that uses more than planned and changes its stops; "delivered-low", the battery alone: from 20 % at the speed of the road, from 100 % much faster,
+# a charger without a charge, a charge added on the way, the update;
+# "delivered-replan", the stops changed after a charge, the arrival under the reserve, the update during a trip;
+# "delivered-freeze", a candidate frozen before its delivery: the battery, the charges, a new phone, the update.
+# Not covered: arm64, the bundle split by Google Play, its signature.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit delivered
+        required: true
+      previous:
+        description: Commit of the version already on the phones
+        required: true
+  pull_request:
+    types: [synchronize, labeled]
+    paths: ['.github/workflows/volt-delivered-trip.yaml', 'tools/volt-e2e/**']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.sha || inputs.commit }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
+  VOLT_PKG: fr.hexoria.volt
+  # What a pull request with a label checks: the commit about to be delivered, or a first
+  # commit then those to merge into it, while the delivery is not put together yet.
+  FIX: 91fccb4884e5ebc5f99b3efae516e22a8ae96685
+  # Maps of the destinations, with their search packs: on the phone from the start, kept from one run to the next
+  # (tools/volt-e2e/phone_data.py), but for the jobs with VOLT_FRESH, where the app downloads them all from our server.
+  PHONE_MAPS: France_Upper Normandy,France_Lower Normandy_Calvados
+  RECEIVER: 55971ab1013efdde02611aff3cbf459abb90f8d9
+
+jobs:
+  new:
+    name: Delivered app (R8, x86_64)
+    if: >-
+      github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'delivered')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-fix')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-meal')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-restart')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-energy')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-toll')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-new')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-battery')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-low')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-replan')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      WANTED: ${{ inputs.commit }}
+      APK: new
+    steps: &build
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            tools/volt-e2e
+
+      # One receiver for all of them: drive.py asks it what an older commit did not say yet, and it calls nothing newer.
+      - name: What to build
+        id: what
+        run: |
+          mkdir -p "$RUNNER_TEMP/receiver" && git fetch -q --depth=1 origin "$RECEIVER"
+          git show FETCH_HEAD:android/app/src/debug/java/fr/hexoria/volt/app/VoltScenarioReceiver.kt > "$RUNNER_TEMP/receiver/VoltScenarioReceiver.kt"
+          read -r commit more <<< "${WANTED:-$FIX}"
+          { echo "commit=$commit"; echo "more=$more"; } >> "$GITHUB_OUTPUT"
+          echo "key=delivered-$commit${more:+-$(sha256sum <<< "$more" | cut -c1-16)}-$(sha256sum "$RUNNER_TEMP/receiver/VoltScenarioReceiver.kt" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: App already built
+        id: built
+        uses: actions/cache@v6
+        with:
+          path: signed
+          key: ${{ steps.what.outputs.key }}
+
+      - name: Free disk space
+        if: steps.built.outputs.cache-hit != 'true'
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      - if: steps.built.outputs.cache-hit != 'true'
+        run: sudo apt-get update -y && sudo apt-get install -y ninja-build
+
+      - uses: actions/checkout@v6
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          fetch-depth: 200
+          ref: ${{ steps.what.outputs.commit }}
+
+      - name: Merge what comes with it
+        if: steps.built.outputs.cache-hit != 'true' && steps.what.outputs.more != ''
+        env:
+          MORE: ${{ steps.what.outputs.more }}
+        run: |
+          git config user.name "VoltNav CI" && git config user.email ci@localhost
+          for commit in $MORE; do git fetch -q --depth=200 origin "$commit" && git merge -q --no-edit "$commit"; done
+          git log --oneline -4
+
+      - name: Set up Gradle
+        if: steps.built.outputs.cache-hit != 'true'
+        uses: ./.github/actions/setup-gradle
+        with:
+          cache-build-outputs: true
+
+      - name: Submodules
+        if: steps.built.outputs.cache-hit != 'true'
+        run: git submodule update --depth 1 --init --recursive --jobs=20
+
+      - name: Configure ccache
+        if: steps.built.outputs.cache-hit != 'true'
+        uses: hendrikmuhs/ccache-action@v1.2.24
+        with:
+          key: volt-google-playtest-x86_64
+          restore-keys: volt-google-debug-x86_64-maps
+          save: true
+
+      - name: Scenario receiver of the debug build
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          file=java/fr/hexoria/volt/app/VoltScenarioReceiver.kt
+          mkdir -p "android/app/src/playtest/$(dirname $file)"
+          cp "$RUNNER_TEMP/receiver/VoltScenarioReceiver.kt" android/app/src/playtest/$file
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/playtest/AndroidManifest.xml")
+          text = manifest.read_text()
+          receiver = """<receiver android:name="fr.hexoria.volt.app.VoltScenarioReceiver" android:exported="true"
+                android:permission="android.permission.DUMP" />
+          </application>"""
+          assert text.count("</application>") == 1
+          manifest.write_text(text.replace("</application>", receiver))
+          PY
+
+      - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
+        working-directory: android
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+        run: ./gradlew -Px86_64 -Pvolt.mapsBaseUrl=https://volt.hexoria.fr/ :app:assembleGooglePlaytest
+
+      - name: Sign with the public debug key
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          mkdir -p signed
+          "$tools/zipalign" -P 16 4 android/app/build/outputs/apk/google/playtest/*.apk signed/app.apk
+          "$tools/apksigner" sign --ks android/app/debug.keystore --ks-key-alias debug --ks-pass pass:12345678 signed/app.apk
+          "$tools/aapt2" dump badging signed/app.apk | head -1 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Named for this run
+        run: mkdir out && cp signed/app.apk "out/$APK.apk"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: delivered-${{ env.APK }}-${{ github.run_id }}
+          path: out/*.apk
+          retention-days: 3
+          compression-level: 1
+
+  previous:
+    name: Version already on the phones (R8, x86_64)
+    if: >-
+      github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'delivered')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-fix')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-battery')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-meal')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-low')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-replan')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      WANTED: ${{ inputs.previous || '562bed202b55643a77eb0308afca427111917c7a' }} # 30520596, 28/12
+      APK: old
+    steps: *build
+
+  trip:
+    name: Delivered app, ${{ matrix.name }}
+    needs: new
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'delivered')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: new phone and other route, car: thermal, pick: B }
+          # The one that downloads everything, as on a new phone.
+          - { name: whole electric trip, car: electric, pick: A, fresh: France_Upper Normandy }
+          - { name: whole thermal trip, car: thermal, pick: A }
+    env:
+      CAR: ${{ matrix.car }}
+      VOLT_PICK: ${{ matrix.pick }}
+      VOLT_STORY: ${{ matrix.story }}
+      VOLT_DEST: ${{ matrix.dest }}
+      VOLT_FRESH: ${{ matrix.fresh }}
+      REPORT: ${{ matrix.car }}-${{ matrix.story || matrix.pick }}
+    steps: &drive
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            tools/volt-e2e
+            tools/volt
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: delivered-*-${{ github.run_id }}
+          merge-multiple: true
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install the emulator and Maestro
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/volt-e2e/setup.sh
+
+      - name: Boot the emulator
+        run: tools/volt-e2e/emulator.sh start --cold
+
+      - name: Maps and packs in service
+        id: data
+        if: env.VOLT_FRESH == ''
+        run: |
+          pip install -q blake3==1.0.12
+          IFS=, read -ra maps <<< "$PHONE_MAPS"
+          echo "key=$(python3 tools/volt-e2e/phone_data.py key apk/new.apk "${maps[@]}")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache/restore@v6
+        id: kept
+        if: env.VOLT_FRESH == ''
+        with:
+          path: phone-data
+          key: ${{ steps.data.outputs.key }}
+
+      # Checked even from the cache: a damaged file is downloaded again.
+      - name: Whole and up to date
+        if: env.VOLT_FRESH == ''
+        run: |
+          IFS=, read -ra maps <<< "$PHONE_MAPS"
+          python3 tools/volt-e2e/phone_data.py fetch phone-data apk/new.apk "${maps[@]}" >> "$GITHUB_STEP_SUMMARY"
+          echo "VOLT_PHONE_DATA=$PWD/phone-data" >> "$GITHUB_ENV"
+
+      - uses: actions/cache/save@v6
+        if: env.VOLT_FRESH == '' && steps.kept.outputs.cache-hit != 'true'
+        with:
+          path: phone-data
+          key: ${{ steps.data.outputs.key }}
+
+      - name: Trip
+        env:
+          VOLT_OUT: ${{ github.workspace }}/trip
+        run: |
+          grep -rl '^appId: fr.hexoria.volt.debug$' tools/volt-e2e/flows | xargs sed -i 's/^appId: fr.hexoria.volt.debug$/appId: fr.hexoria.volt/'
+          status=0
+          tools/volt-e2e/trip.sh apk/new.apk "$CAR" || status=$?
+          { echo "### $REPORT"; echo '```'; cat trip/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+
+      - name: Upload screenshots, logs and reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: delivered-report-${{ env.REPORT }}
+          path: trip
+          retention-days: 14
+
+  meal:
+    name: Delivered app, stop to eat without a charge
+    needs: new
+    if: >-
+      github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'delivered')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-meal')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CAR: thermal
+      VOLT_STORY: meal
+      VOLT_DEST: Caen
+      VOLT_START: 100
+      REPORT: thermal-meal
+    steps: *drive
+
+  restart:
+    name: Delivered app, ${{ matrix.name }}
+    needs: new
+    if: >-
+      github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'delivered')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-restart')
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: stopped and started again after a charge, report: restart }
+          - { name: stopped and started again after a charge at real speed, report: restart-real, real: 'yes' }
+    env:
+      CAR: electric
+      VOLT_STORY: restart
+      VOLT_DEST: Caen
+      VOLT_START: 100
+      VOLT_REAL: ${{ matrix.real }}
+      REPORT: ${{ matrix.report }}
+    steps: *drive
+
+  new-phone:
+    name: Delivered app, ${{ matrix.name }}
+    needs: new
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'delivered-new')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: new phone with the maps of our server, report: new-phone, fresh: France_Upper Normandy }
+          - { name: charge ended with less than at the start, report: less, story: restart, dest: Caen, start: 100 }
+          - { name: a car that uses more and keeps its route, report: kept, story: restart, dest: Caen, start: 100, more: 8 }
+    env:
+      CAR: electric
+      VOLT_STORY: ${{ matrix.story }}
+      VOLT_DEST: ${{ matrix.dest }}
+      VOLT_START: ${{ matrix.start }}
+      VOLT_FRESH: ${{ matrix.fresh }}
+      VOLT_MORE: ${{ matrix.more }}
+      REPORT: ${{ matrix.report }}
+    steps: *drive
+
+  replanned:
+    name: Delivered app, ${{ matrix.name }}
+    needs: new
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'delivered-new')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-replan')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: a car that uses more and changes its stops, report: thirsty, story: thirsty }
+          - { name: a car that arrives under its reserve, report: under, story: restart, pick: B, more: 8, arrive: 12 }
+    env:
+      CAR: electric
+      VOLT_STORY: ${{ matrix.story }}
+      VOLT_DEST: Caen
+      VOLT_START: 100
+      VOLT_MORE: ${{ matrix.more }}
+      VOLT_ARRIVE: ${{ matrix.arrive }}
+      VOLT_PICK: ${{ matrix.pick }} # its charger is close to the end: a stop for a few points is not worth it
+      REPORT: ${{ matrix.report }}
+    steps: *drive
+
+  battery:
+    name: Delivered app, ${{ matrix.name }}
+    needs: new
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'delivered-battery')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-low')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: the battery from 100 to 8 %, report: battery-100, story: drain, dest: Caen, start: 100 }
+          - { name: the battery from 20 to 8 %, report: battery-20, story: drain, dest: Caen, start: 20 }
+          - { name: a charger without a charge, report: battery-parked, story: drain, dest: Caen, start: 20, park: 30 }
+          - { name: a charge added on the way, report: added, story: added, dest: Le Havre, start: 100 }
+    env:
+      CAR: electric
+      VOLT_STORY: ${{ matrix.story }}
+      VOLT_DEST: ${{ matrix.dest }}
+      VOLT_START: ${{ matrix.start }}
+      VOLT_PARK_S: ${{ matrix.park }}
+      REPORT: ${{ matrix.report }}
+    steps: *drive
+
+  hurry:
+    name: Delivered app, route asked for while maps arrive
+    needs: new
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'delivered-battery')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CAR: electric
+      VOLT_DEST: Caen
+      VOLT_START: 100
+      VOLT_PICK: B
+      VOLT_HURRY: 'yes'
+      REPORT: hurry
+    steps: *drive
+
+  battery-update:
+    name: Battery fix, installed over the previous one
+    needs: [new, previous]
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'delivered-battery')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-low')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CAR: electric
+      VOLT_OLD_APK: apk/old.apk
+      VOLT_PICK: B
+      VOLT_FRESH: France_Upper Normandy
+      REPORT: battery-update
+    steps: *drive
+
+  update-way:
+    name: Battery fix, installed over the previous one during a trip
+    needs: [new, previous]
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'delivered-battery')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-low')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-replan')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CAR: electric
+      VOLT_OLD_APK: apk/old.apk
+      VOLT_STORY: update
+      VOLT_DEST: Caen
+      VOLT_START: 100
+      REPORT: update-way
+    steps: *drive
+
+  energy:
+    name: Delivered app, ${{ matrix.name }}
+    needs: new
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'delivered-energy')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-freeze')
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: leaves the charger with more than at the start, report: energy-more, start: '', dest: Le Havre, leave: 70 }
+          - { name: leaves the charger with less than at the start, report: energy-less, start: 100, dest: Caen, leave: 90 }
+          # To add once RECEIVER tells the question on screen: { report: energy-short, start: 100, dest: Caen, spare: 4 }
+    env:
+      CAR: electric
+      VOLT_STORY: energy
+      VOLT_REAL: 'yes'
+      VOLT_PARK_M: 50
+      VOLT_START: ${{ matrix.start }}
+      VOLT_DEST: ${{ matrix.dest }}
+      VOLT_LEAVE_AT: ${{ matrix.leave }}
+      VOLT_SPARE: ${{ matrix.spare }}
+      REPORT: ${{ matrix.report }}
+    steps: *drive
+
+  toll:
+    name: Delivered app, ${{ matrix.name }}
+    needs: new
+    if: contains(github.event.pull_request.labels.*.name, 'delivered-toll')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: tolls of the A29
+            report: toll-a29
+            from: 50.1055 1.8358
+            dest: Le Havre
+            toll: '(?s).*péage.9,50.*'
+            source: '(?s).*9,50.*SAPN.*2026.*classe.1.supposée.*'
+            van: '(?s).*péage.13,30.*'
+          - name: a tunnel without a price
+            report: toll-tunnel
+            from: 43.2965 5.3698
+            dest: Toulon
+            toll: '(?s).*péage.*'
+    env:
+      CAR: electric
+      VOLT_STORY: toll
+      VOLT_FROM: ${{ matrix.from }}
+      VOLT_DEST: ${{ matrix.dest }}
+      VOLT_TOLL: ${{ matrix.toll }}
+      VOLT_TOLL_FROM: ${{ matrix.source }}
+      VOLT_TOLL_2: ${{ matrix.van }}
+      REPORT: ${{ matrix.report }}
+    steps: *drive
+
+  update:
+    name: Delivered app, installed over the previous one
+    needs: [new, previous]
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'delivered')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CAR: thermal
+      VOLT_PICK: B
+      VOLT_OLD_APK: apk/old.apk
+      REPORT: update
+    steps: *drive
+
+  charge:
+    name: Delivered app, update then ${{ matrix.name }}
+    needs: [new, previous]
+    if: >-
+      github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'delivered')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-fix')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: a charge parked at the charger, report: charge-0, story: charge, park: 0 }
+          - { name: a charge parked 50 m away, report: charge-50, story: charge, park: 50, kill: 'no' }
+    env:
+      CAR: electric
+      VOLT_STORY: ${{ matrix.story }}
+      VOLT_CHARGE_KILL: ${{ matrix.kill || 'yes' }}
+      VOLT_PARK_M: ${{ matrix.park }}
+      VOLT_FROM: ${{ matrix.from }}
+      VOLT_DEST: ${{ matrix.dest }}
+      VOLT_TOLL: ${{ matrix.toll }}
+      VOLT_OLD_APK: apk/old.apk
+      REPORT: ${{ matrix.report }}
+    steps: *drive

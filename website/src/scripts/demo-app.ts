@@ -453,6 +453,23 @@ export async function mount(root: HTMLElement): Promise<void> {
     void render(KEYS.includes(name as Key) ? (name as Key) : undefined);
   });
   window.addEventListener('resize', () => { if (pinned !== null) highlight(pinned); else hideTip(); });
+  // Trip chosen on the home page's answer card (/fonctionnalites?trajet=…#simulateur): kept if the engine has it.
+  const params = new URLSearchParams(location.search);
+  if (params.has('trajet')) {
+    const cur = read();
+    const want: Selection = {
+      scenario: params.get('trajet') ?? cur.scenario,
+      vehicle: params.get('vehicule') ?? cur.vehicle,
+      soc: Number(params.get('batterie') ?? cur.soc),
+      route: params.get('itineraire') ?? cur.route,
+      season: params.get('saison') ?? cur.season,
+    };
+    if (isOk(findResult(data, want))) {
+      write(want);
+      showCategory(want.scenario);
+      document.documentElement.dataset['voltSeason'] = want.season;
+    }
+  }
   // Season chosen in the first screen's answer card, before or after this demonstrator loaded.
   const applySeason = (id: string | undefined) => {
     const el = form.elements.namedItem('season');

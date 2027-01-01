@@ -29,10 +29,15 @@ public:
                                 feature::TypesHolder & types) const override;
   virtual void GetRouteEdges(EdgeVector & edges) const override;
 
+  /// VoltNav: the edges after (|isOutgoing|) or before a real |edge|. Unlike the calls above, which only know the
+  /// junctions of the route, it works for every road of the graph.
+  void GetNextEdges(Edge const & edge, bool isOutgoing, EdgeListT & edges) const;
+
   std::vector<Segment> const & GetRouteSegments() const { return m_segments; }
 
 private:
   void GetEdges(geometry::PointWithAltitude const & junction, bool isOutgoing, EdgeListT & edges) const;
+  void AddEdges(Segment const & segment, bool isOutgoing, EdgeListT & edges) const;
 
   using SegmentListT = SmallList<Segment>;
   SegmentListT const & GetSegments(geometry::PointWithAltitude const & junction, bool isOutgoing) const;

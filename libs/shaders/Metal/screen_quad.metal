@@ -38,3 +38,31 @@ fragment float4 fsScreenQuad(const Fragment_T in [[stage_in]],
   color.a *= uniforms.u_opacity;
   return color;
 }
+
+// HorizonHaze
+
+typedef struct
+{
+  float4 u_color;
+} HazeUniforms_T;
+
+typedef struct
+{
+  float4 position [[position]];
+  float height;
+} HazeFragment_T;
+
+vertex HazeFragment_T vsHorizonHaze(const Vertex_T in [[stage_in]])
+{
+  HazeFragment_T out;
+  out.position = float4(in.a_position, 0.0, 1.0);
+  out.height = in.a_texCoords.y;
+  return out;
+}
+
+fragment float4 fsHorizonHaze(const HazeFragment_T in [[stage_in]],
+                              constant HazeUniforms_T & uniforms [[buffer(0)]])
+{
+  float const t = in.height;
+  return float4(uniforms.u_color.rgb, uniforms.u_color.a * t * t * (3.0 - 2.0 * t));
+}

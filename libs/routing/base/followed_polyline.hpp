@@ -54,6 +54,11 @@ public:
    */
   void GetCurrentDirectionPoint(m2::PointD & pt, double toleranceM) const;
 
+  /// Volt: direction of the route around the current position, from |reachM| meters before it to |reachM| meters after
+  /// it, without the unmatching segments. It turns little by little along a bend, unlike the direction of a segment.
+  /// Zero when these two points are the same.
+  m2::PointD GetDirectionAround(double reachM) const;
+
   struct Iter
   {
     static size_t constexpr kInvalidIndex = std::numeric_limits<size_t>::max();

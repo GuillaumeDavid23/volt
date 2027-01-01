@@ -54,4 +54,13 @@ class ResumeOriginTest {
         assertEquals(Step.READY, step(here, Start(47.10, 5.01, isPosition = true)))
         assertEquals(Step.READY, step(here, Start(47.104, 5.013, isPosition = true)))
     }
+
+    @Test
+    fun afterAFailureTheRouteIsAskedAgainOnceAMapCoversTheCar() {
+        for (step in Step.entries) assertEquals(Step.WAIT, ResumeOrigin.afterFailure(step, false, carHasMap = false))
+        assertEquals(Step.REBUILD, ResumeOrigin.afterFailure(Step.READY, startHasMap = false, carHasMap = true))
+        // Failed from the same covered place: only another place may change the answer.
+        assertEquals(Step.WAIT, ResumeOrigin.afterFailure(Step.READY, startHasMap = true, carHasMap = true))
+        assertEquals(Step.REBUILD, ResumeOrigin.afterFailure(Step.REBUILD, startHasMap = true, carHasMap = true))
+    }
 }

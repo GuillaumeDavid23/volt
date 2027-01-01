@@ -6,7 +6,7 @@ tags: [e2e, obd]
 ---
 - launchApp
 - runFlow: sub/home.yaml
-- runFlow: sub/welcome.yaml
+- runFlow: sub/vehicle.yaml
 - tapOn:
     id: menu_button
 - tapOn: ^My garage$
@@ -33,10 +33,10 @@ tags: [e2e, obd]
 - assertVisible:
     id: volt_soc_origin
     text: Simulated.*
-- assertVisible: ≈.*km
-- assertVisible: (.|\n)*estimated at a steady(.|\n)*
+- assertVisible: "[0-9]+.km.*" # The app puts a no-break space before the unit
+- assertVisible: (.|\n)*estimated at [0-9]+(.|\n)*
 # Simulated or estimated energy is never called measured (defect found on 36b94db2).
-- assertVisible: (.|\n)*(simulated \(OBD2 simulator\), not measured|estimated. level . capacity)(.|\n)*
+- assertVisible: (.|\n)*(simulated \(OBD2 simulator\), not measured|estimated for a new battery|estimated, wear included)(.|\n)*
 - assertNotVisible: (.|\n)*measured by the car(.|\n)*
 - takeScreenshot: obd-sim-vehicle
 - back

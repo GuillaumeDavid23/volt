@@ -1,0 +1,34 @@
+appId: fr.hexoria.volt.debug
+name: Map themes in the settings
+tags: [reroute]
+---
+- launchApp
+- runFlow: ../sub/home.yaml
+- tapOn:
+    id: menu_button
+- tapOn: ^(Settings|Paramètres)$
+- scrollUntilVisible:
+    element: ^(The map|La carte)$
+- tapOn: ^(The map|La carte)$
+- scrollUntilVisible:
+    element: ^(Colors of the map|Couleurs de la carte)$
+- tapOn: ^(Colors of the map|Couleurs de la carte)$
+- assertVisible: Clarté.*
+- assertVisible: Graphite.*
+- assertVisible: Nature.*
+- assertVisible:
+    text: Clarté.*
+    checked: true
+- takeScreenshot: map-themes
+- back
+- waitForAnimationToEnd
+# Out of the two screens of settings, one at a time.
+- repeat:
+    while:
+      notVisible:
+        id: volt_home_search
+    times: 3
+    commands:
+      - back
+      - waitForAnimationToEnd
+- runFlow: ../sub/home.yaml

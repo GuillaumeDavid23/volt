@@ -12,6 +12,32 @@
   android:paddingBottom="@dimen/margin_half_plus"
   tools:showIn="@layout/routing_bottom_sheet">
 
+  <!-- VoltNav: why the route leaves the obvious way (VoltRouteClosures). -->
+  <TextView
+    android:id="@+id/volt_route_closure"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="@dimen/routing_plan_horizontal_padding"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:background="@drawable/bg_volt_notice"
+    android:drawablePadding="@dimen/volt_space_m"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/volt_touch_min"
+    android:paddingHorizontal="@dimen/volt_space_m"
+    android:paddingVertical="@dimen/volt_space_s"
+    android:textAppearance="@style/Volt.TextAppearance.Body"
+    android:visibility="gone"
+    app:drawableStartCompat="@drawable/ic_volt_warning"
+    app:drawableTint="@color/volt_warning"
+    tools:text="Route changed to avoid a reported closure (N22, Bison Futé, 22:40)." />
+
+  <!-- VoltNav: a place to eat, for a car without the electric trip sheet, which has its own card. -->
+  <include
+    layout="@layout/volt_question_card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s" />
+
   <LinearLayout
     android:layout_marginTop="@dimen/volt_space_s"
     android:paddingStart="@dimen/routing_plan_horizontal_padding"
@@ -36,7 +62,7 @@
         android:minHeight="@dimen/volt_touch_min"
         android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
         android:visibility="gone"
-        tools:text="≈ 70 € d'énergie · péages inconnus" />
+        tools:text="70 € d'énergie · péages inconnus" />
 
       <TextView
         android:id="@+id/time_vehicle"
@@ -53,6 +79,26 @@
       <include layout="@layout/volt_route_ev_summary" />
 
       <include layout="@layout/volt_route_cost" />
+
+      <!-- VoltNav: when the trip starts, for a car without the electric trip sheet (VoltDepartureSheet). -->
+      <TextView
+        android:id="@+id/volt_departure_plain"
+        style="@style/Volt.PrepLink"
+        android:layout_width="wrap_content"
+        android:layout_marginStart="@dimen/volt_space_m"
+        android:text="@string/volt_departure_now"
+        android:visibility="gone"
+        app:drawableStartCompat="@drawable/ic_volt_clock" />
+
+      <!-- VoltNav: the meal of a car without the electric trip sheet (VoltMealText). -->
+      <TextView
+        android:id="@+id/volt_meal_plain"
+        style="@style/Volt.PrepLink"
+        android:layout_width="wrap_content"
+        android:layout_marginStart="@dimen/volt_space_m"
+        android:visibility="gone"
+        app:drawableStartCompat="@drawable/ic_volt_meal"
+        tools:text="Meal: tap to choose" />
 
       <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/time_elevation_line"
@@ -108,53 +154,12 @@
         tools:visibility="visible" />
 
     </LinearLayout>
-
-    <androidx.appcompat.widget.AppCompatImageButton
-      android:id="@+id/reverse_route_btn"
-      android:layout_width="@dimen/height_block_base"
-      android:layout_height="@dimen/height_block_base"
-      android:padding="@dimen/volt_space_m"
-      android:scaleType="fitCenter"
-      android:background="@drawable/volt_fin2place_icon_button_bg"
-      android:contentDescription="@string/reverse_route"
-      app:srcCompat="@drawable/ic_swap_vert"
-      app:tint="@color/volt_icon" />
-
-    <FrameLayout
-      android:id="@+id/driving_options_btn_container"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_marginStart="@dimen/volt_space_s">
-
-      <!-- VoltNav A4.5: A3 round options button, 48dp like reverse and close. -->
-      <ImageView
-        android:id="@+id/driving_options_btn_img"
-        android:layout_width="@dimen/volt_fin2place_touch"
-        android:layout_height="@dimen/volt_fin2place_touch"
-        android:padding="@dimen/volt_space_m"
-        android:background="@drawable/volt_fin2place_icon_button_bg"
-        android:contentDescription="@string/driving_options_title"
-        app:srcCompat="@drawable/ic_menu_settings"
-        app:tint="@color/volt_icon" />
-
-      <!-- Layer 2: The Badge (on top of the icon) -->
-      <TextView
-        android:id="@+id/driving_options_badge"
-        android:layout_width="15dp"
-        android:layout_height="15dp"
-        android:layout_gravity="top|end"
-        android:background="@drawable/badge_background"
-        android:gravity="center"
-        android:textColor="@android:color/white"
-        android:textSize="8sp"
-        android:textStyle="bold"
-        android:visibility="gone"
-        tools:text="2"
-        tools:visibility="visible" />
-    </FrameLayout>
   </LinearLayout>
 
-  <!-- VoltNav: rest of the electric trip summary, then the vehicle of the trip, full width below the buttons. -->
+  <!-- VoltNav: what the proposed route costs and how to do better, for every car (VoltSmartDetails). -->
+  <include layout="@layout/volt_smart_details" />
+
+  <!-- VoltNav: rest of the electric trip summary, then the vehicle of the trip, full width. -->
   <include layout="@layout/volt_trip_summary" />
 
   <include
@@ -167,6 +172,12 @@
 
   <!-- VoltNav: routes compared, timeline of the trip, technical details; full width below the summary. -->
   <include layout="@layout/volt_trip_details" />
+
+  <!-- VoltNav: the same route cards for a car without any charge to plan (VoltDriveRoutes). -->
+  <include layout="@layout/volt_drive_routes" />
+
+  <!-- VoltNav: what can be done with the trip, each with its name. -->
+  <include layout="@layout/volt_prep_options" />
 
   <!-- Transit summary tile (see @layout/transit_summary_tile). Full-width and self-contained. -->
   <include

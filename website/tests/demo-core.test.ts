@@ -127,7 +127,7 @@ test('the public data starts from Amiens and never names the internal start poin
   const real: DemoData = JSON.parse(readFileSync(new URL('../src/data/demo/demo.json', import.meta.url), 'utf8'));
   assert.equal(real.origin, 'amiens');
   for (const sc of real.scenarios) assert.equal(sc.from, 'amiens');
-  assert.ok(!/boufflers/i.test(JSON.stringify(real)));
+  assert.ok(!/départ rural|"rural"/i.test(JSON.stringify(real)));
   assert.ok(new Set(real.categories?.map((c) => c.id)).size >= 3);
 });
 

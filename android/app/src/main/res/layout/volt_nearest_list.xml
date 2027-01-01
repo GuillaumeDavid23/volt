@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VoltNav: the nearest chargers or fuel stations, one volt_nearest_row each (VoltNearest). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:orientation="vertical"
+  android:paddingTop="@dimen/margin_half">
+
+  <TextView
+    android:id="@+id/volt_nearest_freshness"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="@dimen/volt_space_xl"
+    android:paddingBottom="@dimen/margin_half"
+    android:textAppearance="@style/Volt.TextAppearance.RowSummary"
+    android:visibility="gone" />
+
+  <!-- Last once the rows are there. -->
+  <TextView
+    android:id="@+id/volt_nearest_note"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="@dimen/volt_space_xl"
+    android:paddingTop="@dimen/margin_half"
+    android:text="@string/volt_nearest_access_unconfirmed"
+    android:textAppearance="@style/Volt.TextAppearance.RowSummary"
+    android:visibility="gone" />
+</LinearLayout>

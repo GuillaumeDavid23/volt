@@ -7,6 +7,7 @@
 #include "routing/track_matcher.hpp"
 #include "routing/transit_info.hpp"
 #include "routing/turns.hpp"
+#include "routing/volt_route_choice.hpp"
 
 #include "routing/base/followed_polyline.hpp"
 
@@ -101,6 +102,7 @@ public:
     std::string m_destination;   // E.g. "Cupertino".
     std::string m_ref;           // Number of street/road e.g. "CA 85".
     bool m_isLink = false;
+    bool m_isNumberedMotorway = false;  // Volt: shown and announced by its number alone, see WithoutMotorwayName.
 
     RoadNameInfo() = default;
     RoadNameInfo(std::string name) : m_name(std::move(name)) {}
@@ -116,7 +118,18 @@ public:
       m_destination_ref.clear();
       m_junction_ref.clear();
       m_destination.clear();
-      m_ref.clear();
+      // Volt: the number is all that is shown of a motorway.
+      if (!m_isNumberedMotorway)
+        m_ref.clear();
+    }
+
+    /// Volt: the number is what the signs show; the name of a motorway may be in another language in OSM.
+    RoadNameInfo WithoutMotorwayName() const
+    {
+      RoadNameInfo info = *this;
+      if (m_isNumberedMotorway)
+        info.m_name.clear();
+      return info;
     }
 
     bool HasBasicTextInfo() const { return !m_ref.empty() || !m_name.empty(); }
@@ -174,11 +187,19 @@ public:
   void SetAltitude(geometry::Altitude altitude) { m_junction.SetAltitude(altitude); }
   RoadNameInfo const & GetRoadNameInfo() const { return m_roadNameInfo; }
   turns::TurnItem const & GetTurn() const { return m_turn; }
+  void SetJunctionView(volt::JunctionViewPtr view) { m_turn.m_junctionView = std::move(view); }
   void ClearTurnLanes() { m_turn.m_lanes.clear(); }
 
   double GetDistFromBeginningMeters() const { return m_distFromBeginningMeters; }
   double GetDistFromBeginningMerc() const { return m_distFromBeginningMerc; }
   double GetTimeFromBeginningSec() const { return m_timeFromBeginningS; }
+  /// VoltNav: seconds the ETA model (volt_eta.hpp) added up to this segment; the energy profile removes them.
+  double GetVoltEtaExtraSec() const { return m_voltEtaExtraS; }
+  void SetVoltEtaExtra(double timeFromBeginningS, double extraS)
+  {
+    m_timeFromBeginningS = timeFromBeginningS;
+    m_voltEtaExtraS = extraS;
+  }
 
   bool HasTransitInfo() const { return m_transitInfo.HasTransitInfo(); }
   TransitInfo const & GetTransitInfo() const { return m_transitInfo.Get(); }
@@ -230,6 +251,7 @@ private:
   /// ETA from the route beginning (not the subroute) in seconds to reach the farthest from the route beginning
   /// end of |m_segment|.
   double m_timeFromBeginningS = 0.0;
+  double m_voltEtaExtraS = 0.0;
 
   traffic::SpeedGroup m_traffic = traffic::SpeedGroup::Unknown;
 
@@ -296,6 +318,10 @@ public:
   void SetRoadRoutingPreferences(RoadRoutingPreferences const & preferences) { m_roadRoutingPreferences = preferences; }
   std::optional<RoadRoutingPreferences> const & GetRoadRoutingPreferences() const { return m_roadRoutingPreferences; }
 
+  /// VoltNav: car routes only.
+  void SetVoltPick(volt::RoutePick const & pick) { m_voltPick = pick; }
+  std::optional<volt::RoutePick> const & GetVoltPick() const { return m_voltPick; }
+
   std::vector<RouteSegment> & GetRouteSegments() { return m_routeSegments; }
   std::vector<RouteSegment> const & GetRouteSegments() const { return m_routeSegments; }
 
@@ -336,6 +362,23 @@ public:
   /// and used by RoutingManager::CreateRouteAltMarks. Unset on the active route.
   std::optional<m2::PointD> const & GetDiffMidpoint() const { return m_diffMidpoint; }
   void SetDiffMidpoint(m2::PointD const & pt) { m_diffMidpoint = pt; }
+  /// VoltNav: where the route ends against the requested destination, which stays the last checkpoint.
+  struct VoltArrival
+  {
+    /// Beyond this, the end of the route is shown as moved even without a known cause.
+    static double constexpr kMovedM = 100.0;
+    /// Straight-line distance from the requested destination to the road point where the route ends.
+    double m_shiftM = 0.0;
+    /// A nearer road was left because it is closed right now by a conditional access (market, school hours).
+    bool m_closedNow = false;
+    bool IsMoved() const { return m_closedNow || m_shiftM > kMovedM; }
+  };
+  VoltArrival const & GetVoltArrival() const { return m_voltArrival; }
+  void SetVoltArrival(VoltArrival const & arrival) { m_voltArrival = arrival; }
+
+  /// VoltNav: ids of the reported closures (volt_closures.hpp) this route was rebuilt to avoid, sorted.
+  std::vector<std::string> const & GetVoltAvoidedClosures() const { return m_voltAvoidedClosures; }
+  void SetVoltAvoidedClosures(std::vector<std::string> ids) { m_voltAvoidedClosures = std::move(ids); }
 
   double GetTotalTimeSec() const;
 
@@ -411,6 +454,7 @@ protected:
   bool m_haveSegmentAltitudes = false;
   std::optional<double> m_trackStartDistanceM;
   std::optional<RoadRoutingPreferences> m_roadRoutingPreferences;
+  std::optional<volt::RoutePick> m_voltPick;
 
   // Subroute
   size_t m_currentSubrouteIdx = 0;
@@ -424,6 +468,8 @@ protected:
 
   // Pivot for the alternative-route ETA balloon — midpoint of the longest segment span.
   std::optional<m2::PointD> m_diffMidpoint;
+  std::vector<std::string> m_voltAvoidedClosures;
+  VoltArrival m_voltArrival;
 };
 
 /// \brief A RouteBase that the user is actively following: adds the matched position on the polyline,
@@ -534,11 +580,14 @@ public:
   /// \brief Gets turn information after the turn next to the nearest one.
   bool GetNextTurn(double & distanceToTurnMeters, turns::TurnItem & nextTurn) const;
   /// \brief Extract information about zero, one or two nearest turns depending on current position.
+  /// VoltNav: and a third one, the turn after the exit, when the two nearest ones are a roundabout.
   bool GetNextTurns(std::vector<turns::TurnItemDist> & turns) const;
 
   void GetCurrentDirectionPoint(m2::PointD & pt) const;
 
   bool MoveIterator(location::GpsInfo const & info);
+  /// VoltNav: puts the matched position back at the start of the route; matching itself only goes forward.
+  void ResetIterator();
   void CopyTrackMatchingState(Route const & previous);
 
   /// \brief Finds projection of |location| to the nearest route and sets |routeMatchingInfo|.
@@ -553,6 +602,8 @@ private:
   friend std::string DebugPrint(Route const & r);
 
   double GetPolySegAngle(size_t ind) const;
+  /// Volt: bearing to show for a vehicle that drives along the route at its current position.
+  double GetDrivingBearing(double speedMps) const;
   void GetClosestTurnAfterIdx(size_t segIdx, turns::TurnItem & turn) const;
 
   /// \returns Estimated time from the beginning.
@@ -611,6 +662,10 @@ public:
 
   std::vector<RouteBase> m_routes;
   size_t m_activeIdx = 0;
+  /// VoltNav: in a result of IRouter::CalculateAlternatives(), the ETA balloon point of the active route.
+  std::optional<m2::PointD> m_voltActiveDiffMidpoint;
+  /// VoltNav: id of the car trip this result belongs to (routesId of its direct route), 0 = none.
+  uint64_t m_voltTripId = 0;
   std::string m_routerName;
   // Session-unique id, shared by all alternatives in this result.
   uint64_t m_routesId = 0;
@@ -619,4 +674,7 @@ public:
 /// \returns true if |turn| is not equal to turns::CarDirection::None or
 /// |turns::PedestrianDirection::None|.
 bool IsNormalTurn(turns::TurnItem const & turn);
+
+/// OSM destination=* lists places with ';' ("Camon;Rivery"): shown and spoken as "Camon, Rivery".
+std::string FormatVoltDestination(std::string_view destination);
 }  // namespace routing

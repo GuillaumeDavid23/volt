@@ -1,0 +1,1 @@
+{"user_id":"u-1","username":"Zoé","email":null,"tester":true,"telemetry":false,"suspension":{"since_ms":1800000000000,"reason":"r","message":"m","appeal":"a","answer":null}}

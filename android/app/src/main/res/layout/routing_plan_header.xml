@@ -9,7 +9,9 @@
   android:paddingStart="@dimen/routing_plan_horizontal_padding"
   android:paddingEnd="@dimen/routing_plan_horizontal_padding">
 
+  <!-- VoltNav: hidden on a car trip (VoltCompactPanel), the only one offered (Router.offer in VoltAppStart). -->
   <FrameLayout
+    android:id="@+id/volt_mode_track"
     android:layout_width="0dp"
     android:layout_height="wrap_content"
     android:layout_gravity="center_vertical"
@@ -34,28 +36,60 @@
         android:id="@+id/pedestrian"
         style="@style/MwmWidget.RoutingToolbarCell"
         android:layout_height="@dimen/volt_fin2place_touch"
-        android:button="@drawable/ic_pedestrian" />
+        android:button="@drawable/ic_pedestrian"
+        android:visibility="gone" />
 
       <app.organicmaps.widget.RoutingToolbarButton
         android:id="@+id/transit"
         style="@style/MwmWidget.RoutingToolbarCell"
         android:layout_height="@dimen/volt_fin2place_touch"
-        android:button="@drawable/ic_transit" />
+        android:button="@drawable/ic_transit"
+        android:visibility="gone" />
 
       <app.organicmaps.widget.RoutingToolbarButton
         android:id="@+id/bicycle"
         style="@style/MwmWidget.RoutingToolbarCell"
         android:layout_height="@dimen/volt_fin2place_touch"
-        android:button="@drawable/ic_bike" />
+        android:button="@drawable/ic_bike"
+        android:visibility="gone" />
 
       <app.organicmaps.widget.RoutingToolbarButton
         android:id="@+id/ruler"
         style="@style/MwmWidget.RoutingToolbarCell"
         android:layout_height="@dimen/volt_fin2place_touch"
-        android:button="@drawable/ic_ruler_route" />
+        android:button="@drawable/ic_ruler_route"
+        android:visibility="gone" />
     </RadioGroup>
 
   </FrameLayout>
+
+  <!-- VoltNav: in the place of the modes on a car trip, « Vers Royan » (VoltCompactPanel), then the time as on an
+       electric trip (VoltRouteSummary). -->
+  <LinearLayout
+    android:id="@+id/volt_plan_headline"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center_vertical"
+    android:layout_weight="1"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <TextView
+      android:id="@+id/volt_plan_destination"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:accessibilityHeading="true"
+      android:ellipsize="end"
+      android:maxLines="2"
+      android:textAppearance="@style/Volt.TextAppearance.Strong" />
+
+    <TextView
+      android:id="@+id/volt_plan_total"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:textAppearance="@style/Volt.TextAppearance.TripTotal"
+      android:visibility="gone" />
+  </LinearLayout>
 
   <!-- VoltNav A4.5: A3 round close button, 48dp. -->
   <ImageButton

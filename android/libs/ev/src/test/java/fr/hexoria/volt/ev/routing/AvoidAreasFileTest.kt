@@ -1,6 +1,8 @@
 package fr.hexoria.volt.ev.routing
 
+import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.Paths
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -53,6 +55,26 @@ class AvoidAreasFileTest {
         assertTrue(lens.isActive(1_700_000_000_000))
         assertFalse(lens.isActive(1_800_000_000_000))
         assertFalse(amiens.copy(enabled = false).isActive(0))
+    }
+
+    /** A file left by an uninstalled copy of the app cannot be read: /proc/self/mem is one too, even for root. */
+    @Test
+    fun anUnreadableFileIsReportedIgnoredAndReplaced() {
+        val dir = Files.createTempDirectory("avoid").toFile()
+        for (name in listOf(AvoidAreasFile.FILE_NAME, VehicleSizeFile.FILE_NAME)) {
+            Files.createSymbolicLink(dir.resolve(name).toPath(), Paths.get("/proc/self/mem"))
+        }
+        val errors = mutableListOf<IOException>()
+        val areas = dir.resolve(AvoidAreasFile.FILE_NAME)
+        assertEquals(emptyList<AvoidZone>(), AvoidAreasFile.read(areas) { errors += it })
+        val size = dir.resolve(VehicleSizeFile.FILE_NAME)
+        assertEquals(VehicleSize(), VehicleSizeFile.read(size) { errors += it })
+        assertEquals(2, errors.size)
+        AvoidAreasFile.write(areas, listOf(lens))
+        VehicleSizeFile.write(size, VehicleSize(heightCm = 190))
+        assertEquals(listOf(lens), AvoidAreasFile.read(areas))
+        assertEquals(190, VehicleSizeFile.read(size).heightCm)
+        dir.deleteRecursively()
     }
 
     @Test

@@ -83,7 +83,8 @@ class BluetoothSppTransport(
         } catch (e: IOException) {
             runCatching { s.close() }
             synchronized(lock) { if (pending === s) pending = null }
-            insecure = !insecure
+            // Closed by VoltNav while connecting: the adapter refused nothing.
+            if (epoch == myEpoch) insecure = !insecure
             throw e
         }
         synchronized(lock) {

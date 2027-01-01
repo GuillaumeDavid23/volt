@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <!-- A charging stop by a fast road whose real access the router did not check: never shown as certain. -->
-  <string name="volt_trip_access_to_confirm">Access to confirm</string>
+  <string name="volt_trip_access_to_confirm">Road access to confirm</string>
   <string name="volt_trip_access_verified">Access checked on the road map: from the route and back</string>
-  <string name="volt_trip_access_unchecked">Access to confirm: not checked on the road map, estimated from the distance</string>
-  <string name="volt_trip_access_unreachable">Access to confirm: no road found to this charger, kept only because the trip needs it</string>
+  <string name="volt_trip_access_unchecked">Road access to confirm: not checked on the road map, estimated from the distance</string>
+  <string name="volt_trip_access_unreachable">Road access to confirm: no road found to this charger, kept only because the trip needs it</string>
 </resources>

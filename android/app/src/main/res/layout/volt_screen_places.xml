@@ -2,6 +2,7 @@
 <!-- Offline shops: Places packs merged into the search results, imported from a local file. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/volt_screen_scroll"
   style="@style/Volt.Screen">
 
   <LinearLayout style="@style/Volt.Screen.Content">
@@ -98,13 +99,11 @@
       <!-- Test builds only: address of the local prototype (tools/volt/search_server). -->
       <EditText
         android:id="@+id/volt_online_search_endpoint"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        style="@style/Volt.Field"
         android:layout_marginTop="@dimen/volt_space_s"
         android:hint="@string/volt_online_search_endpoint"
         android:importantForAutofill="no"
         android:inputType="textUri"
-        android:minHeight="48dp"
         android:visibility="gone" />
     </LinearLayout>
 
@@ -123,13 +122,11 @@
 
       <EditText
         android:id="@+id/volt_data_catalog"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        style="@style/Volt.Field"
         android:layout_marginTop="@dimen/volt_space_s"
         android:hint="@string/volt_data_catalog_hint"
         android:importantForAutofill="no"
-        android:inputType="textUri"
-        android:minHeight="48dp" />
+        android:inputType="textUri" />
 
       <LinearLayout
         android:layout_width="match_parent"

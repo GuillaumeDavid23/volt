@@ -43,18 +43,24 @@ object Elm327 {
             .filter { it.isNotEmpty() }
             .filter { it.startsWith(expectedRxHeader.uppercase()) }
             .map { it.substring(expectedRxHeader.length) }
+            // « Response pending » comes before the real answer (ISO 14229-1, code 0x78).
+            .filterNot { PENDING_FRAME.matches(it) }
         if (lines.isEmpty()) return null
+        // A line can be cut anywhere, or end with an error of the adapter ("<DATA ERROR"): no answer then.
         val first = lines.first()
-        if (first.length < 2) return null
-        val pci = first.substring(0, 2).toInt(16)
+        val pci = byteAt(first, 0) ?: return null
         val data = when (pci shr 4) {
             // single frame: low nibble = length
             0 -> hex(first.substring(2)).take(pci and 0x0F)
 
             1 -> { // first frame: 12-bit length, then consecutive frames 0x21, 0x22...
-                val total = ((pci and 0x0F) shl 8) or first.substring(2, 4).toInt(16)
-                val bytes = hex(first.substring(4)).toMutableList()
-                lines.drop(1).forEach { bytes += hex(it.substring(2)) }
+                val total = ((pci and 0x0F) shl 8) or (byteAt(first, 2) ?: return null)
+                val bytes = hex(first.drop(4)).toMutableList()
+                lines.drop(1).forEachIndexed { i, line ->
+                    // Numbered 1 to 15 then 0 (ISO 15765-2): a frame lost, repeated or left by another answer.
+                    if (byteAt(line, 0) != CONSECUTIVE + ((i + 1) and 0x0F)) return null
+                    bytes += hex(line.drop(2))
+                }
                 if (bytes.size < total) return null
                 bytes.take(total)
             }
@@ -97,12 +103,28 @@ object Elm327 {
 
     private val NEGATIVE_LINE = Regex("[0-9A-F]{3}0[0-9A-F]7F[0-9A-F]{2}([0-9A-F]{2})")
 
+    /**
+     * True when [raw] repeats [command]: VoltNav turns the echo off at start, so the adapter restarted by itself (low
+     * voltage) and lost its settings, headers included. Its next answers would be those of another protocol.
+     */
+    fun wasReset(command: String, raw: String): Boolean =
+        raw.split('\r', '\n').any { it.replace(" ", "").equals(command, ignoreCase = true) }
+
+    /** The byte written at [index] of [s], or null when it is cut or not hexadecimal. */
+    private fun byteAt(s: String, index: Int): Int? =
+        hex(s.drop(index).take(2)).firstOrNull()?.let { it.toInt() and 0xFF }
+
     private fun hex(s: String): List<Byte> {
         if (s.length % 2 != 0 || !s.matches(Regex("^[0-9A-F]*$"))) return emptyList()
         return s.chunked(2).map { it.toInt(16).toByte() }
     }
 
+    private val PENDING_FRAME = Regex("0[0-9A-F]7F[0-9A-F]{2}78[0-9A-F]*")
     private const val NEGATIVE_RESPONSE: Byte = 0x7F
+    private const val CONSECUTIVE = 0x20
+
+    /** Negative response code: the ECU needs more time, its answer follows. */
+    const val NRC_PENDING = 0x78
 }
 
 /** Coarse class of an ELM327 answer, see [Elm327.classify]. */

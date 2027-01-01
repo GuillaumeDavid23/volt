@@ -5,6 +5,7 @@ import fr.hexoria.volt.ev.DataOrigin
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -85,27 +86,27 @@ class ObdLinkLifecycleTest {
 
         @Volatile var openError: Throwable? = null
 
-        @Volatile private var up = false
+        /** Atomic: stop() and the worker it ends may close at the same time, and the link is counted once. */
+        private val up = AtomicBoolean()
 
         override fun open() {
             close()
             openError?.let { throw it }
             if (!present) throw IOException("read failed, socket might closed or timeout, read ret: -1")
             sim.open()
-            up = true
+            up.set(true)
             adapter.opened()
         }
 
         override fun exchange(command: String, timeoutMs: Long): String {
-            if (!up) throw IOException("Not connected")
+            if (!up.get()) throw IOException("Not connected")
             if (!present) throw IOException("Broken pipe")
             sim.scenario = if (carOn) SimulatedElm327.Scenario.NORMAL else SimulatedElm327.Scenario.ASLEEP
             return sim.exchange(command, timeoutMs)
         }
 
         override fun close() {
-            if (up) adapter.openNow.decrementAndGet()
-            up = false
+            if (up.getAndSet(false)) adapter.openNow.decrementAndGet()
             sim.close()
         }
     }
@@ -120,7 +121,8 @@ class ObdLinkLifecycleTest {
     private fun stepped(transport: ObdTransport) =
         ObdVehicleDataProvider(transport, profile, DataOrigin.MEASURED, ObdLog(clock = { now }), { now }, { now += it })
 
-    private fun workers() = Thread.getAllStackTraces().keys.count {
+    /** By identity: a worker left by another test may end at any time, so a count would miss one of ours. */
+    private fun workers() = Thread.getAllStackTraces().keys.filterTo(mutableSetOf()) {
         it.isAlive && it.name.startsWith("volt-obd-") &&
             it.name != "volt-obd-watchdog"
     }
@@ -144,7 +146,7 @@ class ObdLinkLifecycleTest {
         val t0 = System.nanoTime()
         obd.stop()
         waitFor(what = "the hung connection to end") { adapter.connecting.get() == 0 }
-        waitFor(what = "the worker to leave") { workers() == before }
+        waitFor(what = "the worker to leave") { (workers() - before).isEmpty() }
         assertTrue("aborted in ${(System.nanoTime() - t0) / 1_000_000} ms", System.nanoTime() - t0 < 1_000_000_000L)
         assertEquals(0, adapter.openNow.get())
         assertEquals(ConnectionState.DISCONNECTED, obd.connectionState)
@@ -159,7 +161,8 @@ class ObdLinkLifecycleTest {
         try {
             waitFor(what = "the watchdog") { obd.lastFailure != null }
             assertEquals(ObdFailureCause.CONNECT_TIMEOUT, obd.lastFailure!!.cause)
-            assertEquals(ObdLinkState.CONNECT_TIMEOUT, obd.linkState)
+            // Shown until the next attempt, a few milliseconds here: it comes back after each one.
+            waitFor(what = "the timeout to be shown") { obd.linkState == ObdLinkState.CONNECT_TIMEOUT }
         } finally {
             obd.stop()
         }
@@ -198,10 +201,10 @@ class ObdLinkLifecycleTest {
         }
         obd.start()
         waitFor(what = "live values after the restarts") { obd.connectionState == ConnectionState.CONNECTED }
-        assertEquals(1, workers() - before)
+        assertEquals(1, (workers() - before).size)
         assertTrue("never two links at once", adapter.maxOpen.get() <= 1)
         obd.stop()
-        waitFor(what = "the last worker to leave") { workers() == before }
+        waitFor(what = "the last worker to leave") { (workers() - before).isEmpty() }
         assertEquals(0, adapter.openNow.get())
         assertEquals(emptyMap<String, Int>(), ObdLinks.openLinks().filterKeys { it == car.linkKey })
     }
@@ -273,8 +276,11 @@ class ObdLinkLifecycleTest {
         assertEquals(ObdFailureCause.UNREACHABLE, obd.lastFailure!!.cause)
         // The car is switched on and the driver opens VoltNav: the source starts and tries again.
         car.present = true
+        val before = workers()
         obd.start()
         obd.stop()
+        // It may still be opening or closing the link that this test polls itself below.
+        waitFor(what = "the worker to leave") { (workers() - before).isEmpty() }
         assertNull("starting the source lifts the dormancy", obd.dormancy)
         obd.pollOnce()
         assertEquals(ConnectionState.CONNECTED, obd.connectionState)
@@ -307,8 +313,11 @@ class ObdLinkLifecycleTest {
         val car = CarTransport(adapter, profile)
         val obd = stepped(car)
         obd.automatic = false
+        val before = workers()
         obd.start()
         obd.stop()
+        // It closes the link on leaving, and could close the one this test opens itself below.
+        waitFor(what = "the worker to leave") { (workers() - before).isEmpty() }
         obd.pollOnce()
         obd.active = true
         obd.wake("driving detected")

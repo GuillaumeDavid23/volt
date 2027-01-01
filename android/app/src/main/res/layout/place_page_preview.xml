@@ -121,7 +121,7 @@
         android:layout_marginTop="@dimen/margin_quarter"
         android:textAppearance="@style/Volt.TextAppearance.RowSummary"
         android:textColor="@color/volt_brand"
-        tools:text="1,2 km à vol d’oiseau" />
+        tools:text="1,2 km" />
 
       <TextView
         android:id="@+id/tv__downloader_details"

@@ -1,0 +1,1 @@
+{"version":1,"heightCm":280,"widthCm":210,"lengthCm":600,"weightKg":3500,"trailer":true}

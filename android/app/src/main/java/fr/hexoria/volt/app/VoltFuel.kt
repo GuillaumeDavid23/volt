@@ -5,7 +5,9 @@ import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.cost.TariffDefaults
+import fr.hexoria.volt.ev.energy.EnergyEnvironment
 import fr.hexoria.volt.ev.energy.FuelModel
 import fr.hexoria.volt.ev.energy.TripEnergyOutlook
 import fr.hexoria.volt.ev.energy.TripEnergyPlanner
@@ -17,6 +19,7 @@ import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.garage.Sourced
 import fr.hexoria.volt.ev.range.FuelSample
 import fr.hexoria.volt.ev.range.RangeEstimator
+import fr.hexoria.volt.ev.smart.FuelStudy
 
 /**
  * Fuel side of the active vehicle for every screen (phone, Android Auto): the tank it was last given, followed while
@@ -28,6 +31,9 @@ object VoltFuel {
 
     /** A finer figure would promise more than a fuel gauge can. */
     private const val RANGE_STEP_KM = 10
+
+    /** Beyond the battery of any plug-in hybrid. */
+    private const val MOST_ELECTRIC_KM = 300
     private const val RANGE_SPEED_KMH = RangeEstimator.RANGE_SPEED_KMH
 
     /** Vehicle the model below belongs to, compared by value: any change of its figures builds it again. */
@@ -48,16 +54,54 @@ object VoltFuel {
     ): TripEnergyOutlook? {
         val vehicle = VoltGarage.selected(context)?.takeIf { it.powertrain.burnsFuel } ?: return null
         val route = segments?.takeIf { it.isNotEmpty() } ?: return null
-        val followed = VoltVehicle.profile.plugInHybrid && VoltVehicle.profile.id == vehicle.id
-        val planner = TripEnergyPlanner(
+        return planner(context, vehicle).outlook(route, level(context), percent(vehicle))
+    }
+
+    /** The same car leaving at [departMs], with the forecast of those hours; it may then work on any thread. */
+    internal fun study(context: Context, departMs: Long): FuelStudy? {
+        val vehicle = VoltGarage.selected(context)?.takeIf { it.powertrain.burnsFuel } ?: return null
+        val then = VoltVehicle.environment.copy(departureMs = departMs)
+        return FuelStudy(planner(context, vehicle, then), level(context), percent(vehicle))
+    }
+
+    private fun percent(vehicle: GarageVehicle) =
+        if (followed(vehicle)) VoltVehicle.freshBattery()?.socPercent else null
+
+    /** Range a plug-in hybrid has on its battery, on a flat road at [RANGE_SPEED_KMH]; null when unknown. */
+    @JvmStatic
+    fun electricKm(context: Context): Double? {
+        val vehicle = VoltGarage.selected(context)?.takeIf(::followed) ?: return null
+        val flat = List(MOST_ELECTRIC_KM) { RouteSegment(1.0, RANGE_SPEED_KMH) }
+        return planner(context, vehicle).electricKm(flat, VoltVehicle.freshBattery()?.socPercent)
+    }
+
+    /** The plug-in hybrid whose battery level is the one VoltNav follows. */
+    private fun followed(vehicle: GarageVehicle) =
+        VoltVehicle.profile.plugInHybrid && VoltVehicle.profile.id == vehicle.id
+
+    private fun planner(
+        context: Context,
+        vehicle: GarageVehicle,
+        environment: EnergyEnvironment = VoltVehicle.environment,
+    ): TripEnergyPlanner {
+        val followed = followed(vehicle)
+        return TripEnergyPlanner(
             vehicle,
-            VoltVehicle.environment,
-            VoltVehicle.estimator.takeIf { followed },
+            environment,
+            VoltVehicle.estimator.takeIf { followed }?.withEnvironment(environment),
             VoltVehicle.capacity().effectiveKwh.takeIf { followed },
             // The electricity of a plug-in hybrid gets the indicative price an electric car has.
-            if (followed) TariffDefaults.filled(vehicle.tariffs) else vehicle.tariffs,
+            tariffs(context, vehicle).let { if (followed) TariffDefaults.filled(it) else it },
         )
-        return planner.outlook(route, level(context), if (followed) VoltVehicle.freshBattery()?.socPercent else null)
+    }
+
+    /** The driver's prices; without theirs for the fuel, the usual official one around the car, as an estimate. */
+    fun tariffs(context: Context, vehicle: GarageVehicle): EnergyTariffs {
+        val own = vehicle.tariffs
+        val fuel = vehicle.fuel?.fuel ?: return own
+        if (own.fuelEurPerLiter != null) return own
+        val usual = VoltFuelPrices.usual(context, fuel) ?: return own
+        return own.copy(fuelEurPerLiter = Sourced.estimated(usual, "prix-carburants.gouv.fr"))
     }
 
     /** As [outlook] counts them: a plug-in hybrid drives on its battery while it knows it has some left. */

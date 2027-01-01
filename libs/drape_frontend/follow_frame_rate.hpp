@@ -15,7 +15,18 @@ public:
 
   double GetFrameTime() const { return GetFrameTime(m_level); }
   bool HasShadows() const { return m_level == Level::Full; }
-  bool HasBuildings() const { return m_level != Level::Minimal; }
+  // From 0 (hidden) to 1: the effects leave and come back progressively, because a town that vanishes in one frame
+  // looks like a defect.
+  double GetShadowsVisibility() const { return m_shadowsVisibility; }
+  double GetBuildingsVisibility() const { return m_buildingsVisibility; }
+  bool AreEffectsChanging(bool isFollowing) const
+  {
+    return m_shadowsVisibility != GetShadowsTarget(isFollowing) ||
+           m_buildingsVisibility != GetBuildingsTarget(isFollowing);
+  }
+
+  // A frame without following: such a map has all its effects.
+  void OnFreeFrame(double frameSec) { UpdateVisibility(frameSec, false /* isFollowing */); }
 
   // |workSec| is the time that the frame took, without the pause that keeps the frame rate.
   void OnFrame(double workSec)
@@ -23,6 +34,8 @@ public:
     // One long frame, for example when new tiles come, is not a slow device.
     m_averageSec += (std::min(workSec, 2.0 * kSlowFrameSec) - m_averageSec) / kAveragedFrames;
     ++m_frames;
+
+    UpdateVisibility(std::max(workSec, GetFrameTime()), true /* isFollowing */);
 
     // The display makes a frame wait until its refresh, so only a longer frame is late.
     if (m_level != Level::Minimal && m_frames >= kFramesToSlowDown && m_averageSec > 1.25 * GetFrameTime())
@@ -49,6 +62,20 @@ private:
   static uint32_t constexpr kMinFramesToSpeedUp = 10 * 30;       // 10 seconds at 30 frames per second.
   static uint32_t constexpr kMaxFramesToSpeedUp = 10 * 60 * 30;  // 10 minutes.
 
+  static double constexpr kEffectChangeSec = 0.6;
+
+  double GetShadowsTarget(bool isFollowing) const { return !isFollowing || HasShadows() ? 1.0 : 0.0; }
+  double GetBuildingsTarget(bool isFollowing) const { return !isFollowing || m_level != Level::Minimal ? 1.0 : 0.0; }
+
+  void UpdateVisibility(double frameSec, bool isFollowing)
+  {
+    double const step = frameSec / kEffectChangeSec;
+    auto const update = [step](double & value, double target)
+    { value = target > value ? std::min(value + step, target) : std::max(value - step, target); };
+    update(m_shadowsVisibility, GetShadowsTarget(isFollowing));
+    update(m_buildingsVisibility, GetBuildingsTarget(isFollowing));
+  }
+
   static double GetFrameTime(Level level) { return level < Level::SlowFrames ? kFastFrameSec : kSlowFrameSec; }
 
   bool HasTimeForMore() const
@@ -67,6 +94,8 @@ private:
 
   Level m_level = Level::Full;
   double m_averageSec = 0.0;
+  double m_shadowsVisibility = 1.0;
+  double m_buildingsVisibility = 1.0;
   uint32_t m_frames = 0;
   uint32_t m_framesToSpeedUp = kMinFramesToSpeedUp;
 };

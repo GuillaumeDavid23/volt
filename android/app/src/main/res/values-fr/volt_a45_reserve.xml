@@ -4,8 +4,21 @@
   <string name="volt_topup_title_kept">Courte recharge %1$s avant l’arrivée pour garder votre réserve de %2$d %%</string>
   <string name="volt_topup_direct">Continuer sans recharger · arrivée %1$d %%</string>
   <string name="volt_topup_keep">Garder la recharge à %1$s · +%2$s · arrivée %3$d %%</string>
+  <string name="volt_choice_margin">Marge à l’arrivée</string>
+  <string-array name="volt_choice_margins">
+    <item>Rapide</item>
+    <item>Équilibrée</item>
+    <item>Sérénité</item>
+  </string-array>
+  <string name="volt_choice_margin_default">Par défaut VoltNav (%1$d %%)</string>
+  <string name="volt_choice_margin_own">Mon propre niveau</string>
+  <string name="volt_choice_margin_note">Une marge plus haute peut allonger une recharge ou en ajouter une. La réserve de sécurité est comptée à part.</string>
   <string name="volt_choice_reserve">Batterie souhaitée à l’arrivée (%)</string>
   <string name="volt_choice_reserve_hint">Par défaut VoltNav : %1$d</string>
   <string name="volt_choice_reserve_strict">Réserve stricte : toujours recharger plutôt qu’arriver en dessous</string>
-  <string name="volt_choice_reserve_strict_note">Sinon, quand seule une courte recharge à quelques kilomètres de l’arrivée la garderait, VoltNav vous le demande.</string>
+  <string name="volt_choice_reserve_strict_note">Sinon, quand il ne manque que quelques points pour la garder, VoltNav vous laisse choisir entre une courte recharge et continuer.</string>
+  <string name="volt_topup_title_needed">Cette recharge est nécessaire : sans elle, vous arriveriez à %1$d %%.</string>
+  <string name="volt_topup_title_needed_empty">Cette recharge est nécessaire : sans elle, vous n’arriveriez pas.</string>
+  <string name="volt_topup_line_kept">Recharge facultative (+%1$s) · Choisir</string>
+  <string name="volt_topup_line_skipped">Sans recharge, arrivée à %1$d %% · Modifier</string>
 </resources>

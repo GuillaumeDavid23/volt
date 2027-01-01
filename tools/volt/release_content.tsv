@@ -7,12 +7,19 @@
 drules_*.bin	*	compiled from data/styles (Organic Maps source code)	Apache-2.0	-
 symbols/*	*	compiled from data/styles (Organic Maps source code)	Apache-2.0	-
 vulkan_shaders/shaders_pack.spv	*	compiled from libs/shaders (Organic Maps source code)	Apache-2.0	-
-World.mwm	ba2dfe21f4b64aaee3a0f723000b50a6bdc8e6221cac11a0b6b86028a5e125c0	VoltNav, tools/volt/maps_pipeline/build_world_fr.sh, OpenStreetMap France 2026-12-17	ODbL-1.0	ODbL
-WorldCoasts.mwm	114733054a7297dcc187f532d138683d8c95a3beaa573ab01c07c3a6e75195fa	VoltNav, tools/volt/maps_pipeline/build_world_fr.sh, OpenStreetMap France 2026-12-17	ODbL-1.0	ODbL
+World.mwm	f94bdfce7798b3fba90ffb10cc68acdd39d533229a635124d357d021bf00346d	VoltNav, tools/volt/maps_pipeline/build_world_fr.sh, OpenStreetMap France 2026-12-26	ODbL-1.0	ODbL
+WorldCoasts.mwm	2850bac24d300be214a190c160fce094de6ccdfc071ccdbdc618ee945dee1a6c	VoltNav, tools/volt/maps_pipeline/build_world_fr.sh, OpenStreetMap France 2026-12-17, dated 261226	ODbL-1.0	ODbL
 packed_polygons.bin	87effb82b6bfdec24a282881d18f3ed45f33a19a604585637430e7083b12fa24	VoltNav, generator_tool --generate_packed_borders on data/borders, France (89 regions)	ODbL-1.0	ODbL
 icudt78l.dat	*	ICU data, Unicode Inc.	Unicode-3.0	ICU
 volt/irve_stations.pack	*	tools/volt/irve_pack.py, transport.data.gouv.fr	Licence Ouverte 2.0	-
+volt/osm_chargers.pack	*	tools/volt/osm_chargers_pack.py, OpenStreetMap	ODbL-1.0	ODbL
+osm_chargers.pack	*	tools/volt/osm_chargers_pack.py, OpenStreetMap	ODbL-1.0	ODbL
+irve_stations.pack	*	tools/volt/irve_pack.py, transport.data.gouv.fr	Licence Ouverte 2.0	-
+charge_tariffs.tsv.gz	*	see android/app/src/main/assets/volt/charge_tariffs_LICENSES.txt	Licence Ouverte 2.0	-
+charge_points.tsv.gz	*	see android/app/src/main/assets/volt/charge_tariffs_LICENSES.txt	Licence Ouverte 2.0	-
+charger_food.tsv.gz	*	see android/app/src/main/assets/volt/charger_food_LICENSES.txt	ODbL-1.0	ODbL
 volt/places-index-FR.sqlite	*	VoltNav Places pipeline, see volt/places-index-FR_LICENSES.txt	see file	-
+places-index-FR.sqlite.gz	*	VoltNav Places pipeline, see places-index-FR_LICENSES.txt	see file	-
 geoid_model.bin	47a9d82838bd3398ff56830d8f1aacc152de4fb2462ee8acac4e2505b69ce0f7	tools/python/geoid/generate_geoid.py, AndroidX geoid model	Apache-2.0	-
 fonts/00_Noto*.ttf	*	Noto fonts, Google	OFL-1.1	Noto
 fonts/01_dejavusans.ttf	*	DejaVu fonts	Bitstream Vera licence	DejaVu Sans
@@ -25,4 +32,5 @@ fonts/organic_maps_emoji.ttf	*	Organic Maps source code (data/fonts)	Apache-2.0 
 shaders_metal.metallib	*	compiled from libs/shaders (Organic Maps source code)	Apache-2.0	-
 Frameworks/minizip.framework	*	minizip, 3party/minizip	Zlib	minizip
 Frameworks/Chart.framework	*	iphone/Chart (Organic Maps source code)	Apache-2.0	-
+Frameworks/VoltEvCore.framework	*	android/libs/ev and android/libs/ev-kmp-poc, with the standard library of Kotlin	Apache-2.0	-
 PlugIns/OMapsWidgetExtension.appex	*	iOS widget (Organic Maps source code)	Apache-2.0	-

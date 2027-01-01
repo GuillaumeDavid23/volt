@@ -29,6 +29,24 @@ class OnlineSearchTest {
     }
 
     @Test
+    fun onlineFirstAsksWithTheLocalSearchOnlyWhenSwitchedOnAndOnline() {
+        assertTrue(OnlineSearchPolicy.shouldAskAtStart("vienne", enabled = true, online = true))
+        assertFalse(OnlineSearchPolicy.shouldAskAtStart("vienne", enabled = false, online = true))
+        assertFalse(OnlineSearchPolicy.shouldAskAtStart("vienne", enabled = true, online = false))
+        assertFalse(OnlineSearchPolicy.shouldAskAtStart(" le ", enabled = true, online = true))
+        assertFalse(OnlineSearchPolicy.shouldAskAtStart("?debug-info", enabled = true, online = true))
+    }
+
+    @Test
+    fun hybridTiersNameTheWholeTextEveryWordOrLess() {
+        assertEquals(0, HybridOrder.tier("vienne", "Vienne"))
+        assertEquals(1, HybridOrder.tier("gare de vie", "Gare de Vienne"))
+        assertEquals(1, HybridOrder.tier("rue de paris vienne", "12 Rue de Paris Vienne"))
+        assertEquals(2, HybridOrder.tier("vienne", "Givors"))
+        assertEquals(2, HybridOrder.tier("", "Vienne"))
+    }
+
+    @Test
     fun endpointsAreHttpsExceptTheLocalPrototype() {
         assertTrue(OnlineSearchPolicy.isAllowedEndpoint("https://volt.hexoria.fr/recherche/v1/search"))
         assertTrue(OnlineSearchPolicy.isAllowedEndpoint("http://10.0.2.2:8787/v1/search"))
@@ -42,7 +60,7 @@ class OnlineSearchTest {
         val json = OnlineSearchJson.request(" 12 rue \"au\" lin ", 49.894067, 2.295753)
         val m = MiniJson.parse(json) as Map<*, *>
         assertEquals("12 rue \"au\" lin", m["q"])
-        assertEquals(49.89, (m["lat"] as Number).toDouble(), 1e-9)
+        assertEquals(49.90, (m["lat"] as Number).toDouble(), 1e-9)
         assertEquals(2.30, (m["lon"] as Number).toDouble(), 1e-9)
         assertFalse(
             MiniJson.parse(OnlineSearchJson.request("abc", null, null)).let {
@@ -85,5 +103,44 @@ class OnlineSearchTest {
         )
         assertEquals(listOf("14 Rue de Plachy", "Boulangerie Dupont"), kept.map { it.name })
         assertEquals(49.91, kept.last().lat, 1e-9)
+    }
+
+    @Test
+    fun aPackPlaceAndItsMapRowUnderAnotherNameAreTheSamePlace() {
+        val typed = setOf("parking", "lyon")
+        val effia = LocalPoint("Parking EFFIA Lyon St Jean Cathédrale", 45.7610, 4.8270)
+        assertTrue(SearchDedup.samePlaceRenamed(LocalPoint("Parking Saint-Jean", 45.7612, 4.8273), effia, typed))
+        val ville = LocalPoint("Parking EFFIA Hôtel de ville", 45.7670, 4.8360)
+        assertTrue(SearchDedup.samePlaceRenamed(LocalPoint("Hôtel de Ville - Indigo", 45.7672, 4.8362), ville, typed))
+        // Only the words typed in common: another car park.
+        assertFalse(SearchDedup.samePlaceRenamed(LocalPoint("Parking Lyon Jacobins", 45.7660, 4.8380), ville, typed))
+        assertFalse(SearchDedup.samePlaceRenamed(LocalPoint("Parking Saint-Jean", 45.7670, 4.8273), effia, typed))
+        assertFalse(
+            SearchDedup.samePlaceRenamed(
+                LocalPoint("Parking Gare", 45.7600, 4.8271),
+                LocalPoint("Parking Halles", 45.7601, 4.8272),
+            ),
+        )
+    }
+
+    @Test
+    fun theOnlineAnswerHasTwoSecondsFromTheStartOfTheSearch() {
+        assertEquals(2_000L, OnlineSearchPolicy.TOTAL_BUDGET_MS)
+        assertEquals(2_000L, OnlineSearchPolicy.remainingMs(10_000, 10_000))
+        assertEquals(500L, OnlineSearchPolicy.remainingMs(10_000, 11_500))
+        assertFalse(OnlineSearchPolicy.remainingMs(10_000, 12_000) > 0)
+        assertFalse(OnlineSearchPolicy.remainingMs(10_000, 14_000) > 0)
+    }
+
+    @Test
+    fun aCommuneIsATownAnAddressOrAPlaceInItIsNot() {
+        fun town(name: String, address: String, exact: Boolean = false) =
+            OnlineResult(name, address, 50.1, 1.8, exact, "IGN", null).isTown
+        assertTrue(town("Abbeville", "80100"))
+        assertTrue(town("Abbeville", "80100 Abbeville"))
+        assertFalse(town("Gare", "80100 Abbeville"))
+        assertFalse(town("Rue de Paris", "80100 Abbeville"))
+        assertFalse(town("Abbeville", ""))
+        assertFalse(town("12 Rue de Paris", "80100", exact = true))
     }
 }

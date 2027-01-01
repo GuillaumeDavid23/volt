@@ -5,13 +5,17 @@ import android.graphics.Rect
 import android.view.View
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updateLayoutParams
 import app.organicmaps.R
 import fr.hexoria.volt.ev.nav.RouteOverview
 import fr.hexoria.volt.ev.nav.RouteOverview.Box
+import kotlin.math.max
 
 /** Measures what the views leave of the map, for the camera computed in `libs/ev` (RouteOverview). */
 object VoltMapArea {
-    private val BUTTONS = listOf(R.id.layers_button, R.id.zoom_buttons_container, R.id.my_position)
+    private const val SCRIM_SHARE = 1.25f
+    private val BUTTONS =
+        listOf(R.id.layers_button, R.id.zoom_buttons_container, R.id.volt_whole_trip, R.id.my_position)
 
     /** [panels] in window pixels. Null before the map is laid out. */
     fun of(activity: Activity, panels: List<Rect>): RouteOverview.Area? {
@@ -39,6 +43,45 @@ object VoltMapArea {
             density = root.resources.displayMetrics.density.toDouble(),
         )
     }
+
+    /** The band behind the system status bar: a little taller than it, where it fades. None when it is hidden. */
+    @JvmStatic
+    fun statusScrim(activity: Activity, statusBar: Int) {
+        val scrim = activity.findViewById<View>(R.id.volt_status_scrim) ?: return
+        val height = (statusBar * SCRIM_SHARE).toInt()
+        if (scrim.layoutParams.height != height) scrim.updateLayoutParams { this.height = height }
+    }
+
+    /**
+     * Offset from the bottom for the engine's scale and credit: [offsetY], or more when the attribution of the map
+     * (its pill, not its touch area) stands there. Guidance has no scale and its own attribution place.
+     */
+    @JvmStatic
+    fun rulerOffset(activity: Activity, offsetY: Int): Int {
+        val map = activity.findViewById<View>(R.id.map)?.takeIf { it.height > 0 } ?: return offsetY
+        val credit = activity.findViewById<View>(R.id.volt_map_attribution)
+            ?.takeIf { it.isShown && it.height > 0 } ?: return offsetY
+        if (activity.findViewById<View>(R.id.navigation_frame)?.isShown == true) return offsetY
+        val margin = activity.resources.getDimensionPixelSize(app.organicmaps.sdk.R.dimen.margin_ruler)
+        val gap = activity.resources.getDimensionPixelSize(R.dimen.volt_space_xs)
+        return max(offsetY, box(map).bottom - restingPill(credit).top - margin + gap)
+    }
+
+    /** Offset from the bottom of the car in guidance: [offsetY], or more to stay above the attribution. */
+    @JvmStatic
+    fun carOffset(activity: Activity, offsetY: Int): Int {
+        val map = activity.findViewById<View>(R.id.map)?.takeIf { it.height > 0 } ?: return offsetY
+        val credit = activity.findViewById<View>(R.id.volt_map_attribution)
+            ?.takeIf { it.isShown && it.height > 0 } ?: return offsetY
+        return max(offsetY, box(map).bottom - restingPill(credit).top)
+    }
+
+    /** Without the way it goes to stay above a panel. */
+    private fun restingPill(credit: View): Rect = pill(credit).apply { offset(0, -credit.translationY.toInt()) }
+
+    /** The visible part of the attribution [credit], in its window. */
+    fun pill(credit: View): Rect =
+        box(credit).apply { inset(0, credit.resources.getDimensionPixelSize(R.dimen.volt_attribution_pill_inset)) }
 
     /** The view's place in its window, translations included. */
     fun box(view: View): Rect {

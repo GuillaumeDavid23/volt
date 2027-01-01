@@ -50,14 +50,52 @@ class VoltTripSheetViewTest {
         // 7 h 25 of driving + 2 h 17 of charging.
         assertEquals("9 h 42  681 km · arr. 02:25", p.text(R.id.volt_trip_total))
         assertEquals("9 h 42", VoltTripSheetView.duration(ctx, o.totalS).replace('\u00A0', ' '))
-        assertEquals("3 recharges · 2 h 17 de charge", p.text(R.id.volt_trip_facts))
-        assertEquals("≈ 38,40 € d'énergie · péage, prix inconnu", p.text(R.id.volt_trip_energy))
-        // Levels at both ends of the strip, never repeated in the lines above.
-        assertEquals("62 %\ndépart", p.text(R.id.volt_prep_strip_start))
-        assertEquals("15 %\narrivée", p.text(R.id.volt_prep_strip_end))
+        assertEquals("environ 38,40 € d'énergie consommée · péage, prix inconnu", p.text(R.id.volt_trip_energy))
+        assertTrue(p.text(R.id.volt_trip_prices).startsWith("Énergie consommée : "))
         assertEquals("Vers Royan", p.text(R.id.volt_trip_destination))
-        // The folded panel: the level at arrival and the charges it needs.
-        assertEquals("15 % à l'arrivée · 3 recharges", p.text(R.id.volt_trip_arrival))
+        // The folded panel: the charges and their time, then the strip with the level at arrival.
+        assertEquals("3 recharges · 2 h 17 d’arrêt", p.text(R.id.volt_trip_arrival))
+        assertEquals("15 %\narrivée", p.text(R.id.volt_prep_strip_end))
+        assertEquals("Première recharge · 18:53", p.text(R.id.volt_prep_first_when))
+        assertEquals(View.GONE, p.findViewById<View>(R.id.volt_prep_direct).visibility)
+    }
+
+    /** Guillaume, 27/12: the same things were said twice. */
+    @Test
+    fun aTripWithOneChargeSaysEachThingOnce() {
+        val p = panel(VoltTripSamples.oneChargeInput())
+        assertEquals("1 recharge · 21 min d’arrêt", p.text(R.id.volt_trip_arrival))
+        assertEquals("41 %\ndépart", p.text(R.id.volt_prep_strip_start))
+        assertEquals("16 %\narrivée", p.text(R.id.volt_prep_strip_end))
+        assertEquals("Recharge · 17:45", p.text(R.id.volt_prep_first_when))
+        assertEquals("16 → 56 %", p.text(R.id.volt_prep_first_range))
+        // That there is no other route is in the details, not in the essentials.
+        assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_compare).visibility)
+        assertEquals(View.VISIBLE, p.findViewById<View>(R.id.volt_trip_alone).visibility)
+        val searching = VoltTripSamples.oneChargeInput().copy(alone = R.string.volt_drive_routes_searching)
+        val q = panel(searching)
+        assertEquals(View.VISIBLE, q.findViewById<View>(R.id.volt_trip_compare).visibility)
+        assertEquals(View.GONE, q.findViewById<View>(R.id.volt_trip_alone).visibility)
+    }
+
+    /** Eating while charging: one stop, one time, and nothing said open that is not known to be. */
+    @Test
+    fun aMealIsShownAtItsCharge() {
+        val ctx = Robolectric.buildActivity(AppCompatActivity::class.java).get()
+        val p = panel(VoltTripSamples.mealInput(ctx))
+        val lines = p.timeline().map { it.text(R.id.volt_trip_stop_line2) }
+        assertTrue(lines[1], lines[1].startsWith("Repas et recharge 1 h 05"))
+        assertTrue(lines[1], "Le Relais du Marais, à environ 120 m (horaires inconnus)" in lines[1])
+        assertTrue(lines[2], lines[2].startsWith("Arrêt 52 min"))
+        // Twenty more minutes than the charge alone, once.
+        assertEquals("3 recharges · 2 h 37 d’arrêt", p.text(R.id.volt_trip_arrival))
+    }
+
+    /** The guidance says « 1,5 km »: the preparation of the same trip must not round it to « 2 km ». */
+    @Test
+    fun aShortTripIsNotRoundedToWholeKilometres() {
+        val p = panel(VoltTripSamples.searchingInput().copy(routerDriveS = 240, routerKm = 1.5))
+        assertTrue(p.text(R.id.volt_trip_total), "1,5 km" in p.text(R.id.volt_trip_total))
     }
 
     @Test
@@ -73,7 +111,9 @@ class VoltTripSheetViewTest {
         // B against the shown A: one pill per difference, its own figures below.
         assertEquals("Par rapport à A", list.getChildAt(1).text(R.id.volt_trip_alt_vs))
         assertEquals(
-            listOf("+24 min", "−3,20 €", "1 recharge de plus", "−17 km", "+2 points à l'arrivée"),
+            // 17 km out of 681 and 2 points at the arrival are no reason to choose: its own figures say them below.
+            // The toll of A has no price yet: no difference in euros, which would count that toll as free.
+            listOf("+24 min", "1 recharge de plus"),
             list.getChildAt(1).pills(),
         )
         assertEquals("arr. 02:49 · 17 % à l'arrivée", list.getChildAt(1).text(R.id.volt_trip_alt_arrival))
@@ -87,7 +127,7 @@ class VoltTripSheetViewTest {
         assertEquals("Départ · 62 %", steps[0].text(R.id.volt_trip_stop_name))
         assertEquals("Ionity Aire de Poitiers Sud", steps[1].text(R.id.volt_trip_stop_name))
         assertEquals("180 km · arr. 18:53 · 14 % → 72 %", steps[1].text(R.id.volt_trip_stop_line1))
-        assertTrue(steps[1].text(R.id.volt_trip_stop_line2).startsWith("Recharge 45 min"))
+        assertTrue(steps[1].text(R.id.volt_trip_stop_line2).startsWith("Arrêt 45 min"))
         assertEquals("TotalEnergies Saintes", steps[3].text(R.id.volt_trip_stop_name))
         assertEquals("Royan", steps[4].text(R.id.volt_trip_stop_name))
         assertEquals("arr. 02:25 · 15 % à l'arrivée", steps[4].text(R.id.volt_trip_stop_line1))
@@ -105,11 +145,11 @@ class VoltTripSheetViewTest {
         val input = VoltTripSamples.royanInput().copy(
             accessNote = { step ->
                 // Only the stops after Poitiers (180 km).
-                "Accès à confirmer".takeIf { step.stop.charge.stationOnRoute.routeKm > 200 }
+                "Accès routier à confirmer".takeIf { step.stop.charge.stationOnRoute.routeKm > 200 }
             },
         )
         val steps = panel(input).timeline()
-        assertTrue(steps[3].text(R.id.volt_trip_stop_line2).endsWith("Accès à confirmer"))
+        assertTrue(steps[3].text(R.id.volt_trip_stop_line2).endsWith("Accès routier à confirmer"))
         assertTrue(!steps[1].text(R.id.volt_trip_stop_line2).contains("Accès"))
     }
 
@@ -135,11 +175,11 @@ class VoltTripSheetViewTest {
         val p = panel(VoltTripSamples.amiensInput())
         assertEquals("58 min  63 km · arr. 17:41", p.text(R.id.volt_trip_total))
         assertEquals("52 % à l'arrivée", p.text(R.id.volt_trip_arrival))
-        assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_facts).visibility)
+        assertEquals(View.GONE, p.findViewById<View>(R.id.volt_prep_first).visibility)
         assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_alternatives).visibility)
-        // Direct trip: one line, neither strip nor timeline.
+        // Direct trip: one line, no timeline.
         assertEquals(View.VISIBLE, p.findViewById<View>(R.id.volt_prep_direct).visibility)
-        assertEquals(View.GONE, p.findViewById<View>(R.id.volt_prep_strip).visibility)
+        assertEquals("Départ · 62 %", p.text(R.id.volt_prep_direct_line))
         assertTrue(p.timeline().isEmpty())
     }
 
@@ -154,8 +194,33 @@ class VoltTripSheetViewTest {
         val p = panel(VoltTripSamples.searchingInput())
         assertEquals("7 h 25  681 km", p.text(R.id.volt_trip_total))
         assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_arrival).visibility)
-        assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_facts).visibility)
+        assertEquals(View.GONE, p.findViewById<View>(R.id.volt_prep_first).visibility)
         assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_energy).visibility)
         assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_details).visibility)
+    }
+
+    /** After a restart the level goes on as an estimate: the preparation said it as if it were read (26/12). */
+    @Test
+    fun anEstimatedDepartureIsSaidAsSuch() {
+        val direct = panel(VoltTripSamples.amiensInput().copy(departureOrigin = "estimé"))
+        assertTrue(direct.text(R.id.volt_prep_direct_line).endsWith(" · estimé"))
+        assertFalse("estimé" in panel(VoltTripSamples.amiensInput()).text(R.id.volt_prep_direct_line))
+    }
+
+    /** Emulator, 26/12: the choice was only at the bottom of the details, and a needed stop was not explained. */
+    @Test
+    fun theOptionalChargeIsSaidOnTheFoldedSheet() {
+        val kept = panel(VoltTripSamples.hesdinInput(kept = true))
+        assertEquals("Recharge facultative (+7 min) · Choisir", kept.text(R.id.volt_trip_topup))
+        val skipped = panel(VoltTripSamples.hesdinInput())
+        assertEquals("Sans recharge, arrivée à 14 % · Modifier", skipped.text(R.id.volt_trip_topup))
+        val input = VoltTripSamples.hesdinInput(kept = true)
+        val needed = panel(input.copy(topUp = input.topUp!!.copy(optional = false, arrivalWithoutPercent = 7.0)))
+        assertEquals(View.GONE, needed.findViewById<View>(R.id.volt_trip_topup).visibility)
+        assertEquals(View.GONE, needed.findViewById<View>(R.id.volt_prep_topup_direct).visibility)
+        assertEquals(
+            "Cette recharge est nécessaire : sans elle, vous arriveriez à 7 %.",
+            needed.text(R.id.volt_prep_topup_title),
+        )
     }
 }

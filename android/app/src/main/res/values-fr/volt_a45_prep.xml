@@ -2,17 +2,36 @@
 <!-- Alpha 4.5 (A3 hybride) : préparation, comparaison, chronologie et recharge. -->
 <resources>
   <!-- Préparation -->
-  <string name="volt_prep_km_arrival">%1$d km · arr. %2$s</string>
-  <string name="volt_prep_compare">Comparer · %1$d</string>
-  <string name="volt_prep_charge_time">%1$s de charge</string>
+  <string name="volt_prep_km_arrival">%1$s km · arr. %2$s</string>
+  <string name="volt_prep_charge_time">%1$s d’arrêt</string>
   <string name="volt_prep_departure">départ</string>
+  <string name="volt_prep_departure_origin">départ %1$s</string>
   <string name="volt_prep_arrival">arrivée</string>
   <string name="volt_prep_first_charge">Première recharge · %1$s</string>
   <string name="volt_prep_soc_range">%1$d → %2$d %%</string>
-  <string name="volt_prep_direct">%1$d %% → %2$d %% à l\'arrivée</string>
+  <string name="volt_prep_only_charge">Recharge · %1$s</string>
   <string name="volt_prep_open">Détails</string>
+  <plurals name="volt_prep_options_on">
+    <item quantity="one">%1$d active</item>
+    <item quantity="other">%1$d actives</item>
+  </plurals>
+  <string name="volt_prep_add_stop">Ajouter un arrêt</string>
+  <string name="volt_prep_save">Enregistrer</string>
   <string name="volt_prep_direct_none">Aucune recharge nécessaire</string>
-  <string name="volt_prep_timeline_link">Voir la chronologie complète</string>
+  <!-- Heure de départ -->
+  <string name="volt_departure_now">Départ maintenant</string>
+  <!-- « Départ 18:30 », « Départ demain à 08:00 » -->
+  <string name="volt_departure_at">Départ %1$s</string>
+  <string name="volt_departure_today">Aujourd\'hui</string>
+  <string name="volt_departure_tomorrow">Demain</string>
+  <!-- « demain à 08:00 », « mer. 30 déc. à 08:00 » -->
+  <string name="volt_departure_day_time">%1$s à %2$s</string>
+  <string name="volt_departure_title">Heure de départ</string>
+  <string name="volt_departure_note">Arrivée, météo, horaires des bornes et rues fermées à certaines heures suivent cette heure. Le trafic et les pannes du moment ne comptent pas pour un départ plus tard.</string>
+  <string name="volt_departure_battery">Le niveau de batterie reste celui d\'aujourd\'hui : corrigez-le si la voiture roule ou se recharge d\'ici là.</string>
+  <string name="volt_departure_past">Cette heure est déjà passée.</string>
+  <string name="volt_departure_leave_now">Partir maintenant</string>
+  <string name="volt_departure_start_now">Départ maintenant : le trajet est recalculé pour cette heure. Touchez « Démarrer » dès qu\'il est prêt.</string>
   <!-- Comparaison -->
   <string name="volt_prep_cell_arrival">Arrivée</string>
   <string name="volt_prep_cell_charges">Recharges</string>
@@ -24,8 +43,8 @@
   <string name="volt_prep_charging">Recharge en cours</string>
   <string name="volt_prep_time_left">Temps restant</string>
   <string name="volt_prep_time_left_estimate">Temps restant · estimation</string>
-  <string name="volt_prep_time_min">≈ %1$d min</string>
-  <string name="volt_prep_time_hours">≈ %1$d h %2$02d</string>
+  <string name="volt_prep_time_min">%1$d min</string>
+  <string name="volt_prep_time_hours">%1$d h %2$02d</string>
   <string name="volt_prep_reached_measured">Objectif atteint</string>
   <string name="volt_prep_reached_estimate">Objectif sans doute atteint</string>
   <string name="volt_prep_level_now">Niveau actuel</string>
@@ -33,4 +52,42 @@
   <string name="volt_prep_departure_estimated">Départ estimé</string>
   <string name="volt_prep_basis_measured">Niveau mesuré par l\'adaptateur OBD2</string>
   <string name="volt_prep_update_level">Mettre à jour le niveau</string>
+  <string name="volt_quick_before">Avant de partir</string>
+  <string name="volt_quick_skip">Passer</string>
+  <string name="volt_quick_level">Votre batterie au départ ?</string>
+  <string name="volt_quick_level_hint">Le niveau affiché par la voiture.</string>
+  <string name="volt_quick_fuel">Que montre la jauge ?</string>
+  <string name="volt_quick_fuel_hint">Pour savoir où faire le plein.</string>
+  <string name="volt_quick_departure">Quand partez-vous ?</string>
+  <string name="volt_quick_departure_hint">Arrivée, météo et horaires suivent cette heure.</string>
+  <string name="volt_quick_departure_now">Maintenant</string>
+  <string name="volt_quick_departure_later">Plus tard</string>
+  <string name="volt_quick_meal">Une pause repas en route ?</string>
+  <string name="volt_quick_meal_hint">Choisissez ce qui vous va. VoltNav cherche où manger sur la route, près d\'une borne si vous rechargez.</string>
+  <string name="volt_quick_arrival_hint">VoltNav en tient compte pour la recharge en route et pour le retour.</string>
+  <string name="volt_quick_way_back_hint">La batterie serait trop basse à l’arrivée pour rentrer sans recharger. VoltNav peut prévoir plus de charge en route.</string>
+  <string name="volt_quick_after">Que ferez-vous de la voiture sur place ?</string>
+  <string name="volt_quick_after_hint">VoltNav garde assez de batterie pour la suite. Pour rouler sur place, il compte 40 km par défaut, à changer dans « Détails ».</string>
+  <string name="volt_quick_after_drives">Rouler sur place, puis rentrer</string>
+  <string name="volt_quick_after_parked">La laisser garée, puis rentrer</string>
+  <string name="volt_quick_after_stays">Pas de retour en voiture</string>
+  <string name="volt_quick_changed">La recharge prévue change</string>
+  <string name="volt_quick_changed_text">Avec vos réponses, VoltNav prévoit : %1$s.\nAvant : %2$s.</string>
+  <string name="volt_quick_changed_ok">Compris</string>
+  <string name="volt_quick_changed_none">aucune recharge</string>
+  <string name="volt_quick_wait">Préparation de votre trajet…</string>
+  <!-- Conseils de la préparation : « 110 km/h », « 4 min » -->
+  <plurals name="volt_advice_slower">
+    <item quantity="one">À %2$s au plus, une recharge de moins et %3$s gagnées (estimation)</item>
+    <item quantity="many">À %2$s au plus, %1$d recharges de moins et %3$s gagnées (estimation)</item>
+    <item quantity="other">À %2$s au plus, %1$d recharges de moins et %3$s gagnées (estimation)</item>
+  </plurals>
+  <plurals name="volt_advice_slower_same">
+    <item quantity="one">À %2$s au plus, une recharge de moins sans arriver plus tard (estimation)</item>
+    <item quantity="many">À %2$s au plus, %1$d recharges de moins sans arriver plus tard (estimation)</item>
+    <item quantity="other">À %2$s au plus, %1$d recharges de moins sans arriver plus tard (estimation)</item>
+  </plurals>
+  <string name="volt_advice_backup">Secours : %1$s, %2$s après · arrivée %3$d %%</string>
+  <string name="volt_advice_no_backup">Secours : aucune autre borne connue à portée plus loin</string>
+  <string name="volt_advice_kmh">%1$d\u00A0km/h</string>
 </resources>

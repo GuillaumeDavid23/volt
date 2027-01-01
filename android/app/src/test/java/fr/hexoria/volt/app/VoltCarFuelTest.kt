@@ -33,7 +33,7 @@ class VoltCarFuelTest {
 
     @Test
     fun theTankThenTheTrip() = assertEquals(
-        listOf("32 l · saisie par vous · Autonomie ≈ 550 km", "≈ 4,1 l · 5,2 l/100 km · ≈ 7,18 € d'énergie"),
+        listOf("32 l · saisie par vous · Autonomie 550 km", "4,1 l prévus · 5,2 l/100 km · environ 7,18 € d'énergie"),
         lines(typed, outlook(use(typed, RefuelNeed.NOT_NEEDED, 556.0), Money.of(7.18, Provenance.MANUAL)))
             .map { it.replace('\u00a0', ' ').replace('\u202f', ' ') },
     )
@@ -43,7 +43,10 @@ class VoltCarFuelTest {
         val level = Sourced.estimated(6.0)
         val needed = use(level, RefuelNeed.NEEDED, within = 47.0)
         assertEquals(
-            listOf("6 l · estimation · Plein à prévoir d'ici 40 km environ", "≈ 4,1 l · 5,2 l/100 km"),
+            listOf(
+                "6 l · estimation · Plein à prévoir d'ici 40 km environ, pour garder 50 km de réserve",
+                "4,1 l prévus · 5,2 l/100 km",
+            ),
             lines(level, outlook(needed, Money.unknown("price"), MissingFigure.ENERGY_PRICE)),
         )
     }

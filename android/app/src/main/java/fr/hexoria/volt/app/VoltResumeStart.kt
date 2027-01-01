@@ -1,68 +1,116 @@
 package fr.hexoria.volt.app
 
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import android.widget.Toast
+import app.organicmaps.MwmApplication
+import app.organicmaps.R
 import app.organicmaps.sdk.routing.RoutingController
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.ev.trip.PrepState
-import fr.hexoria.volt.ev.trip.ResumeStart
-import fr.hexoria.volt.ev.trip.TripKey
+import fr.hexoria.volt.ev.trip.ResumeGate
 
 /**
- * Starts the guidance of a resumed trip by itself, once its route is ready from the car's position. Never when the
- * level must be given or no plan reaches the destination: the driver decides. Everything is checked again when the
- * start runs, a moment after it was decided: the trip may have been closed or replaced meanwhile ([ResumeStart]).
+ * « Démarrer » after « Reprendre », on the phone and in the car: refused until the trip is wholly back (its position,
+ * its route, its charges checked), then allowed anyway when that never ends ([ResumeGate]). Main thread.
  */
 internal object VoltResumeStart {
     private const val TAG = "VoltTrip"
-    private val permission = ResumeStart()
+    private val gate = ResumeGate()
+    private val main by lazy { Handler(Looper.getMainLooper()) }
+    private var listening = false
 
-    /** Replaced by JVM tests: the trip as planned now ([ResumeStart.planOf]), null without route points. */
-    internal var planKey: () -> String? = {
-        VoltTripPrep.finishKey()?.let { finish ->
-            val vehicle = VoltTripPrep.appContext?.let { VoltGarage.selected(it)?.id }
-            ResumeStart.planOf(vehicle, VoltAutoStops.userStops().map { TripKey.place(it.mLat, it.mLon) }, finish)
+    /** The driver was told what is missing and leaves: this one start passes. */
+    private var anyway = false
+
+    /** The screens are told once the wait has lasted too long: the car shows its button then. */
+    private val tooLong = Runnable { VoltTripPrep.notifyChanged() }
+
+    /** « Reprendre » was tapped, or the trip came back in the car. */
+    fun begin() {
+        anyway = false
+        gate.reset()
+        if (!listening) {
+            listening = true
+            // Looked at once everyone was told: a wait that is over is forgotten, the next one has its own time.
+            VoltTripPrep.addListener { main.post { look() } }
         }
+        look()
     }
 
-    fun allow(tripId: String, plan: String, byHand: Boolean = false) =
-        permission.allow(tripId, plan, SystemClock.elapsedRealtime(), byHand)
+    /** What the trip taken up still lacks before a start; false for any other trip. */
+    private fun pending(): Boolean = VoltTripResume.waitsForPosition() || isRestoring()
 
-    fun revoke() = permission.revoke()
+    /** The charges of the trip taken up are still to be found again and checked. */
+    fun isRestoring(): Boolean = VoltTripResume.resumedTripId() != null && chargesPending()
 
-    /** @return true while a resumed trip still waits to start its guidance. */
-    fun tryStart(): Boolean {
-        val permitted = permitted() ?: return false
-        if (ready(permitted)) VoltTripPrep.main.post(::start)
+    private fun chargesPending(): Boolean {
+        if (!VoltTripPrep.applies()) return false
+        val state = VoltTripPrep.state()
+        return VoltResumedStops.waits || VoltTripPrep.isWorking() || state is PrepState.Idle ||
+            state is PrepState.WaitingForStations
+    }
+
+    private fun look(): ResumeGate.Answer {
+        val answer = gate.look(pending(), SystemClock.elapsedRealtime())
+        main.removeCallbacks(tooLong)
+        if (answer == ResumeGate.Answer.WAIT) main.postDelayed(tooLong, ResumeGate.PATIENCE_MS)
+        return answer
+    }
+
+    /** The wait lasted too long and there is a route to follow: the driver may leave on it. */
+    fun mayLeaveAnyway(): Boolean = look() == ResumeGate.Answer.ANYWAY && RoutingController.get().isBuilt
+
+    /** The driver taps « Partir quand même », on the phone or in the car. */
+    fun leaveAnyway() {
+        anyway = mayLeaveAnyway()
+    }
+
+    /** This start was accepted by the driver; whatever is still worked out never touches the guided route. */
+    fun passes(): Boolean {
+        if (!anyway) return false
+        anyway = false
+        if (!mayLeaveAnyway()) return false
+        Log.w(TAG, "Resumed trip started unchecked: ${VoltTripPrep.state()::class.simpleName}, ${stops()} charges")
+        VoltTripPrep.prep.reset()
         return true
     }
 
-    private fun start() {
-        val permitted = permitted() ?: return
-        if (!ready(permitted)) return
-        revoke()
-        Log.i(TAG, "Resumed trip ready: starting guidance")
-        RoutingController.get().start()
-    }
-
-    private fun permitted(): ResumeStart.Permission? {
-        if (RoutingController.get().isNavigating) revoke()
-        val permitted = permission.of(VoltTripResume.resumedTripId(), planKey(), SystemClock.elapsedRealtime())
-        // A charge is open: the car is at the charger, only the driver starts.
-        if (permitted?.byHand == false && VoltTripResume.isCharging()) {
-            revoke()
-            return null
+    /** Refused for now: says [why], or offers to leave anyway when the wait has lasted too long. */
+    fun refuse(context: Context, why: Int) {
+        val activity = MwmApplication.from(context).topActivity
+        if (activity == null || !mayLeaveAnyway()) {
+            Toast.makeText(context, why, Toast.LENGTH_LONG).show()
+            return
         }
-        return permitted
+        MaterialAlertDialogBuilder(activity, R.style.MwmTheme_AlertDialog)
+            .setTitle(R.string.volt_resume_anyway_title)
+            .setMessage(missing(context))
+            .setNegativeButton(R.string.volt_resume_anyway_wait, null)
+            .setPositiveButton(app.organicmaps.car.R.string.volt_car_start_anyway) { _, _ ->
+                leaveAnyway()
+                RoutingController.get().start()
+            }
+            .show()
     }
 
-    private fun ready(permitted: ResumeStart.Permission): Boolean {
-        val c = RoutingController.get()
-        // By itself in a vehicle only; a tap on « Start » is kept whatever the means of transport.
-        val means = permitted.byHand || c.isVehicleRouterType
-        if (!c.isPlanning || !c.isBuilt || !means) return false
-        val prepared = !VoltTripPrep.applies() || VoltTripPrep.prep.state is PrepState.Ready ||
-            (permitted.byHand && VoltTripPrep.canStart())
-        // From the car only: until its position is known the route still starts at the trip's origin (VoltTripResume).
-        return prepared && VoltTripResume.routeStartsHere()
+    /** What is not checked, in one sentence. */
+    fun missing(context: Context): String = context.getString(
+        when {
+            !chargesPending() && VoltTripPrep.state() !is PrepState.Unreachable -> R.string.volt_resume_anyway_position
+            stops() > 0 -> R.string.volt_resume_anyway_charges
+            else -> R.string.volt_resume_anyway_no_charge
+        },
+    )
+
+    private fun stops() = VoltAutoStops.ahead().size
+
+    internal fun resetForTests() {
+        anyway = false
+        gate.reset()
+        main.removeCallbacks(tooLong)
     }
 }

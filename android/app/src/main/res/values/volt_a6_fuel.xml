@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Fuel vehicles (Alpha 6). -->
 <resources>
-  <string name="volt_fuel_trip">≈ %1$s l · %2$s l/100 km</string>
-  <string name="volt_fuel_range">Range ≈ %1$d km</string>
-  <string name="volt_fuel_refuel">Refuel within about %1$d km</string>
+  <string name="volt_fuel_trip">%1$s l planned · %2$s l/100 km</string>
+  <string name="volt_fuel_range">Range %1$d km</string>
+  <string name="volt_fuel_refuel">Refuel within about %1$d km to keep %2$d km in reserve</string>
   <string name="volt_fuel_refuel_now">Refuel before you leave</string>
   <string name="volt_fuel_missing_consumption">Enter this vehicle\'s average consumption</string>
   <string name="volt_fuel_missing_level">Enter the fuel left to see the range</string>
@@ -16,6 +16,7 @@
   <string name="volt_fuel_filled">I refuelled</string>
   <string name="volt_fuel_filled_liters">Litres added</string>
   <string name="volt_fuel_filled_full">Full tank</string>
+  <string name="volt_fuel_filled_missing">Give the litres added</string>
   <string name="volt_fuel_filled_odometer">Odometer (km), optional: learns the real consumption</string>
   <string name="volt_fuel_station">Fuel station</string>
   <string name="volt_fuel_station_in">%1$s in %2$s</string>
@@ -25,7 +26,7 @@
   <string name="volt_fuel_price_unknown">price unknown</string>
   <string name="volt_fuel_detour">%1$s detour</string>
   <string name="volt_fuel_detour_km">%1$s, %2$d km detour</string>
-  <string name="volt_fuel_saving">saves about %1$d € on %2$d l, detour paid</string>
+  <string name="volt_fuel_saving">saves about %1$d € on %2$d l, detour paid</string>
   <string name="volt_fuel_toll_unknown">any toll not included</string>
   <string name="volt_fuel_card_pump">card pump 24/7</string>
   <string name="volt_fuel_brand_unsure">brand to confirm</string>
@@ -34,12 +35,20 @@
   <string name="volt_fuel_plug_in_no_capacity">Counted on fuel alone: enter the battery capacity in your garage</string>
   <string name="volt_fuel_plug_in_no_level">Counted on fuel alone: enter the battery level</string>
   <string name="volt_fuel_plug_in_empty">Battery at its minimum: driven on fuel</string>
-  <string name="volt_fuel_plug_in_battery">All on the battery: ≈ %1$s kWh, arrival ≈ %2$d %%</string>
-  <string name="volt_fuel_plug_in_both">Battery first (≈ %1$s kWh), then fuel</string>
+  <string name="volt_fuel_plug_in_battery">All on the battery: about %1$s kWh, arrival %2$d %%</string>
+  <string name="volt_fuel_plug_in_both">Battery first (about %1$s kWh), then fuel</string>
   <string name="volt_fuel_tank_unknown">Tank size unknown: what comes after this stop is not checked. Add it in your garage.</string>
   <string name="volt_fuel_supermarkets">Prefer supermarket stations</string>
   <string name="volt_fuel_hours_unknown">opening hours unknown</string>
+  <string name="volt_fuel_type_title">Fuel used</string>
+  <string name="volt_fuel_hours">declared hours: %1$s</string>
+  <string name="volt_fuel_hours_always">declared hours: 24 hours a day</string>
+  <string name="volt_fuel_closed_now">Closed right now by its declared hours</string>
   <string name="volt_fuel_no_station">No known station leads to the destination with a reserve. Fill up before leaving.</string>
+  <string name="volt_fuel_no_list">The fuel price file is not on this phone yet: VoltNav cannot name a station on this route. Look for one on the map.</string>
+  <string name="volt_fuel_no_list_yet">No station advised yet: the fuel price file is not on this phone. “Nearest station” shows those of the map, without prices.</string>
+  <string name="volt_fuel_why_average">Vehicle average: %1$s l/100 km. This trip counts its speeds, the weather, the engine temperature and your refuels.</string>
+  <string name="volt_fuel_why_catalogue">Catalogue figure: %1$s l/100 km, low for real driving. This trip counts its speeds, the weather, the engine temperature and your refuels.</string>
   <string name="volt_fuel_file">Price file of %1$s · %2$s</string>
   <string name="volt_fuel_file_old">Old price file, %1$s: check at the station · %2$s</string>
   <string name="volt_fuel_other_stations">Other stations</string>
@@ -68,4 +77,8 @@
     <item quantity="one">Fuel stop</item>
     <item quantity="other">%1$d fuel stops</item>
   </plurals>
+  <string name="volt_fuel_tank_left">Fuel</string>
+  <string name="volt_fuel_electric_range">Electric range</string>
+  <string name="volt_fuel_total_range">Total range</string>
+  <string name="volt_fuel_total_range_note">estimated: battery, then fuel</string>
 </resources>

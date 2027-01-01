@@ -14,6 +14,7 @@ typedef struct
   float4 u_outlineColor;
   float4 u_fakeColor;
   float4 u_fakeOutlineColor;
+  float4 u_forkParams;
   packed_float2 u_fakeBorders;
   packed_float2 u_pattern;
   packed_float2 u_angleCosSin;
@@ -29,6 +30,7 @@ typedef struct
   float2 a_normal [[attribute(1)]];
   float3 a_length [[attribute(2)]];
   float4 a_color [[attribute(3)]];
+  float3 a_shift [[attribute(4)]];
 } RouteVertex_T;
 
 typedef struct
@@ -45,9 +47,12 @@ vertex RouteFragment_T vsRoute(const RouteVertex_T in [[stage_in]],
 
   float2 transformedAxisPos = (float4(in.a_position.xy, 0.0, 1.0) * uniforms.u_modelView).xy;
   float2 len = float2(in.a_length.x, in.a_length.z);
-  if (dot(in.a_normal, in.a_normal) != 0.0)
+  // Volt: the step at an exit or a fork, u_forkParams is df::ForkFading.
+  float2 normal = in.a_normal + in.a_shift.xy * uniforms.u_forkParams.x *
+                  clamp((in.a_shift.z - uniforms.u_forkParams.y) * uniforms.u_forkParams.z, 0.0, 1.0);
+  if (dot(normal, normal) != 0.0)
   {
-    float2 norm = in.a_normal * uniforms.u_routeParams.x;
+    float2 norm = normal * uniforms.u_routeParams.x;
     transformedAxisPos = CalcLineTransformedAxisPos(transformedAxisPos, in.a_position.xy + norm,
                                                     uniforms.u_modelView, length(norm));
     if (uniforms.u_routeParams.y != 0.0)
@@ -71,6 +76,7 @@ fragment float4 fsRoute(const RouteFragment_T in [[stage_in]],
   constexpr float kAntialiasingThreshold = 0.92;
   constexpr float kOutlineThreshold1 = 0.81;
   constexpr float kOutlineThreshold2 = 0.71;
+  constexpr float kAxisLight = 0.18;
   
   float2 fb = uniforms.u_fakeBorders;
   float2 coefs = step(in.lengthParams.xx, fb);
@@ -82,6 +88,9 @@ fragment float4 fsRoute(const RouteFragment_T in [[stage_in]],
   
   float4 color = mix(mix(mainColor, float4(in.color.rgb, 1.0), in.color.a), mainColor,
                      step(uniforms.u_routeParams.w, 0.0));
+  // Volt: brighter along its axis, the route has some volume.
+  color.rgb = mix(color.rgb, float3(1.0),
+                  kAxisLight * (1.0 - smoothstep(0.0, kOutlineThreshold2, abs(in.lengthParams.y))));
   color = mix(color, mainOutlineColor, step(kOutlineThreshold1, abs(in.lengthParams.y)));
   color = mix(color, mainOutlineColor,
               smoothstep(kOutlineThreshold2, kOutlineThreshold1, abs(in.lengthParams.y)));
@@ -125,6 +134,7 @@ typedef struct
   float4 a_position [[attribute(0)]];
   float2 a_normal [[attribute(1)]];
   float2 a_texCoords [[attribute(2)]];
+  float3 a_shift [[attribute(3)]];
 } RouteArrowVertex_T;
 
 typedef struct
@@ -145,9 +155,12 @@ vertex RouteArrowFragment_T vsRouteArrow(const RouteArrowVertex_T in [[stage_in]
   RouteArrowFragment_T out;
   
   float2 transformedAxisPos = (float4(in.a_position.xy, 0.0, 1.0) * uniforms.u_modelView).xy;
-  if (dot(in.a_normal, in.a_normal) != 0.0)
+  // Volt: the step at an exit or a fork, u_forkParams is df::ForkFading.
+  float2 normal = in.a_normal + in.a_shift.xy * uniforms.u_forkParams.x *
+                  clamp((in.a_shift.z - uniforms.u_forkParams.y) * uniforms.u_forkParams.z, 0.0, 1.0);
+  if (dot(normal, normal) != 0.0)
   {
-    float2 norm = in.a_normal * uniforms.u_arrowHalfWidth;
+    float2 norm = normal * uniforms.u_arrowHalfWidth;
     transformedAxisPos = CalcLineTransformedAxisPos(transformedAxisPos, in.a_position.xy + norm,
                                                     uniforms.u_modelView, length(norm));
   }

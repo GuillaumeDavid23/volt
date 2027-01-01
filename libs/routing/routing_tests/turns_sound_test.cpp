@@ -496,6 +496,135 @@ UNIT_TEST(TurnsSound_RoundaboutTurnTest)
   TEST_EQUAL(notificationManager.GetSecondTurnNotification(), CarDirection::LeaveRoundAbout, ());
 }
 
+// VoltNav: at the speed of a motorway the exit is announced again 8 seconds before it, not 4, with its number.
+UNIT_TEST(TurnsSound_MotorwayExitTest)
+{
+  string const json =
+      R"({"exit":"Prenez la sortie.","take_exit_number":"Prenez la sortie","onto":"sur","toward":"direction",
+          "make_a_slight_right_turn":"Serrez à droite.","in_1_kilometer":"Dans un kilomètre",
+          "in_1_5_kilometers":"Dans un kilomètre et demi",
+          "dist_direction_onto_street":"%1$s %2$s %3$s %4$s"})";
+  NotificationManager manager;
+  manager.Enable(true);
+  manager.SetLengthUnits(measurement_utils::Units::Metric);
+  manager.SetLocaleWithJsonForTesting(json, "fr");
+  TEST(manager.AreSignsAnnounced(), ());
+  manager.SetSpeedMetersPerSecond(120.0 / 3.6);
+
+  routing::RouteSegment::RoadNameInfo sign("", "A 39", "5");
+  sign.m_destination = "Dole, Lyon";
+  auto const at = [](double meters)
+  { return vector<TurnItemDist>{{{5 /* idx */, CarDirection::ExitHighwayToRight}, meters}}; };
+  vector<string> said;
+
+  // Not "a kilometer and a half".
+  manager.GenerateTurnNotifications(at(1149.0), said, sign);
+  TEST_EQUAL(said, vector<string>{"Dans un kilomètre Prenez la sortie 5; A 39; direction Dole, Lyon"}, ());
+  manager.GenerateTurnNotifications(at(280.0), said, sign);
+  TEST(said.empty(), ());
+  manager.GenerateTurnNotifications(at(260.0), said, sign);
+  TEST_EQUAL(said, vector<string>{"Prenez la sortie 5; A 39"}, ());
+
+  // A sign with towns only, next fork too close for an advance instruction: said once.
+  sign = {};
+  sign.m_destination = "Dijon, Lyon";
+  auto const fork = [](double meters)
+  { return vector<TurnItemDist>{{{9 /* idx */, CarDirection::TurnSlightRight}, meters}}; };
+  manager.GenerateTurnNotifications(fork(250.0), said, sign);
+  TEST(said.empty(), ());
+  manager.GenerateTurnNotifications(fork(220.0), said, sign);
+  TEST_EQUAL(said, vector<string>{"Serrez à droite direction Dijon, Lyon"}, ());
+  manager.GenerateTurnNotifications(fork(100.0), said, sign);
+  TEST(said.empty(), ());
+
+  // The article of a road number, none before a name.
+  auto const near = [&](uint32_t index, routing::RouteSegment::RoadNameInfo const & road)
+  {
+    vector<TurnItemDist> const turn = {{{index, CarDirection::TurnSlightRight}, 100.0}};
+    manager.GenerateTurnNotifications(turn, said, road);  // Too close for the advance instruction.
+    manager.GenerateTurnNotifications(turn, said, road);
+    return said.empty() ? string() : said.front();
+  };
+  TEST_EQUAL(near(12, {"", "A 29", ""}), "Serrez à droite sur l'A 29", ());
+  TEST_EQUAL(near(13, {"", "A16", ""}), "Serrez à droite sur l'A16", ());
+  TEST_EQUAL(near(14, {"", "D 925", ""}), "Serrez à droite sur la D 925", ());
+  TEST_EQUAL(near(15, {"Avenue Foch"}), "Serrez à droite sur Avenue Foch", ());
+}
+
+// VoltNav: a French roundabout is one sentence, with the towns of the sign after its exit.
+UNIT_TEST(TurnsSound_RoundaboutInOneSentenceTest)
+{
+  string const json =
+      R"({"enter_the_roundabout":"Prenez le rond-point.","leave_the_roundabout":"Sortez du rond-point.",
+          "at_the_roundabout":"Au rond-point,","take_the_2_exit":"Prenez la deuxième sortie.",
+          "make_a_right_turn":"Tournez à droite.","onto":"sur","toward":"direction","then":"Puis",
+          "in_400_meters":"Dans quatre cents mètres","in_100_meters":"Dans cent mètres",
+          "dist_direction_onto_street":"%1$s %2$s %3$s %4$s"})";
+  NotificationManager manager;
+  manager.Enable(true);
+  manager.SetLengthUnits(measurement_utils::Units::Metric);
+  manager.SetLocaleWithJsonForTesting(json, "fr");
+  manager.SetSpeedMetersPerSecond(40.0 / 3.6);
+
+  auto const at = [](uint32_t index, double meters, uint8_t exit)
+  {
+    return vector<TurnItemDist>{{{index, CarDirection::EnterRoundAbout, exit}, meters},
+                                {{index + 3, CarDirection::LeaveRoundAbout, exit}, meters + 60.0}};
+  };
+  vector<string> said;
+
+  manager.GenerateTurnNotifications(at(5, 415.0, 2), said);
+  TEST_EQUAL(said, vector<string>{"Dans quatre cents mètres, au rond-point, prenez la deuxième sortie."}, ());
+  manager.GenerateTurnNotifications(at(5, 80.0, 2), said);
+  TEST_EQUAL(said, vector<string>{"Au rond-point, prenez la deuxième sortie."}, ());
+  // The exit was announced: nothing more in the ring.
+  vector<TurnItemDist> const leave = {{{8, CarDirection::LeaveRoundAbout, 2}, 50.0}};
+  manager.GenerateTurnNotifications(leave, said);
+  TEST(said.empty(), ());
+  manager.GenerateTurnNotifications(leave, said);
+  TEST(said.empty(), ());
+
+  // A turn right after the exit is said with it: it has no time to be announced by itself.
+  auto const thenTurn = [&at](double gap)
+  {
+    auto turns = at(10, 80.0, 2);
+    turns.push_back({{14, CarDirection::TurnRight}, turns.back().m_distMeters + gap});
+    return turns;
+  };
+  manager.Reset();
+  manager.GenerateTurnNotifications(thenTurn(20.0), said);
+  manager.GenerateTurnNotifications(thenTurn(20.0), said);
+  TEST_EQUAL(said, (vector<string>{"Au rond-point, prenez la deuxième sortie.", "Puis Tournez à droite."}), ());
+  manager.Reset();
+  manager.GenerateTurnNotifications(thenTurn(120.0), said);
+  manager.GenerateTurnNotifications(thenTurn(120.0), said);
+  TEST_EQUAL(said, vector<string>{"Au rond-point, prenez la deuxième sortie."}, ());
+  manager.Reset();
+
+  routing::RouteSegment::RoadNameInfo sign;
+  sign.m_destination = "Dole, Lyon";
+  manager.GenerateTurnNotifications(at(15, 415.0, 2), said, sign);
+  TEST_EQUAL(said,
+             vector<string>{"Dans quatre cents mètres, au rond-point, prenez la deuxième sortie, direction Dole, Lyon"},
+             ());
+  // A sign may be mapped with a non-breaking space.
+  sign.m_destination_ref =
+      "A\xC2\xA0"
+      "39";
+  manager.GenerateTurnNotifications(at(15, 80.0, 2), said, sign);
+  TEST_EQUAL(said, vector<string>{"Au rond-point, prenez la deuxième sortie sur l'A 39"}, ());
+  manager.Reset();
+  manager.GenerateTurnNotifications(at(25, 415.0, 2), said, {"", "D 925", ""});
+  TEST_EQUAL(said, vector<string>{"Dans quatre cents mètres, au rond-point, prenez la deuxième sortie sur la D 925"},
+             ());
+
+  // An unknown exit is not invented.
+  manager.Reset();
+  manager.GenerateTurnNotifications(at(35, 80.0, 0), said);
+  manager.GenerateTurnNotifications(at(35, 80.0, 0), said);
+  TEST_EQUAL(said, (vector<string>{"Prenez le rond-point.", "Puis Sortez du rond-point."}), ());
+}
+
 // VoltNav (FB-026): without an announced exit number, "Leave the roundabout" is still said at the exit.
 UNIT_TEST(TurnsSound_LeaveRoundaboutWithoutAnnouncedExitTest)
 {

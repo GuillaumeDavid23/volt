@@ -154,6 +154,10 @@ public:
   void SetSpecialLayerOverlay(bool isSpecialLayerOverlay) { m_isSpecialLayerOverlay = isSpecialLayerOverlay; }
   bool IsSpecialLayerOverlay() const { return m_isSpecialLayerOverlay; }
 
+  // Volt: see OverlayTree::SetObstacles. A text along a line always avoids them.
+  void SetAvoidsObstacles(bool avoidsObstacles) { m_avoidsObstacles = avoidsObstacles; }
+  bool AvoidsObstacles() const { return m_avoidsObstacles || HasLinearFeatureShape(); }
+
 #ifdef DEBUG_OVERLAYS_OUTPUT
   virtual std::string GetOverlayDebugInfo() { return ""; }
 #endif
@@ -203,6 +207,7 @@ private:
 
   bool m_isReady : 1;
   bool m_isSpecialLayerOverlay : 1;
+  bool m_avoidsObstacles : 1;
   // bool m_displayFlag : 1;
 };
 

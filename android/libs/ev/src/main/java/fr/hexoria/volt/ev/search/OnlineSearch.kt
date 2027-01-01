@@ -5,34 +5,30 @@ import java.net.URI
 import java.util.Locale
 import kotlin.math.roundToLong
 
-/** A result of the optional online search complement (docs/volt/ONLINE_SEARCH.md). */
-data class OnlineResult(
-    val name: String,
-    val address: String,
-    val lat: Double,
-    val lon: Double,
-    /** The house number itself was found, not only the street. */
-    val exact: Boolean,
-    val source: String,
-    /** Date of the source batch, null if the provider gives none. */
-    val sourceDate: String?,
-)
-
 /** What the local search already found for the text, as the screen sees it. */
 data class LocalOutcome(val results: Int, val hasExactAddress: Boolean)
 
 /**
- * When the phone may ask the online service. Nothing leaves the phone unless the user switched the complement on;
- * then only a finished text (after the debounce) that the local search answered poorly is sent, never each key.
+ * When the phone may ask the online service. Nothing leaves the phone unless the user switched it on; then the
+ * text the search runs (after the screen's debounce, never each key) goes at the same time as the local search.
  */
 object OnlineSearchPolicy {
     const val DEBOUNCE_MS = 250L
     const val MIN_QUERY_LENGTH = 3
     const val ENOUGH_LOCAL_RESULTS = 3
-    const val MAX_RESULTS = 3
+    const val MAX_RESULTS = 5
 
-    /** The position sent is rounded to 0.01° (about 1 km): enough to rank, not a precise location. */
-    const val POSITION_STEP_DEG = 0.01
+    /**
+     * The position sent is rounded to 0.05° (a zone of about 20 km²): enough to rank, not a precise location
+     * (Google Play counts an area under 3 km² as precise).
+     */
+    const val POSITION_STEP_DEG = 0.05
+
+    /** Online first: the text is sent with the local search, whatever it finds. */
+    fun shouldAskAtStart(query: String, enabled: Boolean, online: Boolean): Boolean {
+        val text = query.trim()
+        return enabled && online && text.length >= MIN_QUERY_LENGTH && !text.startsWith("?")
+    }
 
     fun shouldAsk(query: String, local: LocalOutcome, enabled: Boolean, online: Boolean): Boolean {
         val text = query.trim()
@@ -55,63 +51,37 @@ object OnlineSearchPolicy {
     }
 
     private val LOCAL_HOSTS = setOf("127.0.0.1", "localhost", "10.0.2.2")
-}
 
-/** A result the local engines (map, address and place packs) already show. */
-data class LocalPoint(val name: String, val lat: Double, val lon: Double)
+    /** VoltNav's relay. It answers the app only once its logs were read and the privacy policy is online. */
+    const val DEFAULT_ENDPOINT = "https://volt.hexoria.fr/search/v1/search"
 
-/**
- * One search bar for every engine: an online result is dropped when a local engine already shows the same thing,
- * with the rules of the native merge (libs/search/volt/places_merge.cpp, docs/volt/DATA_CONTRACT.md §5): the same
- * address within 30 m, or the same name within 100 m. The local result is kept, as it works offline.
- */
-object SearchDedup {
-    const val SAME_ADDRESS_M = 30.0
-    const val SAME_PLACE_M = 100.0
+    /** A service is asked whether it answers at most this often, and is taken as answering this long. */
+    const val PROBE_EVERY_MS = 6 * 60 * 60 * 1000L
+    const val READY_FOR_MS = 24 * 60 * 60 * 1000L
 
-    fun dropKnown(online: List<OnlineResult>, local: List<LocalPoint>): List<OnlineResult> {
-        val kept = mutableListOf<OnlineResult>()
-        for (r in online) {
-            val shown = local + kept.map { LocalPoint(it.name, it.lat, it.lon) }
-            val known = shown.any { same(LocalPoint(r.name, r.lat, r.lon), it) }
-            if (!known) kept += r
-        }
-        return kept
-    }
+    /** The health address beside the search one (no query, no position, nothing of the user). */
+    fun healthUrl(endpoint: String): String? =
+        endpoint.trim().takeIf { it.endsWith(SEARCH_PATH) }?.let { it.dropLast(SEARCH_PATH.length) + "/healthz" }
 
-    fun same(a: LocalPoint, b: LocalPoint): Boolean {
-        val d = distanceM(a.lat, a.lon, b.lat, b.lon)
-        val numberA = houseNumber(a.name)
-        val numberB = houseNumber(b.name)
-        return when {
-            numberA != null || numberB != null -> numberA == numberB && d <= SAME_ADDRESS_M
-            else -> d <= SAME_PLACE_M && fold(a.name) == fold(b.name)
-        }
-    }
+    /** The service answers only when /healthz says so in its JSON; a 404 page or a captive portal does not. */
+    fun isHealthy(status: Int, body: String): Boolean =
+        status == HTTP_OK && (runCatching { MiniJson.parse(body) }.getOrNull() as? Map<*, *>)?.get("ok") == true
 
-    /** House number at the start or the end of a comma-separated name ("12 Rue X" or "Rue X, 12"). */
-    internal fun houseNumber(name: String): String? {
-        val parts = name.split(',').map { it.trim() }
-        val candidates = listOf(parts.first().substringBefore(' '), parts.last())
-        return candidates.firstOrNull { it.isNotEmpty() && it.first().isDigit() }?.lowercase(Locale.ROOT)
-    }
+    fun shouldProbe(lastProbeMs: Long, nowMs: Long): Boolean = lastProbeMs <= 0 || nowMs - lastProbeMs >= PROBE_EVERY_MS
 
-    fun fold(s: String): String = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
-        .replace(Regex("\\p{M}+"), "")
-        .lowercase(Locale.ROOT)
-        .replace(Regex("[^a-z0-9]+"), " ")
-        .trim()
+    fun isReady(lastOkMs: Long, nowMs: Long): Boolean = lastOkMs > 0 && nowMs - lastOkMs in 0..READY_FOR_MS
 
-    fun distanceM(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-        val r = 6_371_000.0
-        val p1 = Math.toRadians(lat1)
-        val p2 = Math.toRadians(lat2)
-        val dp = p2 - p1
-        val dl = Math.toRadians(lon2 - lon1)
-        val h = kotlin.math.sin(dp / 2).let { it * it } +
-            kotlin.math.cos(p1) * kotlin.math.cos(p2) * kotlin.math.sin(dl / 2).let { it * it }
-        return 2 * r * kotlin.math.asin(kotlin.math.sqrt(h))
-    }
+    /**
+     * From the start of a search to its online rows on screen, connection, sending and reading included: past it,
+     * the answer is dropped (the relay gives the IGN 1.5 s of it).
+     */
+    const val TOTAL_BUDGET_MS = 2_000L
+
+    /** What is left of [TOTAL_BUDGET_MS] for a search started at [startMs]; 0 or less = too late, drop it. */
+    fun remainingMs(startMs: Long, nowMs: Long): Long = TOTAL_BUDGET_MS - (nowMs - startMs)
+
+    private const val SEARCH_PATH = "/v1/search"
+    private const val HTTP_OK = 200
 }
 
 /** JSON of POST /v1/search. */

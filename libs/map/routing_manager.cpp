@@ -4,6 +4,7 @@
 #include "map/road_warning_spans.hpp"
 #include "map/routing_mark.hpp"
 #include "map/track.hpp"
+#include "map/volt_route_forks.hpp"
 
 #include "routing/absent_regions_finder.hpp"
 #include "routing/checkpoint_predictor.hpp"
@@ -14,6 +15,7 @@
 #include "routing/ruler_router.hpp"
 #include "routing/speed_camera.hpp"
 #include "routing/track_router.hpp"
+#include "routing/volt_route_choice.hpp"
 #include "routing/volt_stops.hpp"
 #include "routing/volt_weighting.hpp"
 
@@ -96,6 +98,9 @@ namespace
 std::string_view constexpr kVoltStopPlacementSetting = "VoltStopPlacement";
 // The built route ends where the finish mark is (the router projects it on the nearest road).
 double constexpr kVoltSameCheckpointM = 500.0;
+// VoltNav: the map draws the car up to a few seconds late at motorway speed. Further away, the drawing is behind.
+double constexpr kMaxDrawnPositionLagM = 150.0;
+
 std::string_view constexpr kRouterTypeKey = "router";
 
 double constexpr kRouteScaleMultiplier = 1.5;
@@ -382,6 +387,14 @@ RoutingManager::RoutingManager(Callbacks && callbacks, Delegate & delegate)
   { OnBuildRouteReady(result, code); }, [this](RoutesResult const & result, RouterResultCode code)
   { OnRebuildRouteReady(result, code); }, [this](uint64_t routeId, storage::CountriesSet const & absentCountries)
   { OnNeedMoreMaps(routeId, absentCountries); }, [this](RouterResultCode code) { OnRemoveRoute(code); });
+
+  m_routingSession.SetAlternativesReadyCallback([this](RoutesResult const & trip, bool shown)
+  {
+    if (shown)
+      m_routingSession.RouteCall([this](RoutesResult const & r) { InsertRoute(r); });
+    if (m_tripVariantsCallback)
+      m_tripVariantsCallback(trip.m_routesId, trip.m_routes.size());
+  });
 
   m_routingSession.SetChangeSessionStateCallback([this](SessionState, SessionState state)
   {
@@ -770,23 +783,31 @@ void RoutingManager::CreateRouteAltMarks(routing::RoutesResult const & result)
     if (!hasAlternatives || m_routingSession.IsFollowing())
       return;
 
-    // Place each balloon up or down based on the midpoint's latitude relative to the others:
+    // Place each balloon up or down based on the midpoint's latitude relative to the nearest other one:
     // the northern midpoint (larger mercator y) gets the up balloon, the southern one goes down.
+    // Two routes that part and meet again side by side would otherwise hide each other's balloon.
     // +y in drape vertex-normal space is downward, so (0, -N) lifts the body above the pivot.
     float constexpr kAltMarkOffsetPx = 50.0f;
-    double avgY = 0.0;
-    for (auto const & info : infos)
-      avgY += info.m_pt.y;
-    avgY /= static_cast<double>(infos.size());
+    auto const isNorthern = [&infos](AltMarkInfo const & info)
+    {
+      AltMarkInfo const * nearest = nullptr;
+      for (auto const & other : infos)
+        if (&other != &info &&
+            (!nearest || info.m_pt.SquaredLength(other.m_pt) < info.m_pt.SquaredLength(nearest->m_pt)))
+          nearest = &other;
+      return !nearest || info.m_pt.y >= nearest->m_pt.y;
+    };
 
     auto es = m_bmManager->GetEditSession();
     for (auto const & info : infos)
     {
       auto mark = es.CreateUserMark<RouteAltMark>(info.m_pt);
-      mark->SetEta(info.m_eta);
+      bool const labelled = m_voltLabelsRoutesId == routesId && info.m_idx < m_voltRouteLabels.size() &&
+                            !m_voltRouteLabels[info.m_idx].empty();
+      mark->SetEta(labelled ? m_voltRouteLabels[info.m_idx] : info.m_eta);
       mark->SetRouteIdx(info.m_idx);
       mark->SetIsActive(info.m_isActive);
-      float const sign = (info.m_pt.y >= avgY) ? -1.0f : 1.0f;
+      float const sign = isNorthern(info) ? -1.0f : 1.0f;
       mark->SetPixelOffset({0.0f, sign * kAltMarkOffsetPx});
     }
   });
@@ -917,6 +938,7 @@ void RoutingManager::InsertSingleRoute(RouteBase const & route, bool isActive, d
       {
         FillTrafficForRendering(segments, subroute->m_traffic);
         FillTurnsDistancesForRendering(segments, subroute->m_baseDistance, subroute->m_turns);
+        subroute->m_forks = ::volt::GetRouteForks(segments, startPt, subroute->m_baseDistance);
         // Volt: traffic has priority, energy colors only a route without any traffic data.
         auto const noTraffic = [](RouteSegment const & s) { return s.GetTraffic() == traffic::SpeedGroup::Unknown; };
         if (!m_voltEnergyBands.empty() && base::AllOf(segments, noTraffic))
@@ -1126,6 +1148,19 @@ void RoutingManager::FollowRoute()
   CancelRecommendation(Recommendation::RebuildAfterPointsLoading);
 }
 
+bool RoutingManager::SelectTripVariant(size_t idx)
+{
+  auto const trip = m_routingSession.GetTripVariants();
+  if (!trip)
+    return false;
+  bool onScreen = false;
+  m_routingSession.RouteCall([&](RoutesResult const & r)
+  { onScreen = r.m_voltTripId == trip->m_routesId && r.m_routes.size() == trip->m_routes.size(); });
+  if (onScreen)
+    return idx == trip->m_activeIdx || SwapActiveAlternative(idx);
+  return m_routingSession.SelectTripVariant(idx);
+}
+
 bool RoutingManager::SwapActiveAlternative(size_t idx)
 {
   if (!m_routingSession.SwapActiveAlternative(idx))
@@ -1139,6 +1174,37 @@ bool RoutingManager::SwapActiveAlternative(size_t idx)
   { hasWarnings = InsertRoute(result); });
   CallRouteBuilded(hasWarnings ? RouterResultCode::HasWarnings : RouterResultCode::NoError, storage::CountriesSet());
   return true;
+}
+
+void RoutingManager::SetVoltRouteLabels(std::vector<std::string> labels)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  if (!m_routingSession.IsRouteValid())
+    return;
+
+  std::vector<std::string> texts, byIdx;
+  uint64_t routesId = 0;
+  m_routingSession.RouteCall([&](RoutesResult const & result)
+  {
+    routesId = result.m_routesId;
+    size_t valid = 0;
+    for (auto const & r : result.m_routes)
+    {
+      byIdx.push_back(r.IsValid() && valid < labels.size() ? labels[valid] : std::string());
+      valid += r.IsValid() ? 1 : 0;
+      texts.push_back(!byIdx.back().empty() ? byIdx.back()
+                                            : platform::Duration(r.GetTotalTimeSec()).GetRoutingString());
+    }
+  });
+  if (routesId == m_voltLabelsRoutesId && byIdx == m_voltRouteLabels)
+    return;
+  m_voltLabelsRoutesId = routesId;
+  m_voltRouteLabels = std::move(byIdx);
+
+  auto es = m_bmManager->GetEditSession();
+  for (auto const id : m_bmManager->GetUserMarkIds(UserMark::Type::ROUTE_ALT))
+    if (auto * mark = es.GetMarkForEdit<RouteAltMark>(id); mark->GetRouteIdx() < texts.size())
+      mark->SetEta(texts[mark->GetRouteIdx()]);
 }
 
 bool RoutingManager::TryTapOnAlternativeRoute(m2::PointD const & mercator, double mercatorPerPixel)
@@ -1188,14 +1254,38 @@ bool RoutingManager::TryTapOnAlternativeRoute(m2::PointD const & mercator, doubl
   return targetIdx >= 0 ? SwapActiveAlternative(targetIdx) : false;
 }
 
-void RoutingManager::ResetRoutingSession()
+bool RoutingManager::ReleaseMaps()
 {
   // Track following is geometric and independent of downloaded map data.
-  if (!IsFollowingTrack())
-    m_routingSession.Reset();
+  if (IsFollowingTrack())
+    return false;
+  // The router forgets everything of these maps, but the driver stays on the kind of route they are on.
+  if (auto const points = GetRoutePoints(); m_routingSession.IsRouteValid() && points.size() >= 2)
+    if (auto const & pick = m_routingSession.GetRoute()->GetVoltPick(); pick && *pick != routing::volt::RoutePick())
+      routing::volt::SetResumedRoutePick(points.back().m_position, pick);
+  if (IsRoutingFollowing())
+    return m_routingSession.ReleaseMaps();
+
+  bool const hasRoute = m_routingSession.IsActive() && !m_routingSession.IsFinished();
+  m_routingSession.Reset();
+  return hasRoute;
 }
 
-void RoutingManager::CloseRouting(bool removeRoutePoints)
+void RoutingManager::RebuildAfterMapChange()
+{
+  if (!IsRoutingFollowing())
+  {
+    BuildRoute();
+    return;
+  }
+  if (m_voltStop && BuildThroughVoltStop())
+    return;
+  // Without a position the route is asked for again further on, as after a failure.
+  if (auto const position = GetCarPosition())
+    RebuildFrom(*position);
+}
+
+void RoutingManager::CloseRouting(bool removeRoutePoints, bool keepTrip)
 {
   // Volt: the reset below cancels the build of a stop being added.
   if (m_voltStop)
@@ -1211,7 +1301,7 @@ void RoutingManager::CloseRouting(bool removeRoutePoints)
 
   if (m_routingSession.IsBuilt())
     m_routingSession.EmitCloseRoutingEvent();
-  m_routingSession.Reset();
+  m_routingSession.Reset(keepTrip);
   RemoveRoute(true /* deactivateFollowing */);
 
   if (!m_trackRouteMarks.empty())
@@ -1222,7 +1312,10 @@ void RoutingManager::CloseRouting(bool removeRoutePoints)
   }
 
   if (removeRoutePoints)
+  {
     RemoveRoutePoints();
+    routing::volt::SetResumedRoutePick({}, {});
+  }
 
   // Restore the regular router unless InstallFollowedTrack() or SetRouter() is replacing it.
   if (IsFollowingTrack())
@@ -1857,7 +1950,7 @@ void RoutingManager::BuildRoute(uint32_t timeoutSec)
   CHECK(!IsFollowingTrack(), ("Select a regular routing mode before BuildRoute"));
 
   // Retire the previous build before notifying observers, including on validation failures.
-  CloseRouting(false /* remove route points */);
+  CloseRouting(false /* remove route points */, true /* keepTrip */);
   m_routingSession.SetRoutePlanningOptions(LoadRoutePlanningOptions(m_currentRouterType));
   m_bmManager->GetEditSession().ClearGroup(UserMark::Type::TRANSIT);
 
@@ -1886,7 +1979,7 @@ void RoutingManager::BuildRoute(uint32_t timeoutSec)
       CallRouteBuilded(RouterResultCode::NoCurrentPosition, storage::CountriesSet());
       return;
     }
-    p.m_position = myPosition.GetPivot();
+    p.m_position = GetMyPositionForRoute();
     // Saved stops must use the fix that produced this route, even if GPS moves before Save.
     RoutePointsLayout layout(*m_bmManager);
     auto * mark = layout.GetRoutePointForEdit(p.m_pointType, p.m_intermediateIndex);
@@ -2015,38 +2108,137 @@ void RoutingManager::CheckLocationForRouting(location::GpsInfo const & info)
     // Volt: a plain rebuild would drop the stop being added.
     if (m_voltStop && BuildThroughVoltStop())
       return;
-    m_routingSession.RebuildRoute(mercator::FromLatLon(info.m_latitude, info.m_longitude),
-                                  [this](RoutesResult const & result, RouterResultCode code)
-    { OnRebuildRouteReady(result, code); }, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */,
-                                  RouterDelegate::kNoTimeout, SessionState::RouteRebuilding,
-                                  true /* adjustToPrevRoute */);
+    RebuildFrom(mercator::FromLatLon(info.m_latitude, info.m_longitude));
   }
+}
+
+void RoutingManager::RebuildFrom(m2::PointD const & position)
+{
+  m_routingSession.RebuildRoute(position, [this](RoutesResult const & result, RouterResultCode code)
+  { OnRebuildRouteReady(result, code); }, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */,
+                                RouterDelegate::kNoTimeout, SessionState::RouteRebuilding,
+                                true /* adjustToPrevRoute */);
+}
+
+std::optional<m2::PointD> RoutingManager::GetCarPosition() const
+{
+  // The mark only moves while the map is drawn: under the charging screen it stays where the map was left.
+  if (auto const fix = GetLatestGpsPosition())
+    return fix;
+  auto const & myPosition = m_bmManager->MyPositionMark();
+  if (!myPosition.HasPosition())
+    return std::nullopt;
+  return myPosition.GetPivot();
+}
+
+m2::PointD RoutingManager::GetMyPositionForRoute() const
+{
+  // The mark is on the right road, but it is only as recent as the last drawn frame.
+  auto const drawn = m_bmManager->MyPositionMark().GetPivot();
+  auto const fix = GetLatestGpsPosition();
+  return fix && mercator::DistanceOnEarth(*fix, drawn) > kMaxDrawnPositionLagM ? *fix : drawn;
+}
+
+bool RoutingManager::PassVoltStop()
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ("PassVoltStop"));
+  auto const position = GetCarPosition();
+  if (!position || !m_routingSession.PassVoltStop())
+    return false;
+  // The present route still goes through the stop. This also replaces a calculation begun before.
+  if (!m_voltStop || !BuildThroughVoltStop())
+    RebuildFrom(*position);
+  return true;
+}
+
+bool RoutingManager::FollowVoltVariant(size_t idx)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ("FollowVoltVariant"));
+  auto const position = GetCarPosition();
+  if (!position || m_voltStop || !IsRoutingFollowing() || IsFollowingTrack())
+    return false;
+  std::vector<m2::PointD> points = {*position};
+  for (auto const & p : GetRoutePoints())
+    if (p.m_pointType != RouteMarkType::Start && !p.m_isPassed)
+      points.push_back(p.m_position);
+  if (points.size() < 2)
+    return false;
+  return m_routingSession.FollowTripVariant(idx, Checkpoints(std::move(points)),
+                                            [this](RoutesResult const & result, RouterResultCode code)
+  {
+    if (code == RouterResultCode::NoError)
+    {
+      // As after an added stop: the marks match the points of the new route.
+      RemovePassedRoutePoints();
+      HideRoutePoint(RouteMarkType::Start);
+      SetPointsFollowingMode(true /* enabled */);
+      SaveRoutePoints();
+    }
+    OnRebuildRouteReady(result, code);
+  });
 }
 
 bool RoutingManager::AddVoltStopWhileFollowing(RouteMarkData && stop, size_t position)
 {
-  CHECK_THREAD_CHECKER(m_threadChecker, ("AddVoltStopWhileFollowing"));
+  return StartVoltStop(std::move(stop), position, std::nullopt);
+}
+
+bool RoutingManager::ReplaceVoltStopWhileFollowing(RouteMarkData && stop, m2::PointD const & replaced)
+{
+  return StartVoltStop(std::move(stop), 0 /* position */, replaced);
+}
+
+bool RoutingManager::StartVoltStop(RouteMarkData && stop, size_t position, std::optional<m2::PointD> const & replaced)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ("StartVoltStop"));
   if (!IsRoutingFollowing() || IsFollowingTrack())
     return false;
   stop.m_pointType = RouteMarkType::Intermediate;
   stop.m_intermediateIndex = position;
   m_voltStop = std::move(stop);
+  m_voltStopReplaced = replaced;
   m_voltStopStatus = BuildThroughVoltStop() ? VoltStopStatus::Building : VoltStopStatus::Failed;
   return m_voltStopStatus == VoltStopStatus::Building;
 }
 
+std::optional<RouteMarkData> RoutingManager::FindReplacedVoltStop() const
+{
+  if (!m_voltStopReplaced)
+    return std::nullopt;
+  for (auto const & p : GetRoutePoints())
+  {
+    if (p.m_pointType == RouteMarkType::Intermediate && !p.m_isPassed &&
+        mercator::DistanceOnEarth(p.m_position, *m_voltStopReplaced) < 1.0 /* rounding of the platforms */)
+    {
+      return p;
+    }
+  }
+  return std::nullopt;
+}
+
 bool RoutingManager::BuildThroughVoltStop()
 {
-  auto const & myPosition = m_bmManager->MyPositionMark();
-  std::vector<m2::PointD> points = {myPosition.GetPivot()};
+  auto const replaced = FindReplacedVoltStop();
+  auto const position = GetCarPosition();
+  std::vector<m2::PointD> points = {position.value_or(m2::PointD::Zero())};
   for (auto const & p : GetRoutePoints())
-    if (p.m_pointType != RouteMarkType::Start && !p.m_isPassed)
-      points.push_back(p.m_position);
+  {
+    if (p.m_pointType == RouteMarkType::Start || p.m_isPassed)
+      continue;
+    if (replaced && p.m_pointType == RouteMarkType::Intermediate &&
+        p.m_intermediateIndex == replaced->m_intermediateIndex)
+    {
+      m_voltStop->m_intermediateIndex = points.size() - 1;
+      continue;
+    }
+    points.push_back(p.m_position);
+  }
 
   // The stop goes after the position and before the destination.
-  if (!myPosition.HasPosition() || points.size() < 2 || points.size() >= RoutePointsLayout::kMaxRoutePointsCount)
+  if (!position || points.size() < 2 || points.size() >= RoutePointsLayout::kMaxRoutePointsCount)
   {
     m_voltStop.reset();
+    m_voltStopStatus = VoltStopStatus::Failed;
     return false;
   }
   m_voltStop->m_intermediateIndex = std::min(m_voltStop->m_intermediateIndex, points.size() - 2);
@@ -2068,7 +2260,10 @@ void RoutingManager::OnVoltStopRouteReady(RoutesResult const & result, RouterRes
   }
   // The marks now match the points of the route just assigned: position, stops ahead, destination.
   RemovePassedRoutePoints();
-  RoutePointsLayout(*m_bmManager).AddRoutePoint(std::move(stop));
+  RoutePointsLayout layout(*m_bmManager);
+  if (auto const replaced = FindReplacedVoltStop())
+    layout.RemoveRoutePoint(RouteMarkType::Intermediate, replaced->m_intermediateIndex);
+  layout.AddRoutePoint(std::move(stop));
   HideRoutePoint(RouteMarkType::Start);
   SetPointsFollowingMode(true /* enabled */);
   SaveRoutePoints();
@@ -2376,6 +2571,9 @@ bool RoutingManager::LoadRoutePoints()
     }
     else
     {
+      // Android names My Position by its coordinates.
+      if (positionStart)
+        p.m_title = m_callbacks.m_stringsBundleGetter().GetString("core_my_position");
       AddRoutePoint(std::move(p), false /* optimize */);
     }
   }
@@ -2477,6 +2675,12 @@ void RoutingManager::OnExtrapolatedLocationUpdate(location::GpsInfo const & info
 void RoutingManager::SetVehicleEnergy(df::VehicleEnergy energy)
 {
   m_mapContextTracker.SetEnergy(energy);
+  ApplyMapContext();
+}
+
+void RoutingManager::SetAppDrawsChargers(bool draws)
+{
+  m_mapContextTracker.SetAppDrawsChargers(draws);
   ApplyMapContext();
 }
 

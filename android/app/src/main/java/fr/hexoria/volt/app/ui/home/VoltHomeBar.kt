@@ -2,6 +2,7 @@ package fr.hexoria.volt.app.ui.home
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.res.Configuration
 import android.view.GestureDetector
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -9,19 +10,27 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ViewModelProvider
+import app.organicmaps.MwmActivity
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
+import app.organicmaps.routing.RoutingPlanViewModel
 import fr.hexoria.volt.app.VoltNearest
+import fr.hexoria.volt.app.agenda.VoltAgenda
+import fr.hexoria.volt.app.agenda.VoltAgendaRoute
+import fr.hexoria.volt.app.agenda.VoltAgendaSection
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
 import fr.hexoria.volt.app.maps.VoltOfflineDownload
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.agenda.Appointments
 import fr.hexoria.volt.ev.packs.OfflineStatus
 import fr.hexoria.volt.ev.packs.OfflineView
 import fr.hexoria.volt.ev.packs.SearchPart
@@ -48,6 +57,9 @@ object VoltHomeBar {
             attachSwipe(bar.findViewById(it), swipe)
         }
         keepMapButtonsAbove(frame, bar)
+        val activity = fragment.requireActivity()
+        val placePage = ViewModelProvider(activity)[RoutingPlanViewModel::class.java].isPlacePageActive
+        placePage.observe(fragment.viewLifecycleOwner) { hideUnderPlacePage(bar, it) }
         // The provider the listener was added to: a vehicle change may replace VoltVehicle.provider meanwhile.
         var listened: VehicleDataProvider? = null
         val vehicleListener = VehicleDataProvider.Listener { _, _ ->
@@ -61,11 +73,15 @@ object VoltHomeBar {
                 bar.post { if (fragment.isAdded) refresh(bar, fragment) }
             }
         }
+        val placesListener = { refresh(bar, fragment) }
         fragment.viewLifecycleOwner.lifecycle.addObserver(
             object : DefaultLifecycleObserver {
                 override fun onResume(owner: LifecycleOwner) {
-                    VoltPlaceStore.onChanged = { refresh(bar, fragment) }
+                    VoltPlaceStore.onChanged = placesListener
                     refresh(bar, fragment)
+                    // The calendar may have changed while another app was in front.
+                    val known = VoltAgenda.latest
+                    VoltAgenda.load(activity) { if (it != known && fragment.isAdded) refresh(bar, fragment) }
                     listened = VoltVehicle.provider?.also { it.addListener(vehicleListener) }
                     VoltOfflineDownload.addListener(downloadListener)
                 }
@@ -77,10 +93,21 @@ object VoltHomeBar {
                 }
 
                 override fun onDestroy(owner: LifecycleOwner) {
-                    VoltPlaceStore.onChanged = null
+                    // The next bar may be there already, after a rotation.
+                    if (VoltPlaceStore.onChanged === placesListener) VoltPlaceStore.onChanged = null
                 }
             },
         )
+    }
+
+    /**
+     * In portrait the place page takes the whole width, and a short one (the destination, on arrival) is lower than the
+     * bar: it cut « Où va-t-on ? » in two. Invisible, not gone: the map buttons keep their place above the bar.
+     */
+    @VisibleForTesting
+    fun hideUnderPlacePage(bar: View, placePageActive: Boolean) {
+        val portrait = bar.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+        bar.visibility = if (placePageActive && portrait) View.INVISIBLE else View.VISIBLE
     }
 
     private fun openSheet(fragment: Fragment) {
@@ -106,7 +133,7 @@ object VoltHomeBar {
     }
 
     /**
-     * Idle bar (Alpha 5): « Où allez-vous ? », the menu and the vehicle line, plus compact Home and Work chips only
+     * Idle bar (Alpha 5): « Où va-t-on ? », the menu and the vehicle line, plus compact Home and Work chips only
      * once they are set (no distance: the sheet has room for it). Chargers, recents and setting a place are one swipe
      * up, in [VoltHomeSheet]. The fixed "My places" chip keeps its id for MapButtonsController but is hidden: My
      * places is in the menu.
@@ -119,6 +146,10 @@ object VoltHomeBar {
         chips.removeAllViews()
         (unfinishedDownload(activity, VoltOfflineDownload.view) ?: nearbyMapsOffer(activity))?.let {
             chips.addView(chip(chips, it))
+        }
+        Appointments.soon(VoltAgenda.latest, System.currentTimeMillis())?.let { next ->
+            val go = { (activity as? MwmActivity)?.let { VoltAgendaRoute.go(it, next) } }
+            chips.addView(chip(chips, VoltAgendaSection.chip(activity, next) { go() }))
         }
         VoltNearest.kinds(activity).forEach { kind -> chips.addView(chip(chips, nearest(activity, kind))) }
         ShortcutKind.entries.forEach { kind ->
@@ -186,7 +217,7 @@ object VoltHomeBar {
     private fun nearest(activity: Activity, kind: VoltNearest.Kind): HomeShortcut {
         val charger = kind == VoltNearest.Kind.CHARGER
         return HomeShortcut(
-            if (charger) R.drawable.ic_volt_charging else R.drawable.ic_category_fuel,
+            if (charger) R.drawable.ic_volt_charging else R.drawable.ic_volt_a451_fuel,
             activity.getString(if (charger) R.string.volt_nearest_charger_chip else R.string.volt_nearest_fuel_chip),
             activity.getString(R.string.volt_nearest_chip_hint),
             energy = charger,
@@ -206,7 +237,7 @@ object VoltHomeBar {
         val title = view.findViewById<TextView>(R.id.volt_chip_title)
         title.text = shortcut.title
         val subtitle = view.findViewById<TextView>(R.id.volt_chip_subtitle)
-        // Room grows with the font so « Set address » or « < 0.1 km as the crow flies » is never cut.
+        // Room grows with the font so « Set address » or « < 0.1 km » is never cut.
         val config = parent.resources.configuration
         val maxText = (
             HomeLayout.chipTextMaxDp(config.fontScale, config.screenWidthDp) *

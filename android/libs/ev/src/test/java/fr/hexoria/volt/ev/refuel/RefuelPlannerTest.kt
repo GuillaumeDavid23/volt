@@ -104,6 +104,21 @@ class RefuelPlannerTest {
     }
 
     @Test
+    fun `the hours of the day are written as the file gives them`() {
+        val h = "Mo-Fr 14:00-19:30,06:00-12:00; Sa 08:00-12:00; Su off"
+        fun hours(day: Int, hour: Int, text: String = h) = OpeningHours.dayRanges(text, LocalTime(day, hour * 60))
+        assertEquals("06:00-12:00, 14:00-19:30", OpeningHours.text(hours(1, 13)!!))
+        assertEquals("08:00-12:00", OpeningHours.text(hours(6, 9)!!))
+        assertEquals("closed all day is known", emptyList<Pair<Int, Int>>(), hours(7, 9))
+        assertNull(OpeningHours.text(hours(7, 9)!!))
+        assertTrue(OpeningHours.isAllDay(hours(7, 3, "24/7")!!))
+        assertTrue(OpeningHours.isAllDay(hours(7, 3, "Mo-Su 00:00-24:00")!!))
+        assertEquals("yesterday's night", "18:00-02:00", OpeningHours.text(hours(6, 1, "Fr 18:00-02:00")!!))
+        assertNull("another day only", hours(2, 10, "Fr 18:00-20:00"))
+        assertNull("an unread rule", hours(2, 10, "Mo-Su 08:00-20:00; PH off"))
+    }
+
+    @Test
     fun `opening hours of the price file`() {
         val h = "Mo-Fr 06:00-12:00,14:00-19:30; Sa 08:00-12:00; Su off"
         fun open(day: Int, hour: Int, min: Int = 0, text: String = h) =
@@ -118,5 +133,14 @@ class RefuelPlannerTest {
         assertNull(open(2, 10, text = "Fr 18:00-20:00"))
         assertNull("unread is not closed", open(2, 10, text = "PH off"))
         assertEquals(LocalTime(1, 30), LocalTime(7, 23 * 60).plusSeconds(5400.0))
+    }
+
+    /** A plug-in hybrid starts on its battery: its range says more kilometres than its tank holds. */
+    @Test
+    fun `the litres of the first stop are counted from the tank`() {
+        val r = request.copy(rangeKm = 200.0, tank = RefuelAdvisor.TankNow(40.0, 5.6))
+        val near = listOf(station(10.0, 1.80, 0.0))
+        val stop = RefuelPlanner.plan(near, r, 300.0, RefuelPlanner.Tank(700.0, 50.0)).stops.first()
+        assertEquals(40.0 - 5.6 + 0.56, stop.choice.liters, 0.01)
     }
 }

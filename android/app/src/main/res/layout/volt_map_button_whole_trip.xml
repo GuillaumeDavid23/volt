@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- « Voir tout le trajet », while a trip is prepared (VoltNavButtons). -->
+<com.google.android.material.floatingactionbutton.FloatingActionButton
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  android:id="@+id/volt_whole_trip"
+  style="@style/Volt.FinCarto.MapControl"
+  android:contentDescription="@string/volt_prep_whole_trip"
+  android:visibility="gone"
+  app:srcCompat="@drawable/ic_volt_navx_overview" />

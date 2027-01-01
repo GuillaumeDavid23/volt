@@ -56,6 +56,27 @@ class EnRouteChargePlannerTest {
     }
 
     @Test
+    fun aHiddenSlowChargerIsProposedOnlyWithoutAFasterOne() {
+        val hiding = EnRouteChargePlanner(
+            EnergyFixtures.E208,
+            estimator,
+            PlannerPreferences(choice = ChargeChoicePrefs(hideSlow = true)),
+        )
+        fun first(vararg stations: StationOnRoute) = hiding.propose(
+            EnRouteChargePlanner.Request(rest, 12.0, stations.toList()),
+            ChargeNeed.COMFORT,
+            ArrivalNow(0, 60.0, 12.0, 8.0),
+        ).first?.stationOnRoute?.station?.id
+        val slow = station("11", 8.0, kw = 11.0, connector = Connector.TYPE2)
+        val at22 = station("22", 20.0, kw = 22.0, connector = Connector.TYPE2)
+        assertEquals("11", first(slow))
+        assertEquals("the same power for this car", "22", first(slow, at22))
+        val passed = EnRouteChargePlanner.Request(rest, 12.0, listOf(station("a", 8.0), slow.copy(routeKm = 30.0)))
+        assertEquals(8.0, hiding.lastStationKm(passed)!!, 0.0)
+        assertEquals(30.0, planner.lastStationKm(passed)!!, 0.0)
+    }
+
+    @Test
     fun theLevelNowGivesTheArrivalOnScreen() {
         val r = EnRouteChargePlanner.Request(rest, 12.0, emptyList())
         assertEquals(12.0, planner.percentAt(r, 60.0), 1e-6)
@@ -102,6 +123,23 @@ class EnRouteChargePlannerTest {
         assertNull(p.after(7.8, ChargeNeed.COMFORT, ArrivalNow(0, 52.0, 11.0, 7.0)))
     }
 
+    /** Emulator, 28/12: a charger found long before was still proposed « then -42 % at the next stop ». */
+    @Test
+    fun aProposalTheBatteryNoLongerAllowsGoesAway() {
+        val p = propose(2.0, listOf(station("a", 30.0)))
+        fun after(percent: Double) = p.after(5.0, ChargeNeed.BREAKDOWN, ArrivalNow(0, 55.0, percent, percent - 4))
+        assertTrue(after(1.0)!!.arrivalPercent!! > 0)
+        assertNull("not reached any more, or not far enough with it", after(-50.0))
+    }
+
+    /** The same day: 0 % at the next charger, and still 12 % at the destination. */
+    @Test
+    fun aChargeOutOfReachPromisesNothing() {
+        val end = ArrivalNow(0, 60.0, -90.0, -99.0)
+        assertTrue(planner.at(rest, 20.0, end).percent < 0)
+        assertTrue(planner.afterCharges(rest, listOf(ChargeAhead(20.0, 80.0)), end) < 0)
+    }
+
     @Test
     fun theLevelAtThePlannedStopComesFromTheOneAtTheDestination() {
         val atStop = planner.at(rest, 20.0, ArrivalNow(0, 60.0, -10.0, -16.0))
@@ -130,5 +168,47 @@ class EnRouteChargePlannerTest {
         val r = EnRouteChargePlanner.Request(rest, 12.0, listOf(station("a", 8.0)))
         assertEquals(1.25, estimator.withTripRatio(1.25).routeKwh(rest) / estimator.routeKwh(rest), 1e-6)
         assertNotNull(thirsty.propose(r, ChargeNeed.COMFORT, ArrivalNow(0, 60.0, 12.0, 8.0)).first)
+    }
+
+    /** Levels shown on the road: they were the plan's from the start to the end of the guidance. */
+    @Test
+    fun theLevelsAheadMoveWithTheLevelNow() {
+        val points = estimator.routeKwh(rest) / EnergyFixtures.E208.usableCapacityKwh * 100
+        fun ahead(levelNow: Double, km: Double, use: Double = 1.0): Pair<Double, Double> {
+            val left = ChargeReplanner.remaining(rest, km)
+            val model = estimator.withTripRatio(use)
+            val now = EnRouteChargePlanner(EnergyFixtures.E208, model, PlannerPreferences())
+            val used = model.routeKwh(left) / EnergyFixtures.E208.usableCapacityKwh * 100
+            val end = ArrivalNow(0, 60.0 - km, levelNow - used, levelNow - used - 3)
+            val stop = 40.0 - km
+            return now.at(left, stop, end).percent to now.afterCharges(left, listOf(ChargeAhead(stop, 60.0)), end)
+        }
+        val (stopAtStart, endAtStart) = ahead(50.0, 0.0)
+        // As planned: the same figures all along.
+        val (stopLater, endLater) = ahead(50.0 - points / 2, 30.0)
+        assertEquals(stopAtStart, stopLater, 0.5)
+        assertEquals(endAtStart, endLater, 0.5)
+        assertEquals("charged to 60 % 20 km before", 60.0 - points / 3, endAtStart, 0.5)
+        // More used than planned: lower at the stop, and lower at the end though the charge makes up for the start.
+        val (stopThirsty, endThirsty) = ahead(50.0 - points / 2 - 6, 30.0, use = 1.3)
+        assertTrue("$stopThirsty", stopThirsty < stopLater - 6)
+        assertTrue("$endThirsty", endThirsty < endLater - 1)
+        // A better level than the target: no charge counted, the rest is kept to the end.
+        val (stopFull, endFull) = ahead(90.0, 30.0)
+        assertTrue(stopFull > 60)
+        assertEquals(stopFull - points / 3, endFull, 0.5)
+    }
+
+    @Test
+    fun everyPlannedChargeCounts() {
+        val end = ArrivalNow(0, 60.0, -30.0, -40.0)
+        val two = planner.afterCharges(rest, listOf(ChargeAhead(40.0, 50.0), ChargeAhead(20.0, 40.0)), end)
+        assertEquals(
+            "only the last one decides",
+            planner.afterCharges(rest, listOf(ChargeAhead(40.0, 50.0)), end),
+            two,
+            1e-6,
+        )
+        assertEquals("none left", -30.0, planner.afterCharges(rest, emptyList(), end), 0.0)
     }
 }

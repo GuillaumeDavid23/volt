@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt: car grid tile, white glyph on its own disc, readable on a light and a dark host. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="128dp"
+  android:height="128dp"
+  android:viewportWidth="48"
+  android:viewportHeight="48">
+  <path android:fillColor="#FF566528" android:pathData="M0,24a24,24 0 1,0 48,0a24,24 0 1,0 -48,0" />
+  <group android:translateX="12" android:translateY="12" android:pivotX="12" android:pivotY="12" android:scaleX="1.15" android:scaleY="1.15">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M20 8H22V6L20 4H3A2 2 0 0 0 1 6V15A2 2 0 0 0 3 17H4A3 3 0 0 0 7 20A3 3 0 0 0 10 17H15A3 3 0 0 0 21 17H23V12M7 18.5A1.5 1.5 0 0 1 7 15.5A1.5 1.5 0 0 1 7 18.5M9 12H3V9H9M14 15H11V9H14M18 18.5A1.5 1.5 0 1 1 19.5 17A1.54 1.54 0 0 1 18 18.5M17 12V9.5H19.5L21.5 12Z" />
+  </group>
+</vector>

@@ -6,8 +6,6 @@ import android.os.Looper
 import android.util.Log
 import androidx.annotation.MainThread
 import app.organicmaps.sdk.Framework
-import app.organicmaps.sdk.routing.RouteMarkType
-import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.energy.RefuelNeed
 import fr.hexoria.volt.ev.energy.TripEnergyOutlook
@@ -47,12 +45,24 @@ internal object VoltFuelPlan {
         if (VoltFuelStops.onRoute().isNotEmpty()) return null
         if (summary != chosenOn) chosen = emptySet()
         chosenOn = summary
-        val wanted = listOf(summary, vehicle.id, level, VoltFuelStops.prefs(context), VoltFuelPrices.version, chosen)
+        val wanted =
+            listOf(
+                summary,
+                vehicle.id,
+                level,
+                VoltFuelStops.prefs(context),
+                VoltFuelPrices.version,
+                chosen,
+                VoltDeparture.key,
+            )
         if (wanted == key) return shown
         key = wanted
         shown = null
         search(context, vehicle, prices, summary) { found ->
-            if (key == wanted) {
+            if (key != wanted) return@search
+            if (found == null) {
+                key = null // looked for again at the next look at the route
+            } else {
                 shown = Shown(found, prices)
                 onReady()
             }
@@ -65,9 +75,10 @@ internal object VoltFuelPlan {
         vehicle: GarageVehicle,
         prices: FuelPrices,
         summary: List<Double>,
-        onFound: (RefuelPlanner.Plan) -> Unit,
+        onFound: (RefuelPlanner.Plan?) -> Unit,
     ) {
-        val corridor = Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) } ?: return
+        val corridor =
+            Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) } ?: return onFound(null)
         val use =
             VoltFuel.outlook(context, corridor.segments)?.fuel?.takeIf { it.refuel == RefuelNeed.NEEDED } ?: return
         val request = VoltFuelStops.request(context, vehicle, use, FuelNeed.COMFORT)
@@ -81,9 +92,13 @@ internal object VoltFuelPlan {
                     pick = { RefuelPlanner.plan(it, request, corridor.lengthKm, tank, picked) },
                     idsOf = { plan -> plan.stops.map { it.choice.stop.id }.toSet() },
                 )
-            }.onFailure { Log.e(TAG, "Fuel plan failed", it) }.onSuccess { main.post { onFound(it) } }
+            }.onFailure { Log.e(TAG, "Fuel plan failed", it) }.getOrNull().let { main.post { onFound(it) } }
         }
     }
+
+    /** The first station the preparation named, advised or picked: the guidance goes on with it. */
+    @MainThread
+    fun firstStation(): String? = shown?.plan?.stops?.firstOrNull()?.choice?.stop?.id
 
     /** The driver prefers [id] to the advised [instead]: the stops after it are planned again. */
     fun pick(id: String, instead: String) {
@@ -92,12 +107,9 @@ internal object VoltFuelPlan {
 
     /** Puts [stops] on the route, with one rebuild at the end. */
     fun add(context: Context, stops: List<RefuelChoice>) {
-        val marks = stops.map { VoltFuelStops.mark(context, it) }
-        for (m in marks.dropLast(1)) {
-            if (!Framework.nativeCouldAddIntermediatePoint()) break
-            Framework.nativeAddRoutePoint(m.title, m.subtitle, RouteMarkType.Intermediate, false, m.lat, m.lon, true)
-        }
-        marks.lastOrNull()?.let { RoutingController.get().addStop(it) }
+        val corridor = Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) }
+        val placed = stops.map { VoltStopOrder.Placed(VoltFuelStops.mark(context, it), it.stop.kmAhead) }
+        VoltStopOrder.addAndBuild(context, placed, corridor)
     }
 
     private const val TAG = "VoltFuelPlan"

@@ -4,6 +4,7 @@
 
 #include "base/assert.hpp"
 
+#include <algorithm>
 #include <array>
 #include <string>
 
@@ -92,16 +93,26 @@ std::string DebugPrint(NavigationProfile profile)
   return std::string(ToString(profile));
 }
 
-CarWeightProfile const & GetCarWeightProfile(NavigationProfile profile)
+CarWeightProfile const & GetCarWeightProfile(NavigationProfile profile, bool avoidMinorRoads)
 {
-  static std::array<CarWeightProfile, 4> const kProfiles = []
+  static std::array<CarWeightProfile, 8> const kProfiles = []
   {
-    std::array<CarWeightProfile, 4> profiles = {CarWeightProfile{}, MakeIntelligent(), MakeEconomic(), MakeComfort()};
+    std::array<CarWeightProfile, 8> profiles = {CarWeightProfile{}, MakeIntelligent(), MakeEconomic(), MakeComfort()};
+    CarWeightProfile const comfort = MakeComfort();
+    for (size_t i = 0; i < 4; ++i)
+    {
+      CarWeightProfile p = profiles[i];
+      for (auto m : {&CarWeightProfile::m_residential, &CarWeightProfile::m_livingStreet, &CarWeightProfile::m_service,
+                     &CarWeightProfile::m_unclassified, &CarWeightProfile::m_track, &CarWeightProfile::m_unknownRoad,
+                     &CarWeightProfile::m_minorInCity, &CarWeightProfile::m_unpaved})
+        p.*m = std::max(p.*m, comfort.*m);
+      profiles[4 + i] = p;
+    }
     for (auto const & p : profiles)
       CHECK(IsValid(p), ("A VoltNav weight below the upstream one breaks the A* heuristic"));
     return profiles;
   }();
-  return kProfiles[static_cast<size_t>(profile)];
+  return kProfiles[static_cast<size_t>(profile) + (avoidMinorRoads ? 4 : 0)];
 }
 
 double CalcCarWeightFactor(CarWeightProfile const & profile, std::optional<HighwayType> type, bool inCity,
@@ -152,6 +163,12 @@ NavigationProfile LoadNavigationProfileFromSettings()
     if (auto const profile = NavigationProfileFromString(name))
       return *profile;
   return kDefaultProfile;
+}
+
+bool LoadAvoidMinorRoadsFromSettings()
+{
+  bool avoid = false;
+  return settings::Get(kAvoidMinorRoadsSetting, avoid) && avoid;
 }
 
 void SaveNavigationProfileToSettings(NavigationProfile profile)

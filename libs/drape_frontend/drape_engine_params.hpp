@@ -52,5 +52,11 @@ struct Arrow3dCustomDecl
   // Renders the shadow mesh as a soft halo of this color around the arrow in every mode.
   // Shadow mesh must exist, otherwise no halo is rendered.
   std::optional<dp::Color> m_haloColor;
+
+  // Volt: draw a vehicle in the light of the map, with reflections. The alpha of the texture is then the material and
+  // not the opacity, see arrow3d_textured.fsh.glsl.
+  bool m_isVehicle = false;
+  // Flat mesh of the light on the road, visible at night only. May be empty.
+  std::string m_headlightsMeshPath;
 };
 }  // namespace df

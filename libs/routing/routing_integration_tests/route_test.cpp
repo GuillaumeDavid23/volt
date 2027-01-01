@@ -1128,7 +1128,7 @@ UNIT_TEST(Germany_FrankfurtDarmstadt_KeepAlternativeAfterRebuild)
   TEST_LESS(shortestM, fastestM, ());
 
   // The user switches to the shorter alternative, then the route is rebuilt.
-  components.GetRouter().SwapAltRouteToActive();
+  components.GetRouter().SwapAltRouteToActive(1);
 
   auto const rebuilt = CalculateRoutes(components, checkpoints);
   TEST_EQUAL(rebuilt.second, RouterResultCode::NoError, ());
@@ -1137,7 +1137,7 @@ UNIT_TEST(Germany_FrankfurtDarmstadt_KeepAlternativeAfterRebuild)
   TEST_ALMOST_EQUAL_ABS(rebuilt.first[1]->GetTotalDistanceMeters(), fastestM, 1.0, ());
 
   // Switching back to the fastest one is remembered just the same.
-  components.GetRouter().SwapAltRouteToActive();
+  components.GetRouter().SwapAltRouteToActive(1);
 
   auto const restored = CalculateRoutes(components, checkpoints);
   TEST_EQUAL(restored.second, RouterResultCode::NoError, ());
@@ -1145,7 +1145,7 @@ UNIT_TEST(Germany_FrankfurtDarmstadt_KeepAlternativeAfterRebuild)
   TEST_ALMOST_EQUAL_ABS(restored.first[0]->GetTotalDistanceMeters(), fastestM, 1.0, ());
 
   // A new journey resets the choice, including when the distance-biased route was active.
-  components.GetRouter().SwapAltRouteToActive();
+  components.GetRouter().SwapAltRouteToActive(1);
   components.GetRouter().ClearState();
   auto const newJourney = CalculateRoutes(components, checkpoints);
   TEST_EQUAL(newJourney.second, RouterResultCode::NoError, ());
@@ -1159,7 +1159,7 @@ UNIT_TEST(Germany_FrankfurtDarmstadt_KeepAlternativeAfterRebuild)
   { return segment.GetDistFromBeginningMeters() >= 2000.0; });
   TEST(startIt != segments.end(), ());
   Checkpoints const advanced(startIt->GetJunction().GetPoint(), checkpoints.GetFinish());
-  components.GetRouter().SwapAltRouteToActive();
+  components.GetRouter().SwapAltRouteToActive(1);
 
   RouterDelegate delegate;
   RoutesResult adjusted;

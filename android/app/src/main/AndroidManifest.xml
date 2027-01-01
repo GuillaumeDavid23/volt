@@ -57,6 +57,10 @@
     Services (FGS)) notifications from an app.
   //-->
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- Volt: appointments offered as destinations, asked for from the home sheet only (docs/volt/AGENDA.md). -->
+  <uses-permission android:name="android.permission.READ_CALENDAR" />
+  <!-- Volt: already asked for by WorkManager; a charge under way is shown again after a restart of the phone. -->
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
   <queries>
     <intent>
@@ -122,7 +126,9 @@
         <data android:scheme="om"/>
       </intent-filter>
       <intent-filter>
+        <!-- Volt: the car's action too, Android Auto looks for it on an activity. -->
         <action android:name="android.intent.action.NAVIGATE" />
+        <action android:name="androidx.car.app.action.NAVIGATE" />
 
         <category android:name="android.intent.category.DEFAULT" />
 
@@ -505,11 +511,32 @@
         android:label="@string/volt_charge_title"
         android:exported="false"
         android:parentActivityName="app.organicmaps.MwmActivity" />
+    <!-- Volt: the buttons of the charge notification, its end, and its return after a restart of the phone. -->
+    <receiver
+        android:name="fr.hexoria.volt.app.notification.VoltChargeNotification$Receiver"
+        android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+      </intent-filter>
+    </receiver>
     <activity
         android:name="fr.hexoria.volt.app.VoltGarageActivity"
         android:label="@string/volt_garage_title"
+        android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize"
         android:exported="false"
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+    <activity
+        android:name="fr.hexoria.volt.app.trips.VoltSavedTripsActivity"
+        android:label="@string/volt_trips_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.MwmActivity" />
+
+    <activity
+        android:name="fr.hexoria.volt.app.updates.VoltUpdateCenterActivity"
+        android:label="@string/volt_center_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+
     <activity
         android:name="fr.hexoria.volt.app.VoltAvoidAreasActivity"
         android:label="@string/volt_avoid_title"
@@ -521,6 +548,12 @@
         android:label="@string/volt_size_title"
         android:exported="false"
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+
+    <!-- First run, between the splash and the map (VoltFirstRun). -->
+    <activity
+        android:name="fr.hexoria.volt.app.onboarding.VoltFirstRunActivity"
+        android:exported="false"
+        android:screenOrientation="fullUser" />
 
     <activity
         android:name="fr.hexoria.volt.app.maps.VoltNearbyMapsActivity"
@@ -616,7 +649,7 @@
       android:label="@string/place_description_title"/>
     <activity
       android:name="app.organicmaps.settings.DrivingOptionsActivity"
-      android:label="@string/driving_options_title"/>
+      android:label="@string/volt_set_avoid_roads"/>
     <activity
         android:name="app.organicmaps.MapPlaceholderActivity"/>
     <activity
@@ -636,32 +669,6 @@
         <data android:scheme="geo.offline" />
       </intent-filter>
     </service>
-
-    <service android:name=".location.TrackRecordingService"
-      android:foregroundServiceType="location"
-      android:exported="false"
-      android:enabled="true"
-      android:stopWithTask="false"
-      />
-
-    <activity
-      android:name=".widget.TrackRecordingStartActivity"
-      android:excludeFromRecents="true"
-      android:exported="false"
-      android:noHistory="true"
-      android:taskAffinity=""
-      android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-
-    <receiver android:name=".widget.TrackRecordingWidget"
-      android:exported="false"
-      android:label="@string/track_recording_title">
-      <intent-filter>
-        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-      </intent-filter>
-      <meta-data
-        android:name="android.appwidget.provider"
-        android:resource="@xml/track_recording_widget_info" />
-    </receiver>
 
     <service
         android:name=".downloader.DownloaderService"

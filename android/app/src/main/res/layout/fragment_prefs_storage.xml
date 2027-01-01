@@ -1,15 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              xmlns:tools="http://schemas.android.com/tools"
-              android:layout_width="match_parent"
-              android:layout_height="match_parent"
-              android:orientation="vertical">
-  <TextView android:id="@+id/header"
-            style="@style/MwmWidget.TextView.Item"
-            tools:text="/storage/mnt/"/>
+  xmlns:tools="http://schemas.android.com/tools"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:orientation="vertical">
 
-  <ListView android:id="@+id/list"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            tools:listitem="@layout/item_storage"/>
+  <TextView
+    android:id="@+id/header"
+    style="@style/Volt.SectionHeader"
+    android:paddingStart="@dimen/volt_space_xl"
+    android:paddingTop="@dimen/volt_space_l"
+    tools:text="/storage/mnt/" />
+
+  <ListView
+    android:id="@+id/list"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:divider="@android:color/transparent"
+    android:dividerHeight="@dimen/volt_space_s"
+    android:drawSelectorOnTop="true"
+    android:listSelector="@android:color/transparent"
+    android:paddingStart="@dimen/volt_card_inset"
+    android:paddingEnd="@dimen/volt_card_inset"
+    tools:listitem="@layout/item_storage" />
 </LinearLayout>

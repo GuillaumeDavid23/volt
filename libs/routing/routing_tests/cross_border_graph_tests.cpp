@@ -14,6 +14,7 @@
 #include "geometry/distance_on_sphere.hpp"
 #include "geometry/latlon.hpp"
 
+#include "base/logging.hpp"
 #include "base/scope_guard.hpp"
 
 #include <algorithm>
@@ -137,5 +138,53 @@ UNIT_TEST(CrossBorderGraph_SerDes)
 
   TestEqualMwm(graph1.m_mwms, graph2.m_mwms);
   TestEqualSegments(graph1.m_segments, graph2.m_segments);
+}
+
+// A World made with more regions than the list (VoltNav: France only, World also reaches Belgium):
+// the roads into the other regions are skipped with one warning, not an error that aborts Debug builds.
+UNIT_TEST(CrossBorderGraph_RegionsOutsideTheList)
+{
+  std::string const fileName = GetPlatform().WritablePathForFile("CrossBorderGraph_Outside.test");
+  SCOPE_GUARD(deleteFile, [&fileName]() { base::DeleteFileX(fileName); });
+
+  storage::Storage storage;
+  std::shared_ptr<NumMwmIds> allIds = CreateNumMwmIds(storage);
+  CrossBorderGraph full;
+  FillGraphWithTestInfo(full, allIds);
+  {
+    FilesContainerW cont(fileName, FileWriter::OP_WRITE_TRUNCATE);
+    auto writer = cont.GetWriter(ROUTING_WORLD_FILE_TAG);
+    CrossBorderGraphSerializer::Serialize(full, writer, allIds);
+  }
+
+  auto belgium = std::make_shared<NumMwmIds>();
+  for (auto const * region : {"Belgium_Flemish Brabant", "Belgium_Limburg"})
+    belgium->RegisterFile(platform::CountryFile(region));
+
+  static size_t errors;
+  static size_t warnings;
+  errors = warnings = 0;
+  auto const oldLogger =
+      base::SetLogMessageFn([](base::LogLevel level, base::SrcPoint const & src, std::string const & message)
+  {
+    if (level >= LERROR)
+      ++errors;
+    else if (level == LWARNING)
+      ++warnings;
+    else
+      base::LogMessageTests(level, src, message);
+  });
+  SCOPE_GUARD(restoreLogger, [&]() { base::SetLogMessageFn(oldLogger); });
+
+  FilesContainerR cont(fileName);
+  auto src = std::make_unique<FilesContainerR::TReader>(cont.GetReader(ROUTING_WORLD_FILE_TAG));
+  ReaderSource<FilesContainerR::TReader> reader(*src);
+  CrossBorderGraph graph;
+  CrossBorderGraphSerializer::Deserialize(graph, reader, belgium);
+
+  TEST_EQUAL(errors, 0, ());
+  TEST_EQUAL(warnings, 1, ());
+  TEST_EQUAL(graph.m_segments.size(), 1, ());
+  TEST(graph.m_segments.count(10), ());
 }
 }  // namespace cross_border_graph_tests

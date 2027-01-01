@@ -183,6 +183,8 @@ private:
   CountriesSet m_failedCountries;
   /// VoltNav: those of m_failedCountries that the server refused (401, 403).
   CountriesSet m_deniedCountries;
+  /// VoltNav: those of m_failedCountries whose file could not be written on the phone.
+  CountriesSet m_unwritableCountries;
 
   /// Usually the list value has only 1 entry.
   /// 2 entries are possible in a moment of updating a map (old and new are present).
@@ -252,6 +254,7 @@ private:
     };
 
     State m_state = State::Queued;
+    bool m_unwritable = false;  // VoltNav: failed because the phone could not write the file.
     CountriesSet m_owners;
     uint64_t m_downloadId = 0;
     uint64_t m_bytesDownloaded = 0;
@@ -323,6 +326,8 @@ private:
   // The owners of the failed blocks: derived from the live state at both the retry arming and
   // the retry firing, so a cancel or a delete in between (both release the owners) mutes the retry.
   CountriesSet GetFailedTerrainRegions() const;
+  /// VoltNav: the regions worth asking again without the user: a file the phone cannot write (disk full) is not.
+  CountriesSet GetRegionsToRetry() const;
 
   // All GUI-thread-only, except the inventory filled by RegisterAllLocalTerrain like m_localFiles.
   TerrainGrid m_terrainGrid;
@@ -431,7 +436,8 @@ public:
   /// their unqueued missing terrain unless disabled. The work already in flight is not counted.
   MwmSize GetDownloadSize(CountriesVec const & countries, bool withTerrain = true) const;
   /// GetDownloadSize plus the rest of the work already in flight: the bytes left until the |countries|
-  /// leafs are ready, whichever flow requested them. Shared terrain blocks count once.
+  /// leafs are ready, whichever flow requested them. Shared terrain blocks count once. What a paused or
+  /// interrupted download left on disk is not counted: the next attempt goes on from it.
   MwmSize GetRemainingDownloadSize(CountriesVec const & countries, bool withTerrain) const;
 
   enum class TerrainStatus : uint8_t
@@ -661,6 +667,10 @@ public:
 
   // Returns list of all local maps, including fake countries (World*.mwm).
   void GetLocalMaps(std::vector<LocalFilePtr> & maps) const;
+  /// VoltNav: maps on the phone that the current list no longer offers (a Belgian map of the Alpha 5 under the
+  /// France-only list). They stay on disk and on the map, but have no region border, so no route ends there and
+  /// they are never updated: the app explains it and lets the user delete them. Sorted by name.
+  std::vector<platform::CountryFile> GetLocalMapsOutsideTheList() const;
 
   // Returns number of downloaded maps (files), excluding fake countries (World*.mwm).
   size_t GetDownloadedFilesCount() const;

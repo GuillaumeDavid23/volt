@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.R;
 import app.organicmaps.sdk.search.DisplayedCategories;
 import app.organicmaps.sdk.util.Language;
+import fr.hexoria.volt.app.search.VoltSearchCategories;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Locale;
@@ -58,7 +59,7 @@ class CategoriesAdapter extends RecyclerView.Adapter<CategoriesAdapter.ViewHolde
     final Activity activity = fragment.requireActivity();
     final String packageName = activity.getPackageName();
 
-    final String[] keys = DisplayedCategories.nativeGetKeys();
+    final String[] keys = VoltSearchCategories.withCharging(DisplayedCategories.nativeGetKeys());
     final int numKeys = keys.length;
 
     mCategoryResIds = new int[numKeys];

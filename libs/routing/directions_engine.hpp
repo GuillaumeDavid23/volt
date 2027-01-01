@@ -8,8 +8,11 @@
 #include "indexer/feature.hpp"
 
 #include "base/cancellable.hpp"
+#include "base/lru_cache.hpp"
 
+#include <cstdint>
 #include <memory>
+#include <utility>
 #include <vector>
 
 namespace routing
@@ -69,7 +72,15 @@ protected:
   VehicleType m_vehicleType = VehicleType::Count;
 
 private:
+  /// VoltNav: attaches the roads around each fork of a fast road to its turn.
+  void FillJunctionViews(IndexRoadGraph const & graph, RouteJunctions const & path,
+                         base::Cancellable const & cancellable, std::vector<RouteSegment> & routeSegments);
+  /// VoltNav: lanes of a one-way road, 0 when the map does not tell.
+  uint8_t GetLanesCount(FeatureID const & id);
   void MakeTurnAnnotation(IndexRoadGraph::EdgeVector const & routeEdges, std::vector<RouteSegment> & routeSegments);
+
+  /// Feature index and lanes, sorted, for the last maps with a fork on a route.
+  LruCache<MwmSet::MwmId, std::vector<std::pair<uint32_t, uint8_t>>> m_lanesCounts{16};
 
   ftypes::IsLinkChecker const & m_linkChecker;
   ftypes::IsRoundAboutChecker const & m_roundAboutChecker;

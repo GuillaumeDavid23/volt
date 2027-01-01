@@ -200,7 +200,7 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
           final String string = resources.getString(R.string.opens_in, time);
 
           UiUtils.setTextAndShow(mOpen, string);
-          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.volt_danger));
+          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.volt_warning));
         }
         else
         {
@@ -299,9 +299,15 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
     final SearchResult[] old = mResults == null ? new SearchResult[0] : mResults;
     final SearchResult[] next = new SearchResult[rows.size()];
     final boolean[] online = new boolean[rows.size()];
+    // Worked out once a row: the comparison below asks for every pair of rows.
+    final String[] oldKeys = new String[old.length];
+    final String[] nextKeys = new String[rows.size()];
+    for (int i = 0; i < old.length; i++)
+      oldKeys[i] = VoltSearchList.key(old[i]);
     for (int i = 0; i < next.length; i++)
     {
       next[i] = rows.get(i).getPayload();
+      nextKeys[i] = rows.get(i).getKey();
       online[i] = rows.get(i).getSource() == ResultSource.ONLINE;
     }
     final DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
@@ -320,7 +326,7 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
       @Override
       public boolean areItemsTheSame(int o, int n)
       {
-        return VoltSearchList.key(old[o]).equals(VoltSearchList.key(next[n]));
+        return oldKeys[o].equals(nextKeys[n]);
       }
 
       @Override

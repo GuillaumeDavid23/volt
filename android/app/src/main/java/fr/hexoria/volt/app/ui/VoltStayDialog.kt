@@ -1,18 +1,11 @@
 package fr.hexoria.volt.app.ui
 
 import android.content.Context
-import android.text.InputType
 import android.view.View
-import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.RadioButton
-import android.widget.RadioGroup
-import android.widget.ScrollView
-import android.widget.TextView
-import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import app.organicmaps.R
-import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltDestinationCharge
 import fr.hexoria.volt.ev.trip.DestinationCharge.Return
@@ -24,98 +17,99 @@ import kotlin.math.roundToInt
 /** The charge at the destination and the way back: the line of the trip sheet, and what the driver can say of them. */
 object VoltStayDialog {
     private const val MIN_PER_H = 60.0
+    private val WITHOUT_CHARGER = setOf(OnSiteCharge.NO, OnSiteCharge.UNKNOWN)
 
-    /** « À destination : recharge possible · ≈ 80 % au départ » ; how the way back is planned. */
+    /**
+     * « À destination : recharge possible · 80 % au départ » ; how the way back is planned, and without a charger the
+     * public one to charge at before it.
+     */
     fun line(ctx: Context, shown: VoltDestinationCharge.Shown): String {
-        val site = when (shown.stay.charge) {
-            OnSiteCharge.YES -> R.string.volt_stay_yes
-            OnSiteCharge.NO -> R.string.volt_stay_no
-            OnSiteCharge.UNKNOWN -> R.string.volt_stay_unknown
-            null -> R.string.volt_stay_unsaid
-        }
+        val site = site(shown)
         val leaving = shown.advice.leavingPercent?.let { ctx.getString(R.string.volt_stay_leaving, it.roundToInt()) }
-        val back = when (shown.advice.back) {
-            Return.COVERED -> R.string.volt_stay_back_covered
-            Return.NEEDS_CHARGE -> R.string.volt_stay_back_charge
-            Return.TO_CHECK -> R.string.volt_stay_back_check
-            Return.NONE -> null
-        }?.let(ctx::getString)
-        return listOfNotNull(ctx.getString(site), leaving, back).joinToString(" · ")
+        val back = back(shown, site == null)?.let(ctx::getString)
+        val around = shown.stay.aroundKm?.takeIf { it > 0 }?.let { ctx.getString(R.string.volt_stay_around, it) }
+        val drives = shown.stay.returnPlanned || around != null
+        val nearest = if (drives) nearest(ctx, shown) else null
+        return listOfNotNull(site?.let(ctx::getString), leaving, around, back, nearest).joinToString(" · ")
     }
 
-    fun show(ctx: Context, stay: DestinationStay) {
-        val form = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = resources.getDimensionPixelSize(R.dimen.volt_space_l)
-            setPadding(pad, pad, pad, 0)
-            // No keyboard until the driver taps a field.
-            isFocusableInTouchMode = true
-            descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+    /** What is said of the site; of a town, only that the way back is still to tell. */
+    private fun site(shown: VoltDestinationCharge.Shown): Int? = when (shown.stay.charge) {
+        OnSiteCharge.YES -> R.string.volt_stay_yes
+        OnSiteCharge.NO -> R.string.volt_stay_no
+        OnSiteCharge.UNKNOWN -> R.string.volt_stay_unknown.takeUnless { shown.town }
+        null -> if (shown.town) unsaidTown(shown) else R.string.volt_stay_unsaid
+    }
+
+    private fun unsaidTown(shown: VoltDestinationCharge.Shown): Int? =
+        R.string.volt_stay_unsaid_town.takeIf { shown.advice.back != Return.COVERED }
+
+    /** @param alone nothing is said of the site: something must remain to touch. */
+    private fun back(shown: VoltDestinationCharge.Shown, alone: Boolean): Int? = when (shown.advice.back) {
+        Return.COVERED -> R.string.volt_stay_back_covered
+        Return.NEEDS_CHARGE -> R.string.volt_stay_back_charge
+        Return.TO_CHECK -> R.string.volt_stay_back_check.takeUnless { shown.town && shown.stay.charge == null }
+        Return.NONE -> R.string.volt_stay_back_none.takeIf { alone }
+    }
+
+    /** Where to charge before leaving, when the way back is not covered and nothing charges the car on site. */
+    private fun nearest(ctx: Context, shown: VoltDestinationCharge.Shown): String? = shown.nearest
+        ?.takeIf { shown.advice.back != Return.COVERED && shown.stay.charge in WITHOUT_CHARGER }
+        ?.let {
+            val name = it.name ?: ctx.getString(R.string.volt_charger_generic_name)
+            ctx.getString(R.string.volt_stay_nearest, name, it.km.roundToInt().coerceAtLeast(1))
         }
-        form.addView(label(ctx, R.string.volt_a6_ask_charge_there_unnamed))
-        val charge = RadioGroup(ctx)
-        val answers = listOf(
-            OnSiteCharge.YES to R.string.volt_a6_yes,
-            OnSiteCharge.NO to R.string.volt_a6_no,
-            OnSiteCharge.UNKNOWN to R.string.volt_a6_do_not_know,
+
+    /** @param town only the way back is spoken of: a town is no place to charge at. */
+    fun show(ctx: Context, stay: DestinationStay, town: Boolean = false) {
+        val form = VoltForm.column(ctx)
+        val site = VoltForm.part(form)
+        site.isVisible = !town
+        val charge = VoltForm.answers(
+            site,
+            ctx.getString(R.string.volt_a6_ask_charge_there_unnamed),
+            listOf(
+                OnSiteCharge.YES to ctx.getString(R.string.volt_a6_yes),
+                OnSiteCharge.NO to ctx.getString(R.string.volt_a6_no),
+                OnSiteCharge.UNKNOWN to ctx.getString(R.string.volt_a6_do_not_know),
+            ),
+            stay.charge,
         )
-        for ((value, text) in answers) {
-            charge.addView(
-                RadioButton(ctx).apply {
-                    id = View.generateViewId()
-                    setText(text)
-                    tag = value
-                    isChecked = stay.charge == value
-                    minHeight = resources.getDimensionPixelSize(R.dimen.volt_finhome_row_min)
-                },
-            )
-        }
-        form.addView(charge)
-        val back = MaterialCheckBox(ctx).apply {
-            setText(R.string.volt_stay_return)
-            isChecked = stay.returnPlanned
-            buttonTintList = ContextCompat.getColorStateList(ctx, R.color.volt_brand)
-        }
-        form.addView(back)
-        val hours = number(form, R.string.volt_stay_hours, stay.minutes?.div(MIN_PER_H))
-        val kw = number(form, R.string.volt_stay_kw, stay.kw)
-        MaterialAlertDialogBuilder(ctx)
+        val back = VoltForm.toggle(form, ctx.getString(R.string.volt_stay_return), stay.returnPlanned)
+        val around = number(form, R.string.volt_stay_around_km, stay.aroundKm?.toDouble())
+        // How long and how strong only matter with a charger there.
+        val charger = VoltForm.part(form)
+        val hours = number(charger, R.string.volt_stay_hours, stay.minutes?.div(MIN_PER_H))
+        val kw = number(charger, R.string.volt_stay_kw, stay.kw)
+        fun chosen() = charge.findViewById<View>(charge.checkedRadioButtonId)?.tag as? OnSiteCharge
+        charger.isVisible = chosen() == OnSiteCharge.YES
+        charge.setOnCheckedChangeListener { _, _ -> charger.isVisible = chosen() == OnSiteCharge.YES }
+        val builder = MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_stay_title)
-            .setView(ScrollView(ctx).apply { addView(form) })
-            .setPositiveButton(R.string.ok) { _, _ ->
+            .setPositiveButton(R.string.volt_form_save) { _, _ ->
                 VoltDestinationCharge.set(
                     ctx,
                     DestinationStay(
-                        charge = charge.findViewById<View>(charge.checkedRadioButtonId)?.tag as? OnSiteCharge,
+                        charge = chosen() ?: OnSiteCharge.UNKNOWN.takeIf { town },
                         kw = kw.positive(),
                         minutes = hours.positive()?.let { (it * MIN_PER_H).roundToInt() },
                         returnPlanned = back.isChecked,
+                        // Said here, the way back from a town is not asked about again.
+                        aroundKm = VoltForm.value(around)?.takeIf { it >= 0 }?.roundToInt()
+                            ?: 0.takeIf { town },
                     ),
                 )
             }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+        VoltForm.show(builder, form)
     }
 
     /** « 7,4 » in the app's language. */
     fun kw(ctx: Context, value: Float): String =
         NumberFormat.getNumberInstance(uiLocale(ctx)).format(value.toString().toDouble())
 
-    private fun number(form: LinearLayout, title: Int, value: Double?): EditText {
-        form.addView(label(form.context, title))
-        return EditText(form.context).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            setText(value?.toString()?.removeSuffix(".0").orEmpty())
-            form.addView(this)
-        }
-    }
+    private fun number(form: LinearLayout, title: Int, value: Double?): EditText =
+        VoltForm.number(form, form.context.getString(title), value)
 
-    private fun EditText.positive(): Double? =
-        text.toString().trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
-
-    private fun label(ctx: Context, res: Int) = TextView(ctx).apply {
-        setText(res)
-        setTextAppearance(R.style.Volt_TextAppearance_Label)
-        setPadding(0, resources.getDimensionPixelSize(R.dimen.volt_space_m), 0, 0)
-    }
+    private fun EditText.positive(): Double? = VoltForm.value(this)?.takeIf { it > 0 }
 }

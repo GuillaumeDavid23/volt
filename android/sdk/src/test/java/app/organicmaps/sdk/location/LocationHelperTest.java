@@ -10,6 +10,7 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -50,6 +51,7 @@ public class LocationHelperTest
   {
     static final List<Integer> sErrors = new ArrayList<>();
     static final List<Long> sUpdateTimes = new ArrayList<>();
+    static double sLatitude;
     static int sUpdates;
 
     @Implementation
@@ -64,6 +66,7 @@ public class LocationHelperTest
     {
       ++sUpdates;
       sUpdateTimes.add(time);
+      sLatitude = latitude;
     }
   }
 
@@ -270,6 +273,82 @@ public class LocationHelperTest
     assertTrue(mNativeProviders.isEmpty());
     assertTrue(provider.mStarted);
     assertSame(first, mHelper.getSavedLocation());
+  }
+
+  /** VoltNav: the change to the native provider does not start the wait for a position again. */
+  @Test
+  public void aLostPositionIsToldAtTheFirstDeadlineAfterTheFallback()
+  {
+    final LocationListener listener = mock(LocationListener.class);
+    mHelper.addListener(listener);
+    final Provider google = startFused(BaseLocationProvider.StartupPhase.REGISTERED);
+    advance(1000);
+    // A position is always received a little after it was taken: the fallback comes before the timeout.
+    google.emit(location(SystemClock.elapsedRealtime() - 500, 5));
+    advance(LocationHelper.LOCATION_UPDATE_TIMEOUT_MS - 100);
+    assertEquals(1, mNativeProviders.size());
+    verify(listener, never()).onLocationUpdateTimeout();
+    advance(101);
+    verify(listener).onLocationUpdateTimeout();
+
+    // Back on the native one, then lost again.
+    mNativeProviders.get(0).emit(freshLocation(5));
+    advance(LocationHelper.LOCATION_UPDATE_TIMEOUT_MS + 1);
+    verify(listener, times(2)).onLocationUpdateTimeout();
+  }
+
+  /** VoltNav: seen on the emulator, the native provider repeats the lost position as soon as it starts. */
+  @Test
+  public void theOldPositionRepeatedByTheNativeProviderDoesNotHideTheLoss()
+  {
+    final LocationListener listener = mock(LocationListener.class);
+    mHelper.addListener(listener);
+    final Provider google = startFused(BaseLocationProvider.StartupPhase.REGISTERED);
+    advance(1000);
+    final long taken = SystemClock.elapsedRealtime() - 500;
+    google.emit(location(taken, 5));
+    verify(listener).onLocationUpdated(any(Location.class));
+
+    // Repeated just before the timeout: the loss is still told on time.
+    advance(LocationHelper.LOCATION_UPDATE_TIMEOUT_MS - 100);
+    final Provider phone = mNativeProviders.get(0);
+    phone.emit(location(taken, 5));
+    advance(101);
+    verify(listener).onLocationUpdateTimeout();
+
+    // Repeated after it: nothing says that the position is back.
+    phone.emit(location(taken, 5));
+    verify(listener).onLocationUpdated(any(Location.class));
+
+    phone.emit(freshLocation(5));
+    verify(listener, times(2)).onLocationUpdated(any(Location.class));
+  }
+
+  @Test
+  public void aRepeatedPositionIsKeptWithApproximateLocationOnly()
+  {
+    mUtils.when(() -> LocationUtils.checkFineLocationPermission(mContext)).thenReturn(false);
+    final LocationListener listener = mock(LocationListener.class);
+    mHelper.addListener(listener);
+    mHelper.start();
+    final long taken = SystemClock.elapsedRealtime();
+    mProviders.get(0).emit(location(taken, 1000));
+    mProviders.get(0).mListener.onFusedLocationFailure();
+    mNativeProviders.get(0).emit(location(taken, 1000));
+    verify(listener, times(2)).onLocationUpdated(any(Location.class));
+  }
+
+  @Test
+  public void theNativeProviderHasItsFullTimeWhenGoogleNeverGaveAPosition()
+  {
+    final LocationListener listener = mock(LocationListener.class);
+    mHelper.addListener(listener);
+    startFused(BaseLocationProvider.StartupPhase.CHECKING_SETTINGS);
+    advance(LocationHelper.FUSED_TASK_TIMEOUT_MS + 1);
+    advance(LocationHelper.LOCATION_UPDATE_TIMEOUT_MS - 1000);
+    verify(listener, never()).onLocationUpdateTimeout();
+    advance(1000);
+    verify(listener).onLocationUpdateTimeout();
   }
 
   @Test
@@ -749,6 +828,34 @@ public class LocationHelperTest
     assertEquals(1, mProviders.size());
     assertEquals(3000, mProviders.get(0).mInterval);
     assertTrue(mProviders.get(0).mStarted);
+  }
+
+  @Test
+  public void theEngineFilterChangesNothingForListeners()
+  {
+    final Location charger = location(1000, 10);
+    charger.setLatitude(48);
+    final List<Location> delivered = new ArrayList<>();
+    mHelper.addListener(delivered::add);
+    LocationHelper.setEngineLocationFilter(location -> charger);
+    try
+    {
+      mHelper.start();
+      final Location phone = location(1000, 10);
+      phone.setLatitude(49);
+      mProviders.get(0).emit(phone);
+      assertEquals(List.of(phone), delivered);
+      assertSame(phone, mHelper.getSavedLocation());
+      assertEquals(48, LocationStateShadow.sLatitude, 0);
+    }
+    finally
+    {
+      LocationHelper.setEngineLocationFilter(null);
+    }
+    final Location next = location(2000, 10);
+    next.setLatitude(49);
+    mProviders.get(0).emit(next);
+    assertEquals(49, LocationStateShadow.sLatitude, 0);
   }
 
   @Test

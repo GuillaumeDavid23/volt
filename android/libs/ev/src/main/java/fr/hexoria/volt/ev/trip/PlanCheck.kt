@@ -193,7 +193,7 @@ object PlanCheck {
             val stop = stops.getOrNull(i)
             val base = baseReserve(prefs, toStop = stop != null, firstLeg = i == 0)
             val spread = spreadPercent(marks[i], marks[i + 1])
-            val reserve = prefs.reservePercent(base, spread)
+            val reserve = prefs.legReservePercent(base, spread, first = i == 0)
             // The prudent arrival (central minus spread) must stay above the floor.
             if (arrival - spread < HARD_FLOOR_PERCENT) feasible = false
             shortfall = max(shortfall, reserve - arrival)
@@ -208,16 +208,18 @@ object PlanCheck {
             val nextReserve = prefs.reservePercent(nextBase, spreadPercent(marks[i + 1], marks[i + 2]))
             val needed = ceil(nextKwh / profile.usableCapacityKwh * 100 + nextReserve)
             if (needed > prefs.maxChargeSocPercent) feasible = false
-            val target = min(max(needed, arrival), max(prefs.maxChargeSocPercent, arrival))
-            val power = min(stop.stationOnRoute.station.maxPowerKw, profile.dcCurve.peakKw)
+            val wanted = max(needed, arrival + stop.atLeastPoints)
+            val target = min(max(wanted, arrival), max(prefs.maxChargeSocPercent, arrival))
+            val power = stop.stationOnRoute.station.powerForKw(profile)
             val chargeS = if (target > arrival) {
                 profile.dcCurve.chargeTimeS(arrival.coerceAtLeast(0.0), target, profile.usableCapacityKwh, power) +
                     prefs.stopOverheadS
             } else {
                 0.0
             }
+            val stayS = max(chargeS, stop.meal?.stayS ?: 0.0)
             val driveS = secondsBetween(marks[i], marks[i + 1])
-            legs += Leg(marks[i], marks[i + 1], kwh, soc, arrival, stop, target, chargeS, driveS, spread)
+            legs += Leg(marks[i], marks[i + 1], kwh, soc, arrival, stop, target, stayS, driveS, spread)
             soc = target
         }
         return PlanCheckResult(legs, feasible, shortfall <= 0.0, max(shortfall, 0.0), shortfalls)

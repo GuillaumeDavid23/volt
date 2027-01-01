@@ -1,13 +1,11 @@
 package fr.hexoria.volt.app
 
-import fr.hexoria.volt.app.ui.VoltVehicleWelcome
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.garage.CatalogChoice
 import fr.hexoria.volt.ev.garage.Powertrain
 import fr.hexoria.volt.ev.garage.VehicleCatalog
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -37,8 +35,8 @@ class VoltCatalogTest {
     fun catalogueShipsInTheApkWithItsAttributions() {
         val catalog = VoltCatalog.get(app)
         assertTrue(catalog.entries.size > 1000)
-        assertTrue(catalog.attributions.any { it.contains("CDLA-Permissive-2.0") })
-        assertTrue(catalog.attributions.any { it.contains("Licence Ouverte") })
+        assertTrue(catalog.sources.any { it.licence.contains("CDLA-Permissive-2.0") })
+        assertTrue(catalog.sources.any { it.licence.contains("Licence Ouverte") })
     }
 
     @Test
@@ -60,12 +58,5 @@ class VoltCatalogTest {
         VoltGarage.update(app) { it.put(VehicleCatalog.toVehicle(entry, "hybrid")) }
         VoltSetup.start(app)
         assertNull(VoltVehicle.provider)
-    }
-
-    @Test
-    fun vehicleOfferIsMadeOnceAndOnlyToAnEmptyGarage() {
-        assertTrue(VoltVehicleWelcome.shouldOffer(app))
-        VoltVehicleWelcome.markDone(app)
-        assertFalse(VoltVehicleWelcome.shouldOffer(app))
     }
 }

@@ -15,7 +15,7 @@ import app.organicmaps.R
  * then its label, with the levels aligned. Replaces the three tall stacked cards that took the whole screen at 200 %.
  *
  * Each child is a cell: a LinearLayout whose first child is the level (icon and value) and the second the labels
- * (a vertical LinearLayout). With two labels, the first (a name) keeps one line in the list.
+ * (a vertical LinearLayout).
  */
 class VoltNavTrioRow @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     LinearLayout(context, attrs) {
@@ -91,15 +91,17 @@ class VoltNavTrioRow @JvmOverloads constructor(context: Context, attrs: Attribut
         texts.weight = if (list) 1f else 0f
         texts.marginStart = if (list) labelGap else 0
         texts.resolveLayoutDirection(layoutDirection)
-        // One line less per cell in the list: tighter padding, and a name above its distance on one line.
+        // Tighter padding in the list. Very large fonts: a name above its distance on one line, for the map's room.
         val pad = if (list) tightPad else roomyPad
         cell.setPaddingRelative(cell.paddingStart, pad, cell.paddingEnd, pad)
         val shown = (0 until labels.childCount).count { labels.getChildAt(it).visibility != View.GONE }
-        val name = labels.getChildAt(0) as? TextView
-        if (name != null && shown > 1) name.maxLines = if (list) 1 else 2
+        val oneLine = list && resources.configuration.fontScale > LARGE_FONT
+        (labels.getChildAt(0) as? TextView)?.takeIf { shown > 1 }?.maxLines = if (oneLine) 1 else 2
     }
 
     private companion object {
+        const val LARGE_FONT = 1.3f
+
         /** A text of [view] is cut (clipped, ellipsized) or broken inside a word. */
         fun cut(view: View): Boolean {
             if (view.visibility == View.GONE) return false

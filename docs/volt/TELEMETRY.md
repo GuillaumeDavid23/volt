@@ -32,9 +32,9 @@ Une estimation construite sur un niveau mesuré reste une estimation : afficher 
 | Source | Calculs | Validité | Remarque |
 |---|---|---|---|
 | `OBD2` | oui, **si la valeur est autorisée** (voir plus bas) | 2 min | |
-| `MANUAL` | oui | 30 min à l'arrêt ; en roulant (navigation, ou vitesse GPS > 15 km/h sur 3 points, arrêt après 3 min immobile), le temps de consommer 5 % de la batterie (≈ 10 min pour une e-208 à 90 km/h) | Jamais rallongée : ni après un trajet, ni au redémarrage (heure et fin de validité sauvegardées) ; effacée au changement de véhicule |
+| `MANUAL` | oui | 30 min à l'arrêt ; en roulant (navigation, ou vitesse GPS > 15 km/h sur 3 points, arrêt après 3 min immobile), le temps de consommer 1 % de la batterie (≈ 2 min pour une e-208 à 90 km/h), puis l'estimation prend la suite | Jamais rallongée : ni après un trajet, ni au redémarrage (heure et fin de validité sauvegardées) ; effacée au changement de véhicule |
 | `SIMULATOR` | oui (essais), toujours étiquetée « SIM » | 2 min | |
-| `ESTIMATE` | oui, tant que l'incertitude reste ≤ 8 points | jusqu'à 6 h, en pratique fin par incertitude | `SocEstimator` : dernier niveau fiable moins l'énergie de la distance GPS parcourue depuis, avec ou sans navigation ; recalé à chaque mesure ou saisie ; « ≈ » |
+| `ESTIMATE` | oui, tant que l'incertitude due au temps sans GPS ou garé reste ≤ 8 points ; une conduite suivie par GPS ne la périme jamais | jusqu'à 6 h, en pratique fin par incertitude | `SocEstimator` : dernier niveau fiable moins l'énergie de la distance GPS parcourue depuis, avec ou sans navigation ; recalé à chaque mesure ou saisie ; « ≈ » |
 | `CAR_HOST` | **non** | 2 min | Données batterie d'Android Auto (PR #7) : diagnostic seulement tant que non comparées au tableau de bord |
 | `UNKNOWN` | **non** | 2 min | Source non déclarée : affichée, jamais calculée. Chaque fournisseur Volt déclare la sienne |
 
@@ -53,7 +53,7 @@ Une valeur OBD2 n'est publiée vers la navigation que si son profil la marque `V
 
 Statuts (`TelemetryStatus`) : `LIVE_MEASURED`, `LIVE_SIMULATED`, `MANUAL`, `ESTIMATED`, `STALE` (dernière valeur connue, trop vieille ou trop incertaine), `WAITING`, `NO_SOURCE`.
 
-Dégradation de la confiance : une estimation part de l'incertitude de sa base (1 point mesure validée, 1,5 validée par le conducteur, 2 saisie) et grandit de 25 % de l'énergie estimée, de 0,5 point par minute sans GPS (la voiture peut rouler sans qu'on le voie) et de 0,5 point par heure garée. Au-delà de 8 points elle devient `STALE`.
+Dégradation de la confiance : une estimation part de l'incertitude de sa base (1 point mesure validée, 1,5 validée par le conducteur, 2 saisie) et grandit de 15 % de l'énergie estimée (la part que compte déjà la préparation, pour que l'arrivée prudente reste stable en roulant), de 0,5 point par minute sans GPS (la voiture peut rouler sans qu'on le voie) et de 0,5 point par heure garée. Au-delà de 8 points pour la part sans GPS ou garée, elle devient `STALE`. La part due à la conduite suivie par GPS ne la périme pas : un départ à 100 % perdait son niveau vers 17 %, et le guidage revenait aux chiffres du plan. Si le niveau est perdu en route, le guidage n'affiche plus aucun niveau prévu.
 
 La validation du conducteur (`ObdApproval`) ne vaut que pour l'**empreinte** du profil (commandes, octets, niveaux de confiance, `decoderVersion`) et le **boîtier** avec lesquels elle a été donnée ; elle liste les niveaux comparés. Changer de boîtier, modifier une requête ou une formule (la `decoderVersion` doit alors être incrémentée) l'annule : le labo demande une nouvelle comparaison. La révoquer retire **immédiatement** la valeur publiée (pas d'attente d'expiration). `BatteryState.vehicleId` = profil + empreinte de la configuration qui a produit la valeur.
 

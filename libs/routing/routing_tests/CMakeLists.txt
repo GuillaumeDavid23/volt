@@ -38,6 +38,9 @@ set(SRC
   routing_algorithm.hpp
   router_tests.cpp
   volt_arrival_tests.cpp
+  volt_departure_tests.cpp
+  volt_eta_tests.cpp
+  volt_junction_view_tests.cpp
   volt_routing_tests.cpp
   routing_helpers_tests.cpp
   routing_options_tests.cpp

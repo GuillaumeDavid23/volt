@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings (prefs_main.xml): a name a child understands, then one short sentence. -->
+<resources>
+  <string name="volt_cat_road">The road</string>
+  <string name="volt_cat_road_summary">What to avoid, where to charge</string>
+  <string name="volt_cat_map">The map</string>
+  <string name="volt_cat_map_summary">Day or night, colors, downloads</string>
+  <string name="volt_set_vehicle_note">How much is left, and how far you can go</string>
+  <string name="volt_set_fuel_note">The fuel left, and how far you can go</string>
+  <string name="volt_set_obd">Connect my car</string>
+  <string name="volt_set_obd_note">With a small OBD2 plug, VoltNav reads the real level by itself</string>
+  <string name="volt_set_avoid_roads">Roads to avoid</string>
+  <string name="volt_set_avoid_roads_note">Tolls, motorways, ferries, small roads</string>
+  <string name="volt_set_charges">My charging stops</string>
+  <string name="volt_set_charges_note">Plugs, speed, favourite shops</string>
+  <string name="volt_set_voice">The voice</string>
+  <string name="volt_set_alerts_note">Battery, danger, speed, service areas, traffic</string>
+  <string name="volt_set_buildings">Buildings in 3D</string>
+  <string name="volt_set_big_text">Bigger text on the map</string>
+  <string name="volt_set_download">Download maps</string>
+  <string name="volt_set_download_note">To drive even without the internet</string>
+  <string name="volt_set_history">Remember my searches</string>
+  <string name="volt_set_history_note">On this phone only</string>
+  <string name="volt_adv_guidance">While driving</string>
+  <string name="volt_adv_guidance_summary">How the map follows you, vehicle size</string>
+  <string name="volt_adv_map">Map details</string>
+  <string name="volt_adv_map_summary">Language, kilometres or miles, buttons</string>
+  <string name="volt_adv_downloads">Downloads</string>
+  <string name="volt_adv_downloads_summary">Maps, addresses and chargers on this phone</string>
+  <string name="volt_adv_phone">Phone</string>
+  <string name="volt_adv_phone_summary">Screen, phone battery, backup</string>
+  <string name="volt_advanced_trying_summary">What is not finished yet, or helps find a fault</string>
+  <string name="volt_set_auto_zoom">Automatic zoom</string>
+  <string name="volt_set_auto_zoom_note">The map comes closer when you slow down</string>
+  <string name="volt_set_perspective">Perspective view</string>
+  <string name="volt_set_perspective_note">The road stretches out in front of you</string>
+  <string name="volt_set_units">Kilometres or miles</string>
+  <string name="volt_set_stations">Charger list</string>
+  <string name="volt_set_stations_note">Its date, and updating it</string>
+  <string name="volt_set_autodownload">Automatic download</string>
+  <string name="volt_set_autodownload_note">Gets the map of the place you are looking at</string>
+  <string name="volt_voice_on">Talk to me while driving</string>
+  <string name="volt_voice_volume">Loudness of the voice</string>
+  <string name="volt_voice_listen">Hear the voice</string>
+  <string name="volt_voice_streets">Say the street names</string>
+  <string name="volt_voice_streets_note">“Turn right onto Church Street”</string>
+  <string name="volt_voice_language">Language</string>
+  <string name="volt_voice_phone">Change the voice</string>
+  <string name="volt_voice_phone_note">In the settings of the phone</string>
+  <string name="volt_alerts_more">Choose in detail</string>
+  <string name="volt_alerts_more_note">Each alert one by one, and where the information comes from</string>
+  <string name="volt_alerts_more_road">Danger and speed</string>
+</resources>

@@ -22,6 +22,11 @@ class GetTtsText
 public:
   std::string GetTurnNotification(Notification const & notification) const;
 
+  /// VoltNav: "In 400 meters, at the roundabout, take the second exit", the entrance and its exit in one sentence.
+  /// The street info of |enter| is the road after the exit, may be empty.
+  /// @return empty if the language has no such sentence or the exit has no number that can be said.
+  std::string GetRoundaboutNotification(Notification const & enter, uint8_t exitNum) const;
+
   std::string GetRecalculatingNotification() const;
 
   std::string GetSpeedCameraNotification() const;
@@ -29,6 +34,11 @@ public:
   std::string GetOffTrackNotification() const;
 
   std::string GetTrackApproachNotification() const;
+
+  /// VoltNav: true if the language has words for what a road sign points to ("toward").
+  bool HasSignPhrase() const;
+  /// VoltNav: true if the language announces a roundabout and its exit in one sentence.
+  bool HasRoundaboutPhrase() const;
 
   /// \brief Sets a locale.
   /// @param locale is a string representation of locale. For example "en", "ru", "zh-Hant" and so on.

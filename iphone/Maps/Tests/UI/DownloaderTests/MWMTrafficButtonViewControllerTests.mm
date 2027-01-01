@@ -46,7 +46,7 @@
   [MWMMapOverlayManager setIsoLinesEnabled:self.originalIsolinesEnabled];
   [self.navigationController setViewControllers:self.originalControllers animated:NO];
   [self.button setValue:self.originalHandledState forKey:@"lastHandledIsolinesState"];
-  Class<ToastTesting> toast = (Class<ToastTesting>)NSClassFromString(@"Organic_Maps__Debug_.Toast");
+  Class<ToastTesting> toast = (Class<ToastTesting>)NSClassFromString(@"VoltNav__Debug_.Toast");
   XCTAssertNotNil(toast);
   [toast hideAll];
   self.button = nil;

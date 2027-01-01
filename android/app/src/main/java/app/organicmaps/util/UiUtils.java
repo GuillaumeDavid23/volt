@@ -192,6 +192,7 @@ public final class UiUtils
   {
     toolbar.setNavigationIcon(
         ThemeUtils.getResource(toolbar.getContext(), androidx.appcompat.R.attr.homeAsUpIndicator));
+    toolbar.setNavigationContentDescription(R.string.back);
   }
 
   // this method returns the total height of the display (in pixels) including notch and other touchable areas

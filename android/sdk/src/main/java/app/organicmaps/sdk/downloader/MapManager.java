@@ -245,6 +245,12 @@ public final class MapManager
   public static native @NonNull String[] nativeFindCountries(@NonNull double[] lats, @NonNull double[] lons);
 
   /**
+   * Volt: localized names of the maps on the phone that the list no longer offers: still shown on the map, but no
+   * route ends there and they are never updated.
+   */
+  public static native @NonNull String[] nativeGetNamesOutsideTheList();
+
+  /**
    * Determines whether something is downloading now.
    */
   public static boolean isDownloading()

@@ -2,7 +2,11 @@
 
 #include "routing/route.hpp"
 #include "routing/routing_helpers.hpp"
+#include "routing/routing_options.hpp"
+#include "routing/routing_settings.hpp"
+#include "routing/segment.hpp"
 #include "routing/turns.hpp"
+#include "routing/volt_eta.hpp"
 #include "routing/volt_route_profile.hpp"
 #include "routing/volt_stops.hpp"
 
@@ -11,13 +15,18 @@
 #include "indexer/classificator.hpp"
 #include "indexer/classificator_loader.hpp"
 #include "indexer/feature_data.hpp"
+#include "indexer/mwm_set.hpp"
 
 #include "platform/location.hpp"
+#include "platform/measurement_utils.hpp"
+
+#include "routing_common/maxspeed_conversion.hpp"
 
 #include "geometry/mercator.hpp"
 #include "geometry/point2d.hpp"
 #include "geometry/point_with_altitude.hpp"
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -189,6 +198,42 @@ UNIT_TEST(Volt_RouteEnergyProfile)
   }
 }
 
+// The measured motorway speeds (volt_eta.hpp) lengthen the ETA only: the energy profile keeps the cruise times.
+UNIT_TEST(Volt_RouteEnergyProfile_KeepsTheCruiseSpeed)
+{
+  auto const makeRoute = [](bool measured)
+  {
+    Route route;
+    route.SetRoutingSettings(GetRoutingSettings(VehicleType::Car));
+    vector<RouteSegment> routeSegments;
+    RouteSegmentsFrom(kTestSegments, kTestGeometry, kTestTurns, {}, routeSegments);
+    FillSegmentInfo(kTestTimes, routeSegments);
+    for (auto & s : routeSegments)
+    {
+      s.SetRoadTypes(RoutingOptions(RoutingOptions::Road::Motorway));
+      // Fast enough for every test segment to be slowed down.
+      s.SetSpeedLimit(Maxspeed(measurement_utils::Units::Metric, 130, kInvalidSpeed));
+    }
+    if (measured)
+      volt::ApplyMeasuredMotorwaySpeeds(routeSegments, 1798416000 /* any time */);
+    route.SetRouteSegments(std::move(routeSegments));
+    route.SetGeometry(kTestGeometry.begin(), kTestGeometry.end());
+    return route;
+  };
+  Route const before = makeRoute(false);
+  Route const after = makeRoute(true);
+  TEST_GREATER(after.GetTotalTimeSec(), before.GetTotalTimeSec(), ());
+
+  auto const p0 = volt::GetRouteEnergyProfile(before);
+  auto const p1 = volt::GetRouteEnergyProfile(after);
+  TEST_EQUAL(p0.size(), p1.size(), ());
+  for (size_t i = 0; i < p0.size(); ++i)
+  {
+    TEST_EQUAL(p0[i].m_distM, p1[i].m_distM, (i));
+    TEST_ALMOST_EQUAL_ABS(p0[i].m_timeS, p1[i].m_timeS, 1e-9, (i));
+  }
+}
+
 UNIT_TEST(Volt_RouteRoadProfile)
 {
   Route route;
@@ -273,6 +318,56 @@ UNIT_TEST(Volt_StopsAlongRoute)
   TEST_ALMOST_EQUAL_ABS(summary.m_distanceM, along.back(), 1e-6, ());
   TEST_EQUAL(summary.m_tollM, 0.0, ());
   TEST_ALMOST_EQUAL_ABS(summary.m_timeS, route.GetTotalTimeSec(), 1e-6, ());
+}
+
+class RegisteredMwmInfo : public MwmInfo
+{
+public:
+  RegisteredMwmInfo() { SetStatus(STATUS_REGISTERED); }
+};
+
+UNIT_TEST(Volt_RoadLengths)
+{
+  RouteSegment::RoadNameInfo motorway("Autoroute");
+  motorway.m_ref = "A 29;E 44";
+  motorway.m_mwmId = FeatureID(MwmSet::MwmId(make_shared<RegisteredMwmInfo>()), 1);
+  auto tail = motorway;
+  tail.ClearUselessStringsForTailSegments();
+  RouteSegment::RoadNameInfo link("Bretelle");
+  link.m_isLink = true;
+  vector<RouteSegment> segments;
+  GetTestRouteSegments(kTestGeometry, kTestTurns, {motorway, tail, link, {""}, {"Rue"}}, kTestTimes, segments);
+  vector<double> along;
+  for (auto const & s : segments)
+    along.push_back(s.GetDistFromBeginningMeters());
+  Route route;
+  route.SetRouteSegments(std::move(segments));
+
+  auto const roads = volt::GetRoadLengths(route);
+  TEST_EQUAL(roads.size(), 2, ());
+  TEST_EQUAL(roads[0].m_name, "A 29", ());
+  TEST_ALMOST_EQUAL_ABS(roads[0].m_lengthM, along[1], 1e-6, ("the tail segment keeps the number"));
+  TEST_EQUAL(roads[1].m_name, "Rue", ());
+  TEST_ALMOST_EQUAL_ABS(roads[1].m_lengthM, along[4] - along[3], 1e-6, ());
+}
+
+UNIT_TEST(Volt_TellingRoads)
+{
+  using Names = vector<string>;
+  auto const telling = [](vector<vector<volt::RoadLength>> const & routes) { return volt::GetTellingRoads(routes); };
+
+  // The shared motorway does not tell the routes apart, the roads after it do.
+  auto const apart = telling({{{"D 1", 9e3}, {"A 1", 50e3}, {"N 25", 30e3}, {"D 2", 20e3}},
+                              {{"D 1", 9e3}, {"A 1", 50e3}, {"D 929", 45e3}, {"Rue", 500}}});
+  TEST_EQUAL(apart[0], Names({"N 25", "D 2"}), ());
+  TEST_EQUAL(apart[1], Names({"A 1", "D 929"}), ("driving order, short roads left out"));
+
+  // A road the other route follows for a while only still tells which way this one goes.
+  auto const longer = telling({{{"A 1", 80e3}, {"D 5", 10e3}}, {{"A 1", 20e3}, {"D 7", 60e3}}});
+  TEST_EQUAL(longer[0], Names({"A 1", "D 5"}), ());
+
+  TEST_EQUAL(telling({{}, {{"Rue", 1.0}}}), (vector<Names>{{}, {"Rue"}}), ());
+  TEST(telling({}).empty(), ());
 }
 
 UNIT_TEST(DistanceAndTimeToCurrentTurnTest)
@@ -552,6 +647,86 @@ UNIT_TEST(SelfIntersectedRouteMatchingTest)
   testMachedPos(pos9, selfIntersectionPos, 4 /* expectedIndexInRoute */);
 }
 
+// The car waits at (0.0002, 0.0): a link goes west to the road at (0.0, 0.0), then the route goes north.
+UNIT_TEST(BearingBesideTheRoad)
+{
+  vector<m2::PointD> const geometry = {{0.0002, 0.0}, {0.0, 0.0}, {0.0, 0.01}, {0.01, 0.01}};
+  vector<Segment> const segments = {{kFakeNumMwmId, 0, 0, true}, {0, 0, 1, true}, {0, 0, 2, true}};
+  TEST(!segments[0].IsRealSegment(), ());
+
+  Route route;
+  route.SetRoutingSettings(GetRoutingSettings(VehicleType::Car));
+  route.SetGeometry(geometry.begin(), geometry.end());
+  vector<RouteSegment> routeSegments;
+  RouteSegmentsFrom(segments, geometry, {}, {}, routeSegments);
+  FillSegmentInfo({1.0, 2.0, 3.0}, routeSegments);
+  route.SetRouteSegments(std::move(routeSegments));
+
+  auto const match = [&route](location::GpsInfo info)
+  {
+    location::RouteMatchingInfo matchingInfo;
+    route.MoveIterator(info);
+    TEST(!route.MatchLocationToRoute(info, matchingInfo), ("The position stays beside the road"));
+    return info;
+  };
+
+  auto car = GetGps(0.0002, 0.0);
+  TEST(!car.HasBearing(), ());
+  auto const shown = match(car);
+  TEST_ALMOST_EQUAL_ABS(shown.m_bearing, 0.0, 1e-3, ("Along the road, not along the link"));
+  TEST_ALMOST_EQUAL_ABS(shown.m_longitude, car.m_longitude, 1e-9, ());
+
+  car.m_bearing = 123.0;
+  TEST_EQUAL(match(car).m_bearing, 123.0, ("A measured bearing is kept"));
+
+  // Far from the route nothing is known.
+  TEST(!match(GetGps(0.01, -0.01)).HasBearing(), ());
+}
+
+// The bearing shown for a car turns little by little around a corner, not at once on the vertex.
+UNIT_TEST(BearingAroundACorner)
+{
+  double const meter = mercator::MetersToMercator(1.0);
+  // 100 m to the north, then 100 m to the east, then back on the same street.
+  vector<m2::PointD> const geometry = {
+      {0.0, 0.0}, {0.0, 100.0 * meter}, {100.0 * meter, 100.0 * meter}, {50.0 * meter, 100.0 * meter}};
+  Route route;
+  route.SetRoutingSettings(GetRoutingSettings(VehicleType::Car));
+  route.SetGeometry(geometry.begin(), geometry.end());
+  vector<RouteSegment> routeSegments;
+  RouteSegmentsFrom({{0, 0, 0, true}, {0, 0, 1, true}, {0, 0, 2, true}}, geometry, {}, {}, routeSegments);
+  FillSegmentInfo({1.0, 2.0, 3.0}, routeSegments);
+  route.SetRouteSegments(std::move(routeSegments));
+
+  auto const getBearing = [&](double xM, double yM, double speed = 5.0)
+  {
+    auto info = GetGps(xM * meter, yM * meter);
+    info.m_speed = speed;
+    location::RouteMatchingInfo matchingInfo;
+    route.MoveIterator(info);
+    TEST(route.MatchLocationToRoute(info, matchingInfo), ());
+    return info.m_bearing;
+  };
+
+  double constexpr kEps = 0.1;
+  TEST_ALMOST_EQUAL_ABS(getBearing(0.0, 0.0), 0.0, kEps, ("The start has nothing behind"));
+  TEST_ALMOST_EQUAL_ABS(getBearing(0.0, 93.0), 0.0, kEps, ());
+  double previous = 0.0;
+  for (double y = 94.0; y < 100.0; y += 1.0)
+  {
+    double const bearing = getBearing(0.0, y);
+    TEST_GREATER_OR_EQUAL(bearing, previous, (y));
+    TEST_LESS(bearing - previous, 15.0, (y));
+    previous = bearing;
+  }
+  TEST_ALMOST_EQUAL_ABS(getBearing(0.01, 100.0), 45.0, 1.0, ("Half of the turn on the corner"));
+  TEST_ALMOST_EQUAL_ABS(getBearing(7.0, 100.0), 90.0, kEps, ());
+  TEST_GREATER(getBearing(7.0, 100.0, 30.0 /* speed */), 65.0, ("A fast car turns on a longer way"));
+  TEST_LESS(getBearing(7.0, 100.0, 30.0 /* speed */), 80.0, ());
+  // The exact end of a U-turn, where the two halves are on the same line.
+  TEST(math::is_finite(getBearing(100.0, 100.0)), ());
+}
+
 UNIT_TEST(RouteNameTest)
 {
   Route route;
@@ -581,6 +756,84 @@ UNIT_TEST(RouteNameTest)
   route.MoveIterator(pos);
   route.GetCurrentStreetName(roadNameInfo);
   TEST_EQUAL(roadNameInfo.m_name, "Street2", (roadNameInfo.m_name));
+}
+
+UNIT_TEST(Volt_MotorwayIsShownByItsNumber)
+{
+  RouteSegment::RoadNameInfo motorway("Gourhent");
+  motorway.m_ref = "A 39";
+  motorway.m_isNumberedMotorway = true;
+  auto tail = motorway;
+  tail.ClearUselessStringsForTailSegments();
+  RouteSegment::RoadNameInfo link;
+  link.m_isLink = true;
+  RouteSegment::RoadNameInfo street("Rue");
+  street.m_ref = "D 905";
+
+  Route route;
+  route.SetGeometry(kTestGeometry.begin(), kTestGeometry.end());
+  vector<RouteSegment> segments;
+  GetTestRouteSegments(kTestGeometry, kTestTurns, {street, link, motorway, tail, street}, {}, segments);
+  // The name still tells whether the road goes on.
+  TEST_EQUAL(segments[3].GetRoadNameInfo().m_name, "Gourhent", ());
+  route.SetRouteSegments(std::move(segments));
+
+  auto const at = [&route](size_t i)
+  {
+    RouteSegment::RoadNameInfo info;
+    route.GetClosestStreetNameAfterIdx(i, info);
+    return info;
+  };
+  TEST_EQUAL(at(0).m_name, "Rue", ());
+  TEST_EQUAL(at(1).m_name, "", ());
+  TEST_EQUAL(at(1).m_destination_ref, "A 39", ());
+  for (size_t const i : {2, 3})
+  {
+    TEST_EQUAL(at(i).m_name, "", ());
+    TEST_EQUAL(at(i).m_ref, "A 39", ());
+  }
+  TEST_EQUAL(at(4).m_name, "Rue", ());
+}
+
+UNIT_TEST(Volt_RoadNumberIsShownOnce)
+{
+  // The number is the name too, written otherwise.
+  RouteSegment::RoadNameInfo road("N\u00A01012");
+  road.m_ref = "N 1012";
+  // The number twice, a name that only holds it.
+  RouteSegment::RoadNameInfo twice("Rocade N 1012");
+  twice.m_ref = "N 1012;N 12;N1012";
+  // An exit towards its own number, then towards a town.
+  RouteSegment::RoadNameInfo exit;
+  exit.m_isLink = true;
+  exit.m_destination_ref = "N 1012;N 1012";
+  exit.m_destination = "N 1012";
+  auto toTown = exit;
+  toTown.m_destination = "Rennes";
+  RouteSegment::RoadNameInfo unnumbered("N 1012");
+
+  Route route;
+  route.SetGeometry(kTestGeometry.begin(), kTestGeometry.end());
+  vector<RouteSegment> segments;
+  GetTestRouteSegments(kTestGeometry, kTestTurns, {road, twice, exit, toTown, unnumbered}, {}, segments);
+  route.SetRouteSegments(std::move(segments));
+
+  auto const at = [&route](size_t i)
+  {
+    RouteSegment::RoadNameInfo info;
+    route.GetClosestStreetNameAfterIdx(i, info);
+    return info;
+  };
+  TEST_EQUAL(at(0).m_ref, "N 1012", ());
+  TEST_EQUAL(at(0).m_name, "", ());
+  TEST_EQUAL(at(1).m_ref, "N 1012;N 12", ());
+  TEST_EQUAL(at(1).m_name, "Rocade N 1012", ());
+  TEST_EQUAL(at(2).m_destination_ref, "N 1012", ());
+  TEST_EQUAL(at(2).m_destination, "", ());
+  TEST_EQUAL(at(2).m_name, "", ());
+  TEST_EQUAL(at(3).m_destination_ref, "N 1012", ());
+  TEST_EQUAL(at(3).m_destination, "Rennes", ());
+  TEST_EQUAL(at(4).m_name, "N 1012", ());
 }
 
 // Builds a Route whose junctions sit at the given path points along the equator. |path[0]| must

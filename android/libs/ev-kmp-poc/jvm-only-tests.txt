@@ -1,5 +1,6 @@
 fr/hexoria/volt/ev/IrveCsvTest.kt
 fr/hexoria/volt/ev/IrvePackUpdateTest.kt
+fr/hexoria/volt/ev/SavedDataTest.kt
 fr/hexoria/volt/ev/TelemetryContractTest.kt
 fr/hexoria/volt/ev/diagnostics/ExitRecordsTest.kt
 fr/hexoria/volt/ev/diagnostics/NativeDiagnosticsTest.kt
@@ -16,14 +17,18 @@ fr/hexoria/volt/ev/obd/ObdRealJournalTest.kt
 fr/hexoria/volt/ev/obd/ObdRobustnessTest.kt
 fr/hexoria/volt/ev/obd/StandardObdTest.kt
 fr/hexoria/volt/ev/packs/Ed25519Test.kt
+fr/hexoria/volt/ev/packs/OfflineTest.kt
 fr/hexoria/volt/ev/search/OnlineSearchTest.kt
-fr/hexoria/volt/ev/search/StableResultsTest.kt
+fr/hexoria/volt/ev/search/OnlineSearchConsentTest.kt
 fr/hexoria/volt/ev/telemetry/ConsentLevelsTest.kt
+fr/hexoria/volt/ev/telemetry/CrashReportSenderTest.kt
 fr/hexoria/volt/ev/telemetry/CrashReportsAndJournalTest.kt
 fr/hexoria/volt/ev/telemetry/CrashSendOutcomeTest.kt
 fr/hexoria/volt/ev/telemetry/EnergyTripTelemetryTest.kt
 fr/hexoria/volt/ev/telemetry/PersistentQueueTest.kt
+fr/hexoria/volt/ev/telemetry/TelemetryServerTest.kt
 fr/hexoria/volt/ev/telemetry/TelemetryUploaderTest.kt
+fr/hexoria/volt/ev/telemetry/TesterFailuresServerTest.kt
 fr/hexoria/volt/ev/telemetry/VoltTelemetryTest.kt
 fr/hexoria/volt/ev/testers/TesterServerTest.kt
 fr/hexoria/volt/ev/traffic/Datex2ParserTest.kt
@@ -31,6 +36,7 @@ fr/hexoria/volt/ev/traffic/TrafficEngineTest.kt
 fr/hexoria/volt/ev/traffic/FakeRoadGraph.kt
 fr/hexoria/volt/ev/traffic/TrafficAlongRouteTest.kt
 fr/hexoria/volt/ev/traffic/TrafficRoutingGateTest.kt
+fr/hexoria/volt/ev/trip/PlannedDepartureTest.kt
 fr/hexoria/volt/ev/ui/HumanTimeTest.kt
 fr/hexoria/volt/ev/update/**
 fr/hexoria/volt/ev/update/UpdateCheckTest.kt
@@ -38,3 +44,11 @@ fr/hexoria/volt/ev/update/UpdateInviteTest.kt
 fr/hexoria/volt/ev/voice/VoiceTest.kt
 fr/hexoria/volt/ev/voice/natural/NaturalGeneratorTest.kt
 fr/hexoria/volt/ev/voice/natural/UnigramTokenizerTest.kt
+fr/hexoria/volt/ev/search/StreetOrTownTest.kt
+fr/hexoria/volt/ev/routing/AvoidAreasFileTest.kt
+fr/hexoria/volt/ev/tables/TableUpdateTest.kt
+fr/hexoria/volt/ev/tables/PublishedTablesTest.kt
+fr/hexoria/volt/ev/smart/SmartCorpusBuilder.kt # a tool: reads the toll grid and the dumps of the routing bench
+fr/hexoria/volt/ev/smart/SmartBenchmarkTest.kt # writes the tables of BENCHMARK_PLANIFICATEUR.md
+fr/hexoria/volt/ev/smart/SmartReportTest.kt # the same
+fr/hexoria/volt/ev/smart/SmartCampaignTest.kt # 440 plans: 30 s on the JVM, more than 7 min in a native debug build

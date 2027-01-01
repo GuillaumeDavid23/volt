@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 6.2 : textes courts des réglages, à la place de ceux d’Organic Maps. -->
+<resources>
+  <string name="volt_set_dark_guidance">Carte sombre la nuit pendant le guidage</string>
+  <string name="volt_set_screen_on">Écran toujours allumé</string>
+  <string name="volt_set_screen_on_note">Tant que la carte est affichée</string>
+  <string name="volt_set_power">Économiser la batterie du téléphone</string>
+  <string name="volt_set_power_note">Allège l’affichage de la carte</string>
+  <string name="volt_set_lock_screen">Guidage sur l’écran verrouillé</string>
+  <string name="volt_set_lock_screen_note">Suivez le trajet sans déverrouiller le téléphone</string>
+  <string name="volt_set_storage_note">Mémoire du téléphone ou carte SD</string>
+  <string name="volt_set_light_dark">Jour ou nuit</string>
+  <string name="volt_set_latin">Noms étrangers en alphabet latin</string>
+  <string name="volt_set_place_names">Noms de vos lieux sur la carte</string>
+  <string name="volt_set_place_names_note">Avec beaucoup de lieux, la carte peut ralentir</string>
+  <string name="volt_set_backup">Sauvegarde de vos lieux</string>
+  <string name="volt_set_backup_note">Vos lieux enregistrés suivent la sauvegarde Android du téléphone, si elle est activée</string>
+  <string name="volt_set_location_note">Trouve votre position plus vite avec le Wi-Fi et le réseau mobile</string>
+  <string name="volt_set_note_images">Images de vos notes hors Wi-Fi</string>
+  <string name="volt_set_note_images_note">Ne change rien aux cartes, à la recherche ni à la météo</string>
+  <string name="volt_set_stops">Étapes</string>
+  <string name="volt_note_hint">Vos remarques</string>
+  <string name="volt_form_advanced">Réglages avancés</string>
+</resources>

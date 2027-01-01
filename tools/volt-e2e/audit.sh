@@ -16,7 +16,7 @@ echo "== Startup: $COLD_RUNS cold starts"
 printf 'run\tTotalTime_ms\n' > "$VOLT_OUT/startup.tsv"
 for i in $(seq 1 "$COLD_RUNS"); do
   adb shell am force-stop "$VOLT_PKG"; sleep 2
-  t=$(adb shell am start -W -n "$VOLT_PKG/$VOLT_LAUNCHER" | tr -d '\r' | sed -n 's/^TotalTime: //p')
+  t=$(adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$VOLT_PKG/$VOLT_LAUNCHER" | tr -d '\r' | sed -n 's/^TotalTime: //p')
   printf '%s\t%s\n' "$i" "$t" >> "$VOLT_OUT/startup.tsv"
   sleep 8
 done

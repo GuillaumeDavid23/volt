@@ -53,6 +53,7 @@ object VoltLiveData {
     private const val FUEL_EVERY_MS = 60 * 60 * 1000L
     private const val FUEL_RETRY_MS = 5 * 60 * 1000L
     private const val KEY_FUEL_CHECKED = "volt_live_fuel_checked_ms"
+    private const val KEY_TRAFFIC_VALID_UNTIL = "volt_live_traffic_valid_until_s"
     private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
         Thread(r, "volt-live-data").apply { isDaemon = true }
     }
@@ -67,7 +68,8 @@ object VoltLiveData {
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
         val now = System.currentTimeMillis()
         if (now - prefs.getLong(KEY_FUEL_CHECKED, 0L) < FUEL_EVERY_MS) return
-        prefs.edit { putLong(KEY_FUEL_CHECKED, now) }
+        // Marked as a failure until it ends: an app killed meanwhile tries again in minutes, not in an hour.
+        prefs.edit { putLong(KEY_FUEL_CHECKED, now - FUEL_EVERY_MS + FUEL_RETRY_MS) }
         worker.execute {
             val prices = refresh(app, Feed.FUEL)
             // OpenStreetMap brands (weekly on the server, unchanged most hours): prices still work without them,
@@ -75,7 +77,7 @@ object VoltLiveData {
             val brands = if (prices !is Outcome.Failed) refresh(app, Feed.FUEL_BRANDS) else null
             val outcome = if (prices is Outcome.Unchanged && brands is Outcome.Updated) brands else prices
             // No network when the app started: not an hour without prices.
-            if (outcome is Outcome.Failed) prefs.edit { putLong(KEY_FUEL_CHECKED, now - FUEL_EVERY_MS + FUEL_RETRY_MS) }
+            if (outcome !is Outcome.Failed) prefs.edit { putLong(KEY_FUEL_CHECKED, now) }
             done(outcome)
         }
     }
@@ -94,9 +96,7 @@ object VoltLiveData {
             val code = c.responseCode
             if (code == HttpURLConnection.HTTP_NOT_MODIFIED) {
                 c.disconnect()
-                if (forgetIfMissing(app, feed)) return refresh(app, feed)
-                if (feed == Feed.TRAFFIC && traffic == null) loadTraffic(app, null)
-                return Outcome.Unchanged
+                return if (forgetIfMissing(app, feed)) refresh(app, feed) else unchanged(app, feed)
             }
             if (code != HttpURLConnection.HTTP_OK) throw IOException("HTTP $code")
             val etag = c.getHeaderField("ETag")
@@ -109,8 +109,11 @@ object VoltLiveData {
                 download(app, feed, index.getString("file"), sha, auth)
                 Outcome.Updated(sha)
             }
-            if (feed == Feed.TRAFFIC) loadTraffic(app, index.optLong("valid_until_s"))
+            val validUntilS = index.optLong("valid_until_s")
+            if (feed == Feed.TRAFFIC) loadTraffic(app, validUntilS)
             prefs.edit {
+                // A 304 after a restart keeps the validity the index gave, not the file's production time.
+                if (feed == Feed.TRAFFIC) putLong(KEY_TRAFFIC_VALID_UNTIL, validUntilS)
                 putString(feed.shaKey, sha)
                 if (etag != null) putString(feed.etagKey, etag) else remove(feed.etagKey)
             }
@@ -118,6 +121,15 @@ object VoltLiveData {
         } catch (e: Exception) {
             Outcome.Failed(e.javaClass.simpleName)
         }
+    }
+
+    /** 304: the copy on the phone is current; traffic read again after a restart, with the validity of its index. */
+    private fun unchanged(context: Context, feed: Feed): Outcome {
+        if (feed == Feed.TRAFFIC && traffic == null) {
+            val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+            loadTraffic(context, prefs.getLong(KEY_TRAFFIC_VALID_UNTIL, 0L).takeIf { it > 0 })
+        }
+        return Outcome.Unchanged
     }
 
     /** Same index, but the file behind it is gone or unreadable: true once forgotten, to ask again unconditionally. */
@@ -181,7 +193,7 @@ object VoltLiveData {
         }
     }
 
-    /** [validUntilS] null keeps the last known validity (304 after a restart: the file is then shown as stale). */
+    /** [validUntilS] null keeps the last known validity, else the file's production time (shown as stale). */
     private fun loadTraffic(context: Context, validUntilS: Long?) {
         val f = trafficFile(context)
         if (!f.isFile) return
@@ -210,6 +222,7 @@ object VoltLiveData {
         PreferenceManager.getDefaultSharedPreferences(context).edit {
             remove(Feed.TRAFFIC.etagKey)
             remove(Feed.TRAFFIC.shaKey)
+            remove(KEY_TRAFFIC_VALID_UNTIL)
         }
     }
 }

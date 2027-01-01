@@ -76,6 +76,15 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(recs["l"]["points"], "50.10000,1.80000|50.20000,1.90000")
 
 
+    def test_linear_points_go_from_then_to(self):
+        loc = ('<ns2:tpegLinearLocation><ns2:to><ns2:pointCoordinates><ns2:latitude>50.2</ns2:latitude>'
+               '<ns2:longitude>1.9</ns2:longitude></ns2:pointCoordinates></ns2:to><ns2:from><ns2:pointCoordinates>'
+               '<ns2:latitude>50.1</ns2:latitude><ns2:longitude>1.8</ns2:longitude></ns2:pointCoordinates></ns2:from>'
+               '</ns2:tpegLinearLocation>')
+        recs, _ = tr.parse(doc([rec("l", points=()).replace("<ns2:linearElement>", loc + "<ns2:linearElement>")]),
+                           "bf-b", NOW)
+        self.assertEqual(recs["l"]["points"], "50.10000,1.80000|50.20000,1.90000")
+
 class MergeTest(unittest.TestCase):
     def test_highest_version_then_restricted_feed_wins(self):
         a = tr.parse(doc([rec("r", version="2")]), "dir-open", NOW)[0]

@@ -548,4 +548,66 @@ UNIT_CLASS_TEST(TrailDifficultyFixture, RequiredExpertTrailFailsWithAvoidanceOn)
   TEST_EQUAL(calculate(after), RouterResultCode::StartPointNotFound, ());
   TEST(after.m_routes.empty(), ());
 }
+UNIT_CLASS_TEST(RoutingPreferenceFixture, Routing_TripLooksForItsVariantsUntilItsFirstRoute)
+{
+  auto const variants = [](IndexRouter & router, uint64_t tripId)
+  {
+    TEST(router.HasDeferredAlternatives(), ("The app would wait for the other routes for ever."));
+    RoutesResult found("", 0);
+    TEST_EQUAL(router.CalculateAlternatives({}, found), RouterResultCode::NoError, ());
+    TEST_EQUAL(found.m_routesId, tripId, ("Not the trip of the route on screen."));
+    TEST(!found.m_routes.empty(), ());
+  };
+
+  // The app asks again before the first route is found.
+  {
+    auto router = Router(VehicleType::Car);
+    router->SetDeferAlternatives(true);
+    RouterDelegate superseded;
+    superseded.Cancel();
+    RoutesResult lost("", 1);
+    TEST_EQUAL(Calculate(*router, lost, superseded, false, true), RouterResultCode::Cancelled, ());
+    TEST(!router->HasDeferredAlternatives(), ());
+
+    RoutesResult shown("", 2);
+    TEST_EQUAL(Calculate(*router, shown, {}, false, true), RouterResultCode::NoError, ());
+    variants(*router, shown.m_voltTripId);
+
+    // Known from now on: not looked for again.
+    RoutesResult again("", 3);
+    TEST_EQUAL(Calculate(*router, again, {}, false, true), RouterResultCode::NoError, ());
+    TEST_EQUAL(again.m_voltTripId, shown.m_voltTripId, ());
+    TEST(!router->HasDeferredAlternatives(), ());
+  }
+
+  // Its first route goes through a stop, which is then taken off.
+  {
+    auto router = Router(VehicleType::Car);
+    router->SetDeferAlternatives(true);
+    auto const from = mercator::FromLatLon(1, 1.01);
+    auto const to = mercator::FromLatLon(1, 1.49);
+    RoutesResult stop("", 1);
+    TEST_EQUAL(router->CalculateRoute(Checkpoints(CheckpointsGeometry{from, mercator::FromLatLon(1.0001, 1.0105), to}),
+                                      {}, false, true, {}, stop),
+               RouterResultCode::NoError, ());
+    TEST(!router->HasDeferredAlternatives(), ());
+    RoutesResult direct("", 2);
+    TEST_EQUAL(router->CalculateRoute(Checkpoints(from, to), {}, false, true, {}, direct), RouterResultCode::NoError,
+               ());
+    variants(*router, direct.m_voltTripId);
+  }
+
+  // Started before they were found, then planned again.
+  {
+    auto router = Router(VehicleType::Car);
+    router->SetDeferAlternatives(true);
+    RoutesResult planned("", 1), guided("", 2), kept("", 3);
+    TEST_EQUAL(Calculate(*router, planned, {}, false, true), RouterResultCode::NoError, ());
+    TEST_EQUAL(Calculate(*router, guided, {}, false, false), RouterResultCode::NoError, ());
+    TEST(!router->HasDeferredAlternatives(), ());
+    TEST_EQUAL(Calculate(*router, kept, {}, false, true), RouterResultCode::NoError, ());
+    variants(*router, kept.m_voltTripId);
+  }
+}
+
 }  // namespace routing_preference_tests

@@ -67,7 +67,7 @@ after=$(as_app "ls -l files shared_prefs databases 2>/dev/null" | md5sum)
 [ "$before" = "$after" ] || log "NOTE file listing changed between B and F (the app ran in between)"
 refused A-orig-K0 "old key only, lower versionCode, after the strict lineage"
 refused E-K0-vc+1 "old key only, same versionCode as F, after the strict lineage"
-adb shell am start -n "$VOLT_PKG/$VOLT_LAUNCHER" >/dev/null 2>&1; sleep 15
+adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$VOLT_PKG/$VOLT_LAUNCHER" >/dev/null 2>&1; sleep 15
 [ -n "$(adb shell pidof "$VOLT_PKG" | tr -d '\r')" ] && log "PASS F starts" || fail "F does not stay alive"
 adb exec-out screencap -p > "$VOLT_OUT/F-started.png" 2>/dev/null || true
 

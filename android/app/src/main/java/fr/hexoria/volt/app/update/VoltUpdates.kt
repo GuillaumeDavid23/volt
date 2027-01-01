@@ -13,12 +13,14 @@ import android.os.StatFs
 import android.util.Base64
 import androidx.core.app.NotificationCompat
 import androidx.core.content.pm.PackageInfoCompat
+import androidx.lifecycle.LiveData
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
@@ -46,6 +48,7 @@ import fr.hexoria.volt.ev.update.UpdateManifest
 import fr.hexoria.volt.ev.update.UpdateRelease
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.io.RandomAccessFile
 import java.net.HttpURLConnection
 import java.net.URL
@@ -167,7 +170,8 @@ object VoltUpdates {
     /** Downloads [release] into the private files with resume, then checks it. Returns the file or null. */
     fun download(context: Context, release: UpdateRelease, stopped: () -> Boolean): File? {
         val p = prefs(context)
-        val dir = File(context.filesDir, "updates").apply { mkdirs() }
+        p.lastError = null
+        val dir = dir(context).apply { mkdirs() }
         if (!DownloadedApkCheck.hasRoomFor(release, StatFs(dir.path).availableBytes)) {
             p.lastError = ERROR_SPACE
             return null
@@ -188,6 +192,23 @@ object VoltUpdates {
         p.readyFile = done.path
         p.lastError = null
         return done
+    }
+
+    private fun dir(context: Context) = File(context.filesDir, "updates")
+
+    /** The files of the version in use and of older ones: each weighs as much as the app. */
+    internal fun dropInstalled(context: Context) {
+        val installed = installedVersionCode(context)
+        dir(context).listFiles().orEmpty()
+            .filter { (it.name.substringBefore('.').toLongOrNull() ?: 0L) <= installed }
+            .forEach { it.delete() }
+    }
+
+    /** What the download is doing, for the settings screen; null when WorkManager is not ready. */
+    fun downloads(context: Context): LiveData<List<WorkInfo>>? = try {
+        WorkManager.getInstance(context).getWorkInfosForUniqueWorkLiveData(DOWNLOAD_WORK)
+    } catch (@Suppress("SwallowedException") e: IllegalStateException) {
+        null
     }
 
     fun verify(context: Context, file: File, release: UpdateRelease): ApkProblem? {
@@ -280,12 +301,15 @@ object VoltUpdates {
     const val ERROR_ACCESS = "access"
     const val ERROR_SERVER = "server"
     const val ERROR_SPACE = "space"
+    const val ERROR_SIZE = "apk_size"
     const val ERROR_NETWORK = "network"
+    private const val MAX_RETRIES = 10
     private const val BUFFER = 64 * 1024
 
     class CheckWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
         override fun doWork(): Result {
             if (!allowed) return Result.success()
+            dropInstalled(applicationContext)
             val p = prefs(applicationContext)
             val known = p.offeredVersionCode
             val d = check(applicationContext)
@@ -304,7 +328,9 @@ object VoltUpdates {
             val release = prefs(applicationContext).offered() ?: return Result.success()
             val file = download(applicationContext, release) { isStopped }
             if (file == null) {
-                if (isStopped) return Result.retry()
+                val away = prefs(applicationContext).lastError in setOf(ERROR_NETWORK, ERROR_SERVER)
+                // Goes on from what was received, once the network is back.
+                if (isStopped || (away && runAttemptCount < MAX_RETRIES)) return Result.retry()
                 VoltTelemetry.emit(
                     TelemetryTypes.DOWNLOAD_ERROR,
                     mapOf("kind" to "update", "reason" to prefs(applicationContext).lastError),
@@ -427,11 +453,14 @@ internal object ReleaseCodec {
 internal object UpdateServer {
     private const val TIMEOUT_MS = 20_000
 
+    /** Replaced in tests. */
+    internal var connection: (String) -> HttpURLConnection = { URL(it).openConnection() as HttpURLConnection }
+
     class Reply(val code: Int, val bytes: ByteArray)
 
     private fun open(p: UpdatePrefs, url: String): HttpURLConnection {
         require(url.startsWith("https://volt.hexoria.fr/")) { "update url outside volt.hexoria.fr" }
-        return (URL(url).openConnection() as HttpURLConnection).apply {
+        return connection(url).apply {
             connectTimeout = TIMEOUT_MS
             readTimeout = TIMEOUT_MS
             instanceFollowRedirects = false
@@ -459,6 +488,8 @@ internal object UpdateServer {
     /** Resumes [part] with HTTP Range. Returns true once the file has the announced size. */
     fun download(p: UpdatePrefs, release: UpdateRelease, part: File, stopped: () -> Boolean): Boolean {
         if (part.length() > release.size) part.delete()
+        // Cut between the last byte and the checks: the server has nothing more to send.
+        if (part.length() == release.size) return true
         return try {
             val c = open(p, release.url)
             if (part.length() > 0) c.setRequestProperty("Range", "bytes=${part.length()}-")
@@ -476,25 +507,29 @@ internal object UpdateServer {
                         }
                     return false
                 }
-                RandomAccessFile(part, "rw").use { out ->
-                    out.seek(out.length())
-                    c.inputStream.use { input ->
-                        val buf = ByteArray(64 * 1024)
-                        while (!stopped()) {
-                            val n = input.read(buf)
-                            if (n < 0) break
-                            out.write(buf, 0, n)
-                            if (out.length() > release.size) return false
-                        }
-                    }
-                }
+                c.inputStream.use { receive(it, part, release.size, stopped) }
             } finally {
                 c.disconnect()
             }
-            part.length() == release.size
+            val left = release.size - part.length()
+            if (left > 0 && !stopped()) p.lastError = VoltUpdates.ERROR_NETWORK
+            if (left < 0) p.lastError = VoltUpdates.ERROR_SIZE
+            left == 0L
         } catch (@Suppress("SwallowedException") e: IOException) {
             p.lastError = VoltUpdates.ERROR_NETWORK
             false
         }
     }
+
+    /** Adds to [part] what comes, and stops once it is larger than [size]. */
+    private fun receive(input: InputStream, part: File, size: Long, stopped: () -> Boolean) =
+        RandomAccessFile(part, "rw").use { out ->
+            out.seek(out.length())
+            val buf = ByteArray(64 * 1024)
+            while (!stopped() && out.length() <= size) {
+                val n = input.read(buf)
+                if (n < 0) break
+                out.write(buf, 0, n)
+            }
+        }
 }

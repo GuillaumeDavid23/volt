@@ -6,6 +6,7 @@
 # the times depend on the machine).
 set -uo pipefail
 . "$(dirname "$0")/env.sh"
+DIR=$(cd "$(dirname "$0")" && pwd)
 RUNS=3
 [ "${1:-}" = --runs ] && RUNS="$2"
 mkdir -p "$VOLT_OUT"
@@ -33,18 +34,16 @@ for r in "${ROUTES[@]}"; do
     adb logcat -c
     adb shell am start -a android.intent.action.VIEW \
       -d "'om://route?sll=$from&saddr=A&dll=$to&daddr=B&type=vehicle'" > /dev/null
-    line=""
     for _ in $(seq 1 200); do   # 60 s at most
-      line=$(adb logcat -d -s OMcore:I | grep -m1 -E "LogCode\(\): Route (found|has warnings)|LogCode\(\): .*(error|NoRoute|not found)" || true)
+      line=$(adb logcat -d -s OMcore:I | python3 "$DIR/route_log.py" "$from" "$to") && break
       [ -n "$line" ] && break
       sleep 0.3
     done
-    if ! grep -q "Route found\|Route has warnings" <<< "$line"; then
+    if ! [[ $line =~ ^[0-9.]+\ [0-9]+\ [0-9]+$ ]]; then
       echo "FAIL $name run $run: ${line:-no route after 60 s}" | tee -a "$VOLT_OUT/summary.txt"; fail=1; continue
     fi
-    sec=$(sed -n 's/.*elapsed seconds: *\([0-9.]*\).*/\1/p' <<< "$line")
-    len=$(adb logcat -d -s OMcore:I | sed -n 's/.*Route length: \([0-9.]*\) meters. ETA: \([0-9.]*\) seconds.*/\1 \2/p' | head -1)
-    printf '%s\t%s\t%s\t%s\t%.0f\t%.0f\n' "$name" "$kind" "$run" "$(ms "$sec")" ${len:-0 0} >> "$OUT"
+    read -r sec len eta <<< "$line"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$kind" "$run" "$(ms "$sec")" "$len" "$eta" >> "$OUT"
   done
 done
 adb shell input keyevent KEYCODE_BACK
@@ -71,24 +70,26 @@ for name in dict.fromkeys(r["route"] for r in rows):
 EOF
 # Reroute: navigation Amiens - Abbeville, then the GPS drives 3 km off the route to the south-east.
 # The core must compute a new route starting from the detour (latitude below 49.889).
-DIR=$(cd "$(dirname "$0")" && pwd)
+new_route() { adb logcat -d -s OMcore:I | grep -m1 -E "CalculateRoute\(\): Calculating.*Checkpoints\(ms::LatLon\(49\.(8[0-8])" || true; }
 MAESTRO=(maestro)
 [ -n "${ANDROID_SERIAL:-}" ] && MAESTRO+=(--device "$ANDROID_SERIAL")
 if [ "${VOLT_SKIP_REROUTE:-0}" != 1 ]; then
   "$DIR/gps.sh" start 49.8941 2.2957
   if timeout --kill-after=15 300 "${MAESTRO[@]}" test --test-output-dir "$VOLT_OUT/maestro-reroute" "$DIR/flows/nav-start.yaml" > "$VOLT_OUT/reroute.log" 2>&1; then
+    "$DIR/guidance_look.sh" || fail=1
     adb logcat -c
     # One fix a second, 40 m apart (about 140 km/h): the core needs more than 10 fixes moving away from
     # the route before it rebuilds (routing_session.cpp, kOnRouteMissedCount).
+    rebuilt=""
     for i in $(seq 1 40); do
       "$DIR/gps.sh" set "$(awk -v i="$i" 'BEGIN { printf "%.5f %.5f", 49.8941 - i * 0.00029, 2.2957 + i * 0.00024 }')"
       sleep 1
+      rebuilt=$(new_route); [ -n "$rebuilt" ] && break
     done
-    rebuilt=""
     for _ in $(seq 1 60); do
-      rebuilt=$(adb logcat -d -s OMcore:I | grep -m1 -E "CalculateRoute\(\): Calculating.*Checkpoints\(ms::LatLon\(49\.(8[0-8])" || true)
       [ -n "$rebuilt" ] && break
       sleep 0.5
+      rebuilt=$(new_route)
     done
     if [ -n "$rebuilt" ]; then
       echo "PASS reroute: new route from the detour ($(sed -n 's/.*Checkpoints(ms::LatLon(\([^)]*\)).*/\1/p' <<< "$rebuilt"))" | tee -a "$VOLT_OUT/summary.txt"

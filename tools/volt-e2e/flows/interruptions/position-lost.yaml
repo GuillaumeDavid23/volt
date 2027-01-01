@@ -1,0 +1,11 @@
+# interruptions.sh has just cut the GPS: the guidance must say so instead of keeping its last figures as current.
+appId: fr.hexoria.volt.debug
+name: Guidance says that the position is lost
+tags: [reroute]
+---
+- extendedWaitUntil:
+    visible: Position lost
+    timeout: 90000
+- assertVisible:
+    id: nav_bottom_frame
+- takeScreenshot: position-lost

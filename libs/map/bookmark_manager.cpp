@@ -151,7 +151,7 @@ std::string BuildIndexFile(std::vector<std::string> const & filesForIndex)
       "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
       "<kml xmlns=\"http://earth.google.com/kml/2.0\">\n"
       "<Document>\n"
-      "<name>Organic Maps Bookmarks and Tracks</name>\n";
+      "<name>VoltNav Bookmarks and Tracks</name>\n";
   for (auto const & fileName : filesForIndex)
   {
     content.append("<NetworkLink><name>");
@@ -169,7 +169,7 @@ std::string BuildIndexFile(std::vector<std::string> const & filesForIndex)
 
 BookmarkManager::SharingResult ExportMultipleFiles(BookmarkManager::KMLDataCollectionPtr collection)
 {
-  auto const kmzFileName = "OrganicMapsBackup_" + std::to_string(base::GenerateYYMMDD(time(nullptr)));
+  auto const kmzFileName = "VoltNavBackup_" + std::to_string(base::GenerateYYMMDD(time(nullptr)));
   auto kmzFilePath = base::JoinPath(GetPlatform().TmpDir(), kmzFileName + std::string{kKmzExtension});
   auto const filesDir = "files/";
   kml::GroupIdCollection categoriesIds;
@@ -2722,6 +2722,10 @@ UserMark const * BookmarkManager::FindNearestUserMark(TTouchRectHolder const & h
     finder(pair.first);
 
   if (finder.GetFoundMark() != nullptr)
+    return finder.GetFoundMark();
+
+  // Volt: the chargers of the app, which replace those of the map.
+  if (finder(UserMark::Type::VOLT_CHARGER))
     return finder.GetFoundMark();
 
   // Look for the closest TRACK_INFO or TRACK_SELECTION mark.

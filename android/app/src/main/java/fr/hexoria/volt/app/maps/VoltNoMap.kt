@@ -20,6 +20,10 @@ object VoltNoMap {
         MapManager.nativeFindCountries(lats, lons)
     }
 
+    /** A region of the maps, downloaded or not, covers this place. */
+    fun covers(lat: Double, lon: Double): Boolean =
+        regions(doubleArrayOf(lat), doubleArrayOf(lon)).firstOrNull().orEmpty().isNotEmpty()
+
     /** Title and message naming the point without a map; null for any other failure. */
     @JvmStatic
     fun message(context: Context, resultCode: Int): Pair<String, String>? {

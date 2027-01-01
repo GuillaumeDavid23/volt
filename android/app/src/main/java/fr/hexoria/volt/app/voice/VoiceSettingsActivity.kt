@@ -91,9 +91,11 @@ class VoiceSettingsFragment : Fragment() {
         install = view.findViewById(R.id.volt_voice_install)
         installButtons = view.findViewById(R.id.volt_voice_install_buttons)
 
-        view.findViewById<SwitchCompat>(R.id.volt_voice_in_navigation).apply {
-            isChecked = choice.inNavigation
-            setOnCheckedChangeListener { _, on -> update(choice.copy(inNavigation = on)) }
+        val inNavigation = view.findViewById<SwitchCompat>(R.id.volt_voice_in_navigation)
+        inNavigation.isChecked = choice.inNavigation
+        inNavigation.setOnCheckedChangeListener { _, on ->
+            update(choice.copy(inNavigation = on))
+            naturalCard?.refresh()
         }
         modes.check(modeId(choice.mode))
         modes.setOnCheckedChangeListener(modeListener)
@@ -110,6 +112,7 @@ class VoiceSettingsFragment : Fragment() {
         naturalCard = NaturalVoiceCard(this, view) {
             // The VoltNav Natural switch saved another navigation voice: reload it.
             choice = VoltNavVoice.load(ctx)
+            inNavigation.isChecked = choice.inNavigation
             modes.setOnCheckedChangeListener(null)
             modes.check(modeId(choice.mode))
             modes.setOnCheckedChangeListener(modeListener)

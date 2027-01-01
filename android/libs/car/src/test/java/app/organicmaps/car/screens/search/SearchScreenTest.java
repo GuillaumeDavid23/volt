@@ -15,6 +15,7 @@ import androidx.car.app.testing.ScreenController;
 import androidx.car.app.testing.TestCarContext;
 import androidx.car.app.versioning.CarAppApiLevels;
 import androidx.lifecycle.Lifecycle;
+import app.organicmaps.car.R;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.renderer.Renderer;
@@ -23,6 +24,8 @@ import app.organicmaps.sdk.search.SearchEngine;
 import app.organicmaps.sdk.search.SearchRecents;
 import app.organicmaps.sdk.search.SearchResult;
 import app.organicmaps.sdk.util.log.Logger;
+import fr.hexoria.volt.ev.places.PlaceShortcut;
+import fr.hexoria.volt.ev.places.PlaceShortcutProvider;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -53,11 +56,16 @@ public class SearchScreenTest
   private SearchScreen mScreen;
   private ScreenController mController;
 
-  @Before
-  public void openSearch()
+  public static void resetEngine()
   {
     sSearches.clear();
     sStarts = true;
+  }
+
+  @Before
+  public void openSearch()
+  {
+    resetEngine();
     mLogger = mockStatic(Logger.class);
     open("");
   }
@@ -161,6 +169,18 @@ public class SearchScreenTest
     assertEquals("Emmène-moi à Chartres", template().getInitialSearchText());
   }
 
+  @Test
+  public void theWayHomeComesFirstAndNeedsNoAddress()
+  {
+    PlaceShortcutProvider.setSource(kind -> new PlaceShortcut(kind, "Rue de la Paix", 48, 2));
+    mScreen.onSearchSubmitted("Emmène-moi à la maison");
+    answer("La maison du café");
+    final String home = RuntimeEnvironment.getApplication().getString(R.string.volt_car_place_home);
+    assertEquals(home, firstRow());
+    assertEquals(2, template().getItemList().getItems().size());
+    PlaceShortcutProvider.setSource(null);
+  }
+
   /// One microphone only: the one of Android Auto.
   @Test
   public void theSearchHasNoMicrophoneOfItsOwn()
@@ -253,6 +273,12 @@ public class SearchScreenTest
     assertEquals("Chartres", firstRow());
   }
 
+  /// Of the last search, for the tests of whole trips.
+  public static long timestamp()
+  {
+    return sTimestamp;
+  }
+
   private SearchTemplate template()
   {
     return (SearchTemplate) mScreen.onGetTemplate();
@@ -274,7 +300,7 @@ public class SearchScreenTest
   }
 
   /// A suggestion row: a place row needs the native formatting.
-  private static SearchResult result(String name)
+  public static SearchResult result(String name)
   {
     return new SearchResult(name, name, 0, 0, new int[] {}, new int[] {});
   }

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_live_refresh">Actualiser l\'état des bornes</string>
+  <string name="volt_live_none_fast">aucune prise rapide signalée libre sur %1$d</string>
+  <string name="volt_live_none">aucune prise signalée libre sur %1$d</string>
+  <string name="volt_live_out">signalée hors service</string>
+  <string name="volt_live_changed">%1$s · dernier changement %2$s</string>
+  <string name="volt_live_ages">%1$s · dernier changement %2$s · réseau actualisé %3$s</string>
+  <plurals name="volt_live_free_fast">
+    <item quantity="one">%1$d prise rapide signalée libre sur %2$d</item>
+    <item quantity="many">%1$d prises rapides signalées libres sur %2$d</item>
+    <item quantity="other">%1$d prises rapides signalées libres sur %2$d</item>
+  </plurals>
+  <plurals name="volt_live_free">
+    <item quantity="one">%1$d prise signalée libre sur %2$d</item>
+    <item quantity="many">%1$d prises signalées libres sur %2$d</item>
+    <item quantity="other">%1$d prises signalées libres sur %2$d</item>
+  </plurals>
+</resources>

@@ -13,6 +13,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.ViewCompat;
 import androidx.lifecycle.ViewModelProvider;
 import app.organicmaps.MwmApplication;
@@ -36,6 +37,9 @@ import app.organicmaps.util.WindowInsetUtils;
 import app.organicmaps.util.WindowInsetUtils.BaselinePaddingInsetsListener;
 import app.organicmaps.widget.menu.NavMenu;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import fr.hexoria.volt.app.VoltGuidanceSignal;
+import fr.hexoria.volt.app.VoltJunctionOverlay;
+import fr.hexoria.volt.ev.nav.GuidanceSignal;
 
 public class NavigationController implements TrafficManager.TrafficCallback, NavMenu.NavMenuListener
 {
@@ -68,6 +72,10 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
   private final View mNextTurnContainer;
 
   private final NavMenu mNavMenu;
+  // Volt: the road ahead at the forks of fast roads.
+  @NonNull
+  private final VoltJunctionOverlay mJunctionView;
+  private boolean mRestoreExpanded;
   View.OnClickListener mOnSettingsClickListener;
   View.OnClickListener mOnVoiceSettingsClickListener;
 
@@ -99,10 +107,14 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     mNextStreet = mStreetFrame.findViewById(R.id.street);
 
     mLanesView = mTopFrame.findViewById(R.id.lanes);
+    mJunctionView = mFrame.findViewById(R.id.volt_junction_view);
 
     mSpeedView = mTopFrame.findViewById(R.id.nav_speed_limit);
     mSpeedController = new CombinedSpeedViewController(mSpeedView);
     updateCurrentSpeed();
+    VoltGuidanceSignal.observe(activity, this::onPositionLostOrBack);
+
+    mJunctionView.setNeighbors(mStreetFrame, mFrame.findViewById(R.id.nav_bottom_sheet));
 
     // Blank rectangle below the navbar that hides menu content behind it.
     final View navigationBarBackground = mFrame.findViewById(R.id.nav_bottom_sheet_nav_bar);
@@ -179,7 +191,9 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
           info.nextNextStreet, info.nextNextStreetRoadShields, mNextNextStreet.getTextSize()));
     }
 
-    mLanesView.setLanes(info.lanes);
+    final Location location = MwmApplication.from(mFrame.getContext()).getLocationHelper().getSavedLocation();
+    mJunctionView.update(info, location == null ? 0f : location.getSpeed());
+    mLanesView.setLanes(mJunctionView.showsLanes() ? null : info.lanes);
 
     updateSpeedLimit(info);
   }
@@ -189,6 +203,7 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     mNextTurnDistance.setText(Utils.formatDistance(mFrame.getContext(), info.distToTurn));
     mNextTurnImage.setImageResource(info.pedestrianDirection.getTurnRes());
     mManeuverText = null;
+    mJunctionView.update(null, 0f);
     UiUtils.hide(mNextNextTurnFrame);
   }
 
@@ -201,6 +216,15 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     if (info == null)
       return;
 
+    // Volt: no position, or off the route: said so, instead of the last figures or a « straight on » made up.
+    final GuidanceSignal signal = VoltGuidanceSignal.of(info);
+    mNextTurnImage.setAlpha(signal == GuidanceSignal.LIVE ? 1f : 0.4f);
+    if (signal != GuidanceSignal.LIVE)
+    {
+      showSignal(signal, info);
+      return;
+    }
+
     if (isPedestrian)
       updatePedestrian(info);
     else
@@ -208,6 +232,34 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
 
     updateStreetView(info);
     mNavMenu.update(info);
+  }
+
+  // Volt: the bottom panel keeps its last figures, dimmed: those of a route being replaced count from its start.
+  private void showSignal(@NonNull GuidanceSignal signal, @NonNull RoutingInfo info)
+  {
+    final String title = VoltGuidanceSignal.title(mFrame.getContext(), signal);
+    final String hint = VoltGuidanceSignal.hint(mFrame.getContext(), signal, info);
+    if (signal != GuidanceSignal.POSITION_LOST)
+      mNextTurnImage.setImageResource(R.drawable.ic_volt_route);
+    mNextTurnDistance.setText(title);
+    ((View) mNextTurnImage.getParent()).setContentDescription(title + ". " + hint);
+    UiUtils.setTextAndShow(mNextStreet, hint);
+    UiUtils.hide(mManeuverTextView, mNextNextTurnFrame);
+    mLanesView.setLanes(null);
+    mJunctionView.update(null, 0f);
+    mSpeedController.setSpeedLimit(null);
+    mSpeedController.setAlertForced(false);
+    if (signal == GuidanceSignal.POSITION_LOST)
+      UiUtils.hide(mSpeedView);
+    else
+      updateCurrentSpeed();
+    mNavMenu.showOutdated();
+  }
+
+  private void onPositionLostOrBack()
+  {
+    if (RoutingController.get().isNavigating() && UiUtils.isVisible(mFrame))
+      update(Framework.nativeGetRouteFollowingInfo());
   }
 
   private void updateStreetView(@NonNull RoutingInfo info)
@@ -227,15 +279,36 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     UiUtils.showIf(showManeuverText, mManeuverTextView);
     if (showManeuverText)
       mManeuverTextView.setText(mManeuverText);
-    final int margin = dimen(mFrame.getContext(), R.dimen.nav_frame_padding) + mStreetFrame.getHeight();
-    mMapButtonsViewModel.setTopButtonsMarginTop(margin);
+  }
+
+  /** VoltNav: the panel was open before the activity was recreated; {@link #show} may come before or after. */
+  public void restoreExpanded()
+  {
+    mRestoreExpanded = true;
+    if (UiUtils.isVisible(mFrame))
+      expandOnceLaidOut();
+  }
+
+  private void expandOnceLaidOut()
+  {
+    OneShotPreDrawListener.add(mFrame, () -> {
+      if (!mRestoreExpanded || !UiUtils.isVisible(mFrame))
+        return;
+      mRestoreExpanded = false;
+      mNavMenu.expandNavBottomSheet();
+    });
   }
 
   public void show(boolean show)
   {
+    if (!show && !RoutingController.get().isNavigating())
+      mRestoreExpanded = false;
     if (show && !UiUtils.isVisible(mFrame))
     {
-      collapseNavMenu();
+      if (mRestoreExpanded)
+        expandOnceLaidOut();
+      else
+        collapseNavMenu();
       updateSpeedLimitSignType();
       // Seed the panel from the already-built route so it isn't empty until the first GPS fix arrives.
       update(RoutingController.get().getCachedRoutingInfo());
@@ -247,6 +320,11 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
   public boolean isNavMenuCollapsed()
   {
     return mNavMenu.getBottomSheetState() == BottomSheetBehavior.STATE_COLLAPSED;
+  }
+
+  public boolean isNavMenuExpanded()
+  {
+    return mNavMenu.getBottomSheetState() == BottomSheetBehavior.STATE_EXPANDED;
   }
 
   public boolean isNavMenuHidden()

@@ -2,6 +2,7 @@ package app.organicmaps.sdk.routing;
 
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -28,6 +29,33 @@ public class RoutingControllerBuildStateTest
   public void needMoreMapsWithoutRouteIsBuildError() throws ReflectiveOperationException
   {
     assertEquals(RoutingController.BuildState.ERROR, onNeedMoreMaps(RoutingController.BuildState.BUILDING));
+  }
+
+  /** The search of the other routes goes on behind the route shown: each of its steps redrew the whole plan. */
+  @Test
+  public void progressIsToldUntilTheRouteIsBuilt() throws ReflectiveOperationException
+  {
+    final RoutingController controller = new RoutingController() {
+      @Override
+      public boolean isFollowingTrack()
+      {
+        return false;
+      }
+    };
+    final RoutingController.Container container = mock(RoutingController.Container.class);
+    controller.attach(container);
+    final Field state = RoutingController.class.getDeclaredField("mBuildState");
+    state.setAccessible(true);
+    final Field listener = RoutingController.class.getDeclaredField("mRoutingProgressListener");
+    listener.setAccessible(true);
+    final RoutingProgressListener progress = (RoutingProgressListener) listener.get(controller);
+
+    state.set(controller, RoutingController.BuildState.BUILDING);
+    progress.onRouteBuildingProgress(40);
+    state.set(controller, RoutingController.BuildState.BUILT);
+    progress.onRouteBuildingProgress(60);
+
+    verify(container, times(1)).updateBuildProgress(anyInt(), any());
   }
 
   @Test

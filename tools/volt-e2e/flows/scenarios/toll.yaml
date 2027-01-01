@@ -1,0 +1,52 @@
+# The routes towards DEST with their tolls: SAID is what one of them must say, a price or that it is not known. Never 0 €.
+# BACK=yes: the app was killed with the routes on the screen and brings them back by itself.
+appId: fr.hexoria.volt.debug
+name: Tolls of the routes proposed
+tags: [reroute]
+---
+- runFlow:
+    when:
+      true: ${BACK != 'yes'}
+    file: ../trip/routes.yaml
+- runFlow:
+    when:
+      true: ${BACK == 'yes'}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: volt_quick_skip
+          timeout: 45000
+          optional: true
+      - runFlow: ../sub/questions.yaml
+- extendedWaitUntil:
+    visible: ^(Comparer les|Compare the) [0-9]+ .*
+    timeout: 60000
+    optional: true
+- takeScreenshot: ${NAME + '-found'}
+- runFlow:
+    when:
+      visible: ^(Comparer les|Compare the) [0-9]+ .*
+    commands:
+      - tapOn: ^(Comparer les|Compare the) [0-9]+ .*
+      - waitForAnimationToEnd
+# The cards of the smart planner (6.3) say the total of each route: the tolls are in the details, looked at below.
+- runFlow:
+    when:
+      notVisible:
+        id: volt_smart_card_role
+    commands:
+      - extendedWaitUntil:
+          visible: ${SAID}
+          timeout: 60000
+# A trip with a charge brings back its own route only, without a comparison: the details are then the place to look.
+- runFlow:
+    when:
+      visible: ^(Itinéraires|Routes)(,.*)?$
+    file: toll-look.yaml
+- runFlow:
+    when:
+      visible: ^(Détails|Details)$
+    commands:
+      - tapOn: ^(Détails|Details)$
+      - waitForAnimationToEnd
+      - runFlow: toll-detail.yaml

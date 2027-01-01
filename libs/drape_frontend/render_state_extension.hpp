@@ -5,6 +5,7 @@
 #include "drape/pointers.hpp"
 #include "drape/render_state.hpp"
 
+#include <array>
 #include <cstdint>
 
 namespace df
@@ -35,6 +36,11 @@ enum class DepthLayer : uint8_t
   LayersCount
 };
 
+// The layers whose overlay handles go through the displacement (FrontendRenderer::BuildOverlayTree). A POI symbol of
+// another layer never becomes visible.
+inline constexpr std::array kOverlayTreeLayers = {DepthLayer::OverlayLayer, DepthLayer::RoutingBottomMarkLayer,
+                                                  DepthLayer::RoutingMarkLayer};
+
 /// @todo Replace with simple struct without polymorphism.
 class RenderStateExtension : public dp::BaseRenderStateExtension
 {
@@ -53,6 +59,8 @@ private:
 };
 
 extern DepthLayer GetDepthLayer(dp::RenderState const & state);
+/// @return true if the state uses no resource which is recreated on a map style switch (symbols, overlays).
+extern bool IsStyleSwitchSafe(dp::RenderState const & state);
 extern dp::RenderState CreateRenderState(gpu::Program program, DepthLayer depthLayer, bool animateBookmark = false);
 
 inline std::string DebugPrint(DepthLayer layer)

@@ -3,6 +3,7 @@
 
 # Windows batch files are checked out with CRLF line endings.
 *.bat    text eol=crlf
+*.cmd    text eol=crlf
 
 # Binary files are not normalized.
 *.bin     binary

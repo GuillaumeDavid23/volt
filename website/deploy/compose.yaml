@@ -14,6 +14,10 @@ services:
     mem_limit: 64m
     cpus: 0.5
     pids_limit: 64
+    # Bounded error log (nginx writes errors only): what the privacy policy promises, section 13.
+    logging:
+      driver: json-file
+      options: { max-size: 2m, max-file: "2" }
     # No published port: only Caddy reaches the site, over the shared Docker network.
     networks: [caddy]
     healthcheck:

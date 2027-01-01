@@ -11,12 +11,13 @@ namespace volt
 // VoltNav (FB-029): arrival at the final destination when the router's own end-of-route matching never fires.
 // Three outcomes are kept apart:
 // - Confirmed: the trajectory shows the destination was reached and passed (looking for a parking space off the
-//   route). Guidance ends.
-// - Probable: the car is stopped right at the end of the route, or parked close to it off the route. Guidance
-//   goes on; the app only offers, discreetly, to end it.
+//   route), or the car is parked at it: stopped beside its road, or longer than any red light. Or it is parked nearby
+//   and has not moved for minutes. Guidance ends.
+// - Probable: the car is stopped near the end of the route, or parked near it off the route. Guidance goes on; the
+//   app only offers, discreetly, to end it.
 // - Nothing: any other stop (red light, jam), even close to the destination.
-// A straight-line distance or a stop alone never ends guidance: a motorway, a parallel road, a bridge or a tunnel
-// can pass close to the destination long before the route reaches it, and a red light can stop the car nearby.
+// A straight-line distance alone never ends guidance: a motorway, a parallel road, a bridge or a tunnel can pass close
+// to the destination long before the route reaches it. Nor does a short stop on the road: a red light can be nearby.
 
 /// The route left to drive (from the last position matched on it) must be at most this long.
 double constexpr kArrivalApproachRouteM = 300.0;
@@ -42,6 +43,20 @@ double constexpr kArrivalPassedMarginM = 40.0;
 /// ...without driving faster than this (about 50 km/h), which rules out a through road.
 double constexpr kArrivalPassedMaxSpeedMpS = 14.0;
 
+/// Confirmed (parked at the destination): stopped this close to it, with at most this much route left...
+double constexpr kArrivalParkedRadiusM = 30.0;
+double constexpr kArrivalParkedRouteLeftM = 50.0;
+/// ...either this far from the road (more than its lanes and the GPS error of the fix)...
+double constexpr kArrivalBesideRoadM = 12.0;
+double constexpr kArrivalParkedBesideDwellSec = 20.0;
+/// ...or on it for longer than a red light lasts (their full cycle is at most 120 s in France).
+double constexpr kArrivalParkedOnRoadDwellSec = 130.0;
+
+/// Confirmed (parked nearby): in a car park or the next street, within kArrivalProbableRadiusM. Beside the road for
+/// longer than a red light, or on it for longer than a car waits there in a jam without moving.
+double constexpr kArrivalNearbyBesideDwellSec = 130.0;
+double constexpr kArrivalNearbyOnRoadDwellSec = 300.0;
+
 enum class ArrivalStatus
 {
   None,
@@ -61,6 +76,8 @@ struct ArrivalFix
   double m_timestampSec = 0.0;
   /// Route distance left from the last position matched on the route to its end.
   double m_remainingRouteM = 0.0;
+  /// Distance from the fix to the last position matched on the route.
+  double m_fromRouteM = 0.0;
   /// True when this fix was matched on the route.
   bool m_onRoute = false;
 };

@@ -136,6 +136,16 @@ using namespace routing;
   [self stop:YES];
 }
 
++ (void)prepareVoltRouteAgain
+{
+  MWMRoutePoint * here = [[MWMRoutePoint alloc] initWithLastLocationAndType:MWMRoutePointTypeStart intermediateIndex:0];
+  if (!here)
+    return;
+  [self stop:NO];
+  [[MWMMapViewControlsManager manager] onRoutePrepare];
+  [self buildFromPoint:here bestRouter:NO];
+}
+
 #pragma mark - Track navigation
 
 static MWMFollowTrackResult ToMWMFollowTrackResult(FollowTrackResult result)
@@ -537,7 +547,13 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
     self.type = routerType(rm.GetBestRouter(points.front().m_position, points.back().m_position));
 
   [[MWMMapViewControlsManager manager] onRouteRebuild];
+  [[MWMVoltVehicles shared] routeRequested];
   rm.BuildRoute();
+}
+
++ (void)refreshRouteInfo
+{
+  [[MWMRouter router] updateFollowingInfo];
 }
 
 + (void)playGuidance
@@ -699,6 +715,10 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
                        countries:(storage::CountriesSet const &)absentCountries
 {
   MWMMapViewControlsManager * mapViewControlsManager = [MWMMapViewControlsManager manager];
+  // VoltNav: the trip is planned again without the charger that led nowhere. A missing map is still offered.
+  BOOL const tripGoesOn = [[MWMVoltVehicles shared] tripGoesOnAfterFailure:MWMRouterResultCode(code)];
+  if (tripGoesOn && code != routing::RouterResultCode::NeedMoreMaps)
+    return;
   switch (code)
   {
   case routing::RouterResultCode::NoError: [self onRouteReady:NO]; break;
@@ -707,7 +727,7 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
     [self presentDownloaderAlert:code countries:absentCountries];
     // NeedMoreMaps can arrive after a valid route is already built. In that case
     // the user may decline extra maps and still navigate along the current route.
-    if (![MWMRouter isRouteValid])
+    if (!tripGoesOn && ![MWMRouter isRouteValid])
       [[MWMNavigationDashboardManager sharedManager] onRouteError:L(@"routing_planning_error")];
     break;
   case routing::RouterResultCode::FileTooOld:
@@ -806,7 +826,8 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
   if ([MapsAppDelegate theApp].isDrapeEngineCreated)
   {
     auto & rm = GetFramework().GetRoutingManager();
-    if (rm.LoadRoutePoints())
+    // VoltNav: an interrupted trip is offered before anything comes back.
+    if (![[MWMVoltVehicles shared] restoreTrip] && rm.LoadRoutePoints())
       [self rebuildWithBestRouter:YES];
     self.router.isRestoreProcessCompleted = YES;
   }
@@ -829,7 +850,8 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
 + (void)updateRoute
 {
   auto const & rm = GetFramework().GetRoutingManager();
-  if (rm.GetRoutePointsCount() >= 2 && !rm.IsRoutingFollowing() && rm.HaveRoutePlanningOptionsChanged())
+  if (rm.GetRoutePointsCount() >= 2 && !rm.IsRoutingFollowing() &&
+      (rm.HaveRoutePlanningOptionsChanged() || [MWMVoltVehicles shared].isRouteOutdated))
     [self rebuildWithBestRouter:YES];
 }
 

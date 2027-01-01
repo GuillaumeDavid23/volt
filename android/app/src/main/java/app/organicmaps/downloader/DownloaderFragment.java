@@ -21,6 +21,7 @@ import app.organicmaps.sdk.search.SearchEngine;
 import app.organicmaps.util.bottomsheet.MenuBottomSheetFragment;
 import app.organicmaps.util.bottomsheet.MenuBottomSheetItem;
 import app.organicmaps.widget.PlaceholderView;
+import fr.hexoria.volt.app.ui.VoltCardRows;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -155,8 +156,12 @@ public class DownloaderFragment
     SearchEngine.INSTANCE.addMapListener(mSearchListener);
 
     getRecyclerView().addOnScrollListener(mScrollListener);
+    getRecyclerView().setBackground(null);
+    getRecyclerView().addItemDecoration(new VoltCardRows(requireContext(), DownloaderAdapter.TYPE_HEADER));
     if (mAdapter != null)
     {
+      if (savedInstanceState != null)
+        mAdapter.restoreFolder(savedInstanceState);
       mAdapter.refreshData();
       mAdapter.attach();
     }
@@ -167,6 +172,14 @@ public class DownloaderFragment
                                                                mToolbarController.getBackPressedCallback());
 
     update();
+  }
+
+  @Override
+  public void onSaveInstanceState(@NonNull Bundle outState)
+  {
+    super.onSaveInstanceState(outState);
+    if (mAdapter != null)
+      mAdapter.saveFolder(outState);
   }
 
   @Override

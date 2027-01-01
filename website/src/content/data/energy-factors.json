@@ -1,7 +1,7 @@
 {
   "meta": {
-    "engine": "energy-2.0 (candidate Alpha 4.5)",
-    "status": "Vérifié par des tests automatiques sur des scénarios synthétiques. Aucun résultat n'est encore validé sur route.",
+    "engine": "energy-2.1 (Alpha 4.5.2, candidate 4.5.3)",
+    "status": "Vérifié par des tests automatiques et sur trois trajets réels seulement : la précision n'est pas encore établie.",
     "source": "docs/volt/ENERGY_MODEL.md ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/"
   },
   "factors": [
@@ -26,7 +26,7 @@
       "title": "Température extérieure",
       "taken": true,
       "simple": "Par temps froid, l'air est plus dense, les pneus et la batterie sont moins efficaces.",
-      "technical": "La température prévue (MET Norway) ou, sans réseau ou si la météo en ligne est coupée, la température lue par l'OBD2 si elle est fiable, la dernière prévision gardée ou une normale de saison du nord de la France agit sur la densité de l'air, la résistance au roulement et les pertes de la batterie. Aucun « facteur hiver » fixe.",
+      "technical": "La température prévue (MET Norway, si la météo en ligne est active) ou, sans réseau ou si elle est coupée, la dernière prévision gardée ou une normale de saison du nord de la France agit sur la densité de l'air, la résistance au roulement et les pertes de la batterie. Aucune température extérieure n'est lue par l'OBD2. Aucun « facteur hiver » fixe.",
       "evidence": "PhysicsEnergyModel.kt ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/Weather.kt ; docs/volt/ENERGY_MODEL.md §8 point 8"
     },
     {
@@ -50,7 +50,7 @@
       "title": "Chauffage",
       "taken": true,
       "simple": "Chauffer l'habitacle consomme, surtout au départ quand la voiture est froide.",
-      "technical": "Sous 16 °C, puissance de chauffage proportionnelle à l'écart avec 21 °C, divisée par le rendement d'une pompe à chaleur ou d'un chauffage résistif selon le véhicule ; énergie de mise en température ajoutée au premier tronçon. Le type de chauffage n'est connu que pour les profils VoltNav ; les autres véhicules reçoivent l'hypothèse prudente d'un chauffage résistif.",
+      "technical": "Sous 16 °C, puissance de chauffage proportionnelle à l'écart avec 21 °C, divisée par le rendement d'une pompe à chaleur ou d'un chauffage résistif selon le véhicule ; énergie de mise en température ajoutée au premier tronçon. Le type de chauffage n'est connu que pour les profils VoltNav ; les autres véhicules reçoivent l'hypothèse prudente d'un chauffage résistif. Dans la version 4.5.3 en essai, le type de chauffage (pompe à chaleur, résistif ou inconnu, alors compté en moyenne) se choisit dans le Garage.",
       "evidence": "PhysicsEnergyModel.kt (hvacKw, heaterCop, warmUp) ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/VehicleEnergyParams.kt"
     },
     {

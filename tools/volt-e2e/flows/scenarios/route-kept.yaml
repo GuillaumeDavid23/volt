@@ -1,0 +1,28 @@
+# The other route is refused: the guidance goes on, and it is not asked again.
+appId: fr.hexoria.volt.debug
+name: Another route proposed, refused
+tags: [reroute]
+---
+# It must hold for a minute and a half before it is asked.
+- extendedWaitUntil:
+    visible:
+      id: volt_nav_question_title
+      text: ^Other route.*less$
+    timeout: 180000
+- assertVisible:
+    id: nav_bottom_frame
+- takeScreenshot: route-proposed
+- tapOn: ^Keep$
+- extendedWaitUntil:
+    notVisible:
+      id: volt_nav_question_title
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: volt_nav_question_title
+    timeout: 100000
+    optional: true
+- assertNotVisible:
+    id: volt_nav_question_title
+- assertVisible:
+    id: nav_bottom_frame

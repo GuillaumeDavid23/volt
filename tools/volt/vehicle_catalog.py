@@ -10,6 +10,7 @@ Older electric cars (2011-2020): open-ev-data of 2020 (https://github.com/OpenCh
 Older combustion and hybrid cars (2012-2015): the yearly ADEME files of the cars sold in France
   (https://www.data.gouv.fr/datasets/emissions-de-co2-et-de-polluants-des-vehicules-commercialises-en-france),
   Licence Ouverte. One entry per make, model, energy and power; consumption on the NEDC cycle, marked as such.
+Cars none of them lists yet: CHECKED_ENTRIES below, copied by hand from the manufacturer's sheets.
 
 Usage:
   python3 -I tools/volt/vehicle_catalog.py --openev OPEN_EV_CHECKOUT --ademe ADEME_CSV \\
@@ -55,6 +56,25 @@ ADEME_OLD_SOURCE = {
            "emissions-de-co2-et-de-polluants-des-vehicules-commercialises-en-france",
     "licence": "Licence Ouverte",
 }
+
+HYUNDAI_SOURCE = {
+    "id": "hyundai",
+    "name": "Hyundai, fiches techniques Inster ; capacité utile : ev-database.org",
+    "url": "https://www.hyundai.news/eu/models/electrified/inster/press-kit/all-new-inster.html",
+    "licence": "Figures only, checked by hand (docs/volt/VEHICLE_CATALOG.md)",
+}
+
+# Cars sold in France that no open dataset lists yet, checked by hand: documents and pages in
+# docs/volt/VEHICLE_CATALOG.md. The range is the lowest official one of the version (17-inch wheels).
+_INSTER = {"make": "Hyundai", "model": "Inster", "year": 2025, "yearTo": 2026, "powertrain": "ELECTRIC", "kind": "CAR",
+           "maxAcKw": 11.0, "lengthMm": 3825, "widthMm": 1610, "heightMm": 1610, "source": "hyundai"}
+_INSTER_49 = {**_INSTER, "usableKwh": 46.0, "maxDcKw": 85, "wltpKm": 359}
+CHECKED_ENTRIES = [
+    {"id": "hyundai:inster/42", **_INSTER, "variant": "42 kWh", "usableKwh": 39.0, "maxDcKw": 74, "wltpKm": 323,
+     "massKg": 1386},
+    {"id": "hyundai:inster/49", **_INSTER_49, "variant": "49 kWh", "massKg": 1416},
+    {"id": "hyundai:inster/cross-49", **_INSTER_49, "variant": "Cross 49 kWh", "massKg": 1439, "lengthMm": 3845},
+]
 
 # One name per make whatever the source writes, so that the driver finds each make once.
 MAKES = {
@@ -111,6 +131,9 @@ OPENEV_CORRECTIONS = {}
 for _year in (2023, 2024, 2025):
     OPENEV_CORRECTIONS[f"openev:hyundai/kona_electric/{_year}/kona_electric"] = _KONA_SX2_48
     OPENEV_CORRECTIONS[f"openev:hyundai/kona_electric/{_year}/kona_electric_long_range"] = _KONA_SX2_65
+# Still sold unchanged in 2026 (Hyundai France price list, November 2026: 65.4 kWh, 514 km, 1773 kg). VoltNav's own
+# profile already offers the 48 kWh one for these years: named twice, it would only confuse.
+OPENEV_CORRECTIONS["openev:hyundai/kona_electric/2025/kona_electric_long_range"] = {**_KONA_SX2_65, "yearTo": 2026}
 
 
 def corrected(entry):
@@ -313,6 +336,10 @@ def openev2020_entries(path):
         yield {k: val for k, val in entry.items() if val is not None}
 
 
+def sort_key(e):
+    return e["make"].lower(), e["model"].lower(), -e.get("year", 0), e.get("variant", ""), e["id"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--openev", required=True)
@@ -327,14 +354,13 @@ def main():
         "ADEME": ademe_entries(a.ademe, a.ademe_year),
         "Open EV Data 2020": list(openev2020_entries(a.openev2020)),
         "ADEME 2012-2015": list(ademe_old_entries({int(f.split("=")[0]): f.split("=", 1)[1] for f in a.ademe_old})),
+        "checked by hand": CHECKED_ENTRIES,
     }
-    entries = sorted(
-        (e for part in parts.values() for e in part),
-        key=lambda e: (e["make"].lower(), e["model"].lower(), -e.get("year", 0), e.get("variant", ""), e["id"]))
+    entries = sorted((e for part in parts.values() for e in part), key=sort_key)
     catalogue = {
         "version": 1,
         "generated": date.today().isoformat(),
-        "sources": [OPENEV_SOURCE, ADEME_SOURCE, OPENEV2020_SOURCE, ADEME_OLD_SOURCE],
+        "sources": [OPENEV_SOURCE, ADEME_SOURCE, OPENEV2020_SOURCE, ADEME_OLD_SOURCE, HYUNDAI_SOURCE],
         "entries": entries,
     }
     with open(a.out, "w", encoding="utf-8") as f:

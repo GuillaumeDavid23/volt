@@ -106,7 +106,8 @@ La **configuration à distance** (O1) est à noter : la réponse du métaserveur
 |---|---|---|---|---|---|
 | V1 | Météo du modèle d'énergie | **MET Norway** (institut météorologique norvégien), `api.met.no` | IP, User-Agent `VoltNav/<version> github.com/GuillaumeDavid23/volt`, **latitude/longitude du centre de mailles de 0,1°** (environ 11 × 7 km, soit environ 80 km² en France) le long de l'itinéraire, jusqu'à 20 mailles par trajet | **Automatique** à chaque planification de trajet, sans interrupteur. Cache disque par maille et par heure. | `VoltWeather.kt`, `Weather.kt:103-109`, `VoltTripPrep.kt:362` |
 | V2 | Base nationale des bornes (IRVE consolidée) | transport.data.gouv.fr (État français, DINUM) | IP | Bouton de mise à jour dans Véhicule > Recharge | `IrvePackStore.kt:35,166` |
-| V3 | État des bornes en temps réel (QualiCharge, environ 7 Mo) | proxy.transport.data.gouv.fr | IP | Bouton dans le volet du trajet, jamais en arrière-plan | `VoltChargeAvailability.kt:26-68`, `VoltTripPanel.kt:171` |
+| V3 | État des bornes en temps réel (fichier national réduit, environ 300 ko) | Serveur VoltNav, `volt.hexoria.fr/bornes/` | IP (même fichier pour tous, **aucune position, borne ni identifiant**) | **Automatique** quand un trajet avec recharge est préparé ou suivi, au plus toutes les 5 minutes | `VoltChargeAvailability.kt`, `tools/volt/chargers_live` |
+| V3 bis | Même chose, fichier QualiCharge (environ 7 Mo) | proxy.transport.data.gouv.fr | IP | Bouton dans le volet du trajet, seulement si le serveur VoltNav ne répond pas | `VoltChargeAvailability.kt` |
 | V4 | Infos trafic Bison Futé / DIR | tipi.bison-fute.gouv.fr (ministère des Transports) | IP (fichier national, **aucune position**) | Seulement si « Afficher les infos trafic » est activé (**éteint par défaut**), toutes les 6 min pendant la navigation | `TrafficCenter.kt:34,103`, `TrafficProvider.kt:217` |
 | V5 | Voix VoltNav Natural (modèles) | Hugging Face (Kyutai) et GitHub (release `voltnav-natural-fr6-1`) | IP | Téléchargement demandé par l'utilisateur dans Voix (fonction **éteinte par défaut**) | `NaturalPacks.kt:13-17`, `NaturalVoice.kt:104-111` |
 | V6 | Télémétrie de test | `volt.hexoria.fr` | — | **Inexistant en googleRelease et beta** : ligne retirée des réglages, hôte jamais démarré (`VoltTelemetryHost.kt:93-98`, `VoltSettings.kt:73`) | — |
@@ -118,7 +119,7 @@ La **configuration à distance** (O1) est à noter : la réponse du métaserveur
 - **Android Auto** : échanges locaux avec l'hôte AA (`androidx.car.app`, permission `CAR_FUEL` lue sur place, version debug seulement).
 - **Reconnaissance vocale de la recherche** et **synthèse vocale** : moteurs du système (Google, Samsung…) appelés par intent, hors de l'app.
 - **Partages volontaires** : rapports de plantage (`VoltDiagnostics.share`), retour de trajet, partage de position, export de traces. L'utilisateur choisit l'app de destination, ce qui correspond à l'exemption « transfert initié par l'utilisateur ».
-- **Sauvegarde Android** (`allowBackup`) : `bookmarks/` (Mes lieux, donc éventuellement Domicile et Travail) et `settings.ini` partent dans la sauvegarde Google du compte de l'utilisateur. Le jeton OSM (SharedPreferences) n'en fait pas partie. Il n'y a pas de collecte par le développeur, mais il faut le mentionner dans la politique.
+- **Sauvegarde Android** (`allowBackup`) : `bookmarks/` (Mes lieux, donc éventuellement Domicile et Travail) et `settings.ini` partent dans la sauvegarde Google du compte de l'utilisateur. Le jeton OSM (SharedPreferences) n'en fait pas partie. Il n'y a pas de collecte par le développeur, mais il faut le mentionner dans la politique. **Changé dans la 6.1 : `settings.ini` n'est plus sauvegardé** (dernières recherches et dernière zone affichée).
 - **Liens externes** (osm.org, Wikipédia, sites des lieux, f-droid…) : ils s'ouvrent dans le navigateur.
 
 ### 3.4 SDK et bibliothèques tierces embarqués dans googleRelease
@@ -218,7 +219,7 @@ Plan proposé (à rédiger au nom d'Hexoria, avec un contact) :
 5. **OBD2 et Android Auto** : données du véhicule lues localement, jamais transmises.
 6. **Partages volontaires** : rapports de plantage, retours de trajet, position, traces. Ils sont envoyés seulement par l'utilisateur, vers l'app de son choix. Un lieu partagé contient ses coordonnées et un lien openstreetmap.org, visibles par les destinataires.
 6 bis. **Versions de test (Alpha)** : seules les versions de test distribuées aux testeurs peuvent proposer une télémétrie privée vers un serveur Hexoria, désactivée par défaut et soumise à consentement ; elle n'existe pas dans la version publique.
-7. **Sauvegarde Android** : Mes lieux et les réglages peuvent être inclus dans la sauvegarde Google de l'utilisateur. On peut la désactiver dans Android.
+7. **Sauvegarde Android** : Mes lieux (sans les réglages depuis la 6.1) peuvent être inclus dans la sauvegarde Google de l'utilisateur. On peut la désactiver dans Android.
 8. **Sécurité** : HTTPS pour toutes les connexions (après P2), aucune publicité, aucun traceur, aucune revente.
 9. **Conservation et suppression** : les données sont sur l'appareil ; les effacer depuis Android ou désinstaller l'app les supprime.
 10. **Mineurs, droits RGPD, modifications de la politique, date.**

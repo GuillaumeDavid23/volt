@@ -43,14 +43,20 @@ cartes). Les règles sont dans `ev/packs/OfflineDownload.kt`, sans Android, pour
 - Les cartes n'attendent jamais les packs. Serveur des packs absent, accès refusé, pas de pack pour la région : la
   carte est utilisable et l'écran le dit. Les deux suivent des accès différents (cartes 261223 publiques, packs sur
   invitation).
-- Couverture : l'écran nomme les régions sans recherche détaillée ; « Tout est prêt » veut dire chaque région (`SearchPart.PARTIAL`).
+- Un état par région (`OfflineRegion`), carte et recherche séparées : carte installée, recherche disponible, en attente
+  de Wi-Fi, accès nécessaire, espace insuffisant, en pause, non disponible dans cette région. « Disponible » veut dire
+  chaque fichier que le serveur propose pour la région, pas un seul d'entre eux. « Tout est prêt » veut dire chaque
+  région (`SearchPart.PARTIAL` sinon).
 - Reprise : les octets reçus restent (cartes, `.part` des packs, et `.staged` pour un pack complet qui attend l'autre
   moitié de sa transaction, revérifié avant usage et effacé après 7 jours sans suite). Le téléchargement repart au retour du réseau, après
   30 s puis de plus en plus tard (10 min au plus) tant que l'app vit, et au lancement suivant. Une pause tient jusqu'à
-  « Reprendre », même après un redémarrage : la vérification automatique du lancement ne touche pas ces régions. Un refus du serveur n'est pas redemandé en boucle.
+  « Reprendre », même après un redémarrage, et elle est tenue région par région (`OfflineJob.paused`) : ni une autre
+  région demandée ensuite, ni une invitation, ni le retour du réseau ne la lève. Redemander la région en pause la
+  relance. Un refus du serveur n'est pas redemandé en boucle.
 - Données mobiles : l'accord donné pour les cartes vaut pour leurs packs. Sans téléchargement en cours, les packs
   suivent le réglage « Wi-Fi seulement ».
-- À jour sans action : `VoltDataManager.keepUpToDate` au lancement et juste après une invitation. Un pack supprimé par
+- À jour sans action : `VoltDataManager.keepUpToDate` au lancement, juste après une invitation, et au retour du
+  réseau ou du Wi-Fi si cette vérification avait échoué ou attendait. Un pack supprimé par
   l'utilisateur ne revient que s'il redemande un téléchargement.
 - Hors ligne : ni les cartes ni les packs installés ne dépendent d'un serveur ou d'un accès encore valable.
 

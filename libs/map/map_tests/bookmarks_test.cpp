@@ -3319,6 +3319,7 @@ UNIT_CLASS_TEST(Runner, ExportAll)
   {
     auto kmz = result.m_sharingPath;
     ZipFileReader::FileList files;
+    TEST(base::FileNameFromFullPath(kmz).starts_with("VoltNavBackup_"), (kmz));
     ZipFileReader::FilesList(kmz, files);
     TEST_EQUAL(files.size(), 5, ("5 files are expected in kmz"));
     auto index = "doc.kml";

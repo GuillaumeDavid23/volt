@@ -29,7 +29,7 @@ public class VoltCarPlacesTest
   }
 
   @Test
-  public void setTileShowsTheStraightLineDistanceOrTheName()
+  public void setTileShowsTheApproximateDistanceOrTheName()
   {
     assertEquals("12 rue des Lilas", VoltCarPlaces.subtitle(mContext, mHome, null));
     final Location here = new Location("test");
@@ -42,11 +42,14 @@ public class VoltCarPlacesTest
   }
 
   @Test
-  public void routeTargetIsThePlace()
+  public void routeTargetIsThePlaceUnderItsOwnName()
   {
-    final var object = VoltCarPlaces.toMapObject(mHome);
-    assertEquals("12 rue des Lilas", object.getTitle());
+    final var object = VoltCarPlaces.toMapObject(mContext, mHome);
+    assertEquals("Domicile", object.getTitle());
     assertEquals(49.8941, object.getLat(), 1e-9);
     assertEquals(2.2958, object.getLon(), 1e-9);
+    // Set from the current position, where no address was known.
+    final PlaceShortcut dated = new PlaceShortcut(ShortcutKind.WORK, "Position du 01/01/2026", 49.9, 2.3);
+    assertEquals("Travail", VoltCarPlaces.toMapObject(mContext, dated).getTitle());
   }
 }

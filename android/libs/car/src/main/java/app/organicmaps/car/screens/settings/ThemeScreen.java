@@ -3,6 +3,7 @@ package app.organicmaps.car.screens.settings;
 import androidx.annotation.NonNull;
 import androidx.car.app.CarContext;
 import androidx.car.app.model.Action;
+import androidx.car.app.model.CarColor;
 import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.Header;
 import androidx.car.app.model.ItemList;
@@ -10,10 +11,10 @@ import androidx.car.app.model.ListTemplate;
 import androidx.car.app.model.Row;
 import androidx.car.app.model.Template;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
-import androidx.core.graphics.drawable.IconCompat;
 import app.organicmaps.car.R;
 import app.organicmaps.car.util.ThemeUtils;
 import app.organicmaps.car.util.UiHelpers;
+import app.organicmaps.car.util.VoltCarIcons;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
@@ -29,10 +30,8 @@ public class ThemeScreen extends BaseMapScreen
                      @NonNull Renderer surfaceRenderer)
   {
     super(carContext, organicMapsContext, surfaceRenderer);
-    mRadioButtonIcon =
-        new CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_radio_button_unchecked)).build();
-    mRadioButtonSelectedIcon =
-        new CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_radio_button_checked)).build();
+    mRadioButtonIcon = VoltCarIcons.tinted(carContext, R.drawable.ic_radio_button_unchecked, CarColor.DEFAULT);
+    mRadioButtonSelectedIcon = VoltCarIcons.tinted(carContext, R.drawable.ic_radio_button_checked, CarColor.DEFAULT);
   }
 
   @NonNull
@@ -77,9 +76,9 @@ public class ThemeScreen extends BaseMapScreen
       invalidate();
     });
     if (themeMode == currentThemeMode)
-      builder.setImage(mRadioButtonSelectedIcon);
+      builder.setImage(mRadioButtonSelectedIcon, Row.IMAGE_TYPE_ICON);
     else
-      builder.setImage(mRadioButtonIcon);
+      builder.setImage(mRadioButtonIcon, Row.IMAGE_TYPE_ICON);
     return builder.build();
   }
 }

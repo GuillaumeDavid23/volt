@@ -24,6 +24,8 @@ enum NavigationDashboard {
     var progress: CGFloat
     var navigationSearchState: NavigationSearchState?
     var canSaveRouteAsTrack: Bool
+    /// False while the charging stops of the trip are being prepared.
+    var isTripReady: Bool
     var errorMessage: String?
   }
 
@@ -51,6 +53,7 @@ extension NavigationDashboard.ViewModel {
       progress: 0,
       navigationSearchState: nil,
       canSaveRouteAsTrack: false,
+      isTripReady: VoltVehicles.shared.charging.plan.canStart,
       errorMessage: nil
     )
   }
@@ -82,7 +85,7 @@ extension NavigationDashboard.ViewModel {
     if showsLoadingState {
       return .loading(progress: progress)
     }
-    let isStartEnabled = routerType != .ruler && routerType != .publicTransport
+    let isStartEnabled = routerType != .ruler && routerType != .publicTransport && isTripReady
     return isStartEnabled ? .enabled : .disabled
   }
 

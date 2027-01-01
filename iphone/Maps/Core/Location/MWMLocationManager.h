@@ -31,6 +31,9 @@ NS_SWIFT_NAME(LocationManager)
 
 + (void)enableLocationAlert;
 
+/// VoltNav: while set, iOS is not asked for the location: the first run asks when the user looks for their maps.
+@property(class, nonatomic) BOOL asksLater;
+
 - (instancetype)init __attribute__((unavailable("call +manager instead")));
 - (instancetype)copy __attribute__((unavailable("call +manager instead")));
 - (instancetype)copyWithZone:(NSZone *)zone __attribute__((unavailable("call +manager instead")));

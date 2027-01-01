@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Alpha 4.5 comparison: route card, cyan outline on the shown route. -->
+<!-- Alpha 4.5 comparison: route card, brand outline on the shown route. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
   <!-- Disabled: neutral fill, no outline; the content uses volt_on_surface_disabled (38 %). -->
   <item android:state_enabled="false">
@@ -12,7 +12,7 @@
     <shape android:shape="rectangle">
       <solid android:color="@color/volt_surface_3" />
       <corners android:radius="@dimen/volt_radius_cta" />
-      <stroke android:width="2dp" android:color="@color/volt_cyan" />
+      <stroke android:width="2dp" android:color="@color/volt_brand" />
     </shape>
   </item>
   <item>

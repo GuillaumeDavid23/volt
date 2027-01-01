@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VoltNav trip preparation, end of the opened panel: what can be done with the trip, each with its name. The first
+     two click the buttons of the bar (VoltCompactPanel), the last two are RoutingPlanFragment's. The list ends
+     at the Start bar (endListAtBar): the points of the trip follow at once. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/volt_prep_options"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:orientation="vertical"
+  android:paddingStart="@dimen/routing_plan_horizontal_padding"
+  android:paddingTop="@dimen/volt_space_s"
+  android:paddingEnd="@dimen/routing_plan_horizontal_padding"
+  android:paddingBottom="@dimen/volt_space_s">
+
+  <TextView
+    android:id="@+id/volt_prep_add_stop"
+    style="@style/Volt.PrepAction"
+    android:text="@string/volt_prep_add_stop"
+    app:drawableStartCompat="@drawable/ic_search" />
+
+  <TextView
+    android:id="@+id/volt_prep_places"
+    style="@style/Volt.PrepAction"
+    android:text="@string/volt_home_section_places"
+    app:drawableStartCompat="@drawable/ic_bookmarks_and_tracks" />
+
+  <TextView
+    android:id="@+id/reverse_route_btn"
+    style="@style/Volt.PrepAction"
+    android:text="@string/reverse_route"
+    app:drawableStartCompat="@drawable/ic_swap_vert" />
+
+  <LinearLayout
+    android:id="@+id/driving_options_btn_container"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <TextView
+      android:id="@+id/driving_options_btn_img"
+      style="@style/Volt.PrepAction"
+      android:layout_width="0dp"
+      android:layout_weight="1"
+      android:text="@string/driving_options_title"
+      app:drawableStartCompat="@drawable/ic_settings" />
+
+    <!-- How many kinds of road are avoided. -->
+    <TextView
+      android:id="@+id/driving_options_badge"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="@dimen/volt_space_s"
+      android:textAppearance="@style/Volt.TextAppearance.Strong"
+      android:textColor="@color/volt_brand"
+      android:visibility="gone"
+      tools:text="2"
+      tools:visibility="visible" />
+  </LinearLayout>
+</LinearLayout>

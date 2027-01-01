@@ -57,6 +57,29 @@ object GarageEntries {
     }
 
     /**
+     * Plug-in hybrid typed by the driver. Without its capacity everything is counted on fuel, and said so.
+     *
+     * @param liters100km once the battery is empty: the official figure assumes a charge every day.
+     */
+    @JvmStatic
+    fun manualPlugIn(
+        id: String,
+        name: String,
+        fuel: FuelType,
+        usableKwh: Double? = null,
+        liters100km: Double? = null,
+    ): GarageVehicle = GarageVehicle(
+        id = id,
+        name = name,
+        powertrain = Powertrain.PLUG_IN_HYBRID,
+        battery = BatterySpec(
+            usableKwh = usableKwh?.let { Sourced.manual(it) },
+            connectors = setOf(Connector.TYPE2),
+        ),
+        fuel = FuelSpec(fuel, consumptionL100km = liters100km?.let { Sourced.manual(it) }),
+    )
+
+    /**
      * Energy profile the battery estimates, range and charge planning use: [legacy] with an empty garage (VoltNav
      * as before the garage), the selected vehicle's profile when it is electric, null when it is not (no battery
      * figures are shown for a petrol car) or when a required figure is unknown.

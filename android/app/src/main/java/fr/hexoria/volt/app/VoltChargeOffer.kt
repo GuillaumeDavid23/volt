@@ -11,8 +11,11 @@ import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RouteMarkData
+import app.organicmaps.sdk.routing.RouteMarkType
 import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
+import fr.hexoria.volt.ev.trip.LevelWatch
+import fr.hexoria.volt.ev.trip.PlanCheck
 
 /**
  * Offers the charging screen when the car reaches a charging stop that Volt added to the route (A3-4). The offer is
@@ -63,15 +66,43 @@ object VoltChargeOffer {
 
     private const val AC_MAX_KW = 22.0
 
-    /** The charging stop the car has reached and not left yet, null on the road. */
+    /** `Framework.nativeVoltPassStop`, replaced by JVM tests. */
+    internal var passStop: () -> Boolean = { Framework.nativeVoltPassStop() }
+
+    /** The charging stop the car has reached and not left yet, null on the road and when it drives past. */
     internal fun reachedStop(context: Context): RouteMarkData? {
         val here = MwmApplication.from(context).locationHelper.savedLocation ?: return null
+        val points = VoltTripResume.routePoints()
+        val passed = passedStop(points, here)?.takeIf { here.speed < DRIVING_ON_MPS }
+        return passed ?: nextStop(points, here, PARKED_M)?.takeIf { here.speed < STANDING_MPS }
+    }
+
+    private fun passedStop(points: Array<RouteMarkData>, here: Location) = points.lastOrNull {
+        it.mIsPassed && VoltAutoStops.isChargingStop(it) && metersTo(it, here) <= AT_CHARGER_M
+    }
+
+    /** The next point of the route when it is a charging stop within [meters]. */
+    private fun nextStop(points: Array<RouteMarkData>, here: Location, meters: Int) = points
+        .filter { it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed }
+        .minByOrNull { it.mIntermediateIndex }
+        ?.takeIf { VoltAutoStops.isChargingStop(it) && metersTo(it, here) <= meters }
+
+    private fun metersTo(p: RouteMarkData, here: Location): Float {
         val meters = FloatArray(1)
-        return Framework.nativeGetRoutePoints().lastOrNull {
-            if (!it.mIsPassed || !VoltAutoStops.isChargingStop(it)) return@lastOrNull false
-            Location.distanceBetween(here.latitude, here.longitude, it.mLat, it.mLon, meters)
-            meters[0] <= AT_CHARGER_M
-        }
+        Location.distanceBetween(here.latitude, here.longitude, p.mLat, p.mLon, meters)
+        return meters[0]
+    }
+
+    /**
+     * The router counts a stop as done within 10 m of its point only, while a car often charges across the car park:
+     * the guidance would then lead back to the charger. The stop is done once a charge is followed there
+     * ([charging]), or when the car stood at it for [standingMs], long enough for one.
+     */
+    internal fun passStopWhereParked(here: Location, charging: Boolean, standingMs: Long) {
+        if (!charging && standingMs < LevelWatch.SHORTEST_CHARGE_MS) return
+        val points = VoltTripResume.routePoints()
+        if (passedStop(points, here) != null) return
+        if (nextStop(points, here, if (charging) AT_CHARGER_M else PARKED_M) != null) passStop()
     }
 
     /** The charging screen, with the plan's station power and target when the car is at a planned stop. */
@@ -86,16 +117,26 @@ object VoltChargeOffer {
         val leg = entry?.let { e ->
             VoltTripPrep.lastCheck?.legs?.firstOrNull { it.stop?.stationOnRoute?.station?.id == e.stationId }
         }
+        // Counted again after the last charge, unless the driver keeps a stop the trip can do without.
+        val after = entry?.takeIf { it.afterCharge }?.stop
+            ?.takeIf { it.departureSocPercent - it.arrivalSocPercent >= PlanCheck.MIN_USEFUL_POINTS }
         val charge = leg?.stop ?: entry?.stop
         val kept = stop?.let { planned[it.mTitle] }
         return VoltChargeActivity.intent(
             context,
             charge?.stationOnRoute?.station?.maxPowerKw ?: kept?.stationKw,
-            leg?.chargeTo ?: charge?.departureSocPercent ?: kept?.departureSoc,
+            after?.departureSocPercent ?: leg?.chargeTo ?: charge?.departureSocPercent ?: kept?.departureSoc,
         )
     }
 
     private const val AT_CHARGER_M = 300
+
+    /** A stop not passed yet: near enough that the car is in its car park, not on the road before it. */
+    private const val PARKED_M = 100
+    private const val STANDING_MPS = 2f
+
+    /** Nobody stops at a charger at 30 km/h: the car drives past it, or leaves it. */
+    private const val DRIVING_ON_MPS = 8.4f
 
     /** A charge at the stop where the car stands was recorded: nothing more to offer there. */
     private var recorded = false
@@ -125,8 +166,9 @@ object VoltChargeOffer {
         // Set only on change: a screen reader says each new text.
         val view = panel.findViewById<TextView>(R.id.volt_nav_charge_text)
         if (view.text.toString() != text) view.text = text
-        panel.findViewById<View>(R.id.volt_nav_charge_follow).setOnClickListener {
-            context.startActivity(screen(context, stop))
-        }
+        // The whole card opens it: the panel changes height with the levels, and the button moves under the finger.
+        val open = View.OnClickListener { context.startActivity(screen(context, stop)) }
+        row.setOnClickListener(open)
+        panel.findViewById<View>(R.id.volt_nav_charge_follow).setOnClickListener(open)
     }
 }

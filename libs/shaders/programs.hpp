@@ -56,6 +56,7 @@ enum class Program
   BookmarkAboveText,
   DebugRect,
   ScreenQuad,
+  HorizonHaze,
   Arrow3d,
   Arrow3dTextured,
   Arrow3dShadow,
@@ -123,6 +124,7 @@ inline std::string_view DebugPrint(Program p)
   case Program::BookmarkAboveText: return "BookmarkAboveText";
   case Program::DebugRect: return "DebugRect";
   case Program::ScreenQuad: return "ScreenQuad";
+  case Program::HorizonHaze: return "HorizonHaze";
   case Program::Arrow3d: return "Arrow3d";
   case Program::Arrow3dTextured: return "Arrow3dTextured";
   case Program::Arrow3dShadow: return "Arrow3dShadow";

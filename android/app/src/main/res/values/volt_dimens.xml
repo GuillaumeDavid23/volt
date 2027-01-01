@@ -29,6 +29,7 @@
   <dimen name="volt_nav_panel_min_height">76dp</dimen>
   <dimen name="volt_nav_line_height">40dp</dimen>
   <dimen name="volt_battery_row_height">52dp</dimen>
+  <dimen name="volt_garage_preview_height">132dp</dimen>
   <dimen name="volt_preview_height">200dp</dimen>
   <dimen name="volt_swatch_height">96dp</dimen>
 
@@ -49,4 +50,7 @@
   <dimen name="volt_energy_strip_labels_height">74dp</dimen>
   <dimen name="volt_energy_node">26dp</dimen>
   <dimen name="volt_energy_track">6dp</dimen>
+
+  <!-- How far a modal sheet darkens what is behind it. -->
+  <item name="volt_sheet_dim" format="float" type="dimen">0.4</item>
 </resources>

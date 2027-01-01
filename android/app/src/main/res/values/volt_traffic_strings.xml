@@ -2,13 +2,19 @@
 <!-- Volt: experimental traffic information (display only). Kept apart to avoid merge conflicts. -->
 <resources>
   <string name="volt_traffic_category">Traffic information (experimental)</string>
-  <string name="volt_traffic_intro">Official information from Bison Futé and the State road directorates (DIR). Coverage depends on who runs each road: toll motorways may be missing. Events reported near your route are shown while navigating, with their source and time; unconfirmed, planned and outdated ones are marked as such. Routes are never changed. Your position and destination are never sent: the national file is downloaded every few minutes while navigating and read on the phone. No event shown does not mean no traffic.</string>
-  <string name="volt_traffic_enabled">Show traffic information</string>
-  <string name="volt_traffic_enabled_summary">Needs a data connection while navigating.</string>
+  <string name="volt_traffic_intro">Official information from Bison Futé and the State road directorates (DIR). Coverage depends on who runs each road: toll motorways may be missing. Events reported near your route are shown while navigating, with their source and time; unconfirmed, planned and outdated ones are marked as such. Routes only avoid a closure that is certain, current and placed for sure on the map roads; any other event never changes them. Your position and destination are never sent: the national file is downloaded every few minutes while navigating and read on the phone. No event shown does not mean no traffic.</string>
+  <string name="volt_traffic_enabled">Traffic information</string>
+  <string name="volt_traffic_enabled_summary">Accidents, works, closures. Some may be missing. Needs internet.</string>
   <!-- 1: event, 2: km ahead, 3: " · road" or empty, 4: time of the source data -->
   <string name="volt_traffic_banner">%1$s in %2$s km%3$s · Bison Futé %4$s</string>
   <string name="volt_traffic_banner_more">%1$s · +%2$d</string>
   <string name="volt_traffic_closure">Closure reported</string>
+  <!-- 1: "N22, Bison Futé, 22:40" (roads, source, time of the data). Shown with a route rebuilt around closures. -->
+  <string name="volt_traffic_route_avoids_closure">Route changed to avoid a reported closure (%1$s).</string>
+  <!-- 1: straight-line distance, "180 m". The route ends beside the destination (market, school hours). -->
+  <string name="volt_arrival_closed_now">Ends as close as possible, %1$s away: street closed right now.</string>
+  <string name="volt_arrival_closed_then">Ends as close as possible, %1$s away: street closed at that time.</string>
+  <string name="volt_arrival_beside">Ends %1$s from the destination, on the nearest road.</string>
   <string name="volt_traffic_lanes">Lanes restricted</string>
   <string name="volt_traffic_roadworks">Roadworks</string>
   <string name="volt_traffic_accident">Accident reported</string>
@@ -24,4 +30,7 @@
   <string name="volt_traffic_queue">Queue reported</string>
   <string name="volt_traffic_winter">Winter conditions</string>
   <string name="volt_traffic_diversion">Diversion</string>
+  <string name="volt_traffic_measured_slow">Slowdown measured in %1$s km%2$s: %3$d km/h · DIR station, %4$s</string>
+  <string name="volt_traffic_measured">Speeds measured by the state (experimental)</string>
+  <string name="volt_traffic_measured_summary">On state-run national roads only: a measured slowdown is shown and added to the arrival time. Elsewhere the traffic is unknown.</string>
 </resources>

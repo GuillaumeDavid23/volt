@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <item name="volt_button_bar" type="id" />
+  <item name="volt_place_actions" type="id" />
+  <!-- What draws a view again when the vehicle changes (VoltVehicleSwitch). -->
+  <item name="volt_vehicle_refresh" type="id" />
+</resources>

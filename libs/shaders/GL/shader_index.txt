@@ -37,6 +37,7 @@ CirclePoint circle_point.vsh.glsl circle_point.fsh.glsl
 BookmarkAboveText user_mark.vsh.glsl user_mark.fsh.glsl
 DebugRect debug_rect.vsh.glsl debug_rect.fsh.glsl
 ScreenQuad screen_quad.vsh.glsl screen_quad.fsh.glsl
+HorizonHaze screen_quad.vsh.glsl horizon_haze.fsh.glsl
 Arrow3d arrow3d.vsh.glsl arrow3d.fsh.glsl
 Arrow3dTextured arrow3d_textured.vsh.glsl arrow3d_textured.fsh.glsl
 Arrow3dShadow arrow3d_shadow.vsh.glsl arrow3d_shadow.fsh.glsl

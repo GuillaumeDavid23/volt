@@ -14,6 +14,8 @@
 #include <cstdlib>
 #include <iterator>
 #include <limits>
+#include <queue>
+#include <set>
 
 namespace routing
 {
@@ -401,6 +403,49 @@ void IndexGraph::GetNeighboringEdge(astar::VertexData<Segment, RouteWeight> cons
 
   edges.emplace_back(to,
                      CalculateEdgeWeightComponents(EdgeEstimator::Purpose::Weight, isOutgoing, from, to, weightToFrom));
+}
+
+bool IndexGraph::IsClosedNow(Segment const & segment, bool isOutgoing) const
+{
+  // Only a closure that depends on the time: a road closed for good keeps the upstream snapping (its fake
+  // edges end the route at the nearest open junction).
+  RouteWeight const now(0.0);
+  auto const closedOnlyNow = [&](auto const & position)
+  {
+    return IsAccessNoForSure(position, now, true /* useAccessConditional */) &&
+           !IsAccessNoForSure(position, now, false /* useAccessConditional */);
+  };
+  if (closedOnlyNow(segment.GetFeatureId()) || closedOnlyNow(segment.GetRoadPoint(false /* front */)) ||
+      closedOnlyNow(segment.GetRoadPoint(true /* front */)))
+  {
+    return true;
+  }
+
+  // Or every way to it crosses such a closure: an island now (the dead end limit of the snapping), not otherwise.
+  size_t constexpr kIslandLimit = 250;
+  auto const reached = [&](bool useAccessConditional)
+  {
+    std::set<Segment> marked = {segment};
+    std::queue<Segment> queue;
+    queue.push(segment);
+    SegmentEdgeListT edges;
+    while (!queue.empty() && marked.size() < kIslandLimit)
+    {
+      auto const u = queue.front();
+      queue.pop();
+      edges.clear();
+      if (useAccessConditional)
+        GetEdgeList({u, now}, isOutgoing, true /* useRoutingOptions */, edges);
+      else
+        GetEdgeList(u, isOutgoing, true /* useRoutingOptions */, edges);
+      for (auto const & edge : edges)
+        if (marked.insert(edge.GetTarget()).second)
+          queue.push(edge.GetTarget());
+    }
+    return marked.size();
+  };
+  return reached(true /* useAccessConditional */) < kIslandLimit &&
+         reached(false /* useAccessConditional */) >= kIslandLimit;
 }
 
 IndexGraph::PenaltyData IndexGraph::GetRoadPenaltyData(Segment const & segment) const

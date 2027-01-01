@@ -62,3 +62,25 @@ Roboto Flex (OFL 1.1), auto-hébergée en WOFF2 (sous-ensembles latin et latin-e
 ## 7. Ce qu'on s'interdit
 
 Dégradés violets, glassmorphism, halos, grilles de cartes rectangulaires identiques, badges et pastilles en série, emojis, statistiques inventées, témoignages, logos de « clients », compteur animé, texte creux (« révolutionnaire », « nouvelle génération »), interface qui ressemble à un tableau de bord SaaS.
+
+## 8. Version 4 « premium » (20/12/2026)
+
+Demande du 20/12 : porter le site à un niveau premium, la carte au centre, sans refaire ce qui a été validé (moteur, démonstrateur au départ d'Amiens, règles d'honnêteté). Recherche rafraîchie le 20/12 en complément du relevé du 18/12 (§1) :
+
+| Observation 2026 | Qui | Ce qu'on en retient pour VoltNav |
+|---|---|---|
+| Le produit est le personnage principal, l'image passe avant le chiffre | Rivian (typographie monumentale, photo « qui est le design »), Polestar | Le hero montre le trajet calculé et le téléphone ; le nom VoltNav en très grand, une seule phrase. |
+| Les vraies interfaces remplacent les illustrations abstraites | tendances 2026 relevées sur Linear, Framer, Notion | Uniquement des écrans réels de l'app (captures Robolectric, données d'exemple) et un rendu réel du moteur de carte. |
+| Démonstrations interactives plutôt que vidéos | aperçus produits interactifs (Amplitude, Zendesk) | Le parcours en 4 étapes se manipule ; le démonstrateur reste la pièce maîtresse. |
+| Micro-animations qui expliquent une fonction | Peec AI, Raycast | Le tracé se dessine et chaque hexagone apparaît quand la ligne l'atteint ; la ligne de batterie suit. Rien d'autre ne bouge. |
+| Planificateurs concurrents : chronologie des arrêts, niveaux et coûts | ABRP 7.1, Chargemap (« moins d'arrêts ») | Notre chronologie montre aussi le niveau de sortie conseillé et dit quand un prix est inconnu. |
+
+Sources : blakecrosley.com/fr/guides/design/rivian ; saasframe.io/blog/10-saas-landing-page-trends-for-2026-with-real-examples ; abetterrouteplanner.com (article 7.1, 12/05/2026) ; chargemap.com/mobile/planner. Aucune ressource de ces sites n'est reprise.
+
+Décisions de la V4 :
+- **Hero** : « VoltNav » en très grand (Roboto Flex étroite 78 %), « L'électrique, en toute simplicité. » en cyan, une phrase. À droite, une plaque cartographique (fond OpenStreetMap simplifié du démonstrateur) où le trajet Amiens → Royan du moteur se dessine, avec les hexagones de recharge et leurs niveaux, la ligne de batterie et quatre chiffres. Le téléphone Android au premier plan affiche un rendu réel du moteur de carte VoltNav (style nuit A3 hybride). Deux légendes disent ce qui est simulé et ce qui est réel. Pas de photo dans le hero : la carte est l'image.
+- **« À combien j'arrive ? »** devient le titre du démonstrateur, qui reste en deuxième écran utile.
+- **Flux d'énergie** : diagramme de flux (type Sankey) tiré de `contributionsWh` du moteur, été et hiver à la même échelle, synchronisé avec la saison du démonstrateur. Sur mobile, une liste à barres le remplace.
+- **Facteurs** : trois colonnes typographiques (pris en compte, en partie, pas encore) au lieu de seize cartes ; la lecture technique est repliée.
+- **Rythme** : alternance nuit / papier / blanc, une rubrique en petites capitales par section, pas de cartes rectangulaires en grille, filets et rails plutôt que cadres.
+- **Couleurs** inchangées (jetons A3 hybride) ; ambre réservé à « simulation » et « en partie », vert énergie à « rendu à la batterie » et « mesuré ».

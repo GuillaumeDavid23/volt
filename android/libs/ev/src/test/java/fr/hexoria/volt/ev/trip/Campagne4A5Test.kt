@@ -184,6 +184,16 @@ class Campagne4A5Test {
         assertNull(choice.pending)
     }
 
+    /** Its card counts the way to the charger (185 km), its roads do not (181 km): the same route all along. */
+    @Test
+    fun aRouteTakenAgainWithItsChargingStopIsKept() {
+        val choice = RouteChoice()
+        val card = option(0, 156 * 60.0, 1, EnergyStatus.WithinReserve, checked = true)
+        choice.chose(card, "le-havre", 4, roadsKm = card.distanceKm - 4.6)
+        val outcome = choice.judge(PrepState.Ready(5, null, null), card.distanceKm - 4.6, "le-havre")
+        assertEquals(RouteChoice.Outcome.Kept, outcome)
+    }
+
     /** A route not kept says so on its card and is never switched to automatically, until it is built fine. */
     @Test
     fun aRouteNotKeptStaysSaidInItsContext() {

@@ -1,7 +1,10 @@
 package fr.hexoria.volt.app.ui.home
 
 import android.app.Dialog
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -9,16 +12,25 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Space
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.FragmentManager
+import app.organicmaps.MwmActivity
 import app.organicmaps.R
 import app.organicmaps.sdk.bookmarks.data.BookmarkManager
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.agenda.VoltAgenda
+import fr.hexoria.volt.app.agenda.VoltAgendaRoute
+import fr.hexoria.volt.app.agenda.VoltAgendaSection
+import fr.hexoria.volt.app.trips.VoltSavedTrips
+import fr.hexoria.volt.app.trips.VoltSavedTripsActivity
+import fr.hexoria.volt.ev.VehicleDataProvider
+import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.places.ShortcutKind
 import fr.hexoria.volt.ev.ui.HomeLayout
 
@@ -27,6 +39,15 @@ import fr.hexoria.volt.ev.ui.HomeLayout
  * level, down to go back to the collapsed bar. Every entry opens an existing screen: no new data source.
  */
 class VoltHomeSheet : BottomSheetDialogFragment() {
+    private var listened: VehicleDataProvider? = null
+    private val calendarPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        VoltAgenda.onAnswer(requireContext(), granted)
+        view?.let(::bindAgenda)
+    }
+    private val vehicleListener = VehicleDataProvider.Listener { _, _ ->
+        view?.let { v -> v.post { if (isAdded) bindVehicle(v) } }
+    }
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         inflater.inflate(R.layout.volt_home_sheet, container, false)
 
@@ -64,8 +85,23 @@ class VoltHomeSheet : BottomSheetDialogFragment() {
         }
         bindVehicle(view)
         bindTiles(view.findViewById(R.id.volt_sheet_tiles))
+        bindTrips(view)
         bindRecents(view)
         bindPlaces(view)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // The level may be typed on a form older than this sheet, kept when the phone was turned.
+        listened = VoltVehicle.provider?.also { it.addListener(vehicleListener) }
+        // Also back from the calendar or from the settings of the phone.
+        view?.let(::bindAgenda)
+    }
+
+    override fun onStop() {
+        listened?.removeListener(vehicleListener)
+        listened = null
+        super.onStop()
     }
 
     private fun bindVehicle(view: View) {
@@ -125,6 +161,61 @@ class VoltHomeSheet : BottomSheetDialogFragment() {
                 resources.getDimensionPixelSize(R.dimen.volt_space_s)
         }
         tiles.addView(tile)
+    }
+
+    /** The next appointments of the phone's calendar that have a place, one touch from being prepared. */
+    private fun bindAgenda(view: View) {
+        val activity = requireActivity()
+        VoltAgenda.load(activity) { appointments ->
+            if (this.view !== view) return@load
+            VoltAgendaSection.bind(
+                view,
+                appointments,
+                onAllow = ::askCalendar,
+                onHide = {
+                    VoltAgenda.setOn(activity, false)
+                    bindAgenda(view)
+                },
+            ) {
+                dismiss()
+                (activity as? MwmActivity)?.let { map -> VoltAgendaRoute.go(map, it) }
+            }
+        }
+    }
+
+    /** Android no longer asks after two refusals: the settings of the app are then the only way. */
+    private fun askCalendar() {
+        val mayAsk = shouldShowRequestPermissionRationale(VoltAgenda.PERMISSION)
+        if (mayAsk || !VoltAgenda.wasRefused(requireContext())) {
+            calendarPermission.launch(VoltAgenda.PERMISSION)
+            return
+        }
+        val app = Uri.fromParts("package", requireContext().packageName, null)
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))
+    }
+
+    /** The latest saved trips, one touch from being prepared; no section without any. */
+    private fun bindTrips(view: View) {
+        val activity = requireActivity()
+        val list = view.findViewById<ViewGroup>(R.id.volt_sheet_trips)
+        val trips = VoltSavedTrips.list(activity).trips.take(MAX_TRIPS)
+        list.removeAllViews()
+        trips.forEach { trip ->
+            val row = layoutInflater.inflate(R.layout.volt_home_row, list, false)
+            row.findViewById<ImageView>(R.id.volt_row_icon).setImageResource(R.drawable.ic_volt_route)
+            row.findViewById<TextView>(R.id.volt_row_title).text = trip.name
+            row.setOnClickListener {
+                dismiss()
+                VoltSavedTrips.openFrom(activity, trip)
+            }
+            list.addView(row)
+        }
+        list.isVisible = trips.isNotEmpty()
+        view.findViewById<View>(R.id.volt_sheet_trips_header).isVisible = trips.isNotEmpty()
+        view.findViewById<View>(R.id.volt_sheet_trips_all).setOnClickListener {
+            dismiss()
+            startActivity(VoltSavedTripsActivity.intent(activity))
+        }
     }
 
     private fun bindRecents(view: View) {
@@ -223,6 +314,7 @@ class VoltHomeSheet : BottomSheetDialogFragment() {
         }
         private const val HALF_RATIO = 0.55f
         private const val MAX_RECENTS = 6
+        private const val MAX_TRIPS = 3
 
         @JvmStatic
         fun show(fragmentManager: FragmentManager) {

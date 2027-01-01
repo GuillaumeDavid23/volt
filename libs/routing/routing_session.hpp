@@ -9,6 +9,7 @@
 #include "routing/speed_camera_manager.hpp"
 #include "routing/turns_notification_manager.hpp"
 #include "routing/volt_arrival.hpp"
+#include "routing/volt_departure.hpp"
 
 #include "traffic/speed_groups.hpp"
 #include "traffic/traffic_cache.hpp"
@@ -62,6 +63,10 @@ public:
   /// until the new one is ready, and simply continues when it cannot be built or a point was passed meanwhile
   /// (|readyCallback| then gets an error code). Not called when a later rebuild supersedes this one.
   void RebuildThrough(Checkpoints const & checkpoints, ReadyCallback const & readyCallback);
+  /// VoltNav: the driver takes the |idx|-th variant of the trip while following, from |checkpoints|' start: a
+  /// RebuildThrough() that follows this variant's kind of route. The former one is kept, and stays the picked one,
+  /// when the new one cannot be built. False when there is nothing to change, |readyCallback| is then not called.
+  bool FollowTripVariant(size_t idx, Checkpoints const & checkpoints, ReadyCallback const & readyCallback);
 
   m2::PointD GetEndPoint() const;
 
@@ -77,7 +82,11 @@ public:
   bool IsNoFollowing() const;
   bool IsOnRoute() const;
   bool IsFollowing() const;
-  void Reset();
+  /// @param keepTrip VoltNav: another build follows, the variants of the trip stay known if it is for the same one.
+  void Reset(bool keepTrip = false);
+  /// Volt: a map is about to change under a followed route: the router forgets the maps, guidance goes on.
+  /// \returns true when that cancelled the calculation of another route.
+  bool ReleaseMaps();
 
   void SetState(SessionState state);
 
@@ -121,12 +130,31 @@ public:
   /// app may offer to end it.
   bool IsVoltArrivalProbable() const;
 
+  /// Volt: the next stop is reached although the car stands short of its point (a charger across a car park).
+  /// Without it, the first rebuild after the stop leads back to it. Never the destination.
+  /// \returns false when there is no stop ahead on a followed route.
+  bool PassVoltStop();
+
   void SetRoutingSettings(RoutingSettings const & routingSettings);
   void SetRoutingCallbacks(ReadyCallback const & buildReadyCallback, ReadyCallback const & rebuildReadyCallback,
                            NeedMoreMapsCallback const & needMoreMapsCallback,
                            RemoveRouteCallback const & removeRouteCallback);
   void SetProgressCallback(ProgressCallback const & progressCallback);
   void SetCheckpointCallback(CheckpointCallback const & checkpointCallback);
+  /// VoltNav: once the variants of the car trip (start, destination) are computed, after the ready callback of its
+  /// direct route or of a route through stops the app added: the trip's variants, its direct route first, indices
+  /// stable for the trip. |shown|: they were also appended to the direct route on screen (same indices). Never
+  /// during guidance.
+  using AlternativesReadyCallback = std::function<void(RoutesResult const & tripVariants, bool shown)>;
+  void SetAlternativesReadyCallback(AlternativesReadyCallback callback)
+  {
+    m_alternativesCallback = std::move(callback);
+  }
+  /// The last trip variants (m_activeIdx = the picked one), null before any.
+  std::shared_ptr<RoutesResult const> GetTripVariants() const { return m_tripVariants; }
+  /// Picks a trip variant for the next builds (stops added or not), without building. On the direct route drawn
+  /// with its variants, the same as SwapActiveAlternative.
+  bool SelectTripVariant(size_t idx);
   /// \brief Sets a callback which is called every time when RoutingSession::m_state is changed.
   void SetChangeSessionStateCallback(ChangeSessionStateCallback const & changeSessionStateCallback);
   void SetOnNewTurnCallback(OnNewTurn const & onNewTurn);
@@ -183,6 +211,7 @@ public:
 
 private:
   void AssignRoute(std::shared_ptr<RoutesResult> const & result, RouterResultCode e);
+  void OnAlternatives(std::shared_ptr<RoutesResult> const & alternatives);
   /// Removes route geometry and resets position metrics (m_lastDistance, m_moveAwayCounter).
   /// Retains track reach observations and pending speech across rebuilds.
   void RemoveRoute();
@@ -192,7 +221,14 @@ private:
   void ResetTrackGuidance();
 
   void PassCheckpoints();
+  void PassCheckpoint();
   bool IsVoltArrival(location::GpsInfo const & info, bool matched);
+  /// VoltNav: the car follows another road, although close to the route.
+  bool HasVoltLeftRoute(location::GpsInfo const & info);
+  /// VoltNav: without a position (tunnel, covered car park) the car went by a stop: found further on along the route,
+  /// it is guided on instead of back to the stop. |goesOn|: |info| goes on along the present leg. \returns true when
+  /// |info| is on a later leg, the stops before it passed.
+  bool PassVoltStopsGoneByUnseen(location::GpsInfo const & info, bool goesOn);
 
 private:
   std::unique_ptr<AsyncRouter> m_router;
@@ -214,6 +250,16 @@ private:
   /// VoltNav (FB-029): arrival near the final destination, kept across rebuilds to the same destination.
   volt::ArrivalDetector m_voltArrival;
   bool m_voltArrivalProbable = false;
+  volt::DepartureDetector m_voltDeparture;
+  // The last precise fix, 0 for none, and what followed a long time without any.
+  struct VoltUnseen
+  {
+    double m_sec = 0.0;
+    double m_fromBeginM = 0.0;
+    int m_fixesFurtherOn = 0;
+  };
+  double m_voltLastFixSec = 0.0;
+  std::optional<VoltUnseen> m_voltUnseen;
   m2::PointD m_lastGoodPosition;
 
   m2::PointD m_userCurrentPosition;
@@ -241,6 +287,9 @@ private:
 
   ReadyCallback m_buildReadyCallback;
   ReadyCallback m_rebuildReadyCallback;
+  AlternativesReadyCallback m_alternativesCallback;
+  std::shared_ptr<RoutesResult> m_tripVariants;
+  bool m_tripVariantsRedrawn = false;
   NeedMoreMapsCallback m_needMoreMapsCallback;
   RemoveRouteCallback m_removeRouteCallback;
   ProgressCallback m_progressCallback;

@@ -91,6 +91,8 @@ set(SRC
   gui/shape.hpp
   gui/skin.cpp
   gui/skin.hpp
+  horizon_haze.cpp
+  horizon_haze.hpp
   kinetic_scroller.cpp
   kinetic_scroller.hpp
   line_shape.cpp
@@ -148,6 +150,8 @@ set(SRC
   requested_tiles.hpp
   route_builder.cpp
   route_builder.hpp
+  route_fork.cpp
+  route_fork.hpp
   route_renderer.cpp
   route_renderer.hpp
   route_shape.cpp

@@ -7,11 +7,14 @@
 
 #include "platform/location.hpp"
 
+#include "base/string_utils.hpp"
+
 #include "geometry/angles.hpp"
 #include "geometry/point2d.hpp"
 
 #include <algorithm>
 #include <set>
+#include <string_view>
 #include <tuple>
 #include <utility>
 
@@ -485,6 +488,38 @@ void Route::GetNextNextTurnStreetName(RouteSegment::RoadNameInfo & roadNameInfo)
 // Handling of incomplete data or non-standard data:
 // - We go trough 400m to find first segment with existing data.
 // But for link we go through all segments till we reach non-link segment,
+// Volt: some roads have their number as name or as destination too, or their number twice ("N 1012;N 1012"): shown
+// and announced once.
+void DropRepeatedNumbers(RouteSegment::RoadNameInfo & info)
+{
+  // "N 1012", "N1012" and "n-1012" are one number, whatever the network before the slash ("fr:N-road/N 1012").
+  auto const condensed = [](std::string_view s)
+  {
+    if (auto const slash = s.find('/'); slash != std::string_view::npos)
+      s.remove_prefix(slash + 1);
+    std::string res(s);
+    while (strings::ReplaceFirst(res, "\xC2\xA0", ""))
+      ;
+    std::erase_if(res, [](char c) { return c == '-' || strings::IsASCIISpace(c); });
+    strings::AsciiToLower(res);
+    return res;
+  };
+
+  auto & ref = info.HasExitInfo() ? info.m_destination_ref : info.m_ref;
+  std::set<std::string> numbers;
+  std::string once;
+  strings::Tokenize(ref, ";", [&](std::string_view number)
+  {
+    if (auto key = condensed(number); !key.empty() && numbers.insert(std::move(key)).second)
+      once.append(once.empty() ? "" : ";").append(number);
+  });
+  ref = std::move(once);
+
+  for (auto * text : {&info.m_destination, &info.m_name})
+    if (numbers.contains(condensed(*text)))
+      text->clear();
+}
+
 // This is for really long links (e.g. 1km+ in USA) which have no tags.
 // - Normally for link both destination and destination:ref tags exist together.
 // But sometimes only |destination| tag exists for link. And |destination:ref| can be calculated
@@ -513,9 +548,9 @@ void Route::GetClosestStreetNameAfterIdx(size_t segIdx, RouteSegment::RoadNameIn
     if (r.HasBasicTextInfo())
     {
       if (roadNameInfo.HasExitInfo())
-        roadNameInfoNext = r;
+        roadNameInfoNext = r.WithoutMotorwayName();
       else
-        roadNameInfo = r;
+        roadNameInfo = r.WithoutMotorwayName();
       break;
     }
     else if (r.HasExitTextInfo() || i == segIdx)
@@ -544,6 +579,7 @@ void Route::GetClosestStreetNameAfterIdx(size_t segIdx, RouteSegment::RoadNameIn
     if (!roadNameInfoNext.m_name.empty())
       roadNameInfo.m_name = roadNameInfoNext.m_name;
   }
+  DropRepeatedNumbers(roadNameInfo);
 }
 
 void Route::GetClosestTurnAfterIdx(size_t segIdx, TurnItem & turn) const
@@ -616,6 +652,17 @@ bool Route::GetNextTurns(std::vector<TurnItemDist> & turns) const
   TurnItemDist nextTurn;
   if (GetNextTurn(nextTurn.m_distMeters, nextTurn.m_turnItem))
     turns.emplace_back(std::move(nextTurn));
+
+  // VoltNav: what follows a roundabout is announced with it.
+  if (turns.size() == 2 && turns[0].m_turnItem.m_turn == CarDirection::EnterRoundAbout &&
+      turns[1].m_turnItem.m_turn == CarDirection::LeaveRoundAbout)
+  {
+    TurnItemDist afterExit;
+    GetClosestTurnAfterIdx(turns[1].m_turnItem.m_index, afterExit.m_turnItem);
+    afterExit.m_distMeters =
+        m_poly.GetDistanceM(m_poly.GetCurrentIter(), m_poly.GetIterToIndex(afterExit.m_turnItem.m_index));
+    turns.emplace_back(std::move(afterExit));
+  }
   return true;
 }
 
@@ -632,6 +679,11 @@ bool Route::MoveIterator(location::GpsInfo const & info)
   m2::RectD const rect = mercator::MetersToXY(
       info.m_longitude, info.m_latitude, std::max(m_routingSettings.m_matchingThresholdM, info.m_horizontalAccuracy));
   return m_poly.UpdateMatchingProjection(rect);
+}
+
+void Route::ResetIterator()
+{
+  m_poly.SetCurrentIter(m_poly.Begin());
 }
 
 void Route::CopyTrackMatchingState(Route const & previous)
@@ -668,6 +720,19 @@ double Route::GetPolySegAngle(size_t ind) const
   return (i == polySz) ? 0 : math::RadToDeg(ang::AngleTo(p1, p2));
 }
 
+double Route::GetDrivingBearing(double speedMps) const
+{
+  // A car starts to turn a bit before the corner that the map draws, and takes about this time to turn.
+  double constexpr kMinReachM = 6.0;
+  double constexpr kReachSec = 0.35;
+  double constexpr kSameDirectionPointEps = 1e-7;  // About a centimeter.
+  auto const direction = m_poly.GetDirectionAround(std::max(kMinReachM, speedMps * kReachSec));
+  // The two halves of a U-turn are on the same line.
+  if (direction.Length() < kSameDirectionPointEps)
+    return location::AngleToBearing(GetPolySegAngle(m_poly.GetCurrentIter().m_ind));
+  return location::AngleToBearing(math::RadToDeg(ang::AngleTo(m2::PointD::Zero(), direction)));
+}
+
 bool Route::MatchLocationToRoute(location::GpsInfo & location, location::RouteMatchingInfo & routeMatchingInfo) const
 {
   if (!IsValid())
@@ -686,8 +751,19 @@ bool Route::MatchLocationToRoute(location::GpsInfo & location, location::RouteMa
       location.m_latitude = mercator::YToLat(iter.m_pt.y);
       location.m_longitude = mercator::XToLon(iter.m_pt.x);
       if (m_routingSettings.m_matchRoute)
-        location.m_bearing = location::AngleToBearing(GetPolySegAngle(iter.m_ind));
+        location.m_bearing = GetDrivingBearing(location.m_speed);
       return true;
+    }
+
+    // VoltNav: a car waiting beside the road, on the link to its route, has no bearing yet. Without one the vehicle is
+    // drawn as a plain dot: it takes the direction of the road where the route starts. A measured bearing is kept.
+    if (m_routingSettings.m_matchRoute && !location.HasBearing())
+    {
+      size_t ind = iter.m_ind;
+      while (ind + 1 < m_poly.GetPolyline().GetSize() && m_poly.IsFakeSegment(ind))
+        ++ind;
+      if (ind + 1 < m_poly.GetPolyline().GetSize())
+        location.m_bearing = location::AngleToBearing(GetPolySegAngle(ind));
     }
   }
   return false;
@@ -754,6 +830,18 @@ bool IsNormalTurn(TurnItem const & turn)
   CHECK_NOT_EQUAL(turn.m_pedestrianTurn, PedestrianDirection::Count, ());
 
   return !turn.IsTurnNone();
+}
+
+std::string FormatVoltDestination(std::string_view destination)
+{
+  std::string out;
+  strings::TokenizeAndTrim(destination, ";", [&out](std::string_view place)
+  {
+    if (!out.empty())
+      out += ", ";
+    out += place;
+  });
+  return out;
 }
 
 std::string DebugPrint(Route const & r)

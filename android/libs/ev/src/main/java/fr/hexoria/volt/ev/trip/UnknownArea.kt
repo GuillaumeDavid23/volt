@@ -7,8 +7,12 @@ import fr.hexoria.volt.ev.RouteSegment
  * charger there » and « chargers unknown there » are not the same thing to a driver, and only the second is true.
  *
  * @param km length of the route outside the known countries; [fromKm] where it first leaves them.
+ * @param atArrival the route ends there: the driver will have to charge there before going anywhere else.
  */
-data class UnknownArea(val km: Double, val fromKm: Double) {
+data class UnknownArea(val km: Double, val fromKm: Double, val atArrival: Boolean = false) {
+    /** Worth saying for a trip with [charges] planned; one that comes home without charging misses nothing. */
+    fun matters(charges: Int): Boolean = charges > 0 || atArrival
+
     companion object {
         /** A shorter stretch (a border village, a tunnel exit) changes nothing to the choice of a stop. */
         private const val MIN_KM = 5.0
@@ -53,7 +57,7 @@ data class UnknownArea(val km: Double, val fromKm: Double) {
                 }
                 km += segment.lengthKm
             }
-            return from?.takeIf { unknown >= MIN_KM }?.let { UnknownArea(unknown, it) }
+            return from?.takeIf { unknown >= MIN_KM }?.let { UnknownArea(unknown, it, outside) }
         }
 
         private fun RouteSegment.hasPlace() = lat.isFinite() && lon.isFinite()

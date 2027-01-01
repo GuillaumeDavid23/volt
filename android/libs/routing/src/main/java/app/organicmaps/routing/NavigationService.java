@@ -84,6 +84,9 @@ public class NavigationService extends Service implements LocationListener
 
     void reset();
 
+    /** Every guidance update, before {@link #buildUpdate} and also when notifications are not allowed. */
+    default void onNavigationUpdate(@NonNull Context context, @NonNull RoutingInfo info) {}
+
     /** The router reported the end of the route, just before navigation is cancelled. */
     default void onRouteFinished(@NonNull Context context) {}
   }
@@ -95,6 +98,9 @@ public class NavigationService extends Service implements LocationListener
   // Destroyed in onDestroy(). Uses application context to avoid leaking Activity.
   @Nullable
   private static NotificationCompat.Builder mNotificationBuilder;
+
+  // Volt: the arrival is being said, and nothing must cut it.
+  private boolean mRouteFinished;
 
   // Cached turn direction bitmap to avoid re-creating on every location update.
   private int mLastTurnResId;
@@ -244,7 +250,8 @@ public class NavigationService extends Service implements LocationListener
       sNotificationRenderer.reset();
     WearBridge.invalidateDetails();
     sOrganicMaps.getLocationHelper().removeListener(this);
-    TtsPlayer.INSTANCE.stop();
+    if (!mRouteFinished)
+      TtsPlayer.INSTANCE.stop();
 
     // The notification is cancelled automatically by the system.
 
@@ -297,6 +304,7 @@ public class NavigationService extends Service implements LocationListener
     }
 
     Logger.i(TAG, "Starting Navigation Foreground service");
+    mRouteFinished = false;
 
     try
     {
@@ -353,12 +361,14 @@ public class NavigationService extends Service implements LocationListener
   public void onLocationUpdateTimeout()
   {
     WearBridge.invalidateDetails();
+    refreshNotification();
   }
 
   @Override
   public void onLocationDisabled()
   {
     WearBridge.invalidateDetails();
+    refreshNotification();
   }
 
   @Override
@@ -392,6 +402,7 @@ public class NavigationService extends Service implements LocationListener
     {
       if (sNotificationRenderer != null)
         sNotificationRenderer.onRouteFinished(this);
+      mRouteFinished = true;
       routingController.cancel();
       stopSelf();
       return;
@@ -411,9 +422,12 @@ public class NavigationService extends Service implements LocationListener
     if (routingInfo.shouldPlayWarningSignal())
       mPlayer.playback(R.raw.speed_cams_beep);
 
+    // Volt: alerts, traffic and stops being added follow the guidance, not the right to post a notification.
+    if (sNotificationRenderer != null)
+      sNotificationRenderer.onNavigationUpdate(this, routingInfo);
+
     // Don't spend time on updating RemoteView if notifications are not allowed.
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-        && ActivityCompat.checkSelfPermission(this, POST_NOTIFICATIONS) != PERMISSION_GRANTED)
+    if (!canNotify())
       return;
 
     if (sNotificationRenderer != null)
@@ -456,17 +470,28 @@ public class NavigationService extends Service implements LocationListener
     TtsPlayer.setEnabled(enable);
     if (!enable)
       TtsPlayer.INSTANCE.stop();
+    refreshNotification();
+  }
+
+  // Volt: what is shown changed without a new location (voice, position lost).
+  private void refreshNotification()
+  {
+    if (!RoutingController.get().isNavigating())
+      return;
     final RoutingInfo routingInfo = Framework.nativeGetRouteFollowingInfo();
     if (routingInfo != null)
       postRendered(routingInfo, true);
   }
 
+  private boolean canNotify()
+  {
+    return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+ || ActivityCompat.checkSelfPermission(this, POST_NOTIFICATIONS) == PERMISSION_GRANTED;
+  }
+
   private void postRendered(@NonNull RoutingInfo routingInfo, boolean force)
   {
-    if (sNotificationRenderer == null)
-      return;
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-        && ActivityCompat.checkSelfPermission(this, POST_NOTIFICATIONS) != PERMISSION_GRANTED)
+    if (sNotificationRenderer == null || !canNotify())
       return;
     final Notification notification =
         sNotificationRenderer.buildUpdate(this, routingInfo, sCarNotificationExtender, force);

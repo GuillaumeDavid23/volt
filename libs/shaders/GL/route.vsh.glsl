@@ -2,6 +2,7 @@ layout (location = 0) in vec3 a_position;
 layout (location = 1) in vec2 a_normal;
 layout (location = 2) in vec3 a_length;
 layout (location = 3) in vec4 a_color;
+layout (location = 4) in vec3 a_shift;
 
 layout (location = 0) out vec3 v_length;
 layout (location = 1) out vec4 v_color;
@@ -17,6 +18,7 @@ layout (binding = 0) uniform UBO
   vec4 u_outlineColor;
   vec4 u_fakeColor;
   vec4 u_fakeOutlineColor;
+  vec4 u_forkParams;
   vec2 u_fakeBorders;
   vec2 u_pattern;
   vec2 u_angleCosSin;
@@ -28,9 +30,11 @@ void main()
 {
   vec2 transformedAxisPos = (vec4(a_position.xy, 0.0, 1.0) * u_modelView).xy;
   vec2 len = vec2(a_length.x, a_length.z);
-  if (dot(a_normal, a_normal) != 0.0)
+  // Volt: the step at an exit or a fork, u_forkParams is df::ForkFading.
+  vec2 normal = a_normal + a_shift.xy * u_forkParams.x * clamp((a_shift.z - u_forkParams.y) * u_forkParams.z, 0.0, 1.0);
+  if (dot(normal, normal) != 0.0)
   {
-    vec2 norm = a_normal * u_routeParams.x;
+    vec2 norm = normal * u_routeParams.x;
     transformedAxisPos = calcLineTransformedAxisPos(transformedAxisPos, a_position.xy + norm,
                                                     u_modelView, length(norm));
     if (u_routeParams.y != 0.0)

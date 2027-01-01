@@ -5,8 +5,9 @@
   android:layout_height="match_parent"
   android:orientation="vertical"
   android:paddingStart="@dimen/volt_space_l"
-  android:paddingTop="@dimen/volt_space_l"
   android:paddingEnd="@dimen/volt_space_l">
+
+  <include layout="@layout/bottom_sheet_handle" />
 
   <TextView
     android:layout_width="match_parent"
@@ -16,14 +17,12 @@
 
   <EditText
     android:id="@+id/volt_picker_query"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    style="@style/Volt.Field"
     android:layout_marginTop="@dimen/volt_space_m"
     android:autofillHints=""
     android:hint="@string/volt_picker_hint"
     android:imeOptions="actionSearch"
-    android:inputType="text"
-    android:minHeight="48dp"
+    android:inputType="textNoSuggestions"
     android:singleLine="true" />
 
   <TextView

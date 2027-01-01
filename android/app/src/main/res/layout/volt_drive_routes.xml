@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Routes proposed to a car without any charge to plan (VoltRouteCards.bindDrive). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/volt_drive_routes"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:orientation="vertical"
+  android:paddingStart="@dimen/routing_plan_horizontal_padding"
+  android:paddingEnd="@dimen/routing_plan_horizontal_padding"
+  android:paddingBottom="@dimen/volt_space_l"
+  android:visibility="gone"
+  tools:visibility="visible">
+
+  <TextView
+    style="@style/Volt.SheetSection"
+    android:text="@string/volt_drive_routes_title" />
+
+  <LinearLayout
+    android:id="@+id/volt_drive_routes_list"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical" />
+</LinearLayout>

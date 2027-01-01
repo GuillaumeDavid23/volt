@@ -212,4 +212,31 @@ UNIT_TEST(ScreenBase_CombineTransforms)
   TEST(is_equal(p1, pp1), (p1, pp1));
   TEST(is_equal(p2, pp2), (p2, pp2));
 }
+
+// Volt: the tilt grows from zero with the scale. Its first instants, too small to be worth a new projection, were used
+// with the one of a flat view, which has no inverse: the animated camera went to NaN (guidance start, 24/12).
+UNIT_TEST(ScreenBase_FirstTiltOfTheAutoPerspective)
+{
+  double const flat = ScreenBase::GetStartPerspectiveScale();
+  m2::PointD const position(5.0, 55.0);
+  for (double const part : {1e-9, 1e-7, 1e-6, 1e-5, 2e-5, 3e-5, 1e-4, 1e-2})
+  {
+    ScreenBase s;
+    s.OnSize(0, 0, 2400, 1006);
+    s.SetFromParams(position, 0.0, flat * 0.5);
+    s.SetAutoPerspective(true);
+    TEST(s.isPerspective(), ());
+    s.SetScale(flat);
+    TEST(!s.isPerspective(), ());
+
+    s.SetScale(flat * (1.0 - part));
+    for (double const y : {0.0, 503.0, 1006.0})
+    {
+      m2::PointD const pixel(1200.0, y);
+      s.MatchGandP3d(position, pixel);
+      TEST(math::is_finite(s.GetOrg().x) && math::is_finite(s.GetOrg().y), (part, y));
+      TEST_ALMOST_EQUAL_ABS(s.PtoP3d(s.GtoP(position)), pixel, 0.1, (part, y));
+    }
+  }
+}
 }  // namespace screen_test

@@ -39,6 +39,7 @@
       android:maxLines="2"
       android:textAppearance="@style/Volt.TextAppearance.Strong"
       android:textColor="@color/volt_on_surface"
+      android:textStyle="bold"
       tools:text="Sans péage" />
 
     <TextView
@@ -49,6 +50,18 @@
       android:textAppearance="@style/Volt.TextAppearance.Value"
       tools:text="10 h 06" />
   </LinearLayout>
+
+  <!-- [N 25] [D 929] sans autoroute: how the driver recognises the route; read « Par N 25 et D 929 · sans autoroute ». -->
+  <com.google.android.material.chip.ChipGroup
+    android:id="@+id/volt_trip_alt_way"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:importantForAccessibility="yes"
+    android:visibility="gone"
+    app:chipSpacingHorizontal="@dimen/volt_space_s"
+    app:chipSpacingVertical="@dimen/volt_space_xs"
+    tools:visibility="visible" />
 
   <!-- Differences with the shown route: « Par rapport à A », then one pill per difference. -->
   <LinearLayout
@@ -86,14 +99,14 @@
     android:textColor="@color/volt_on_surface"
     tools:text="arr. 02:49 · 17 % à l'arrivée" />
 
-  <!-- « 4 recharges · 3 h 02 de charge · ≈ 35,20 € · 664 km · sans péage ». -->
+  <!-- « 4 recharges · 3 h 02 de charge · 35,20 € · 664 km · sans péage ». -->
   <TextView
     android:id="@+id/volt_trip_alt_text"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginTop="@dimen/volt_space_xxs"
     android:textAppearance="@style/Volt.TextAppearance.Label"
-    tools:text="4 recharges · 3 h 02 de charge · ≈ 35,20 € · 664 km · sans péage" />
+    tools:text="4 recharges · 3 h 02 de charge · 35,20 € · 664 km · sans péage" />
 
   <!-- Energy verdict: under the reserve, not kept, not reachable. -->
   <TextView

@@ -1,0 +1,29 @@
+# Subflow, from the home screen: the garage of a new install is empty, and nothing electric is planned without a vehicle.
+appId: fr.hexoria.volt.debug
+---
+- runFlow:
+    when:
+      visible: ^Add a vehicle$
+    commands:
+      - tapOn: ^Add a vehicle$
+      # The garage opens, empty.
+      - tapOn:
+          id: volt_garage_add
+      - extendedWaitUntil:
+          visible:
+            id: volt_picker_query
+          timeout: 10000
+      - tapOn:
+          id: volt_picker_query
+      - inputText: kona 2024
+      - extendedWaitUntil:
+          visible: "Hyundai Kona Electric \\(2024\\)"
+          timeout: 10000
+      - hideKeyboard
+      - tapOn: "Hyundai Kona Electric \\(2024\\)"
+      - assertVisible: ".*data source.*"
+      - back
+      - extendedWaitUntil:
+          visible:
+            id: volt_home_search
+          timeout: 10000

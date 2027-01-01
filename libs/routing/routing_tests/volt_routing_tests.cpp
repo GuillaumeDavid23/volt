@@ -2,11 +2,23 @@
 
 #include "geometry/distance_on_sphere.hpp"
 
+#include "routing/route.hpp"
+#include "routing/segmented_route.hpp"
 #include "routing/volt_avoid.hpp"
+#include "routing/volt_closures.hpp"
 #include "routing/volt_route_choice.hpp"
 #include "routing/volt_weighting.hpp"
 
+#include "routing_common/num_mwm_id.hpp"
+
+#include "platform/country_file.hpp"
+
+#include "base/scope_guard.hpp"
+
+#include <algorithm>
 #include <optional>
+#include <set>
+#include <string>
 #include <vector>
 
 namespace volt_routing_tests
@@ -25,6 +37,16 @@ RouteCandidate MakeRoute(double etaS, std::vector<uint32_t> const & features, do
     r.m_pieces.push_back({EdgeKey{1, f, 0}, pieceM});
   r.m_distanceM = pieceM * features.size();
   return r;
+}
+
+UNIT_TEST(Volt_PickedTollFreeVariant_TakesTollsOnlyWhenNoRouteWithout)
+{
+  // A stop on a toll motorway after the toll-free variant was picked: RouteNotFound on 4 bench trips of 4.
+  TEST(RetryPickedVariantWithTolls(true /* routeNotFound */, true /* variantAvoidsTolls */, false), ());
+  TEST(!RetryPickedVariantWithTolls(false, true, false), ());
+  // Tolls avoided in the settings stay avoided; a variant with tolls has nothing to retry.
+  TEST(!RetryPickedVariantWithTolls(true, true, true /* userAvoidsTolls */), ());
+  TEST(!RetryPickedVariantWithTolls(true, false, false), ());
 }
 
 UNIT_TEST(Volt_Profiles_NeverBelowUpstreamWeight)
@@ -57,6 +79,35 @@ UNIT_TEST(Volt_Profiles_FastIsUpstream)
   TEST_EQUAL(CalcCarWeightFactor(fast, HighwayType::HighwayResidential, true, dirty), 1.0, ());
   TEST_EQUAL(CalcCarEnergyCostS(fast, 1000, 30), 0.0, ());
   TEST_EQUAL(fast.m_turnCostS, 0.0, ());
+}
+
+UNIT_TEST(Volt_Profiles_AvoidMinorRoads)
+{
+  auto const & comfort = GetCarWeightProfile(NavigationProfile::Comfort);
+  for (auto const p : {NavigationProfile::Fast, NavigationProfile::Intelligent, NavigationProfile::Economic,
+                       NavigationProfile::Comfort})
+  {
+    auto const & own = GetCarWeightProfile(p);
+    auto const & avoiding = GetCarWeightProfile(p, true /* avoidMinorRoads */);
+    // Off: the very same weights.
+    TEST_EQUAL(&GetCarWeightProfile(p, false), &own, (p));
+    for (auto const type : {HighwayType::HighwayMotorway, HighwayType::HighwayPrimary, HighwayType::HighwayResidential,
+                            HighwayType::HighwayService, HighwayType::HighwayTrack, HighwayType::HighwayUnclassified})
+    {
+      for (bool const inCity : {false, true})
+      {
+        double const factor = CalcCarWeightFactor(avoiding, type, inCity, RoutingOptions());
+        // Comfort's multipliers are the largest of every profile, so the product is Comfort's.
+        TEST_ALMOST_EQUAL_ABS(factor,
+                              std::max(CalcCarWeightFactor(own, type, inCity, RoutingOptions()),
+                                       CalcCarWeightFactor(comfort, type, inCity, RoutingOptions())),
+                              1e-12, (p, type, inCity));
+      }
+    }
+    // The rest of the profile is kept: turns and energy stay the driver's choice.
+    TEST_EQUAL(avoiding.m_turnCostS, own.m_turnCostS, (p));
+    TEST_EQUAL(avoiding.m_energyValueSPerKwh, own.m_energyValueSPerKwh, (p));
+  }
 }
 
 UNIT_TEST(Volt_Profiles_StructuringRoadsUntouched)
@@ -131,6 +182,15 @@ UNIT_TEST(Volt_Choice_SlowAlternativeDropped)
 {
   std::vector<RouteCandidate> const tollFree = {MakeRoute(3600, {1, 2}), MakeRoute(3600 * 1.3, {3, 4})};
   TEST_EQUAL(ChooseRoutes(tollFree, {}).size(), 1, ());
+}
+
+UNIT_TEST(Volt_Choice_LongExtraTimeDropped)
+{
+  // 3 h trip: +20 min is within 1.25x but too much for a second proposal; +10 min is kept.
+  std::vector<RouteCandidate> tollFree = {MakeRoute(3 * 3600, {1, 2}), MakeRoute(3 * 3600 + 20 * 60, {3, 4})};
+  TEST_EQUAL(ChooseRoutes(tollFree, {}).size(), 1, ());
+  tollFree[1] = MakeRoute(3 * 3600 + 10 * 60, {3, 4});
+  TEST_EQUAL(ChooseRoutes(tollFree, {}).size(), 2, ());
 }
 
 UNIT_TEST(Volt_Choice_TollNotWorthIt)
@@ -253,6 +313,35 @@ UNIT_TEST(Volt_Avoid_Factor)
   TEST(!areas.FindArea(kLongueau), ());
 }
 
+UNIT_TEST(Volt_Avoid_LongSegmentThroughSmallArea)
+{
+  // A 100 m circle on a straight road whose nodes are 1.4 km apart: ends and middle are all outside.
+  ms::LatLon const west(49.8944, 2.2850), east(49.8944, 2.3045);
+  AvoidAreas const circle({AvoidArea::Circle(kCathedral, 100.0, AvoidMode::Strict)});
+  TEST_EQUAL(circle.CalcFactor(west, east), kStrictAvoidFactor, ());
+  TEST_EQUAL(circle.CalcFactor(east, west), kStrictAvoidFactor, ());
+  // Same road 300 m to the north: passes by.
+  TEST_EQUAL(circle.CalcFactor({49.8971, 2.2850}, {49.8971, 2.3045}), 1.0, ());
+
+  // A thin polygon across the road (a closed bridge), away from both ends and the middle.
+  AvoidAreas const bridge({AvoidArea::Polygon({{49.890, 2.2990}, {49.899, 2.2990}, {49.899, 2.2995}, {49.890, 2.2995}},
+                                              AvoidMode::Prefer)});
+  TEST_EQUAL(bridge.CalcFactor(west, east), kPreferAvoidFactor, ());
+  TEST_EQUAL(bridge.CalcFactor({49.900, 2.2850}, {49.900, 2.3045}), 1.0, ());
+}
+
+UNIT_TEST(Volt_Avoid_RouteAreas)
+{
+  // No area: nothing changes the route.
+  TEST(RouteAvoidAreas({}, {}, {kStation}).IsEmpty(), ());
+  // The driver's areas join the caller's, relaxed where a checkpoint is.
+  auto const areas = RouteAvoidAreas({AvoidArea::Circle(kLongueau, 300.0, AvoidMode::Strict)},
+                                     {AvoidArea::Circle(kCathedral, 300.0, AvoidMode::Strict)}, {kCathedral});
+  TEST_EQUAL(areas.Get().size(), 2, ());
+  TEST_EQUAL(areas.Get()[0].GetMode(), AvoidMode::Strict, ());
+  TEST_EQUAL(areas.Get()[1].GetMode(), AvoidMode::Prefer, ("finish inside"));
+}
+
 UNIT_TEST(Volt_Avoid_RelaxedForCheckpoints)
 {
   AvoidAreas const areas({AvoidArea::Circle(kCathedral, 300.0, AvoidMode::Strict),
@@ -262,6 +351,11 @@ UNIT_TEST(Volt_Avoid_RelaxedForCheckpoints)
   TEST_EQUAL(relaxed.Get()[1].GetMode(), AvoidMode::Strict, ());
   TEST(areas.RelaxedFor({kStation}) == areas, ());
   TEST(relaxed != areas, ());
+
+  // A ready-made area is dropped for a journey that starts, stops or ends inside it, kept for one passing by.
+  AvoidAreas const preset({AvoidArea::Circle(kCathedral, 300.0, AvoidMode::Prefer).WithSkipWhenInside(true)});
+  TEST(preset.RelaxedFor({kStation, kCathedral}).IsEmpty(), ());
+  TEST(preset.RelaxedFor({kStation, kLongueau}) == preset, ());
 }
 UNIT_TEST(Volt_Avoid_ParseFile)
 {
@@ -290,6 +384,15 @@ UNIT_TEST(Volt_Avoid_ParseFile)
   TEST_EQUAL(appAreas.size(), 1, ());
   TEST_EQUAL(appAreas[0].GetMode(), AvoidMode::Prefer, ());
   TEST(appAreas[0].Contains({49.894, 2.2957}), ());
+  TEST(!appAreas[0].SkipsWhenInside(), ());
+
+  // A ready-made area (AvoidPresetsTest.presetsAreWrittenSkippingWhenInside).
+  std::string_view constexpr preset =
+      R"({"version":1,"areas":[{"id":"preset:paris:0","name":"Paris","enabled":true,"mode":"prefer",)"
+      R"("skipWhenInside":true,"circle":{"lat":48.8566,"lon":2.3522,"radiusM":12000}}]})";
+  auto const presetAreas = ParseAvoidAreasJson(preset, 0);
+  TEST_EQUAL(presetAreas.size(), 1, ());
+  TEST(presetAreas[0].SkipsWhenInside(), ());
 }
 UNIT_TEST(Volt_DetourBound)
 {
@@ -314,5 +417,95 @@ UNIT_TEST(Volt_DetourBound)
   DetourSummary const fast{5191.0, 500.0, 785.0, 0.70, 14, 0};
   TEST(!KeepSmootherRoute(fast, {5389.0, 464.0, 182.0, 0.74, 14, 1}), ());
   TEST(KeepSmootherRoute(fast, {5389.0, 464.0, 182.0, 0.74, 14, 0}), ());
+}
+UNIT_TEST(VoltClosures_FileRoundTrip)
+{
+  ClosuresFile file;
+  file.m_producedS = 1000;
+  file.m_validUntilS = 2800;
+  file.m_segments = {{"bf:1", "A13", "France_Ile-de-France_Paris", 261223, 42, 3, true},
+                     {"bf:1", "A13", "France_Ile-de-France_Paris", 261223, 42, 4, false}};
+  auto const parsed = ParseClosures(FormatClosures(file));
+  TEST(parsed, ());
+  TEST_EQUAL(parsed->m_producedS, 1000, ());
+  TEST_EQUAL(parsed->m_validUntilS, 2800, ());
+  TEST(parsed->m_segments == file.m_segments, ());
+}
+
+UNIT_TEST(VoltClosures_RejectsOtherFormatsAndSkipsBadLines)
+{
+  TEST(!ParseClosures(""), ());
+  TEST(!ParseClosures("#volt-traffic-1\tvalid_until_s=5\n"), ());
+  TEST(!ParseClosures("#volt-closures-1\tproduced_s=1\n"), ("no validity"));
+  std::string const columns = "event_id\troad\tmwm\tversion\tfeature\tsegment\tforward\n";
+  auto const parsed = ParseClosures("#volt-closures-1\tvalid_until_s=5\n" + columns +
+                                    "e\tA1\tm\t1\t2\t3\t1\n"
+                                    "e\tA1\tm\tx\t2\t3\t1\n"
+                                    "e\tA1\tm\t1\t2\t3\t2\n"
+                                    "\tA1\tm\t1\t2\t3\t1\n"
+                                    "e\tA1\tm\t1\t2\n");
+  TEST(parsed, ());
+  TEST_EQUAL(parsed->m_segments.size(), 1, ());
+}
+
+UNIT_TEST(VoltClosures_OnlyTheMapVersionRoutedOn)
+{
+  NumMwmIds ids;
+  ids.RegisterFile(platform::CountryFile("A"));
+  ids.RegisterFile(platform::CountryFile("B"));
+  auto const a = ids.GetId(platform::CountryFile("A"));
+  auto const b = ids.GetId(platform::CountryFile("B"));
+  std::vector<ClosedSegment> const closed = {{"e1", "A1", "A", 7, 10, 0, true},
+                                             {"e1", "A1", "A", 7, 10, 1, true},
+                                             {"e2", "N2", "B", 6, 20, 0, false},  // matched on an older map
+                                             {"e3", "N3", "C", 7, 30, 0, true}};  // map not known
+  Closures const closures(closed, ids, [](NumMwmId) { return std::optional<int64_t>(7); });
+  TEST_EQUAL(closures.GetSize(), 2, ());
+  TEST(closures.IsClosed(Segment(a, 10, 1, true)), ());
+  TEST(!closures.IsClosed(Segment(a, 10, 1, false)), ("the other way is open"));
+  TEST(!closures.IsClosed(Segment(b, 20, 0, false)), ());
+  std::vector<Segment> const path = {Segment(kFakeNumMwmId, 10, 0, true), Segment(a, 9, 0, true),
+                                     Segment(a, 10, 0, true)};
+  TEST_EQUAL(closures.ClosuresOn(path), std::set<std::string>{"e1"}, ());
+  TEST(Closures().ClosuresOn(path).empty(), ());
+}
+
+UNIT_TEST(VoltFacts_AnAdjustedRouteKeepsThem)
+{
+  Route built;
+  built.SetVoltArrival({.m_shiftM = 180.0, .m_closedNow = true});
+  built.SetVoltAvoidedClosures({"e1"});
+  SegmentedRoute last({0, 0}, {1, 1}, {});
+  last.SaveVoltFacts(built);
+
+  // Built from the previous one after the driver left the road for a moment.
+  Route adjusted;
+  TEST(!adjusted.GetVoltArrival().IsMoved(), ());
+  last.RestoreVoltFacts(adjusted);
+  TEST(adjusted.GetVoltArrival().m_closedNow, ());
+  TEST_EQUAL(adjusted.GetVoltArrival().m_shiftM, 180.0, ());
+  TEST_EQUAL(adjusted.GetVoltAvoidedClosures(), std::vector<std::string>{"e1"}, ());
+}
+
+UNIT_TEST(VoltRouteChoice_LongTripsLookForTheTollFreeRouteWhenAsked)
+{
+  using enum volt::AlternativesBudget;
+  SCOPE_GUARD(restore, [] { volt::SetLongTripAlternatives(false); });
+  TEST_EQUAL(volt::GetAlternativesBudget(200'000, true), All, ());
+  TEST_EQUAL(volt::GetAlternativesBudget(390'000, true), None, ("as in Organic Maps by default"));
+  volt::SetLongTripAlternatives(true);
+  TEST_EQUAL(volt::GetAlternativesBudget(200'000, false), All, ());
+  TEST_EQUAL(volt::GetAlternativesBudget(390'000, true), TollFreeOnly, ());
+  TEST_EQUAL(volt::GetAlternativesBudget(390'000, false), None, ("no toll to save"));
+  TEST_EQUAL(volt::GetAlternativesBudget(660'000, true), TollFreeOnly, ("Paris to Marseille"));
+  TEST_EQUAL(volt::GetAlternativesBudget(850'000, true), None, ("too long for a phone"));
+}
+
+UNIT_TEST(Volt_Destination_SemicolonsBecomeCommas)
+{
+  TEST_EQUAL(FormatVoltDestination("Camon;Rivery; Daours ;Corbie"), "Camon, Rivery, Daours, Corbie", ());
+  TEST_EQUAL(FormatVoltDestination("Amiens"), "Amiens", ());
+  TEST_EQUAL(FormatVoltDestination("Lille;;"), "Lille", ());
+  TEST_EQUAL(FormatVoltDestination(""), "", ());
 }
 }  // namespace volt_routing_tests

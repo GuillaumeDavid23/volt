@@ -16,6 +16,7 @@ import androidx.annotation.LayoutRes
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.base.BaseMwmRecyclerFragment
+import app.organicmaps.dialog.DeleteConfirmationDialogFragment
 import app.organicmaps.dialog.EditTextDialogFragment
 import app.organicmaps.sdk.bookmarks.data.BookmarkCategory
 import app.organicmaps.sdk.bookmarks.data.BookmarkManager
@@ -81,6 +82,9 @@ class BookmarkCategoriesFragment :
         }
         (childFragmentManager.findFragmentByTag(EditTextDialogFragment.TAG) as EditTextDialogFragment?)
             ?.setupNewListDialog()
+        childFragmentManager.setFragmentResultListener(DeleteConfirmationDialogFragment.REQUEST_KEY, this) { _, _ ->
+            BookmarkManager.INSTANCE.deleteCategory(requireSelectedCategory().id)
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -159,7 +163,7 @@ class BookmarkCategoriesFragment :
                 getString(R.string.bookmarks_create_new_group),
                 getString(R.string.bookmarks_new_list_hint),
                 getString(R.string.bookmark_set_name),
-                getString(R.string.create),
+                getString(R.string.volt_form_create),
                 getString(R.string.cancel),
                 CategoryValidator.MAX_NAME_LENGTH,
                 this,
@@ -205,9 +209,11 @@ class BookmarkCategoriesFragment :
 
     private fun onShowActionSelected(category: BookmarkCategory) = category.toggleVisibility()
 
-    private fun onDeleteActionSelected(category: BookmarkCategory) {
-        BookmarkManager.INSTANCE.deleteCategory(category.id)
-    }
+    /** A whole list cannot be brought back: asked first, like a track. */
+    private fun onDeleteActionSelected(category: BookmarkCategory) = DeleteConfirmationDialogFragment.showDialog(
+        childFragmentManager,
+        getString(R.string.delete_track_dialog_title, category.name),
+    )
 
     private fun showNoFileManagerError() {
         MaterialAlertDialogBuilder(requireActivity(), R.style.MwmTheme_AlertDialog)

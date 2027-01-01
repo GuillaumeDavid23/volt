@@ -2,6 +2,40 @@
 
 ✅ fait et vérifié · 🟡 fait, non vérifié en conditions réelles · 🧪 expérimental, éteint par défaut, non vérifié · 🛠️ en cours · ⬜ à faire
 
+## 6.3 : planification intelligente (en cours, branche `claude/voltnav-63-intelligence`)
+
+État, preuves et limites : [`CAHIER_DES_CHARGES_6.3.md`](CAHIER_DES_CHARGES_6.3.md). Trajets entiers réussis sur émulateur ; rien n'est vu sur téléphone, voiture ou Android Auto.
+
+| Lot | État |
+|---|---|
+| Comparaison des itinéraires sur durée et coût complet, quatre styles, limites | 🟡 ordinateur |
+| Autres façons de recharger, vitesse 110 et 120 km/h | 🟡 ordinateur |
+| Écran de préparation : cartes, détails, préférences, interrupteur | 🟡 images simulées |
+| « Arriver avant » | 🟡 ordinateur, comparaison de plusieurs heures comprise |
+| Android Auto : trois itinéraires au plus, même choix que le téléphone | 🟡 ordinateur |
+| Recommandations en roulant | 🟡 recharge inutile seulement ; trajet plus rapide ou moins cher : ⬜ |
+| Réglages simplifiés ([`SETTINGS.md`](SETTINGS.md)) | 🟡 ordinateur et émulateur |
+| Reprise de la 6.2 figée (`36d887f2c`) | 🟡 ordinateur |
+
+## 6.2 : trajet plus fiable (en cours, branche `claude/voltnav-62-candidate`)
+
+État détaillé, preuves et défauts ouverts : [`CAHIER_DES_CHARGES_6.2.md`](CAHIER_DES_CHARGES_6.2.md). Point au 29/12/2026. Rien n'est validé sur téléphone, en voiture ou sur le vrai Android Auto.
+
+| Lot | État |
+|---|---|
+| Batterie : erreur absolue, météo, pluie, apprentissages (PR 379, 385) | 🟡 ordinateur et émulateur ; limite de 2 points non tenue dans le froid ni contre chaque essai pris seul |
+| Batterie : niveau jamais perdu, arrêts changés sans couper le guidage (PR 394 à 396) | 🛠️ bloquant, hors de la candidate au moment de ce point |
+| Recharge suivie, « Quand repartir ? », +5 et +10 minutes (PR 362, 374, 375, 380) | 🟡 émulateur |
+| Bornes en direct et borne de remplacement (PR 366, 373) | 🟡 émulateur ; service en ligne |
+| Itinéraire choisi gardé, position perdue dite (PR 364, 387, 390) | 🟡 émulateur et voiture simulée |
+| Carte : voiture jamais figée, fermeture après 68 min, jour/nuit, voiture 3D (PR 371, 376, 377, 381, 382, 392) | 🟡 émulateur |
+| Heure d'arrivée : péages (PR 386) | 🟡 ordinateur |
+| Trafic partiel (PR 359) | 🧪 éteint par défaut |
+| Recherche en ligne (PR 285) | 🧪 fermée |
+| Android Auto : coupures, trajet entier, jauges (PR 340, 341, 360) | 🟡 voiture simulée ; DHU à jouer |
+| Surveillance du serveur (PR 384) | 🛠️ codée, aucun passage programmé |
+| APK et AAB de la 6.2 finale | ⬜ après la campagne complète |
+
 ## Alpha 2 (livrée pour essais le 16/12/2026)
 
 Décision du 16/12/2026 : une seule grosse Alpha 2 au lieu de versions 1.1, 1.2, 2 et 3. L'Alpha 1 (`main` à `ad48bc9f`, PR #15) reste la référence stable et la solution de retour arrière. Intégration progressive dans la branche `integration/alpha-2`. Plan complet, dépendances, vagues et critères d'acceptation : [`ALPHA2_PLAN.md`](ALPHA2_PLAN.md). Retours utilisateurs : `USER_FEEDBACK.md` (PR #18).
@@ -98,13 +132,14 @@ Lancée le 16/12/2026 sur la branche `integration/alpha-3` (depuis `integration/
 | A3-1 | Garage multi-véhicules et provenance des données | FB-021, FB-022 | 🛠️ J1 : écran « Mes véhicules » (catalogue, saisie manuelle, véhicule actif, provenance affichée), reprise du véhicule et du gabarit existants, véhicule actif branché sur les estimations, véhicule affiché et changeable à la préparation du trajet (itinéraire recalculé), adaptateur OBD2 associé au véhicule ; tests JVM et Robolectric ; non essayé sur téléphone ; option « demander avant chaque trajet » ; suggestion par l'adaptateur à venir |
 | A3-2 | Catalogue automobile, configuration simplifiée | FB-021 | 🛠️ J2 : catalogue ouvert de 1 318 véhicules dans l'APK (OpenEV Data, ADEME), recherche en un champ, offre unique au premier lancement ; données OpenEV inégales (provenance affichée, chaque valeur corrigeable) ; non essayé sur téléphone |
 | A3-3 | Smart Range sans OBD2 (estimation, correction) | — | 🛠️ J3 : apprentissage prudent de la consommation par véhicule (avec ou sans OBD2), saisie du niveau en un geste, niveau au départ demandé à la préparation ; précision ±5 points non mesurée faute de trajets de référence ; non essayé sur téléphone |
-| A3-4 | Charge : plan, accompagnement à la borne, correction | — | 🛠️ J4 : session de recharge estimée (puissance de borne, courbe, rendement, incertitude), proposée à l'arrivée sur un arrêt planifié ou depuis l'écran véhicule, jamais supposée ; niveau confirmé avant de repartir ; planificateur existant jamais validé sur route ; rien d'essayé sur téléphone |
+| A3-4 | Charge : plan, accompagnement à la borne, correction | — | 🛠️ J4 : session de recharge estimée (puissance de borne, courbe, rendement, incertitude), proposée à l'arrivée sur un arrêt planifié ou depuis l'écran véhicule, jamais supposée ; niveau confirmé avant de repartir ; 27/12 : un niveau donné pendant la recharge devient le départ de l'estimation, et l'écran relie le niveau voulu à l'arrivée (ou à la prochaine recharge) au temps qui reste ; « Quand repartir ? » compare les départs et une notification suit la recharge, avec +5 et +10 min (tests JVM et Robolectric) ; planificateur existant jamais validé sur route ; rien d'essayé sur téléphone |
 | A3-5 | Coût réel (énergie, recharges, carburant) | FB-023 | 🛠️ J5 : ligne « coût » dans la préparation du trajet (énergie consommée + recharges prévues, péage), prix par véhicule (« Prix » dans Mes véhicules ou toucher la ligne), prix indicatifs sourcés et signalés (électricité Tarif Bleu août 2026, bornes AC/DC ordre de grandeur), aucun prix de carburant inventé ; non essayé sur téléphone |
-| A3-6 | Péages | FB-023 | 🛠️ gares de l'itinéraire lues dans la carte (C++) et chiffrées sur les grilles APRR et AREA ; ailleurs « prix inconnu (hors APRR/AREA) », jamais un péage gratuit ; annonce vérifiée sur émulateur, prix à vérifier sur route |
+| A3-6 | Péages | FB-023 | 🛠️ 28/12 : grilles 2026 de Sanef, SAPN, ASF, Escota, Cofiroute, APRR et AREA, plus ALBEA, ATMB (A40), A88, A63, Millau, Puymorens, ponts de Normandie et de Tancarville ; classes 1 à 5, tarifs selon l'heure et la saison ; gares reconnues par leur position sur la route ([TOLLS.md](TOLLS.md)) ; comparaison péage, énergie, total, temps gagné, coût par minute. Tarif inconnu : jamais 0 €, jamais de total. Tests JVM et Robolectric ; vu sur émulateur : Abbeville–Le Havre à 9,50 € de jour, de nuit et hors connexion, 13,30 € en classe 2 ; Marseille–Toulon en prix inconnu (tunnel Prado-Carénage sans tarif) ; **pas vérifié sur téléphone ni sur route** |
 | A3-7 | Comparaison d'itinéraires (téléphone, Android Auto) | FB-023 | 🛠️ J6 téléphone : phrase « Par rapport à l'autre itinéraire : 20 min plus rapide, 0,60 € d'énergie en plus, avec péage » sous le coût, seulement si l'écart compte (≥ 3 min, ≥ 0,50 €, péage), sinon « équivalent » ; toucher la bulle de durée d'une alternative la rend active et tout se recalcule ; Android Auto ⬜ ; non essayé sur téléphone |
 | A3-8 | Routing Engine : validation et alternatives distinctes | FB-004 | 🧪 inchangé : profil Intelligent (−38 % de petites routes au banc) toujours derrière l'interrupteur expérimental, faute d'essai routier (critère du plan) |
 | A3-12 | Retours utilisateurs locaux dans l'app (sans serveur) | — | 🛠️ J7 : « Comment s'est passé votre trajet ? » après un trajet guidé d'au moins 5 min (Bien / Moyen / Mal, sujets, mot facultatif), gardé sur le téléphone, relu, partagé ou effacé dans Réglages > Retours de trajet, « Ne plus demander » ; signalement d'itinéraire dédié ⬜ ; non essayé sur téléphone |
-| 3.x | Vue d'embranchement, recherche sur le trajet, carnet de trajets, comparaison entre véhicules | FB-028 | ⬜ |
+| 3.x | Vue d'embranchement en 3D ([JUNCTION_VIEW.md](JUNCTION_VIEW.md)) : codée sur téléphone (animée) et Android Auto (image fixe, règle Google), tests et captures sur ordinateur seulement, jamais vue sur émulateur, DHU, téléphone ni en voiture ; ronds-points et insertions à faire | FB-028 | 🟡 |
+| 3.x | Recherche sur le trajet, carnet de trajets, comparaison entre véhicules | | ⬜ |
 
 Dans l'app, rien n'est encore essayé sur téléphone ni en voiture : garage et catalogue (J1, J2), niveau de batterie et apprentissage (J3), recharge accompagnée (J4), coût (J5), comparaison (J6), retours de trajet (J7). Validé par les tests automatiques (JVM, Robolectric, captures) et la compilation de l'APK ; les flows Maestro `garage.yaml` et `charge.yaml` restent à rejouer sur l'émulateur du PC. Bilan pour la contre-expertise : [`reviews/ALPHA3_REVIEW.md`](reviews/ALPHA3_REVIEW.md).
 
@@ -153,8 +188,7 @@ sont encore corrigés ; le reste vient ici et ne retarde pas la livraison. Chang
 | Planification | Durée des calculs par les bornes (1 à 3 min sur émulateur) : mesurer sur le S26, puis réduire les reconstructions | mesure téléphone d'abord |
 | Planification | « Recharger d'abord à … » : estimer la distance par la route plutôt que ×1,35 la ligne droite | amélioration |
 | Bornes | Retirer une borne peut reproposer le même site enregistré deux fois dans IRVE (Zunder km 214) ; nom brut « Zunder/294123 » affiché | dédoublonnage des sites, non bloquant |
-| Péages | Grilles des autres sociétés (ASF, Cofiroute, Sanef, SAPN, ALIS…) ; vérifier les noms des gares OSM sur 20 trajets APRR/AREA | sources et essais |
-| Péages | Liste brute des gares en double dans le journal `VoltTolls` (le calcul les dédoublonne) | cosmétique |
+| Péages | Tarifs absents : A79, A355, A69, tunnels du Mont-Blanc, du Fréjus et Prado-Carénage, A86 duplex ; heure exacte de la modulation du dimanche sur l'A1 ; nouvelles grilles au 1er février 2027 | sources |
 | Android Auto | Comparaison d'itinéraires et fiche de recharge sur l'écran de la voiture | nouveau |
 | OBD2 | Suggestion du véhicule par l'adaptateur ; niveaux de confiance d'après les relevés de l'essai (voir section Alpha 4 ci-dessous) | après l'essai |
 | OBD2 | Validation automatique à trois niveaux des données OBD2 (validée par Guillaume le 17/12), connexion simplifiée, corrections issues de l'essai | Alpha 4 |
@@ -207,7 +241,7 @@ algorithme d'énergie, de recharge, de réserve, de trafic ou d'OBD2 modifié.
 Rapport : [`reviews/CARTE_ALPHA6.md`](reviews/CARTE_ALPHA6.md).
 
 - 🟡 Mouvement continu de la voiture, avec ou sans itinéraire (simulation C++ ; ni téléphone ni voiture)
-- 🟡 Suivi à 60 images par seconde ; en cas de retard, la carte retire d'abord les ombres, puis passe à 30, puis retire les bâtiments (tests C++ ; cadence réelle et chaleur à mesurer)
+- 🟡 Suivi à 60 images par seconde ; en cas de retard, la carte retire d'abord les ombres, puis passe à 30, puis efface les bâtiments en 0,6 s (tests C++ ; cadence réelle et chaleur à mesurer)
 - 🟡 Numéros de maison retirés de la carte, sauf dans la rue de destination à l'approche d'une adresse précise (images de rendu PC)
 - 🟡 Contenu de la carte selon la vitesse, le type de route, la proximité de la destination et la motorisation (tests C++, images de rendu PC)
 - 🟡 Événements routiers sur la carte : confirmés, non confirmés, prévus, périmés (tests C++, images de rendu PC ; JNI jamais compilé ni essayé sur téléphone)
@@ -215,7 +249,10 @@ Rapport : [`reviews/CARTE_ALPHA6.md`](reviews/CARTE_ALPHA6.md).
 - 🟡 Itinéraire toujours dessiné au-dessus des bâtiments, qui sont plus bas et plus pâles autour d'un itinéraire (images de rendu PC)
 - 🟡 Caméra : zoom selon la vitesse et la prochaine manœuvre, inclinaison conservée sur autoroute (tests C++ ; jamais essayé sur téléphone)
 - 🟡 Pictogrammes VoltNav par famille de lieux, couleurs du trafic séparées de celles des routes
+- 🟡 Bâtiments lisibles la nuit dans les trois thèmes, aucun nom de rue ni de lieu sur la flèche de manœuvre (images de rendu PC et tests C++ ; à voir sur émulateur et téléphone)
 - 🟡 Bâtiments 3D : hauteur réelle si la carte la connaît, sinon estimée ; façades éclairées, ombre portée, apparition progressive
+- 🟡 Carte 6.1 : flèche de manœuvre dans le tracé, bordure plus contrastée, grands axes plus lisibles, nuit de Nature sans violet, bâtiments lisibles la nuit, villages nommés sur la vue d'un long trajet, numéros d'autoroute toujours sur leur fond, carte jamais vide au départ du guidage, façades en dégradé, brume à l'horizon, itinéraire en volume, boussole stable à pied, aucun nom sous l'attribution ni sous les boutons, nom de l'arrivée sous le drapeau, pas de côté du tracé aux sorties et aux fourches, `showWholeTrip()` pour « Voir tout le trajet » ([rapport](reviews/CARTE_61.md) ; tests C++ et JVM, images et mesures sur PC ; ni émulateur ni téléphone)
+- 🟡 Carte 6.2 : dans un virage ou un rond-point, la voiture tourne d'un mouvement continu et la carte la suit avec un léger retard (tests C++ et simulation sur PC ; ni émulateur, ni téléphone, ni voiture)
 - ⬜ Mesure des images de la carte sur téléphone (images par seconde, images manquées, chaleur)
 - ⬜ Relief et courbes de niveau sans serveur Organic Maps, avec le chantier Cartes
 
@@ -225,6 +262,8 @@ Rapport : [`reviews/CARTE_ALPHA6.md`](reviews/CARTE_ALPHA6.md).
 |---|---|
 | Cadrage du trajet préparé : départ, arrivée et tracé dans la partie de la carte laissée libre par le panneau, les boutons et les barres système ; refait quand le panneau ou l'écran change ; un déplacement manuel gagne pour le même trajet | vu sur émulateur en portrait, en paysage et après rotation ; trajet à pied, retour en voiture et vue d'ensemble du guidage après rotation revus sur émulateur ; drapeau d'arrivée sous la carte de manœuvre en paysage corrigé ensuite, et itinéraire calculé pendant une rotation désormais cadré par le nouvel écran, testés en JVM, **à revoir sur émulateur ; non essayé sur téléphone** |
 | Reprise d'un trajet interrompu : feuille compacte (destination, reste à parcourir, batterie si elle est fiable, « Reprendre », « Nouveau trajet » avec confirmation) ; l'itinéraire repart de la position même quand le GPS arrive tard après un redémarrage | relance, rotation, abandon, arrêt pendant le recalcul et recharge en cours vus sur émulateur ; guidage figé après un recalcul raté corrigé et revu sur émulateur ; attente d'une position récente avant de relancer le guidage vue sur émulateur ; reprise de la position quand la localisation du téléphone est rallumée, reprise qui ne peut plus lancer un autre trajet, position ancienne qui n'efface plus le trajet et « Démarrer » qui attend la position : vus sur émulateur ; « Réessayer » n'y apparaissait pas après un calcul raté (le moteur restait « en calcul »), corrigé et testé en C++, progression comptée une seule fois testée en C++ : **à revoir sur émulateur ; non essayé sur téléphone** |
+| Candidate 6.1 : « Reprendre » restaure, seul « Démarrer » lance le guidage ; un trajet n'est plus confondu avec un autre de même arrivée ou d'arrivée voisine ; une réponse tardive ne touche plus le trajet suivant ; un seul message après un calcul raté | développé, testé sur PC (JVM, Robolectric) ; à revoir sur émulateur, téléphone et DHU |
+| Candidate 6.1, guidage : position perdue, recalcul et sortie d'itinéraire dits dans le bandeau et la notification ; alertes et trafic même sans droit de notifier ; position approximative signalée au départ ; cartes d'un trajet téléchargées même feuille fermée ou écran tourné ; borne refusée ou sans carte remplacée au lieu d'une préparation sans fin | 🟡 tests JVM et Robolectric seulement ; **ni émulateur, ni téléphone, ni voiture** |
 | Préparation compacte par défaut (destination, durée, distance, batterie à l'arrivée, « Démarrer »), le reste derrière « Détails » | développé, disposition testée en JVM, rendus contrôlés, panneau replié vu sur émulateur ; repli au trajet suivant et au changement de mode de transport vus sur émulateur ; **non essayé sur téléphone** |
 
 ## Alpha 4 (étude) : VoltNav Vehicle Intelligence
@@ -316,6 +355,17 @@ Pistes :
 - ⬜ Étude des trois stratégies (valeurs, simulations, libellés)
 - ⬜ Étude de l'optimisation des quantités rechargées (prototype JVM, gain mesuré sur les scénarios)
 
+## Après la 6.1 : mises à jour à distance (27/12, PR 286)
+
+Détails et limites : [REMOTE_UPDATES.md](REMOTE_UPDATES.md). Tests automatiques seulement, rien d'essayé sur un téléphone.
+
+- 🟡 Tables nationales signées (véhicules, bornes, tarifs, péages, réglages bornés), retour arrière, diffusion progressive : codé et testé en JVM, aucune publication sur le serveur
+- 🟡 Google Play In-App Updates en mode flexible : codé, testé avec le simulateur de Google ; l'essai réel demande deux versions successives sur Google Play
+- 🟡 Écran Réglages > Mises à jour : codé et testé
+- ⬜ Lecture des tables sans compte testeur (configuration du serveur)
+- ⬜ Nouvelles cartes sans nouvelle version Google Play : interrupteur prêt, éteint
+- ⬜ Styles de carte à distance : impossible aujourd'hui, styles compilés
+
 ## Alpha 6 : Android Auto (section 9 du cahier du 22/12)
 
 | Sujet | État |
@@ -379,6 +429,7 @@ Pistes :
 - 🟡 Android Auto : batterie dans les barres d'actions
 - 🟡 Android Auto : texte à côté de l'heure d'arrivée, « Arrivée ≈ 18 % » ou « ⚡ Recharge dans 85 km » (compilé, testé en JVM pour la distance ; affichage par l'hôte non vérifié)
 - 🟡 Android Auto : catégorie « Borne de recharge » en tête des catégories, à la place du carburant (compilé ; résultats OpenStreetMap, pas encore le pack IRVE)
+- 🟡 Android Auto 6.1 : « Démarrer » attend la vérification de l'autonomie et des recharges, position absente ou perdue signalée (tests JVM ; ni DHU, ni voiture)
 - ⬜ Android Auto : arrêts de recharge comme destinations du trajet (tableau de bord), bornes IRVE dans la recherche
 - 🟡 Direction visuelle Volt : jetons de couleur jour/nuit, typographie, composants, cartes de jour et de nuit harmonisées (palette ardoise et marine), carte nocturne contrastée (interface vue au démarrage sur le S26 Ultra ; finitions compilées, non essayées)
 - 🟡 Marqueur mini voiture 3D, couleur et halo réglables dans Paramètres > Apparence de navigation (compilé ; le premier APK plantait au lancement sous Vulkan, corrigé dans 3771137d, démarrage confirmé sur le S26 Ultra ; modèle crossover et halo réduit à essayer)
@@ -387,6 +438,7 @@ Pistes :
 - 🟡 Instructions de manœuvre localisées (TalkBack, route sans nom) (compilé, non essayé sur téléphone)
 - 🟡 Pictogrammes de manœuvre redessinés au style Volt, instruction écrite sous la distance, compteur sombre la nuit, bulles d'alternatives en pastilles (compilé, non essayé sur téléphone)
 - 🟡 Android Auto : bandeau de manœuvre marine et bouton « Démarrer » bleu VoltNav, nom et icône VoltNav (icône vue dans le lanceur Android Auto ; le reste compilé, non vu)
+- 🟡 Voiture 3D 6.2 : roues, vitres, rétroviseurs, reflets, ombre portée, feux arrière et phares la nuit (images et tests sur PC avec OpenGL ; ni Vulkan, ni émulateur, ni téléphone, ni voiture)
 - ⬜ Android Auto : marqueur et style de carte Volt (même moteur que le téléphone, à vérifier sur DHU)
 - 🟡 Interface VoltNav 2.0, lot 1 : système de design global, splash natif animé, paramètres en 10 catégories, écrans Véhicule / OBD2 / Recharge / À propos, menu et dialogues, logos Organic Maps remplacés (captures Robolectric ; non essayé sur téléphone)
 - 🟡 Cap stabilisé à l'arrêt pendant le guidage voiture, libellés de routes plus lisibles la nuit et sur le tracé, bouton favoris masqué en guidage (compilé et testé en JVM, non essayé en voiture)
@@ -398,10 +450,11 @@ Pistes :
 
 ## Phase 5 : améliorations
 
-- ⬜ Disponibilité temps réel (IRVE dynamique, indicative)
+- 🟡 Disponibilité temps réel (IRVE dynamique, indicative) : fichier réduit par le serveur VoltNav et lu automatiquement (`tools/volt/chargers_live`), testé sur ordinateur ; service ouvert le 29/12/2026, rien vu sur téléphone. Prochaine borne hors service en route : une borne compatible est proposée, l'itinéraire ne change qu'après accord ; testé sur ordinateur seulement
 - ⬜ Météo, tarifs, multi-véhicules
 - 🟡 Trafic temps réel : étude des flux ouverts Bison Futé / DIR et moteur Kotlin indépendant des fournisseurs, durci après la contre-expertise du 16/12 (testé en JVM sur extraits réels ; dans l'app, affichage seul derrière un interrupteur éteint par défaut, « Infos trafic (expérimental) » dans les alertes de conduite : prochain événement signalé à moins de 100 m de l'itinéraire dans les 30 km, bandeau du panneau de navigation, jamais essayé sur téléphone ; non branché dans le routage, fermetures automatiques interdites tant que l'appariement n'est pas validé sur la carte réelle ; aucune couverture des autoroutes Sanef, aucune vitesse plaçable dans la Somme et le Pas-de-Calais). Relais mutualisé sur le VPS conçu, non déployé. Voir `reviews/GLOBAL_REVIEW_PR11.md`
-- 🟡 Aide à la conduite (radars) : zones de danger en France sans position des radars, rien dans les pays dont la loi n'est pas vérifiée, avertissement vocal de dépassement en option ; alertes radars d'Organic Maps coupées (elles donnaient la position exacte, interdite en France). Testé en JVM et compilé, **pas essayé sur téléphone ni dans Android Auto** (alerte et texte de trajet ajoutés à Android Auto, non vus sur un écran réel). Voir `reviews/pr11-radars.md`
+- 🟡 Aide à la conduite (radars) : zones de danger en France sans position des radars, rien dans les pays dont la loi n'est pas vérifiée, avertissement vocal de dépassement en option ; alertes radars d'Organic Maps coupées (elles donnaient la position exacte, interdite en France). Testé en JVM et compilé, **pas essayé sur téléphone ni dans Android Auto** (alerte et texte de trajet ajoutés à Android Auto, non vus sur un écran réel). Défaut corrigé en 6.1 : le pays n'était jamais cherché, donc aucune zone n'avait pu s'afficher jusque-là. Voir `reviews/pr11-radars.md`
+- ⬜ Recevoir une adresse ou un lieu partagé en texte depuis une autre app (partage Android vers VoltNav) : n'existe pas aujourd'hui (aucune réception déclarée), relevé par la campagne émulateur 6.1 ; reporté après la 6.1 (fiabiliser l'existant d'abord). Les liens geo: s'ouvrent déjà.
 
 ## Notifications
 
@@ -430,7 +483,7 @@ Détail et mesures : [ROUTING_ENGINE_REVIEW.md](ROUTING_ENGINE_REVIEW.md).
 
 ## Alpha 4 ou ultérieure (idée) : Smart Journey, pauses intelligentes
 
-Demandé par Guillaume le 17/12/2026. **Idée inscrite seulement : rien n'est étudié ni développé**, la fiabilisation de l'Alpha 3 passe avant.
+Demandé par Guillaume le 17/12/2026. La pause repas, pendant une recharge ou sans, est codée (27/12/2026), non essayée sur téléphone : voir [MEAL_BREAK.md](MEAL_BREAK.md). Le reste est une idée.
 
 Objectif : rendre les longs trajets plus agréables pour tous les véhicules, électriques comme thermiques. Quand un trajet traverse une plage horaire habituelle de repas, VoltNav propose, de façon facultative, une pause déjeuner ou dîner.
 
@@ -466,9 +519,9 @@ Pistes techniques :
 
 Extensions possibles à terme : pauses café, toilettes, repos, animaux, bébé, courses, nuit à l'hôtel.
 
-- ⬜ Étude (sources d'horaires et d'enseignes, licences, intégration au planificateur)
-- ⬜ Pause repas facultative (tous véhicules)
-- ⬜ Pause repas combinée à la recharge (électrique)
+- 🟡 Étude (horaires et licences faits, enseignes non)
+- 🟡 Pause repas facultative (tous véhicules), heures et enseigne réglables : codée, testée automatiquement seulement
+- 🟡 Pause repas combinée à la recharge (électrique) : codée, testée automatiquement seulement
 - ⬜ Autres types de pauses
 
 ## Alpha 5.1 : programme de testeurs privés (prototype sur branche)
@@ -481,6 +534,16 @@ Demandé par Guillaume le 22/12/2026, en parallèle de l'Alpha 5. Description et
 | Inscription, partages, signalements, missions, versions retenues dans l'application | développés, tests JVM et captures Robolectric ; **non essayés sur téléphone, en voiture ni dans Android Auto** |
 | Pages du programme et de l'invitation | développées ; **non publiées**, texte de confidentialité à valider |
 | Bascule K1 et conservation des données entre versions | à faire sur le téléphone de Guillaume ; ne bloque plus les proches (Google Play) |
+
+## Rendez-vous de l'agenda (demandé le 31/12/2026)
+
+- 🟡 Rendez-vous avec un lieu proposés dans le volet d'accueil, trajet direct quand l'adresse est reconnue ([AGENDA.md](AGENDA.md)) : codé, testé sur ordinateur seulement, jamais essayé sur téléphone
+- ⬜ Android Auto, iPhone
+
+## Aires d'autoroute annoncées (demandé le 31/12/2026)
+
+- 🟡 Sur un long trajet, prochaine aire à l'écran et à la voix, avec recharge, restauration, carburant et toilettes ([MOTORWAY_AREAS.md](MOTORWAY_AREAS.md)) : codé, testé sur ordinateur et sur émulateur, jamais essayé sur téléphone ni en voiture
+- ⬜ Écran Android Auto, iPhone
 
 ## Alpha 6 : testeurs Android par Google Play, télémétrie
 

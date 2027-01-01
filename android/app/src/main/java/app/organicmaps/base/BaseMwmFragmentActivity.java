@@ -20,6 +20,7 @@ import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
 import app.organicmaps.SplashActivity;
 import app.organicmaps.sdk.util.log.Logger;
+import fr.hexoria.volt.app.ui.VoltButtonBar;
 import java.util.Objects;
 
 public abstract class BaseMwmFragmentActivity extends AppCompatActivity
@@ -55,6 +56,24 @@ public abstract class BaseMwmFragmentActivity extends AppCompatActivity
     onSafeCreate(savedInstanceState);
   }
 
+  @CallSuper
+  @Override
+  protected void onPostCreate(@Nullable Bundle savedInstanceState)
+  {
+    super.onPostCreate(savedInstanceState);
+    if (mSafeCreated)
+      VoltButtonBar.under(this);
+  }
+
+  @CallSuper
+  @Override
+  public void onAttachedToWindow()
+  {
+    super.onAttachedToWindow();
+    // Volt: a screen made again by the switch to the night could keep the dark clock of the day.
+    VoltButtonBar.systemIcons(this);
+  }
+
   /** Setup-only screens can run while maps load; feature screens require loaded maps. */
   protected boolean requiresMapsReady()
   {
@@ -72,15 +91,14 @@ public abstract class BaseMwmFragmentActivity extends AppCompatActivity
   protected void prepareIntentForCoreRestart(@NonNull Intent intent, @Nullable Bundle savedInstanceState) {}
 
   /**
-   * Status-bar style passed to {@link EdgeToEdge#enable}. The default uses light (white)
-   * icons, which contrast with the dark {@code ?colorPrimary} toolbar that most activities show
-   * behind the transparent status bar. Override in activities whose status bar overlays a
-   * different background (e.g. the map surface).
+   * Status-bar style passed to {@link EdgeToEdge#enable}. Volt: the default follows the
+   * theme (dark icons by day), as the app bar takes the color of the screen. Override in activities
+   * whose status bar overlays a different background.
    */
   @NonNull
   protected SystemBarStyle getStatusBarStyle()
   {
-    return SystemBarStyle.dark(Color.TRANSPARENT);
+    return SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT);
   }
 
   /**

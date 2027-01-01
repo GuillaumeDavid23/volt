@@ -92,13 +92,13 @@ class Datex2ParserTest {
 
     @Test
     fun roadRefs() {
-        assertEquals("A16", Datex2Parser.normaliseRoadRef("A0016"))
-        assertEquals("N25", Datex2Parser.normaliseRoadRef("RN 25"))
-        assertEquals("N1", Datex2Parser.normaliseRoadRef("N0001"))
-        assertEquals("D8", Datex2Parser.normaliseRoadRef("d 8"))
-        assertEquals("N7A", Datex2Parser.normaliseRoadRef("N0007A"))
-        assertEquals("ROCADE", Datex2Parser.normaliseRoadRef("Rocade"))
-        assertNull(Datex2Parser.normaliseRoadRef(" "))
+        assertEquals("A16", RoadRefs.normalise("A0016"))
+        assertEquals("N25", RoadRefs.normalise("RN 25"))
+        assertEquals("N1", RoadRefs.normalise("N0001"))
+        assertEquals("D8", RoadRefs.normalise("d 8"))
+        assertEquals("N7A", RoadRefs.normalise("N0007A"))
+        assertEquals("ROCADE", RoadRefs.normalise("Rocade"))
+        assertNull(RoadRefs.normalise(" "))
     }
 
     @Test
@@ -117,6 +117,42 @@ class Datex2ParserTest {
         // Toulouse ring road.
         assertEquals(43.6, a620.points[0].lat, 0.15)
         assertEquals(1.4, a620.points[0].lon, 0.15)
+    }
+
+    @Test
+    fun aStationPointsTheWayOfItsTraffic() {
+        // MB631.B8 is on the G carriageway, northbound: its traffic runs from the end post to the start post.
+        val a620 = DirSiteTable.parse(resource("dir_sites_sample.csv").toString(Charsets.UTF_8)).getValue("MB631.B8")
+        assertTrue(a620.points[1].lat > a620.points[0].lat)
+
+        val south = GeoPoint(45.0, 4.0)
+        val north = GeoPoint(45.01, 4.0)
+        assertEquals(true, DirSiteTable.withTraffic("69PR12D", "SUD_NORD", south, north))
+        assertEquals(false, DirSiteTable.withTraffic("69PR12G", "NORD_SUD", south, north))
+        // The two disagree: no carriageway.
+        assertNull(DirSiteTable.withTraffic("69PR12D", "NORD_SUD", south, north))
+        // No side: the compass decides, unless the section runs across it.
+        assertEquals(false, DirSiteTable.withTraffic("", "NORD_SUD", south, north))
+        assertNull(DirSiteTable.withTraffic("", "EST_OUEST", south, north))
+        assertNull(DirSiteTable.withTraffic("", "", south, north))
+        // No compass: the side decides.
+        assertEquals(true, DirSiteTable.withTraffic("13PR4D", "", south, north))
+    }
+
+    @Test
+    fun bothCarriagewaysOfOneSectionPointOppositeWays() {
+        val csv = """
+            code_pme;source;source_2;code_insee_commune;axe;pr_debut;abscisse_debut;pr_fin;abscisse_fin;sens_gestionnaire;sens_cardinal;sens_migratoire;sens_giratoire;longueur;nb_voies;x_deb;y_deb;x_fin;y_fin;code_traficolor
+            G1;DIRCE;;69123;N346;69PR1G;0;69PR2G;0;1;NORD_SUD;S;;1000;2;850000;6520000;850000;6521000;
+            D1;DIRCE;;69123;N346;69PR1D;0;69PR2D;0;1;SUD_NORD;N;;1000;2;850000;6520000;850000;6521000;
+        """.trimIndent()
+        val sites = DirSiteTable.parse(csv)
+        val g = sites.getValue("G1")
+        val d = sites.getValue("D1")
+        assertEquals(EventDirection.ALONG, g.direction)
+        assertEquals(EventDirection.ALONG, d.direction)
+        assertTrue(g.points[1].lat < g.points[0].lat)
+        assertTrue(d.points[1].lat > d.points[0].lat)
     }
 
     // --- format robustness and certainty ------------------------------------------------------------

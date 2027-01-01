@@ -56,9 +56,36 @@ class AmiensScenarioTest {
         assertTrue(pruned.kept.isEmpty())
         assertTrue(pruned.check.feasible && pruned.check.comfortable)
         assertTrue(pruned.check.legs.none { it.stop != null && !it.chargesUsefully })
-        val lighter = StopPruning.planWithout(plan, pruned.removed, prefs)
+        val lighter = StopPruning.planWithout(plan, pruned, prefs)
         assertTrue(lighter.stops.isEmpty())
         assertEquals(0.0, lighter.chargeTimeS, 0.0)
+    }
+
+    /** The route built through the charger is shorter: what was a real charge is now a point or two of reserve. */
+    @Test
+    fun aChargeOfAPointOnTheRouteBuiltIsRemovedAndSaid() {
+        val start = prefs.arrivalMinSocPercent + percent(SHORT_KM) - 1.5
+        val plan = EVRoutePlanner(profile, estimator).plan(road(LONG_KM), start, listOf(charger), prefs)
+        assertEquals(1, plan.stops.size)
+        fun prune(prefs: PlannerPreferences, start: Double) =
+            StopPruning.prune(road(SHORT_KM), listOf(35.0), plan.stops, start, profile, estimator, prefs, { false })
+        val pruned = prune(prefs, start)
+        assertTrue(pruned.kept.isEmpty())
+        val lighter = StopPruning.planWithout(plan, pruned, prefs)
+        assertFalse(lighter.topUp!!.kept)
+        assertEquals(13.0, lighter.topUp!!.arrivalWithoutPercent, 0.0)
+        // The next check keeps it so: the same stop does not come back with raised margins.
+        assertEquals(10.0, lighter.relaxedArrivalPercent!!, 0.0)
+        val relaxed = prefs.copy(arrivalMinSocPercent = lighter.relaxedArrivalPercent!!)
+        assertTrue(
+            TripPreparation.holds(
+                PlanCheck.run(road(SHORT_KM), emptyList(), emptyList(), start, profile, estimator, relaxed),
+            ),
+        )
+
+        assertFalse("the driver keeps it", prune(prefs.copy(keepLastTopUp = true), start).changed)
+        assertFalse("strict reserve", prune(prefs.copy(strictArrivalReserve = true), start).changed)
+        assertFalse("a real shortage", prune(prefs, start - 7.0).changed)
     }
 
     @Test
@@ -82,16 +109,30 @@ class AmiensScenarioTest {
     }
 
     @Test
-    fun aSmallChargeIsKeptWhenTheMarginNeedsIt() {
-        // 1-2 points short at the destination without the stop: removing it would break the margin.
-        val start = prefs.arrivalMinSocPercent + percent(LONG_KM) - 1.5
+    fun aSmallChargeIsKeptWhenTheChargerMarginNeedsIt() {
         val stop = ChargeStop(charger, 0.0, 0.0, 0.0)
-        val check = PlanCheck.run(road(LONG_KM), listOf(40.0), listOf(stop), start, profile, estimator, prefs)
-        assertTrue(check.legs.first().chargedPoints in 0.5..PlanCheck.MIN_USEFUL_POINTS)
+        fun prune(prefs: PlannerPreferences): Pruned {
+            // 1-2 points short of the reserve at the destination without the stop.
+            val start = prefs.arrivalMinSocPercent + percent(LONG_KM) - 1.5
+            val km = listOf(40.0)
+            val check = PlanCheck.run(road(LONG_KM), km, listOf(stop), start, profile, estimator, prefs)
+            assertTrue(check.legs.first().chargedPoints in 0.5..PlanCheck.MIN_USEFUL_POINTS)
+            return StopPruning.prune(road(LONG_KM), km, listOf(stop), start, profile, estimator, prefs, { false })
+        }
+        assertFalse(prune(prefs.copy(arrivalMinSocPercent = prefs.stationMinSocPercent)).changed)
+        assertTrue("only for the usual reserve", prune(prefs).changed)
+    }
+
+    @Test
+    fun aStopForLessThanTheRoundingIsRemoved() {
+        // The route check tolerates half a point: a stop adding less than that is not worth five minutes.
+        val start = prefs.arrivalMinSocPercent + percent(LONG_KM) - 0.4
+        val stop = ChargeStop(charger, 0.0, 0.0, 0.0)
         val pruned = StopPruning.prune(road(LONG_KM), listOf(40.0), listOf(stop), start, profile, estimator, prefs, {
             false
         })
-        assertFalse(pruned.changed)
+        assertTrue(pruned.kept.isEmpty())
+        assertTrue(TripPreparation.holds(pruned.check))
     }
 
     @Test

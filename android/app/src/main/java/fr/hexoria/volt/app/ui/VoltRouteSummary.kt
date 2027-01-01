@@ -11,9 +11,14 @@ import app.organicmaps.R
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
 import fr.hexoria.volt.app.VoltBatteryUi
+import fr.hexoria.volt.app.VoltDeparture
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
+import fr.hexoria.volt.app.VoltMealStay
 import fr.hexoria.volt.app.VoltNavBattery
+import fr.hexoria.volt.app.VoltTripQuestions
+import fr.hexoria.volt.app.smart.VoltSmartPanel
+import fr.hexoria.volt.app.traffic.VoltRouteClosures
 import fr.hexoria.volt.ev.VoltVehicle
 
 /**
@@ -23,6 +28,7 @@ import fr.hexoria.volt.ev.VoltVehicle
 object VoltRouteSummary {
     /** Same pace as the navigation panel: a new or expired battery reading shows up without rebuilding the route. */
     private const val REFRESH_MS = 15_000L
+    private const val MS_PER_S = 1000L
 
     /** [anchor] is any view of the planning panel; null [info] hides the line. */
     @JvmStatic
@@ -40,6 +46,12 @@ object VoltRouteSummary {
         // its timeline); the time line, the battery row and the cost row would only repeat them.
         val panel = VoltTripPanel.bind(anchor, info?.takeIf { carPlanning })
         VoltRouteCost.bind(anchor, carPlanning && !panel)
+        VoltRouteClosures.bind(anchor, carPlanning)
+        bindDepartureTime(anchor, carPlanning && !panel)
+        bindMeal(anchor, carPlanning && !panel)
+        bindTotal(anchor.rootView, anchor, info?.takeIf { carPlanning && !panel })
+        bindSmart(anchor)
+        if (carPlanning) VoltTripQuestions.onTrip(anchor, info)
         if (panel) {
             anchor.isVisible = false
             row.isVisible = false
@@ -48,6 +60,43 @@ object VoltRouteSummary {
         val arrival = info?.takeIf { controller.isVehicleRouterType && !controller.isFollowingTrack }
             ?.let { VoltNavBattery.arrivalLine(ctx, it) }
         bindBattery(row, anchor, info, arrival, carPlanning)
+    }
+
+    /** Last: it takes the place of what the rest says of the routes and of the price. */
+    private fun bindSmart(anchor: View) {
+        val panel = generateSequence(anchor) { it.parent as? View }.firstOrNull { it.id == R.id.altitude_chart_panel }
+        val compact = anchor.rootView.findViewById<View>(R.id.volt_trip_compact)
+            ?: anchor.context.hostActivity()?.findViewById(R.id.volt_trip_compact)
+        if (panel != null && compact != null) VoltSmartPanel.bind(compact, panel)
+    }
+
+    /** The time of a car without the trip sheet, in the headline: the line under the costs would repeat it. */
+    internal fun bindTotal(root: View, line: View, info: RoutingInfo?) {
+        val total = root.findViewById<TextView>(R.id.volt_plan_total) ?: return
+        val km = info?.let(VoltNavBattery::remainingKm)
+        total.isVisible = km != null
+        if (info == null || km == null) return
+        val ctx = root.context
+        val seconds = info.totalTimeInSeconds.toLong() + VoltMealStay.seconds()
+        val arrival = VoltTripSheetView.clock(ctx, VoltDeparture.atMs() + seconds * MS_PER_S)
+        total.text = VoltTripSheetView.total(ctx, seconds, km, arrival)
+        line.isVisible = false
+    }
+
+    /** A car without the trip sheet, which has its own. */
+    private fun bindDepartureTime(anchor: View, shown: Boolean) {
+        val chip = anchor.rootView.findViewById<TextView>(R.id.volt_departure_plain) ?: return
+        chip.isVisible = shown
+        if (shown) VoltDepartureSheet.bindChip(chip, VoltDeparture.plannedMs)
+    }
+
+    /** The meal of a car without the trip sheet, which has its own line. */
+    private fun bindMeal(anchor: View, shown: Boolean) {
+        val chip = anchor.rootView.findViewById<TextView>(R.id.volt_meal_plain) ?: return
+        val line = if (shown) VoltMealText.line(chip.context) else null
+        chip.isVisible = line != null
+        chip.text = line
+        chip.setOnClickListener { VoltMealText.edit(it.context) }
     }
 
     /** The arrival line of a trip without the trip sheet, or what is missing to have it. */
@@ -60,7 +109,7 @@ object VoltRouteSummary {
     ) {
         val ctx = anchor.context
         val noVehicle = if (arrival != null && carPlanning) vehiclePrompt(ctx) else null
-        val line = noVehicle ?: arrival ?: departurePrompt(anchor, carPlanning)
+        val line = noVehicle ?: arrival ?: departure(ctx, carPlanning)
         row.isVisible = line != null
         if (line == null) return
         row.setOnClickListener {
@@ -91,18 +140,24 @@ object VoltRouteSummary {
         VoltBatteryPicker.show(anchor.context) {
             // The level is an input of the trip: a change plans the charging stops again.
             fr.hexoria.volt.app.VoltTripPrep.onInputsChanged()
-            bind(anchor, info)
+            // Turned meanwhile: the new screen draws its own line.
+            if (anchor.isAttachedToWindow) bind(anchor, info)
         }
     }
 
-    /** A vehicle with a battery to plug in and no usable level: ask for it here rather than hide the battery. */
-    private fun departurePrompt(anchor: View, carPlanning: Boolean): VoltNavBattery.Line? {
-        val ctx = anchor.context
+    /**
+     * A vehicle with a battery to plug in and no arrival line: its level is asked for when it is missing. The known
+     * level of a plug-in hybrid, counted in the cost row, is said with where it comes from: a tap corrects it.
+     */
+    internal fun departure(ctx: Context, carPlanning: Boolean): VoltNavBattery.Line? {
         val profile = VoltGarage.selected(ctx)?.batteryProfile()
-        // A plug-in hybrid has no arrival line: its known level is counted in the cost row.
-        val known = profile?.plugInHybrid == true && VoltVehicle.freshBattery() != null
-        if (!carPlanning || profile == null || known) return null
-        return VoltNavBattery.Line(ctx.getString(R.string.volt_route_departure_missing), VoltNavBattery.Level.WARNING)
+        if (!carPlanning || profile == null) return null
+        if (VoltVehicle.freshBattery() == null) {
+            val asked = ctx.getString(R.string.volt_route_departure_missing)
+            return VoltNavBattery.Line(asked, VoltNavBattery.Level.WARNING)
+        }
+        val known = VoltBatteryUi.provenanceLines(ctx).firstOrNull()?.takeIf { profile.plugInHybrid } ?: return null
+        return VoltNavBattery.Line(ctx.getString(R.string.volt_route_departure, known), VoltNavBattery.Level.NORMAL)
     }
 
     /** « Départ : 62 % · saisie par vous · il y a 3 min · touchez pour corriger ». */

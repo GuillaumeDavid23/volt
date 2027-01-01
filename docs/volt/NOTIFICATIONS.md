@@ -8,7 +8,6 @@
 |---|---|---|---|
 | Navigation (service de premier plan, type `location`) | `libs/routing/.../NavigationService.java` | `NAVIGATION`, importance basse | Petite icône = feuille Organic Maps (`ic_splash`) ; fond colorisé vert `#006C35` (`@color/logo`) sauf sur Xiaomi ; titre = distance seule, texte = rue ; une seule action « Arrêter » ; mise à jour à chaque position GPS (≈ 1 fois/s) même si rien ne change ; aucune heure d'arrivée, aucun temps ni distance restants ; pas de style déployé |
 | Téléchargement des cartes | `app/.../downloader/DownloaderNotifier.java` | `downloader` | Petite icône Organic Maps |
-| Enregistrement de trace | `app/.../location/TrackRecordingService.java` | `TRACK RECORDING` | Petite icône Organic Maps |
 | Android Auto | `libs/car/.../CarAppServiceBase.java` + `AndroidAutoService.java` | extension `CarAppExtender`, importance MIN côté voiture | Rien à changer : l'extension est conservée telle quelle |
 | Montre (Wear OS) | `WearBridge` | données, pas une notification | Inchangé |
 
@@ -54,6 +53,8 @@ Les actions passent par `NavigationService` (`ACTION_TOGGLE_VOICE`, `ACTION_STOP
 - exception immédiate quand la manœuvre change (nouveau titre) ou après une action de l'utilisateur.
 
 Le pictogramme n'est recalculé que lorsqu'il change. Pas de son : canal à importance basse, `setSilent(true)`, `setOnlyAlertOnce(true)`. `FOREGROUND_SERVICE_IMMEDIATE` affiche la notification dès le démarrage du service (Android 12+ peut sinon la différer de 10 s).
+
+Position perdue (30 s sans position, ou localisation coupée), recalcul ou sortie d'itinéraire : la notification le dit et retire la distance, l'heure d'arrivée et la progression jusqu'à la position suivante. Sans position, la dernière manœuvre reste donnée comme la dernière connue (6.1, testé en JVM seulement).
 
 ### Android 16 : Live Updates et Samsung One UI
 
@@ -133,7 +134,7 @@ Non testé : aucun essai sur téléphone, émulateur, Android Auto (DHU ou voitu
 ### Une seule source de vérité
 
 ```
-navigation (1 mise à jour/s) ─► VoltNavigationNotification.buildUpdate ─► DrivingAlertCenter.onNavigationUpdate
+navigation (1 mise à jour/s) ─► VoltNavigationNotification.onNavigationUpdate ─► DrivingAlertCenter.onNavigationUpdate
 tic de 10 s pendant la navigation (sans GPS : tunnel, arrêt) ──────────────► DrivingAlertCenter (évaluation toutes les 5 s au plus)
 fin d'itinéraire du routeur (nativeIsRouteFinished) ─► NotificationRenderer.onRouteFinished ─► arrivée
 fin de navigation (NavigationStateListener) ─► retrait des alertes du trajet (sauf l'arrivée), remise à zéro
@@ -192,6 +193,8 @@ Règles communes : une seule alerte par évaluation, la plus urgente ; au moins 
 | `volt_alerts_info` | basse | silencieux |
 
 Un emplacement de notification par priorité : une information ne remplace jamais une alerte critique encore valable. `DrivingAlertBoard` garde de même une entrée par priorité et donne la plus urgente à Android Auto. Les alertes sont retirées quand leur condition cesse, à la fin de la navigation (sauf l'arrivée), et dès que le conducteur désactive les alertes. L'ancien canal `volt_alerts_urgent` du premier build de la PR #10 est supprimé.
+
+Depuis la 6.1, ce signal est donné avant le contrôle de l'autorisation des notifications : la refuser n'éteint plus les alertes à l'écran et à la voix, la vitesse, les événements routiers ni les propositions d'arrêt.
 
 ### Voix
 

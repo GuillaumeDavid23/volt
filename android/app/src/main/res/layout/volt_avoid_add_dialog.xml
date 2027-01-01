@@ -3,47 +3,41 @@
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
   android:orientation="vertical"
-  android:padding="@dimen/volt_space_l">
+  android:descendantFocusability="beforeDescendants"
+  android:focusableInTouchMode="true"
+  android:paddingStart="@dimen/volt_form_side"
+  android:paddingEnd="@dimen/volt_form_side"
+  android:paddingBottom="@dimen/volt_space_l">
 
   <EditText
     android:id="@+id/volt_avoid_name"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    style="@style/Volt.Field"
     android:hint="@string/volt_avoid_name_hint"
     android:importantForAutofill="no"
     android:inputType="textCapSentences" />
 
   <TextView
-    android:layout_width="wrap_content"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/volt_space_l"
-    android:text="@string/volt_avoid_radius"
-    android:textAppearance="@style/Volt.TextAppearance.Label" />
+    style="@style/Volt.Field.Label"
+    android:text="@string/volt_avoid_radius" />
 
   <Spinner
     android:id="@+id/volt_avoid_radius"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:entries="@array/volt_avoid_radius_entries" />
+    style="@style/Volt.Field.Select" />
 
   <TextView
-    android:layout_width="wrap_content"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/volt_space_l"
-    android:text="@string/volt_avoid_duration"
-    android:textAppearance="@style/Volt.TextAppearance.Label" />
+    style="@style/Volt.Field.Label"
+    android:text="@string/volt_avoid_duration" />
 
   <Spinner
     android:id="@+id/volt_avoid_duration"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:entries="@array/volt_avoid_duration_entries" />
+    style="@style/Volt.Field.Select" />
 
-  <CheckBox
+  <androidx.appcompat.widget.SwitchCompat
     android:id="@+id/volt_avoid_strict"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/volt_space_l"
+    style="@style/Volt.Row.Switch"
+    android:layout_marginTop="@dimen/volt_space_s"
     android:checked="true"
+    android:paddingStart="0dp"
+    android:paddingEnd="0dp"
     android:text="@string/volt_avoid_strict" />
 </LinearLayout>

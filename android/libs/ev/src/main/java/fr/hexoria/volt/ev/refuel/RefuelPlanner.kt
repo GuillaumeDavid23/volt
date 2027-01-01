@@ -64,7 +64,10 @@ object RefuelPlanner {
         val leg = Leg(stops, tripKm + tank.reserveKm, tank, 0.0, r.rangeKm)
         while (!leg.reachesEnd && planned.size < MAX_STOPS) {
             val window = leg.window().map { it.copy(kmAhead = it.kmAhead - leg.at) }
-            val request = r.copy(rangeKm = leg.range, tank = leg.tankNow(r.l100km))
+            val request = r.copy(
+                rangeKm = leg.range,
+                tank = if (planned.isEmpty()) r.tank ?: leg.tankNow(r.l100km) else leg.tankNow(r.l100km),
+            )
             val ranked = RefuelAdvisor.rank(window, request)
             val best =
                 ranked.firstOrNull { it.stop.id in chosen } ?: ranked.firstOrNull()

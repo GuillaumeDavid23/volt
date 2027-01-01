@@ -30,6 +30,7 @@ import fr.hexoria.volt.ev.energy.RouteWeatherPlan
 import fr.hexoria.volt.ev.energy.WeatherField
 import fr.hexoria.volt.ev.energy.WeatherPoint
 import fr.hexoria.volt.ev.range.LearnedConsumption
+import fr.hexoria.volt.ev.refuel.LocalTime
 import fr.hexoria.volt.ev.routing.MiniJson
 import fr.hexoria.volt.ev.routing.TollInfo
 import fr.hexoria.volt.ev.trip.BatteryInput
@@ -222,7 +223,7 @@ class TripSim(
         val gen = prep.request(key)
         planCorridor = corridor
         val vehicle = VoltVehicle.planningProfile(departureMs)
-        val kwh = VoltVehicle.estimator.routeKwh(corridor.segments)
+        val kwh = VoltVehicle.planningEstimator().routeKwh(corridor.segments)
         val reaches = soc - kwh / vehicle.usableCapacityKwh * 100 >= key.prefs.arrivalMinSocPercent
         prep.routeBuilt(gen, battery, reaches)
         if (!prep.stationsFor(gen, StationData.Available(engine.pack.stations.size, engine.packDate))) {
@@ -263,7 +264,7 @@ class TripSim(
     private fun plan(gen: Int, corridor: RouteCorridor, prefs: PlannerPreferences) {
         guard()
         val vehicle = VoltVehicle.planningProfile(departureMs)
-        val estimator = VoltVehicle.estimator
+        val estimator = VoltVehicle.planningEstimator()
         val left = excluded.toSet()
         val along = corridor.stationsAlong(engine.index)
         val priced = prefs.copy(
@@ -272,8 +273,8 @@ class TripSim(
                 fallback = EnergyTariffs(),
                 prefs = ChargeChoicePrefs(),
             ),
-            departureMinuteOfDay = DEPARTURE_MINUTE,
-        ).copy(pinnedStationIds = emptySet())
+            pinnedStationIds = emptySet(),
+        ).leavingAt(LocalTime(season.departure.dayOfWeek.value, DEPARTURE_MINUTE))
         val all = along.filterNot { it.station.id in left }
         val stations = all // VoltChargeAvailability.mark: no live availability report is used for the demo
         val planner = EVRoutePlanner(vehicle, estimator)
@@ -285,7 +286,7 @@ class TripSim(
         firstCharger = if (plan.feasible || corridor.lengthKm <= 0) {
             null
         } else {
-            val kwhPerKm = VoltVehicle.estimator.routeKwh(corridor.segments) / corridor.lengthKm
+            val kwhPerKm = VoltVehicle.planningEstimator().routeKwh(corridor.segments) / corridor.lengthKm
             FirstCharger.pick(
                 engine.index.stationsNear(scenario.fromLat, scenario.fromLon, FirstCharger.SEARCH_RADIUS_KM),
                 scenario.fromLat to scenario.fromLon,
@@ -343,7 +344,7 @@ class TripSim(
             apply(finalizing.plan.stops)
             return
         }
-        val suspect = UnreachableStop.suspect(finalizing.plan.stops) { false }
+        val suspect = UnreachableStop.suspect(finalizing.plan.stops, prep.refused) { false }
         if (suspect != null && planCorridor != null && prep.leaveOutUnreachable(gen)) {
             excluded += finalizing.plan.stops[suspect].stationOnRoute.station.id
             log += "left out an unreachable charger"
@@ -356,7 +357,8 @@ class TripSim(
 
     private fun onRouteBuilt(corridor: RouteCorridor, noStops: Boolean) {
         val gen = prep.state.generation
-        if (!noStops && prep.state is PrepState.Finalizing) {
+        // Also without stops, when the route check took the only one off, as in the app.
+        if (prep.state is PrepState.Finalizing) {
             check(gen, corridor)
             return
         }
@@ -383,7 +385,7 @@ class TripSim(
             plan.stops,
             soc,
             profileOfPlan,
-            VoltVehicle.estimator,
+            VoltVehicle.planningEstimator(),
             prep.prefs,
             { false },
         )
@@ -396,7 +398,7 @@ class TripSim(
                 return
             }
         }
-        val result = PlanCheck.run(corridor.segments, km, plan.stops, soc, profileOfPlan, VoltVehicle.estimator, prep.prefs)
+        val result = PlanCheck.run(corridor.segments, km, plan.stops, soc, profileOfPlan, VoltVehicle.planningEstimator(), prep.prefs)
         val other = TripPreparation.onOtherRoad(planCorridor?.lengthKm, plan, corridor.lengthKm)
         if (prep.checked(gen, result, other)) {
             log += "route check short by ${result.shortfallPercent} points (other road: $other): planning again"
@@ -432,7 +434,7 @@ class TripSim(
             emptyList(),
             soc,
             VoltVehicle.planningProfile(departureMs),
-            VoltVehicle.estimator,
+            VoltVehicle.planningEstimator(),
             prep.prefs,
         )
         val same = planned == null || TripPreparation.sameRoute(planned.lengthKm, corridor.lengthKm)
@@ -528,7 +530,7 @@ class TripSim(
         val profileOfPlan = VoltVehicle.planningProfile(departureMs)
         val corridor = currentCorridor!!
         val route = currentRoute!!
-        val estimator = VoltVehicle.estimator
+        val estimator = VoltVehicle.planningEstimator()
         val prediction = EnergyPrediction.of(estimator, corridor.segments, elevationKnown = corridor.segments.isNotEmpty())
         val tariffs = TariffDefaults.filled(EnergyTariffs())
         val stopEnergies = stopEnergies(check, profileOfPlan)

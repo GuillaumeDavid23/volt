@@ -1,11 +1,11 @@
 final class RouteActionsBottomMenuView: UIView {
   private enum Constants {
-    static let height: CGFloat = 44
-    static let topInset: CGFloat = 16
+    static let height: CGFloat = 52
+    static let topInset: CGFloat = 8
     static let horizontalInset: CGFloat = 16
     static let bottomInsetWithoutSafeArea: CGFloat = 8
     fileprivate static let animationDuration: TimeInterval = AppConstants.defaultAnimationDuration / 2
-    static let spacing: CGFloat = 12
+    static let spacing: CGFloat = 8
   }
 
   private let stackView = UIStackView()
@@ -34,7 +34,7 @@ final class RouteActionsBottomMenuView: UIView {
     setStyle(.background)
     stackView.axis = .horizontal
     stackView.spacing = Constants.spacing
-    stackView.distribution = .fillProportionally
+    stackView.distribution = .fill
     stackView.translatesAutoresizingMaskIntoConstraints = false
     setHidden(true, animated: false)
   }

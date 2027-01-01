@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512">
+  <!-- website/src/assets/brand/voltnav-mark.svg as a full square: Google Play rounds the corners itself. -->
+  <defs>
+    <linearGradient id="arrow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#00C8FF"/>
+      <stop offset="1" stop-color="#53D8A1"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#121C2E"/>
+      <stop offset="1" stop-color="#0B1220"/>
+    </linearGradient>
+    <mask id="cut">
+      <path d="M64 14 L104 108 L64 89 L24 108 Z" fill="#fff"/>
+      <path d="M71 34 L50 68 L62 68 L56 94 L80 56 L67 56 Z" fill="#000" stroke="#000" stroke-width="7" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <rect width="128" height="128" fill="url(#tile)"/>
+  <g transform="translate(5.12 5.8) scale(.92)">
+    <path d="M64 14 L104 108 L64 89 L24 108 Z" fill="url(#arrow)" mask="url(#cut)"/>
+    <path d="M71 34 L50 68 L62 68 L56 94 L80 56 L67 56 Z" fill="#F4F7FA"/>
+  </g>
+</svg>

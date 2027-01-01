@@ -17,7 +17,6 @@ import android.text.style.StyleSpan;
 import android.text.style.TypefaceSpan;
 import android.view.View;
 import android.widget.TextView;
-import android.widget.Toast;
 import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -216,10 +215,17 @@ final class RoutingBottomMenuController
     }
     mSaveButton.setOnClickListener(v -> saveRoute());
     mStart.setEnabled(false);
+    mStart.setOnDisabledTap(
+        () -> fr.hexoria.volt.app.VoltTripResume.onEarlyStart(mContext, RoutingController.get().isBuilding()));
     mStart.setOnClickListener(v -> {
       // Ignore the event if the back and start buttons are pressed at the same time.
       // https://github.com/organicmaps/organicmaps/issues/6628
-      if (RoutingController.get().isPlanning())
+      if (!RoutingController.get().isPlanning())
+        return;
+      // VoltNav: the route is computed again since the button was enabled; start() would give up without a word.
+      if (RoutingController.get().isBuilding())
+        fr.hexoria.volt.app.VoltTripResume.onEarlyStart(mContext, true);
+      else
         mListener.onRoutingStart();
     });
     mTransitRecyclerView = altitudeChartFrame.findViewById(R.id.transit_recycler_view);
@@ -360,6 +366,7 @@ final class RoutingBottomMenuController
   // Single entry point for the Start button visual state. The button itself is always visible.
   void setStartState(@NonNull StartState state)
   {
+    mStart.setText(fr.hexoria.volt.app.VoltNavRoutes.startText());
     if (state == mStartState)
       return;
     mStart.setBuildProgress(0);
@@ -493,7 +500,8 @@ final class RoutingBottomMenuController
     // a car route, uses the standalone line.
     if (!UiUtils.isVisible(mAltitudeChart))
     {
-      hideAltitudeChartAndRoutingDetails();
+      // VoltNav: the summary is bound once, below.
+      UiUtils.hide(mTimeElevationLine, mTransitTime, mTimeRuler, mTransitRecyclerView);
       UiUtils.show(mTimeVehicle);
       mTimeVehicle.setText(spanned);
     }
@@ -575,15 +583,10 @@ final class RoutingBottomMenuController
   {
     if (!RoutingController.get().isBuilt())
       return;
-    // Clear elevation preview marker before saving.
-    mRouteElevationChartController.clearSelection();
-    Framework.nativeRouteRemoveElevationActivePoint();
-    if (!Framework.nativeSaveRoute())
-    {
-      Toast.makeText(mContext, R.string.routing_save_route_error, Toast.LENGTH_SHORT).show();
-      return;
-    }
-    RoutingController.get().setRouteSaved();
-    setSaveButtonEnabled(false);
+    // VoltNav: the trip itself is saved, to be prepared again, not a line on the map.
+    fr.hexoria.volt.app.trips.VoltSavedTrips.saveCurrent((Activity) mContext, () -> {
+      RoutingController.get().setRouteSaved();
+      setSaveButtonEnabled(false);
+    });
   }
 }

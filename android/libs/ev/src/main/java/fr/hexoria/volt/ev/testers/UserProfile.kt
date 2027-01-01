@@ -10,7 +10,7 @@ import fr.hexoria.volt.ev.voice.natural.MiniJson
 data class UserProfile(
     /** UUID, the only key of a profile; never shown. */
     val userId: String,
-    /** Null for a volunteer without a profile, or a tester who never chose one. */
+    /** Null for a volunteer without a profile, or a tester of a version that did not ask for one. */
     val username: String?,
     val email: String?,
     val tester: Boolean,

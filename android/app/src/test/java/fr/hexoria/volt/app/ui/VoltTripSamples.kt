@@ -1,13 +1,23 @@
 package fr.hexoria.volt.app.ui
 
+import android.content.Context
+import app.organicmaps.R
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.StationOnRoute
+import fr.hexoria.volt.ev.charge.FoodPlace
+import fr.hexoria.volt.ev.charge.MealKind
 import fr.hexoria.volt.ev.cost.Money
+import fr.hexoria.volt.ev.cost.RouteFacts
+import fr.hexoria.volt.ev.cost.RouteVariant
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.routing.TollInfo
+import fr.hexoria.volt.ev.trip.Meal
+import fr.hexoria.volt.ev.trip.MealBreak
+import fr.hexoria.volt.ev.trip.MealStop
 import fr.hexoria.volt.ev.trip.PrepState
+import fr.hexoria.volt.ev.trip.RouteWay
 import fr.hexoria.volt.ev.trip.TripOption
 import fr.hexoria.volt.ev.trip.TripOptionId
 import fr.hexoria.volt.ev.trip.TripOptions
@@ -33,7 +43,7 @@ object VoltTripSamples {
     }.timeInMillis
 
     @Suppress("LongParameterList")
-    private fun stop(
+    internal fun stop(
         id: String,
         name: String,
         network: String,
@@ -63,7 +73,7 @@ object VoltTripSamples {
     )
 
     @Suppress("LongParameterList")
-    private fun option(
+    internal fun option(
         variant: Int,
         active: Boolean,
         driveS: Double,
@@ -110,6 +120,53 @@ object VoltTripSamples {
         listOf(TripSheet.RoutePoint("x", "ion"), TripSheet.RoutePoint("x", "fas"), TripSheet.RoutePoint("x", "tot")),
     )
 
+    /** [royanInput] with the dinner at the first charge: an hour at a restaurant instead of 45 minutes of charge. */
+    fun mealInput(ctx: Context): VoltTripSheetView.Input {
+        val dinner = MealStop(Meal.DINNER, FoodPlace(MealKind.RESTAURANT, "Le Relais du Marais", 100, 73, null), false)
+        val first = royanStops.first()
+        val stops = listOf(first.copy(charge = MealBreak.eatingAt(first.charge, dinner))) + royanStops.drop(1)
+        return input(
+            options(royan.copy(stops = stops)),
+            62.0,
+            "Royan",
+            stops.map { TripSheet.RoutePoint("x", it.charge.stationOnRoute.station.id) },
+        ).copy(accessNote = { VoltMealText.place(ctx, it.stop.charge) })
+    }
+
+    private val threeWays = listOf(
+        RouteWay(listOf("N 6", "D 905"), 0.0),
+        RouteWay(listOf("D 965"), 0.0),
+        RouteWay(listOf("A 5", "A 31"), 96.0),
+    )
+
+    /** Three proposals: the shown toll-free route, another one by other roads for 5 min more, a faster tolled one. */
+    fun threeRoutesInput(): VoltTripSheetView.Input {
+        val best = option(0, true, 96 * M, 118.0, emptyList(), 31.0, 5.9, TollInfo.None)
+        val other = option(1, false, 101 * M, 112.0, emptyList(), 34.0, 5.6, TollInfo.None)
+        val toll = option(2, false, 79 * M, 131.0, emptyList(), 22.0, 7.4, TollInfo.Tolled(84.0))
+        return input(options(best, other, toll), 62.0, "Dijon", emptyList(), threeWays)
+    }
+
+    /** The same three routes for a petrol car: the router's figures and the fuel, nothing on charging. */
+    fun driveRoutes(): List<TripSheet.RouteCard> {
+        fun drive(variant: Int, min: Int, km: Double, eur: Double, tolledKm: Double) = TripOption.drive(
+            TripOptionId(GEN, variant),
+            RouteVariant(variant == 0, RouteFacts(km, min * M, tolledKm)),
+            Money.of(eur, Provenance.ESTIMATED),
+        )
+        val all =
+            listOf(drive(0, 96, 118.0, 11.8, 0.0), drive(1, 101, 112.0, 10.9, 0.0), drive(2, 79, 131.0, 14.2, 84.0))
+        return TripSheet.cards(all[0], all, threeWays)
+    }
+
+    /** One charge on the way, and only one route: the most common long trip. */
+    fun oneChargeInput(): VoltTripSheetView.Input {
+        val charge = stop("bea", "Aire de Beaune", "Ionity", 350.0, 96.0, 16.0 to 56.0, 21 * M, 62 * M)
+        val trip = option(0, true, 85 * M, 130.0, listOf(charge), 16.0, 11.1, TollInfo.None)
+        return input(options(trip), 41.0, "Dole", listOf(TripSheet.RoutePoint("x", "bea")))
+            .copy(alone = R.string.volt_drive_routes_none_options)
+    }
+
     /** Rural start → next town from 20 % in winter: a 7 min charge 2 km before arriving would keep the 15 % reserve. */
     private val hesdin = option(0, true, 19 * M, 16.9, emptyList(), 14.0, 0.9, TollInfo.None)
     private val hesdinTopUp = fr.hexoria.volt.ev.TopUpChoice(
@@ -133,24 +190,25 @@ object VoltTripSamples {
         nowMs = at1643(),
     )
 
-    private fun input(
+    internal fun input(
         options: TripOptions,
         departure: Double,
         destination: String,
         points: List<TripSheet.RoutePoint>,
+        ways: List<RouteWay> = emptyList(),
     ) = VoltTripSheetView.Input(
         state = ready,
-        sheet = TripSheet.of(options, departure, points),
+        sheet = TripSheet.of(options, departure, points, ways),
         routerDriveS = options.active!!.driveS.toLong(),
         routerKm = options.active!!.distanceKm,
         destination = destination,
         nowMs = at1643(),
         departureNote = "OBD2 · il y a 1 min",
-        tollDetail = "péage sur 412 km, prix inconnu (hors APRR/AREA)".takeIf {
+        tollDetail = "péage sur 412 km, prix inconnu".takeIf {
             options.active!!.toll is TollInfo.Tolled
         },
         carMaxKw = 100,
-        stopCost = { "≈ 13,80 € (estimé)" },
+        stopCost = { "13,80 € (estimé)" },
         availability = { "disponibilité inconnue" },
     )
 }

@@ -123,6 +123,12 @@ RouteWeight RegionsSparseGraph::CalcSegmentWeight(Segment const & segment) const
   return RouteWeight(GetDataById(segment.GetFeatureId()).m_weight);
 }
 
+std::pair<NumMwmId, NumMwmId> RegionsSparseGraph::GetRegions(Segment const & segment) const
+{
+  auto const & data = GetDataById(segment.GetFeatureId());
+  return {data.m_start.m_numMwmId, data.m_end.m_numMwmId};
+}
+
 CrossBorderSegment const & RegionsSparseGraph::GetDataById(RegionSegmentId const & id) const
 {
   auto it = m_graph.m_segments.find(id);

@@ -1,10 +1,14 @@
-<CheckedTextView
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
-    style="@style/MwmWidget.TextView.Item"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:minHeight="@dimen/height_item_oneline"
-    android:checkMark="?android:attr/listChoiceIndicatorSingle"
-    android:minLines="3"
-    tools:text="/storage/mnt/"/>
+<?xml version="1.0" encoding="utf-8"?>
+<CheckedTextView xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:background="@drawable/bg_volt_choice_card"
+  android:checkMark="?android:attr/listChoiceIndicatorSingle"
+  android:gravity="center_vertical"
+  android:lineSpacingMultiplier="1.15"
+  android:minHeight="@dimen/volt_row_height_large"
+  android:padding="@dimen/volt_space_l"
+  android:textAppearance="@style/Volt.TextAppearance.RowTitle"
+  android:textColor="@color/volt_on_surface"
+  tools:text="/storage/mnt/" />

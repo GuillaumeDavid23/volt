@@ -1,10 +1,7 @@
 package app.organicmaps.maplayer;
 
-import android.animation.ArgbEvaluator;
-import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.content.res.Configuration;
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -15,6 +12,7 @@ import android.view.ViewTreeObserver;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
+import androidx.annotation.VisibleForTesting;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
@@ -27,9 +25,7 @@ import app.organicmaps.routing.RoutingPlanViewModel;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.downloader.UpdateInfo;
-import app.organicmaps.sdk.location.TrackRecorder;
 import app.organicmaps.sdk.maplayer.isolines.IsolinesManager;
-import app.organicmaps.sdk.maplayer.subway.SubwayManager;
 import app.organicmaps.sdk.maplayer.traffic.TrafficManager;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.Config;
@@ -44,6 +40,7 @@ import com.google.android.material.badge.BadgeDrawable;
 import com.google.android.material.badge.BadgeUtils;
 import com.google.android.material.badge.ExperimentalBadgeUtils;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import fr.hexoria.volt.app.VoltButtonLift;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -58,13 +55,9 @@ public class MapButtonsController extends Fragment
   @Nullable
   private LayersButton mToggleMapLayerButton;
   @Nullable
-  FloatingActionButton mTrackRecordingStatusButton;
-  @Nullable
   private MyPositionButton mNavMyPosition;
   private SearchWheel mSearchWheel;
   private BadgeDrawable mBadgeDrawable;
-  @Nullable
-  private ObjectAnimator mBlinkingAnimator;
   private float mContentHeight;
   private float mContentWidth;
 
@@ -82,12 +75,6 @@ public class MapButtonsController extends Fragment
   private final Observer<Boolean> mButtonHiddenObserver = this::setButtonsHidden;
   private final Observer<Integer> mMyPositionModeObserver = this::updateNavMyPositionButton;
   private final Observer<SearchWheel.SearchOption> mSearchOptionObserver = this::onSearchOptionChange;
-  private final Observer<Boolean> mTrackRecorderObserver = (enable) ->
-  {
-    updateMenuBadge(enable);
-    showButton(enable, MapButtons.trackRecordingStatus);
-  };
-  private final Observer<Integer> mTopButtonMarginObserver = this::updateTopButtonsMargin;
 
   @Nullable
   @Override
@@ -127,13 +114,9 @@ public class MapButtonsController extends Fragment
     {
       mToggleMapLayerButton.setOnClickListener(
           view -> mMapButtonClickListener.onMapButtonClick(MapButtons.toggleMapLayer));
-      mToggleMapLayerButton.setVisibility(View.VISIBLE);
+      // VoltNav: without a layer to offer, the button would open an empty panel.
+      UiUtils.showIf(LayersUtils.hasLayers(), mToggleMapLayerButton);
     }
-    mMapButtonsViewModel.setTopButtonsMarginTop(-1);
-    mTrackRecordingStatusButton = mFrame.findViewById(R.id.track_recording_status);
-    if (mTrackRecordingStatusButton != null)
-      mTrackRecordingStatusButton.setOnClickListener(
-          view -> mMapButtonClickListener.onMapButtonClick(MapButtons.trackRecordingStatus));
     final View menuButton = mFrame.findViewById(R.id.menu_button);
     if (menuButton != null)
     {
@@ -161,6 +144,11 @@ public class MapButtonsController extends Fragment
     // VoltNav UI 2.1: collapsed home sheet in place of the bottom bar (absent from the navigation layout).
     fr.hexoria.volt.app.ui.home.VoltHomeBar.bind(mFrame, this);
 
+    // VoltNav: the guidance panel resizes the columns while the search sheet holds them up.
+    if (mMapButtonsViewModel.getLayoutMode().getValue() == LayoutMode.navigation)
+      for (View column : new View[] {mInnerLeftButtonsFrame, mInnerRightButtonsFrame})
+        column.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> column.post(() -> keepUnderBanner(column)));
+
     // Used to get the maximum height the buttons will evolve in
     mFrame.addOnLayoutChangeListener(new MapButtonsController.ContentViewLayoutChangeListener(mFrame));
 
@@ -176,9 +164,6 @@ public class MapButtonsController extends Fragment
       mButtonsMap.put(MapButtons.menu, menuButton);
     if (helpButton != null)
       mButtonsMap.put(MapButtons.help, helpButton);
-    if (mTrackRecordingStatusButton != null)
-      mButtonsMap.put(MapButtons.trackRecordingStatus, mTrackRecordingStatusButton);
-    showButton(false, MapButtons.trackRecordingStatus);
     return mFrame;
   }
 
@@ -204,7 +189,7 @@ public class MapButtonsController extends Fragment
     case zoom: UiUtils.showIf(show && Config.showZoomButtons(), buttonView); break;
     case toggleMapLayer:
       if (mToggleMapLayerButton != null)
-        UiUtils.showIf(show && !isInNavigationMode(), mToggleMapLayerButton);
+        UiUtils.showIf(show && !isInNavigationMode() && LayersUtils.hasLayers(), mToggleMapLayerButton);
       break;
     case myPosition:
       if (mNavMyPosition != null)
@@ -214,28 +199,6 @@ public class MapButtonsController extends Fragment
     case menu: UiUtils.showIf(show, buttonView); break;
     // VoltNav: no bookmarks button during guidance, to keep the map side clear.
     case bookmarks: UiUtils.showIf(show && !RoutingController.get().isNavigating(), buttonView); break;
-    case trackRecordingStatus:
-      UiUtils.showIf(show, buttonView);
-      animateIconBlinking(show, (FloatingActionButton) buttonView);
-    }
-  }
-
-  void animateIconBlinking(boolean show, @NonNull FloatingActionButton button)
-  {
-    if (mBlinkingAnimator != null)
-    {
-      mBlinkingAnimator.cancel();
-      mBlinkingAnimator = null;
-    }
-    if (show)
-    {
-      Drawable drawable = button.getDrawable();
-      mBlinkingAnimator = ObjectAnimator.ofArgb(drawable, "tint", 0xFF757575, 0xFFFF0000);
-      mBlinkingAnimator.setDuration(2500);
-      mBlinkingAnimator.setEvaluator(new ArgbEvaluator());
-      mBlinkingAnimator.setRepeatCount(ObjectAnimator.INFINITE);
-      mBlinkingAnimator.setRepeatMode(ObjectAnimator.REVERSE);
-      mBlinkingAnimator.start();
     }
   }
 
@@ -244,41 +207,7 @@ public class MapButtonsController extends Fragment
     return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, context.getResources().getDisplayMetrics());
   }
 
-  private void updateTopButtonsMargin(int margin)
-  {
-    if (margin == -1 || mTrackRecordingStatusButton == null)
-      return;
-    ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) mTrackRecordingStatusButton.getLayoutParams();
-    params.topMargin = margin;
-    mTrackRecordingStatusButton.setLayoutParams(params);
-  }
-
   @OptIn(markerClass = ExperimentalBadgeUtils.class)
-  private void updateMenuBadge(Boolean enable)
-  {
-    final View menuButton = mButtonsMap.get(MapButtons.menu);
-    final Context context = getContext();
-    // Sometimes the global layout listener fires when the fragment is not attached to a context
-    if (menuButton == null || context == null)
-      return;
-    final UpdateInfo info = MapManager.nativeGetUpdateInfo(null);
-    final int count = (info == null ? 0 : info.filesCount);
-    final int verticalOffset = dpToPx(8, context) + dpToPx(Integer.toString(0).length() * 5, context);
-
-    if (count == 0)
-    {
-      BadgeUtils.detachBadgeDrawable(mBadgeDrawable, menuButton);
-      mBadgeDrawable = BadgeDrawable.create(context);
-      mBadgeDrawable.setMaxCharacterCount(0);
-      mBadgeDrawable.setHorizontalOffset(verticalOffset);
-      mBadgeDrawable.setVerticalOffset(dpToPx(9, context));
-      mBadgeDrawable.setBackgroundColor(getResources().getColor(R.color.base_accent));
-      mBadgeDrawable.setVisible(enable);
-      BadgeUtils.attachBadgeDrawable(mBadgeDrawable, menuButton);
-    }
-  }
-
-  @OptIn(markerClass = com.google.android.material.badge.ExperimentalBadgeUtils.class)
   public void updateMenuBadge()
   {
     final View menuButton = mButtonsMap.get(MapButtons.menu);
@@ -297,8 +226,6 @@ public class MapButtonsController extends Fragment
     mBadgeDrawable.setNumber(count);
     mBadgeDrawable.setVisible(count > 0);
     BadgeUtils.attachBadgeDrawable(mBadgeDrawable, menuButton);
-
-    updateMenuBadge(TrackRecorder.nativeIsTrackRecordingEnabled());
   }
 
   public void updateHelpButtonIcon()
@@ -331,8 +258,8 @@ public class MapButtonsController extends Fragment
     if (mToggleMapLayerButton == null)
       return;
     final boolean buttonSelected = TrafficManager.INSTANCE.isEnabled() || IsolinesManager.isEnabled()
-                                || SubwayManager.isEnabled() || Framework.nativeIsOutdoorsLayerEnabled()
-                                || Framework.nativeIsHikingLayerEnabled() || Framework.nativeIsCyclingLayerEnabled()
+                                || Framework.nativeIsOutdoorsLayerEnabled() || Framework.nativeIsHikingLayerEnabled()
+                                || Framework.nativeIsCyclingLayerEnabled()
                                 || Framework.nativeIsBackgroundTilesEnabled();
     mToggleMapLayerButton.setHasActiveLayers(buttonSelected);
   }
@@ -387,6 +314,26 @@ public class MapButtonsController extends Fragment
       applyMove(mInnerLeftButtonsFrame, translationY);
   }
 
+  // VoltNav: only hides, the next move of the sheet shows again what has room. So it settles after one more layout.
+  private void keepUnderBanner(View column)
+  {
+    final Integer sheetTop = mSearchPageViewModel.getSearchPageDistanceToTop().getValue();
+    if (getView() == null || sheetTop == null || !RoutingController.get().isNavigating()
+        || !Boolean.TRUE.equals(mSearchPageViewModel.getSearchEnabled().getValue()) || !isMoving(column))
+      return;
+    VoltButtonLift.above(column, sheetTop);
+    hideOverBanner(column);
+  }
+
+  private void hideOverBanner(View column)
+  {
+    final Integer banner = mMapButtonsViewModel.getTopHeaderHeight().getValue();
+    for (Map.Entry<MapButtons, View> entry : mButtonsMap.entrySet())
+      if (UiUtils.isVisible(entry.getValue())
+          && VoltButtonLift.leaves(column, entry.getValue(), banner == null ? 0 : banner))
+        showButton(false, entry.getKey());
+  }
+
   private void applyMove(View frame, float translationY)
   {
     final float rightTranslation = translationY - frame.getBottom();
@@ -418,11 +365,24 @@ public class MapButtonsController extends Fragment
         {
         case zoomIn:
         case zoomOut:
-        case zoom: toleranceOffset = -140; break;
+        case zoom: toleranceOffset = zoomTopLimit(parent); break;
         }
         showButton(getViewTopOffset(translation, button) >= toleranceOffset, entry.getKey());
       }
+      // VoltNav: during guidance the zoom is in a group of the column.
+      else if (entry.getKey() == MapButtons.zoom && button.getParent().getParent() == parent)
+        showButton(true, MapButtons.zoom);
     }
+    if (RoutingController.get().isNavigating())
+      hideOverBanner(parent);
+  }
+
+  // VoltNav: the zoom buttons hide before leaving the screen.
+  @VisibleForTesting
+  static int zoomTopLimit(View parent)
+  {
+    final int margin = parent.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp ? lp.topMargin : 0;
+    return margin > 0 ? Math.max(-140, -margin) : -140;
   }
 
   private float getBottomButtonsHeight()
@@ -484,8 +444,6 @@ public class MapButtonsController extends Fragment
     mSearchPageViewModel.getSearchEnabled().observe(viewLifecycleOwner, mSearchEnabledObserver);
     mMapButtonsViewModel.getMyPositionMode().observe(viewLifecycleOwner, mMyPositionModeObserver);
     mMapButtonsViewModel.getSearchOption().observe(viewLifecycleOwner, mSearchOptionObserver);
-    mMapButtonsViewModel.getTrackRecorderState().observe(viewLifecycleOwner, mTrackRecorderObserver);
-    mMapButtonsViewModel.getTopButtonsMarginTop().observe(viewLifecycleOwner, mTopButtonMarginObserver);
   }
 
   @Override
@@ -496,18 +454,9 @@ public class MapButtonsController extends Fragment
       mSearchWheel.onResume();
     updateMenuBadge();
     updateLayerButton();
+    // A satellite source may have been added in the settings.
+    updateButtonsVisibility();
     updateHelpButtonIcon();
-  }
-
-  @Override
-  public void onStop()
-  {
-    super.onStop();
-    if (mBlinkingAnimator != null)
-    {
-      mBlinkingAnimator.cancel();
-      mBlinkingAnimator = null;
-    }
   }
 
   public void onSearchOptionChange(@Nullable SearchWheel.SearchOption searchOption)
@@ -533,8 +482,7 @@ public class MapButtonsController extends Fragment
     search,
     bookmarks,
     menu,
-    help,
-    trackRecordingStatus
+    help
   }
 
   public interface MapButtonClickListener

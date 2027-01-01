@@ -191,6 +191,11 @@ void ReadManager::Invalidate(TTilesCollection const & keyStorage)
     CancelTileInfo(info);
     m_tileInfos.erase(info);
   }
+
+  // Volt: geometry of the dropped tiles may still be queued for the frontend. Without a new generation it would be
+  // merged with the geometry of the next read: roads are drawn twice and road shields lose their background.
+  if (!tilesToErase.empty())
+    m_modeChanged = true;
 }
 
 void ReadManager::InvalidateAll()

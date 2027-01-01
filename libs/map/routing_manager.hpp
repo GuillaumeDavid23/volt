@@ -185,7 +185,10 @@ public:
   void BuildRoute(uint32_t timeoutSec = routing::RouterDelegate::kNoTimeout);
   bool HaveRoutePlanningOptionsChanged() const;
   void SetUserCurrentPosition(m2::PointD const & position);
-  void ResetRoutingSession();
+  /// Volt: drops what routing holds of the maps, before one of them is replaced or deleted. A followed route stays.
+  /// \returns true when RebuildAfterMapChange must be called once the maps have changed: a calculation was lost.
+  bool ReleaseMaps();
+  void RebuildAfterMapChange();
   /// Volt: while set, a built route (not a followed track) leaves the camera to the platform, which knows its panels.
   void SetRouteFramedByPlatform(bool framed) { m_routeFramedByPlatform = framed; }
   // FollowRoute has a bug where the router follows the route even if the method hads't been called.
@@ -219,9 +222,17 @@ public:
   }
   // Platform commands report the track builds they start. A map tap starts one inside the core, so it notifies here.
   void SetTrackEntryTapListener(TrackEntryTapCallback const & callback) { m_trackEntryTapCallback = callback; }
+  /// VoltNav: the variants of the car trip arrived (routing::RoutingSession::SetAlternativesReadyCallback): the trip id
+  /// (routesId of its direct route) and their number, its direct route included.
+  using TripVariantsCallback = std::function<void(uint64_t tripId, size_t count)>;
+  void SetTripVariantsListener(TripVariantsCallback const & callback) { m_tripVariantsCallback = callback; }
+  std::shared_ptr<routing::RoutesResult const> GetTripVariants() const { return m_routingSession.GetTripVariants(); }
+  /// See routing::RoutingSession::SelectTripVariant; redraws when the direct route is on screen.
+  bool SelectTripVariant(size_t idx);
   // Track navigation requires a current position and completes any approach build before following.
   void FollowRoute();
-  void CloseRouting(bool removeRoutePoints);
+  /// @param keepTrip VoltNav: see RoutingSession::Reset.
+  void CloseRouting(bool removeRoutePoints, bool keepTrip = false);
 
   // Follow the connected section forward, or backward when only that direction has geometry.
   // Active navigation and a pending Start return Busy.
@@ -257,6 +268,10 @@ public:
   /// Returns false if the index is out of range, already active, or its adjustment caches are
   /// unavailable or belong to another result. Re-renders the drape to highlight the selected variant.
   bool SwapActiveAlternative(size_t idx);
+
+  /// \brief VoltNav: what the balloons of the current routes say, one label per valid route in result order; an empty
+  /// or missing one keeps the travel time. They go with their routes: other routes start without any.
+  void SetVoltRouteLabels(std::vector<std::string> labels);
 
   /// \brief Hit-tests |mercator| against the alternative-route polylines. If one is closer than
   /// a tap-area threshold (kTapPixels * |mercatorPerPixel|), swaps it to active and returns true.
@@ -357,6 +372,8 @@ public:
   void SetDrapeEngine(ref_ptr<df::DrapeEngine> engine, bool is3dAllowed);
   // Volt: while navigating, the map shows only the chargers or the fuel stations that the vehicle can use.
   void SetVehicleEnergy(df::VehicleEnergy energy);
+  // Volt: hides the chargers of the map while the app draws its own (volt_charger_mark.hpp).
+  void SetAppDrawsChargers(bool draws);
 
   // Preview charts show the full source profile with elevation totals for the followed section.
   // Navigation charts use the active route.
@@ -420,13 +437,28 @@ public:
   /// \param position place of the stop among the intermediate points still ahead.
   /// \returns false when nothing is followed, the position is unknown or there are too many points. GUI thread.
   bool AddVoltStopWhileFollowing(RouteMarkData && stop, size_t position);
+  /// Volt (6.2): the same, |stop| taking the place of the intermediate stop at |replaced|. That one stays on the route
+  /// until the new route is ready, and when there is none. Passed in the meantime, |stop| is added after it.
+  bool ReplaceVoltStopWhileFollowing(RouteMarkData && stop, m2::PointD const & replaced);
   VoltStopStatus GetVoltStopStatus() const { return m_voltStopStatus; }
+
+  /// Volt (6.1.1): the car stands at the next stop without having reached its very point: the route goes on from
+  /// the car to what follows. \returns false when no stop is ahead on a followed route. GUI thread.
+  bool PassVoltStop();
+
+  /// VoltNav: takes the |idx|-th of GetTripVariants() while following, from the car. The present route goes on until
+  /// the new one is ready, and stays when there is none. False when it cannot be asked for now. GUI thread.
+  bool FollowVoltVariant(size_t idx);
 
 private:
   struct FollowSession;
 
   void SetRouterImpl(routing::RouterType type);
+  bool StartVoltStop(RouteMarkData && stop, size_t position, std::optional<m2::PointD> const & replaced);
+  /// The stop still ahead that m_voltStop replaces.
+  std::optional<RouteMarkData> FindReplacedVoltStop() const;
   bool BuildThroughVoltStop();
+  void RebuildFrom(m2::PointD const & position);
   void OnVoltStopRouteReady(routing::RoutesResult const & result, routing::RouterResultCode code);
 
   FollowTrackResult CheckFollowedTrackEditable(bool allowFollowing = false) const;
@@ -440,6 +472,9 @@ private:
   void HideTrackRouteMark(size_t checkpointIndex);
   void BuildFollowedTrackPreview(std::vector<m2::PointD> checkpoints, std::optional<m2::PointD> const & position);
   std::optional<m2::PointD> GetLatestGpsPosition() const;
+  std::optional<m2::PointD> GetCarPosition() const;
+  /// Volt: where a route from my position starts.
+  m2::PointD GetMyPositionForRoute() const;
 
   struct RoadInfo
   {
@@ -509,6 +544,7 @@ private:
   RouteSpeedCamsClearCallback m_routeSpeedCamsClearCallback;
   RouteRecommendCallback m_routeRecommendCallback;
   TrackEntryTapCallback m_trackEntryTapCallback;
+  TripVariantsCallback m_tripVariantsCallback;
   Callbacks m_callbacks;
   df::DrapeEngineSafePtr m_drapeEngine;
   routing::RouterType m_currentRouterType = routing::RouterType::Count;
@@ -549,6 +585,9 @@ private:
   bool m_routeFramedByPlatform = false;
   uint64_t m_voltEnergyRoutesId = 0;
   size_t m_voltEnergyActiveIdx = 0;
+  // Volt: balloon labels by route index and the result they were made for. Gui thread.
+  std::vector<std::string> m_voltRouteLabels;
+  uint64_t m_voltLabelsRoutesId = 0;
 
   std::unique_ptr<location::GpsInfo> m_gpsInfoCache;
 
@@ -571,6 +610,7 @@ private:
 
   // Volt (Alpha 6): stop being added while following, its RouteMarkData::m_intermediateIndex among the points ahead.
   std::optional<RouteMarkData> m_voltStop;
+  std::optional<m2::PointD> m_voltStopReplaced;
   VoltStopStatus m_voltStopStatus = VoltStopStatus::None;
 
   // Volt (planner D1): access requests by id. The thread is the last member: joined first, before what it uses.

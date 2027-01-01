@@ -165,6 +165,7 @@ void CrossBorderGraphSerializer::Deserialize(CrossBorderGraph & graph, Source & 
   });
 
   std::set<uint32_t> mwmNameHashes;
+  std::set<uint32_t> regionsOutsideTheList;
 
   for (size_t i = 0; i < header.m_numRegions; ++i)
   {
@@ -196,10 +197,9 @@ void CrossBorderGraphSerializer::Deserialize(CrossBorderGraph & graph, Source & 
     }
     else
     {
-      // Triggering of this check in runtime means that the latest built mwm set differs from
-      // the previous one ("classic" mwm set which is constant for many years). The solution is to
-      // download the latest World.mwm.
-      LOG(LERROR, ("World.mwm is outdated. Mwm hash:", mwmHash));
+      // VoltNav: also a region that the list does not offer (World crosses into Belgium, the list is
+      // France only). The road is skipped; told once below, as an error aborts the Debug builds.
+      regionsOutsideTheList.insert(mwmHash);
       return false;
     }
   };
@@ -227,6 +227,13 @@ void CrossBorderGraphSerializer::Deserialize(CrossBorderGraph & graph, Source & 
 
     if (res1 && res2)
       graph.AddCrossBorderSegment(segId, seg);
+  }
+
+  if (!regionsOutsideTheList.empty())
+  {
+    LOG(LWARNING, ("World.mwm leads to", regionsOutsideTheList.size(),
+                   "regions outside the list (or World.mwm is outdated), their roads are skipped. Hashes:",
+                   regionsOutsideTheList));
   }
 }
 

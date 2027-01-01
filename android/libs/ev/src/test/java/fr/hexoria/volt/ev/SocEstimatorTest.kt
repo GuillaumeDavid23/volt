@@ -1,5 +1,6 @@
 package fr.hexoria.volt.ev
 
+import fr.hexoria.volt.ev.garage.ManualLevels
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -11,7 +12,7 @@ class SocEstimatorTest {
     private var now = 70_000_000L
 
     /** 0.15 kWh/km at any speed, 46 kWh usable: 1 km = 0.326 SoC points. */
-    private fun estimator() = SocEstimator({ km, _ -> 0.15 * km }, { 46.0 }, { now })
+    private fun estimator() = SocEstimator({ 0.15 * it.lengthKm }, { 46.0 }, { now })
 
     private fun obd(soc: Double) = BatteryState(
         soc,
@@ -101,6 +102,47 @@ class SocEstimatorTest {
         assertEquals(60.0, late.socPercent, 0.01)
     }
 
+    /** Without OBD2, a level typed on leaving must last until the charge: it was dropped after 24 points. */
+    @Test
+    fun aLevelFollowedByGpsLastsTheWholeTrip() {
+        val e = estimator()
+        e.anchor(
+            BatteryState(
+                100.0,
+                now,
+                DataOrigin.MANUAL,
+                source = TelemetrySource.MANUAL,
+                trust = DataTrust.TYPED_BY_DRIVER,
+            ),
+        )
+        e.onFix(0.0, now)
+        e.drive(110.0) // 36 points
+        val stop = e.lastBattery!!
+        assertTrue(stop.usableAt(now))
+        val driven = (100 - stop.socPercent) * SocEstimator.MODEL_ERROR
+        val hours = 110.0 / 90 * SocEstimator.PARKED_POINTS_PER_HOUR
+        assertEquals(SocEstimator.TYPED_POINTS + driven + hours, stop.uncertaintyPoints!!, 0.1)
+        e.drive(120.0)
+        assertTrue(e.lastBattery!!.usableAt(now))
+        // It was dropped at 17 %, when it matters most.
+        e.drive(60.0)
+        assertTrue("${e.lastBattery}", e.lastBattery!!.socPercent < 10)
+        assertTrue(e.lastBattery!!.usableAt(now))
+    }
+
+    /** Followed for a while, then unseen: the time without GPS alone still stops it as before. */
+    @Test
+    fun aFollowedLevelIsStillDroppedOnceUnseen() {
+        val e = estimator()
+        e.anchor(obd(90.0))
+        e.onFix(0.0, now)
+        e.drive(60.0)
+        assertTrue(e.lastBattery!!.usableAt(now))
+        now += 15 * 60_000L
+        e.refresh()
+        assertFalse(e.lastBattery!!.usableAt(now))
+    }
+
     @Test
     fun parkedWithGpsDriftsSlowly() {
         val e = estimator()
@@ -141,7 +183,7 @@ class SocEstimatorTest {
             assertEquals(TelemetryStatus.ESTIMATED, t.status)
             assertFalse(t.measured)
             assertEquals(VehicleTelemetry.Confidence.MEDIUM, t.confidence)
-            assertTrue(VoltVehicle.shortLabel(nowMs = now)!!.startsWith("≈ "))
+            assertTrue(VoltVehicle.shortLabel(nowMs = now)!!.startsWith("✎ "))
             // Fresh measure: back to it, and the estimate restarts from it.
             obdSource.emit(obd(66.0))
             assertSame(obdSource, hub.activeSource)
@@ -227,8 +269,8 @@ class SocEstimatorTest {
         assertEquals(now, late.timestampMs)
         assertEquals(readAt, late.sourceTimeMs)
         // Carried through a restart or a vehicle switch, saved and read back.
-        val saved = fr.hexoria.volt.ev.garage.ManualLevels.EMPTY.leave("e208", late.copy(validUntilMs = null))
-        val back = fr.hexoria.volt.ev.garage.ManualLevels.decode(saved.encode(now)).levelOf("e208", now)!!
+        val saved = ManualLevels.EMPTY.leave("e208", late.copy(validUntilMs = null))
+        val back = ManualLevels.decode(saved.encode(now)).levelOf("e208", now)!!
         assertEquals(readAt, back.asEstimate().sourceTimeMs)
         val again = estimator()
         now += 60_000L
@@ -240,7 +282,7 @@ class SocEstimatorTest {
     @Test
     fun aPlugInHybridStopsAtItsFloor() {
         val plugIn = VehicleProfile.GENERIC_EV.copy(usableCapacityKwh = 10.0, plugInHybrid = true)
-        val e = SocEstimator({ km, _ -> 0.2 * km }, { 10.0 }, { now }, limits = { SocEstimator.Limits.of(plugIn) })
+        val e = SocEstimator({ 0.2 * it.lengthKm }, { 10.0 }, { now }, limits = { SocEstimator.Limits.of(plugIn) })
         e.anchor(obd(90.0))
         fun drive(minutes: Int) = repeat(minutes * 60) {
             now += 1000
@@ -251,5 +293,326 @@ class SocEstimatorTest {
         drive(60)
         assertEquals(15.0, e.lastBattery!!.socPercent, 1e-9)
         assertFalse(e.lastBattery!!.isStale(now))
+    }
+
+    /**
+     * Emulator run of 25/12: level typed, guidance, process killed 18 min later, « Reprendre », « Démarrer ». The typed
+     * level expired a minute after, and nothing took over: no battery in the guidance.
+     */
+    @Test
+    fun theBatteryStaysInTheGuidanceOfAResumedTrip() {
+        val typedAt = now
+        val typed = ManualVehicleDataProvider { now }.apply { enter(50.0) }
+        val e = estimator()
+        e.anchor(typed.lastBattery!!)
+        e.onFix(0.0, now)
+        repeat(9 * 60) {
+            // still, at home
+            now += 1000
+            e.onFix(0.0, now)
+        }
+        typed.setDriving(10 * 60_000L)
+        e.drive(12.0) // 8 min
+        val levels = ManualLevels.EMPTY.leave("kona", e.lastBattery)
+        val until = typed.lastBattery!!.validUntilMs
+        now += 15_000L // killed, then opened again
+
+        val back = ManualVehicleDataProvider { now }.apply { restore(50.0, typedAt, until) }
+        val again = estimator()
+        ManualLevels.decode(levels.encode(now)).estimateAfterRestart("kona", back.lastBattery, now)?.let(again::resume)
+        val hub = PriorityVehicleDataProvider(listOf(back, again)) { now }
+        hub.addListener { _, b -> b?.let(again::anchor) }
+        hub.start()
+        assertEquals(DataOrigin.MANUAL, hub.lastBattery!!.origin)
+        repeat(3 * 60) {
+            now += 1000
+            again.onFix(0.0, now)
+        }
+        hub.refresh()
+        val shown = hub.lastBattery!!
+        assertTrue(shown.usableAt(now))
+        // An estimate, with the way driven before the process was killed, never the typed 50 % again.
+        assertEquals(DataOrigin.ESTIMATED, shown.origin)
+        assertEquals(50.0 - 12 * 0.15 / 46 * 100, shown.socPercent, 0.2)
+        assertEquals(typedAt, shown.sourceTimeMs)
+    }
+
+    /** Typed, then VoltNav closed: the typed level is still valid, but nothing can follow it once it expires. */
+    @Test
+    fun aLevelAboutToLeaveTheGuidanceDoesNotCarryOn() {
+        fun reopenedAfter(minutes: Int): Pair<ManualVehicleDataProvider, SocEstimator> {
+            val typed = ManualVehicleDataProvider { now }.apply { enter(50.0) }
+            now += minutes * 60_000L
+            return typed to estimator().apply { anchor(typed.lastBattery!!) }
+        }
+        val (recent, follows) = reopenedAfter(5)
+        assertTrue(follows.carriesOn(recent.lastBattery!!))
+        recent.setDriving(10 * 60_000L)
+        follows.drive(25.0)
+        assertTrue(follows.lastBattery!!.usableAt(now))
+
+        val (old, lost) = reopenedAfter(25)
+        assertTrue(old.lastBattery!!.usableAt(now))
+        assertFalse(lost.carriesOn(old.lastBattery!!))
+        old.setDriving(10 * 60_000L)
+        lost.drive(25.0)
+        assertFalse(old.lastBattery!!.usableAt(now))
+        assertFalse(lost.lastBattery!!.usableAt(now))
+        // A reading of the car does not depend on the estimate.
+        assertTrue(lost.carriesOn(old.lastBattery!!.copy(origin = DataOrigin.MEASURED)))
+    }
+
+    /** The time before the first fix is unseen once, and stays so when the position comes back. */
+    @Test
+    fun theTimeBeforeTheFirstFixIsCountedOnce() {
+        val typed = BatteryState(50.0, now, DataOrigin.MANUAL, source = TelemetrySource.MANUAL)
+        val estimate = typed.copy(
+            origin = DataOrigin.ESTIMATED,
+            source = TelemetrySource.ESTIMATE,
+            uncertaintyPoints = SocEstimator.TYPED_POINTS,
+        )
+        now += 6 * 60_000L
+        val expected = SocEstimator.TYPED_POINTS + 6 * SocEstimator.UNKNOWN_POINTS_PER_MIN + 0.05
+        listOf<(SocEstimator) -> Unit>({ it.anchor(typed) }, { it.resume(estimate) }).forEach { from ->
+            val e = estimator()
+            from(e)
+            assertEquals(expected, e.lastBattery!!.uncertaintyPoints!!, 0.01)
+            e.onFix(0.0, now)
+            e.refresh()
+            assertEquals(expected, e.lastBattery!!.uncertaintyPoints!!, 0.01)
+        }
+    }
+
+    /** Campaign of 28/12: opened again after 130 km, the level was « unknown » with half the battery left. */
+    @Test
+    fun aLongDriveGoesOnAfterARestart() {
+        val e = estimator()
+        e.anchor(obd(90.0))
+        e.onFix(0.0, now)
+        e.drive(150.0)
+        val before = e.lastBattery!!
+        assertTrue("$before", before.uncertaintyPoints!! > SocEstimator.MAX_UNCERTAINTY_POINTS)
+        val saved = ManualLevels.EMPTY.leave("e208", before).encode(now)
+        now += 2 * 60_000L
+        val again = estimator()
+        again.resume(ManualLevels.decode(saved).levelOf("e208", now)!!.asEstimate())
+        val back = again.lastBattery!!
+        assertTrue("$back", back.usableAt(now))
+        assertEquals("two minutes unseen", before.uncertaintyPoints!! + 1, back.uncertaintyPoints!!, 0.2)
+        // Unseen for long, it is lost as before.
+        now += 20 * 60_000L
+        again.refresh()
+        assertFalse(again.lastBattery!!.usableAt(now))
+    }
+
+    /** Campaign of 28/12: out of a tunnel, the car had more battery than one that had driven above it. */
+    @Test
+    fun theWayThroughATunnelIsCounted() {
+        val e = estimator()
+        e.anchor(obd(60.0))
+        val north = 1.0 / 111.195
+        e.onFix(25.0, now, SocEstimator.Position(45.0, 5.0))
+        now += 3 * 60_000L
+        e.onFix(25.0, now, SocEstimator.Position(45.0 + 4.5 * north, 5.0))
+        val out = e.lastBattery!!
+        assertEquals(60 - 4.5 * 0.15 / 46 * 100, out.socPercent, 0.05)
+        assertTrue("the time unseen still counts", out.uncertaintyPoints!! > SocEstimator.APPROVED_POINTS + 1.4)
+        // Parked in a basement: the position comes back a few metres off.
+        now += 5 * 60_000L
+        e.onFix(0.0, now, SocEstimator.Position(45.0 + 4.6 * north, 5.0))
+        assertEquals(out.socPercent, e.lastBattery!!.socPercent, 0.0)
+        // Not a car: a train, a plane, or a wrong position.
+        now += 60_000L
+        e.onFix(0.0, now, SocEstimator.Position(46.0, 5.0))
+        assertEquals(out.socPercent, e.lastBattery!!.socPercent, 0.0)
+    }
+
+    private val home = SocEstimator.Position(48.0, 2.0)
+
+    /** Typed, [parkedMin] parked with VoltNav closed, opened again, then a motorway trip that starts [atKm] away. */
+    private fun typedThenOpenedAgain(parkedMin: Int, atKm: Double = 0.0, seenParked: Boolean = true): BatteryState {
+        val typed = ManualVehicleDataProvider { now }.apply { enter(50.0) }
+        val stood = SocEstimator.Stood(home, now)
+        now += parkedMin * 60_000L
+        val e = estimator().apply { anchor(typed.lastBattery!!) }
+        val here = SocEstimator.Position(home.lat + atKm / 111.195, home.lon)
+        e.onFix(0.0, now, here, stood.takeIf { seenParked })
+        typed.setDriving(2 * 60_000L)
+        e.drive(60.0)
+        assertFalse(typed.lastBattery!!.usableAt(now))
+        return e.lastBattery!!
+    }
+
+    /** Typed 20 min before leaving, VoltNav opened again: there was no battery left after 2 min of driving. */
+    @Test
+    fun aLevelTypedBeforeLeavingOutlivesARestart() {
+        val used = 60 * 0.15 / 46 * 100
+        val kept = typedThenOpenedAgain(20)
+        assertTrue("$kept", kept.usableAt(now))
+        assertEquals("the way driven is counted", 50.0 - used, kept.socPercent, 0.1)
+        assertEquals("the doubt of a typed level", 2.2 + used * 0.15, kept.uncertaintyPoints!!, 0.4)
+        // Opened again when already leaving: the first metres are counted too.
+        assertEquals(50.0 - used - 0.9 * 1.3 * 0.15 / 46 * 100, typedThenOpenedAgain(20, atKm = 0.9).socPercent, 0.1)
+        val moved = typedThenOpenedAgain(20, atKm = 5.0)
+        assertFalse("found elsewhere: it drove", moved.usableAt(now))
+        assertEquals("and used that much", 50.0 - used - 5 * 1.3 * 0.15 / 46 * 100, moved.socPercent, 0.1)
+        assertFalse("never seen parked", typedThenOpenedAgain(20, seenParked = false).usableAt(now))
+    }
+
+    /** The same, when what was kept on disk is the estimate, already unsure of the time without GPS. */
+    @Test
+    fun anEstimateKeptWhileParkedOutlivesARestart() {
+        val e = estimator()
+        e.anchor(ManualVehicleDataProvider { now }.apply { enter(50.0) }.lastBattery!!)
+        val stood = SocEstimator.Stood(home, now)
+        now += 15 * 60_000L
+        e.refresh()
+        assertFalse(e.lastBattery!!.usableAt(now))
+        val saved = ManualLevels.EMPTY.leave("kona", e.lastBattery).encode(now)
+        now += 5 * 60_000L
+        val again = estimator()
+        again.resume(ManualLevels.decode(saved).estimateAfterRestart("kona", null, now)!!)
+        assertFalse("not found yet", again.lastBattery!!.usableAt(now))
+        again.onFix(0.0, now, home, stood)
+        assertTrue("${again.lastBattery}", again.lastBattery!!.usableAt(now))
+        assertEquals(50.0, again.lastBattery!!.socPercent, 0.0)
+    }
+
+    /** A break with the phone asleep: no position for 20 min, then found at the same place. */
+    @Test
+    fun aBreakWithoutPositionsKeepsTheLevel() {
+        val e = estimator()
+        e.anchor(obd(60.0))
+        e.onFix(0.0, now, home)
+        val stood = SocEstimator.Stood(home, now)
+        now += 20 * 60_000L
+        e.refresh()
+        assertFalse(e.lastBattery!!.usableAt(now))
+        e.onFix(0.0, now, home, stood)
+        assertTrue("${e.lastBattery}", e.lastBattery!!.usableAt(now))
+        assertEquals(60.0, e.lastBattery!!.socPercent, 0.0)
+        assertFalse(e.lastBattery!!.toConfirm)
+        now += 60 * 60_000L
+        e.onFix(0.0, now, home, stood)
+        assertTrue("${e.lastBattery}", e.lastBattery!!.usableAt(now))
+        assertTrue("long enough to go and come back", e.lastBattery!!.toConfirm)
+        now += 7 * 3_600_000L
+        e.onFix(0.0, now, home, stood)
+        assertFalse("the night", e.lastBattery!!.usableAt(now))
+    }
+
+    /** Typed at home, gone an hour later: to be confirmed, whether VoltNav was closed meanwhile or not. */
+    @Test
+    fun aLevelTypedAnHourBeforeLeavingIsToConfirm() {
+        fun leave(closed: Boolean): BatteryState {
+            var e = estimator()
+            e.anchor(ManualVehicleDataProvider { now }.apply { enter(50.0) }.lastBattery!!)
+            val stood = SocEstimator.Stood(home, now)
+            val saved = ManualLevels.EMPTY.leave("kona", e.lastBattery).encode(now)
+            now += 60 * 60_000L
+            if (closed) {
+                e = estimator()
+                e.resume(ManualLevels.decode(saved).estimateAfterRestart("kona", null, now)!!)
+                assertFalse(e.lastBattery!!.usableAt(now))
+            }
+            e.onFix(0.0, now, home, stood)
+            return e.lastBattery!!
+        }
+        listOf(true, false).map(::leave).forEach {
+            assertTrue("$it", it.toConfirm)
+            assertEquals(50.0, it.socPercent, 0.0)
+            assertNull("not lost", it.validUntilMs)
+        }
+    }
+
+    /** Killed on the road and opened again further on: the way driven meanwhile is not a gift. */
+    @Test
+    fun theWayDrivenWithTheAppClosedIsCounted() {
+        listOf(5.0 to 5, 20.0 to 15, 60.0 to 35).forEach { (km, minutes) ->
+            val e = estimator()
+            e.anchor(obd(80.0))
+            e.onFix(25.0, now, home)
+            val saved = ManualLevels.EMPTY.leave("kona", e.lastBattery, e.lastSeen).encode(now)
+            now += minutes * 60_000L
+            val levels = ManualLevels.decode(saved)
+            val again = estimator()
+            // Opened, closed again before any position, then opened for good.
+            again.resume(levels.estimateAfterRestart("kona", null, now)!!, levels.seenAt("kona"))
+            val twice = ManualLevels.decode(
+                ManualLevels.EMPTY.leave("kona", again.lastBattery, again.lastSeen).encode(now),
+            )
+            val last = estimator()
+            last.resume(twice.estimateAfterRestart("kona", null, now)!!, twice.seenAt("kona"))
+            last.onFix(25.0, now, SocEstimator.Position(home.lat + km / 111.195, home.lon))
+            val level = last.lastBattery!!
+            val road = km * 1.2 * 0.15 / 46 * 100
+            assertTrue("$km km: $level", level.socPercent in 80 - road * 1.15..80 - road)
+            val doubt = SocEstimator.APPROVED_POINTS + minutes * SocEstimator.UNKNOWN_POINTS_PER_MIN
+            assertTrue("$km km: the doubt stays", level.uncertaintyPoints!! >= doubt)
+            assertEquals("$km km", doubt < SocEstimator.MAX_UNCERTAINTY_POINTS, level.usableAt(now))
+        }
+    }
+
+    /** Closed while driving, 15 km further: the route left tells the way, the straight line only guesses it. */
+    @Test
+    fun theRouteTellsTheWayDrivenWhileClosed() {
+        fun reopened(): SocEstimator {
+            val level = BatteryState(
+                80.0,
+                now,
+                DataOrigin.ESTIMATED,
+                source = TelemetrySource.ESTIMATE,
+                uncertaintyPoints = 2.0,
+            )
+            val seen = SocEstimator.Seen(home, now)
+            now += 10 * 60_000L
+            return estimator().apply {
+                resume(level, seen)
+                onFix(25.0, now, SocEstimator.Position(home.lat + 15 / 111.195, home.lon))
+            }
+        }
+        fun after(km: Double) = 80 - km * 0.15 / 46 * 100
+        val guessed = reopened()
+        assertTrue(guessed.lastBattery!!.toConfirm)
+        assertEquals(after(15 * 1.3), guessed.lastBattery!!.socPercent, 0.1)
+        for (km in listOf(15.5, 17.0, 26.0)) {
+            val told = reopened().apply { wayDriven(km) }
+            assertFalse("$km", told.lastBattery!!.toConfirm)
+            assertEquals("$km", after(km), told.lastBattery!!.socPercent, 0.1)
+            told.wayDriven(20.0)
+            assertEquals("told once", after(km), told.lastBattery!!.socPercent, 0.1)
+        }
+        // Shorter than the straight line, or far longer: another route, it says nothing of this drive.
+        for (km in listOf(-5.0, 9.0, 45.0)) {
+            val other = reopened().apply { wayDriven(km) }
+            assertTrue("$km", other.lastBattery!!.toConfirm)
+            assertEquals("$km", after(15 * 1.3), other.lastBattery!!.socPercent, 0.1)
+        }
+    }
+
+    /** « Avez-vous rechargé ? » left without an answer took the battery away until the destination. */
+    @Test
+    fun aChargeNobodyConfirmedLeavesTheLevelToConfirm() {
+        val e = estimator()
+        e.anchor(obd(40.0))
+        e.onFix(0.0, now, home)
+        e.doubt()
+        e.drive(60.0)
+        val level = e.lastBattery!!
+        assertTrue("$level", level.usableAt(now) && level.toConfirm)
+        assertEquals("as if it had not charged", 40.0 - 60 * 0.15 / 46 * 100, level.socPercent, 0.1)
+        assertFalse("asked again before another trip", e.carriesOn(level))
+
+        val saved = ManualLevels.EMPTY.leave("kona", level).encode(now)
+        val again = estimator()
+        again.resume(ManualLevels.decode(saved).estimateAfterRestart("kona", null, now)!!)
+        assertTrue("still said after a restart", again.lastBattery!!.toConfirm)
+
+        again.notCharged()
+        assertFalse(again.lastBattery!!.toConfirm)
+        assertEquals(level.socPercent, again.lastBattery!!.socPercent, 0.1)
+        now += 1000
+        e.anchor(obd(80.0))
+        assertFalse("told by the car or the driver", e.lastBattery!!.toConfirm)
     }
 }

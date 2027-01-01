@@ -333,6 +333,15 @@ public class Framework
    */
   public static native void nativeSetTrafficEvents(@NonNull TrafficEventMark[] events);
 
+  /**
+   * Volt: replaces the chargers that the app draws on the map, one per index of the arrays; {@code powerKw} is 0 when
+   * not known, {@code titles} and {@code subtitles} are localized for the place page. While there are some, the
+   * chargers of the map are hidden; empty arrays give them back.
+   */
+  public static native void nativeSetVoltChargers(@NonNull double[] lat, @NonNull double[] lon,
+                                                  @NonNull float[] powerKw, @NonNull boolean[] toConfirm,
+                                                  @NonNull String[] titles, @NonNull String[] subtitles);
+
   /** Volt: flat [lat, lon, distM, timeS, altM] per route point (altM NaN when unknown), or null without a route. */
   @Nullable
   public static native double[] nativeGetRouteEnergyProfile();
@@ -346,8 +355,23 @@ public class Framework
   public static native boolean nativeVoltAddStopWhileFollowing(@NonNull String title, @NonNull String subtitle,
                                                                double lat, double lon, int position);
 
-  /** Outcome of the last {@link #nativeVoltAddStopWhileFollowing}: 0 none, 1 building, 2 added, 3 failed. */
+  /**
+   * Volt: like {@link #nativeVoltAddStopWhileFollowing}, the stop taking the place of the intermediate stop at
+   * [replacedLat, replacedLon], which stays on the route until the new one is ready. Main thread.
+   */
+  public static native boolean nativeVoltReplaceStopWhileFollowing(@NonNull String title, @NonNull String subtitle,
+                                                                   double lat, double lon, double replacedLat,
+                                                                   double replacedLon);
+
+  /** Outcome of the last stop added or replaced while driving: 0 none, 1 building, 2 added, 3 failed. */
   public static native int nativeVoltStopStatus();
+
+  /**
+   * Volt: the car stands at the next intermediate stop without having reached its very point (a charger across a car
+   * park). The stop counts as passed and the route goes on from the car. Main thread.
+   * @return false when no stop is ahead on a followed route
+   */
+  public static native boolean nativeVoltPassStop();
 
   /**
    * Volt (planner D1): asks the real road access from the active car route to charging stations given as flat
@@ -372,9 +396,35 @@ public class Framework
   @Nullable
   public static native double[] nativeGetRouteSummary();
 
-  // Volt: flat [active (0/1), distM, timeS, tollM] per variant of the latest route result, null without a route.
+  // Volt: [meters, 1 when a nearer road is closed right now] between the end of the route and the destination, null
+  // without a route or when it ends there.
+  @Nullable
+  public static native double[] nativeGetVoltArrivalShift();
+
+  // Volt: departure chosen for the next routes, in seconds since the epoch; 0 for now. Conditional closures follow it.
+  public static native void nativeSetVoltDeparture(long epochS);
+
+  /** Volt: long trips with tolls also look for their toll-free route, in the background. Off by default. */
+  public static native void nativeSetVoltLongTripAlternatives(boolean enabled);
+
+  // Volt: ids of the reported closures the current route was built to avoid, null without a route.
+  @Nullable
+  public static native String[] nativeGetVoltAvoidedClosures();
+
+  // Volt: car roads near two points, one line each (format of routing::volt::ForEachCarRoadLine). Any thread.
+  @NonNull
+  public static native String[] nativeVoltCarRoadsAround(double lat1, double lon1, double lat2, double lon2,
+                                                         double marginM);
+
+  // Volt: flat [active (0/1), distM, timeS, tollM, motorwayM] per variant of the latest route result, null without a
+  // route.
   @Nullable
   public static native double[] nativeGetRouteVariants();
+
+  // Volt: per variant listed by nativeGetRouteVariants, at most two roads telling which way it goes; null without a
+  // route.
+  @Nullable
+  public static native String[][] nativeGetRouteVariantRoads();
 
   // Volt: energy profile of the ordinal-th variant listed by nativeGetRouteVariants, null when out of range.
   @Nullable
@@ -393,9 +443,36 @@ public class Framework
   // Volt: makes the ordinal-th variant listed by nativeGetRouteVariants the active route.
   public static native boolean nativeSelectRouteVariant(int ordinal);
 
+  /**
+   * VoltNav: while following, takes the ordinal-th variant of the trip from the car. The present route goes on until
+   * the new one is ready, and stays when there is none.
+   */
+  public static native boolean nativeFollowVoltVariant(int ordinal);
+
+  // Volt: what the balloon of each variant of the route on screen says, "" for the travel time.
+  public static native void nativeSetVoltRouteLabels(@NonNull String[] labels);
+
+  /**
+   * VoltNav: which of the routes proposed the current one is: [1 toll-free, 2 shorter roads, added], followed by the
+   * latitude and longitude the trip started from when it is the second toll-free one. Null without a car route.
+   */
+  @Nullable
+  public static native double[] nativeGetRoutePick();
+
+  /** VoltNav: the next car route to this destination goes on as {@link #nativeGetRoutePick} said, null to forget it. */
+  public static native void nativeSetResumedRoutePick(double lat, double lon, @Nullable double[] pick);
+
   /** Volt: toll booth names on a polyline given as flat [lat, lon, ...], in order; empty name = unnamed booth. */
   @NonNull
   public static native String[] nativeGetTollBoothsAlong(@NonNull double[] latLon);
+
+  /**
+   * Volt: rest and service areas near a polyline given as flat [lat, lon, ...], in order, one line each as
+   * volt::ToLine writes them (read by fr.hexoria.volt.ev.nav.MotorwayAreas). Those of the other carriageway are among
+   * them. Not on the main thread.
+   */
+  @NonNull
+  public static native String[] nativeVoltMotorwayAreasAlong(@NonNull double[] latLon);
 
   /**
    * Volt: flat [distM, lat, lon, motorway (0/1), limitKmh (NaN when unknown)] per speed camera on the route, or null
@@ -447,6 +524,9 @@ public class Framework
 
   // Called when a map tap moves the followed track entry and starts its rebuild.
   public static native void nativeSetTrackEntryTapListener(@NonNull Runnable listener);
+
+  // Volt: called once the search of the other routes of the last build ended, whether it found some or not.
+  public static native void nativeSetRouteVariantsListener(@NonNull Runnable listener);
 
   public static native void nativeShowCountry(String countryId, boolean zoomToDownloadButton);
 
@@ -578,6 +658,13 @@ public class Framework
   public static native String nativeGetActiveTransitRouteRef();
 
   public static native void nativeSetVisibleRect(int left, int top, int right, int bottom);
+
+  /**
+   * Volt: parts of the map covered by the controls of the screen, where no name and no icon of the map is drawn.
+   *
+   * @param sides left, top, right, bottom of each part, in pixels of the map.
+   */
+  public static native void nativeSetScreenObstacles(@NonNull int[] sides);
 
   // Navigation.
   public static native boolean nativeIsRouteFinished();

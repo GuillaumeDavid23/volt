@@ -10,7 +10,6 @@ tags: [e2e, maps, places]
     visible:
       id: volt_home_search
     timeout: 60000
-- runFlow: sub/welcome.yaml
 # Routes start from the simulated position (gps.sh feeds Amiens): wait until the app knows it.
 - runFlow: sub/locate.yaml
 # Before the import the shop is unknown (SIRENE only, not in OpenStreetMap): the result below comes from the pack.
@@ -24,10 +23,11 @@ tags: [e2e, maps, places]
 - tapOn:
     id: menu_button
 - tapOn: Settings
-- tapOn: Offline maps
 - scrollUntilVisible:
-    element: Offline shops
-- tapOn: Offline shops
+    element: ^Advanced settings$
+- tapOn: ^Advanced settings$
+- tapOn: ^Downloads$
+- tapOn: ^Offline search$
 - tapOn: Import a pack file
 - extendedWaitUntil:
     visible: places-FR-80.sqlite.gz
@@ -37,6 +37,7 @@ tags: [e2e, maps, places]
     visible: .*places imported.*
     timeout: 60000
 - takeScreenshot: places-imported
+- back
 - back
 - back
 - back

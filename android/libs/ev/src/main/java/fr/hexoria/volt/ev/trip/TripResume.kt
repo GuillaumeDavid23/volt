@@ -20,6 +20,41 @@ data class SavedStop(
 )
 
 /**
+ * Which of the routes proposed the trip is on, apart from its geometry (`routing::volt::RoutePick`): the route built
+ * again from further on is then of the same kind, instead of the fastest one the driver had not taken.
+ */
+data class RoutePick(
+    val tollFree: Boolean = false,
+    val shorter: Boolean = false,
+    /** Where the trip started (latitude, longitude), for the second toll-free route: found by what the first takes. */
+    val secondFrom: Pair<Double, Double>? = null,
+    /** A place only that second route goes by, for when no road is left where the trip started. */
+    val secondBy: Pair<Double, Double>? = null,
+) {
+    /** As `Framework.nativeSetResumedRoutePick` takes it. */
+    val values: DoubleArray
+        get() {
+            val bits = (if (tollFree) TOLL_FREE else 0) or (if (shorter) SHORTER else 0)
+            val places = listOfNotNull(secondFrom, secondBy.takeIf { secondFrom != null })
+            return doubleArrayOf(bits.toDouble()) + places.flatMap { listOf(it.first, it.second) }
+        }
+
+    companion object {
+        private const val TOLL_FREE = 1
+        private const val SHORTER = 2
+
+        /** What `Framework.nativeGetRoutePick` gave; null when there is no route now. */
+        @JvmStatic
+        fun of(values: DoubleArray?): RoutePick? {
+            val bits = values?.firstOrNull()?.toInt() ?: return null
+            val from = if (values.size > 2) values[1] to values[2] else null
+            val by = if (values.size > 4) values[3] to values[4] else null
+            return RoutePick(bits and TOLL_FREE != 0, bits and SHORTER != 0, from, by)
+        }
+    }
+}
+
+/**
  * The trip being driven, saved after each meaningful change so it survives the app being closed, killed or the
  * phone restarting. Neutral JSON, readable by a future iOS app.
  */
@@ -47,7 +82,7 @@ data class TripSnapshot(
     val excludedIds: List<String> = emptyList(),
     /**
      * True when the guidance was running at the last save (periodic saves while guiding). False once the driver
-     * stopped it, even as a pause near a charger: a resume then never restarts the guidance by itself.
+     * stopped it, even as a pause near a charger, and once the trip is planned again. Never a permission to start.
      */
     val guiding: Boolean = status == Status.DRIVING && !charging,
     /**
@@ -55,6 +90,8 @@ data class TripSnapshot(
      * was started on ([ChargeSessions]). Null in files written before version 4.
      */
     val tripId: String? = null,
+    /** Null when unknown: saved by an older version, or no route yet. */
+    val routePick: RoutePick? = null,
 ) {
     enum class Status { DRIVING, CHARGING, FINISHED, CANCELLED }
 
@@ -83,6 +120,17 @@ data class TripSnapshot(
         append(",\"excluded\":[").append(excludedIds.joinToString(",") { quote(it) }).append(']')
         append(",\"guiding\":").append(guiding)
         tripId?.let { append(",\"tripId\":").append(quote(it)) }
+        routePick?.let {
+            append(",\"route\":{\"tollFree\":").append(it.tollFree)
+            append(",\"shorter\":").append(it.shorter)
+            it.secondFrom?.let { (lat, lon) ->
+                append(",\"fromLat\":").append(num(lat)).append(",\"fromLon\":").append(num(lon))
+            }
+            it.secondBy?.let { (lat, lon) ->
+                append(",\"byLat\":").append(num(lat)).append(",\"byLon\":").append(num(lon))
+            }
+            append('}')
+        }
         append('}')
     }
 
@@ -118,10 +166,14 @@ data class TripSnapshot(
                 guiding = m["guiding"] as? Boolean ?: (status == Status.DRIVING && !charging),
                 // Absent before version 4: the next save gives the trip an id.
                 tripId = m["tripId"] as? String,
+                routePick = (m["route"] as? Map<*, *>)?.let { r ->
+                    fun place(name: String) = d(r["${name}Lat"])?.let { lat -> d(r["${name}Lon"])?.let { lat to it } }
+                    RoutePick(r["tollFree"] == true, r["shorter"] == true, place("from"), place("by"))
+                },
             )
         }.getOrNull()
 
-        private fun stop(v: Any?): SavedStop? {
+        internal fun stop(v: Any?): SavedStop? {
             val m = v as? Map<*, *> ?: return null
             return SavedStop(
                 d(m["lat"]) ?: return null,
@@ -133,7 +185,7 @@ data class TripSnapshot(
             )
         }
 
-        private fun stopJson(s: SavedStop) = buildString {
+        internal fun stopJson(s: SavedStop) = buildString {
             append("{\"lat\":").append(num(s.lat)).append(",\"lon\":").append(num(s.lon))
             append(",\"title\":").append(quote(s.title))
             s.chargeId?.let { append(",\"chargeId\":").append(quote(it)) }
@@ -143,9 +195,9 @@ data class TripSnapshot(
 
         private fun d(v: Any?): Double? = (v as? Number)?.toDouble()
 
-        private fun num(v: Double) = String.format(Locale.ROOT, "%.6f", v).trimEnd('0').trimEnd('.')
+        internal fun num(v: Double) = String.format(Locale.ROOT, "%.6f", v).trimEnd('0').trimEnd('.')
 
-        private fun quote(s: String) = buildString {
+        internal fun quote(s: String) = buildString {
             append('"')
             for (c in s) {
                 when {
@@ -208,6 +260,9 @@ object ResumePolicy {
     const val MAX_AGE_CHARGING_MS = 36L * 3_600_000
     const val ARRIVED_KM = 0.5
 
+    /** Longer ago, the driver may have stopped somewhere: they look at the trip before it starts. */
+    const val JUST_GUIDED_MS = 30L * 60_000
+
     /** Farther than this from the last position and not on the way: probably another trip. */
     const val MOVED_AWAY_KM = 150.0
 
@@ -247,6 +302,11 @@ object ResumePolicy {
         val lon = s.lastLon ?: return false
         return s.stops.any { it.chargeId != null && Geo.distanceKm(lat, lon, it.lat, it.lon) <= km }
     }
+
+    /** The guidance was running when VoltNav closed, a moment ago: the driver is still on the way. */
+    @JvmStatic
+    fun wasJustGuided(s: TripSnapshot, nowMs: Long): Boolean =
+        s.guiding && !s.charging && nowMs - s.lastActivityMs in 0..JUST_GUIDED_MS
 
     private fun maxAge(s: TripSnapshot) = if (s.charging) MAX_AGE_CHARGING_MS else MAX_AGE_MS
 
@@ -344,14 +404,14 @@ object KeptRoute {
 }
 
 /**
- * What « Reprendre » does with an offered trip. The guidance restarts by itself only when it was running when the
- * app was killed; after a pause (charging, guidance stopped near a charger) the route is rebuilt and the driver
- * starts. The trip's vehicle comes back when it is still in the garage.
+ * What « Reprendre » does with an offered trip: its route comes back in planning, and only a tap on « Démarrer » on
+ * the plan then shown starts the guidance. The trip's vehicle comes back when it is still in the garage.
  */
 data class ResumePlan(
-    val startGuidance: Boolean,
     /** Vehicle to select before planning, or null to keep the current one. */
     val selectVehicleId: String?,
+    /** The trip's vehicle is no longer in the garage: planned with the current one, which must be said. */
+    val vehicleGone: Boolean,
     /** VoltNav's charging stops still ahead (lat, lon, charger id), in route order. */
     val chargeStops: List<Triple<Double, Double, String>>,
     val pinnedIds: List<String>,
@@ -360,8 +420,8 @@ data class ResumePlan(
     companion object {
         @JvmStatic
         fun of(s: TripSnapshot, garageIds: Collection<String>, selectedId: String?): ResumePlan = ResumePlan(
-            startGuidance = s.guiding && s.status == TripSnapshot.Status.DRIVING && !s.charging,
             selectVehicleId = s.vehicleId?.takeIf { it != selectedId && it in garageIds },
+            vehicleGone = s.vehicleId != null && s.vehicleId !in garageIds,
             chargeStops = s.stopsLeft.mapNotNull { st -> st.chargeId?.let { Triple(st.lat, st.lon, it) } },
             pinnedIds = s.pinnedIds,
             excludedIds = s.excludedIds,
@@ -374,5 +434,24 @@ data class ResumePlan(
  */
 fun TripSnapshot.supersededBy(finishLat: Double, finishLon: Double): Boolean {
     if (status == TripSnapshot.Status.FINISHED) return false
-    return Geo.distanceKm(finishLat, finishLon, destination.lat, destination.lon) > ResumePolicy.ARRIVED_KM
+    return !samePlace(finishLat to finishLon, destination.lat to destination.lon)
 }
+
+/**
+ * The [restored] route points are this trip as it was saved: same destination and same stops still ahead, in order.
+ * Points and trip are two files, and a death may come between their writes. While guiding, the points are the newer
+ * ones: stops passed since the last save are missing at the front.
+ */
+fun TripSnapshot.holds(restored: RestoredRoute): Boolean {
+    val (lat, lon) = restored.finish
+    if (!samePlace(lat to lon, destination.lat to destination.lon)) return false
+    val passed = stopsLeft.size - restored.stops.size
+    if (passed < 0 || (passed > 0 && !guiding)) return false
+    return stopsLeft.drop(passed).zip(restored.stops).all { (saved, now) -> samePlace(saved.lat to saved.lon, now) }
+}
+
+/** One place for the route: two destinations further apart are two trips, however close. */
+private const val SAME_PLACE_KM = 0.03
+
+private fun samePlace(a: Pair<Double, Double>, b: Pair<Double, Double>) =
+    Geo.distanceKm(a.first, a.second, b.first, b.second) <= SAME_PLACE_KM

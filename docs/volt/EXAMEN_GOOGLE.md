@@ -7,7 +7,7 @@
 | Étape chez Google | VoltNav est prête ? | Ce qui manque |
 |---|---|---|
 | Test interne | Oui, déjà utilisé | Rien. Google n'y examine pas la partie voiture |
-| **Test fermé** | **Presque** | Les 2 vidéos, la fiche avec ses captures, l'accès pour l'examinateur, la suppression prouvée, un essai sur téléphone |
+| **Test fermé** | **Presque** | Les liens des 2 vidéos, la fiche avec ses captures, l'accès pour l'examinateur, la suppression prouvée, un essai sur téléphone |
 | Test ouvert, production | Non | En plus : Android Auto validé en voiture, accord écrit pour les prix de péage, et selon le compte 12 testeurs pendant 14 jours |
 
 L'examen de la partie voiture ne bloque pas un test fermé ; il bloque un test ouvert et la production ([règle](https://developer.android.com/training/cars/distribute)). Le test fermé est donc la bonne première étape.
@@ -23,7 +23,7 @@ Statuts : **Prêt** (preuve citée), **En cours** (travail possible sans Guillau
 | Page de suppression des données | Prêt | [En ligne](https://volt.hexoria.fr/suppression-donnees) |
 | Suppression demandée depuis l'application | En cours | Prouvée côté serveur seulement. À jouer de l'application au vrai serveur, avec un profil d'essai |
 | Formulaire « Sécurité des données » | Guillaume | Rempli dans la Console le 28/12. Toujours juste pour la 6.3 : l'agenda n'est ni enregistré ni envoyé, la recherche en ligne est fermée sur le serveur. À envoyer après la preuve ci-dessus. Détail : [GOOGLE_PLAY_DATA_SAFETY.md](GOOGLE_PLAY_DATA_SAFETY.md) |
-| Services de premier plan | En cours | Réponses au §3 ; 2 vidéos à joindre |
+| Services de premier plan | Guillaume | Réponses au §3. Les 2 vidéos sont faites : les mettre sur YouTube en « Non répertoriée » et coller les liens |
 | Notification pendant le téléchargement d'une carte | Corrigé, à livrer | VoltNav demande maintenant l'autorisation au premier téléchargement. Testé sur ordinateur, **absent de la 30524922** |
 | Localisation précise | Guillaume | Déclaration obligatoire à partir du 27/01/2027 ([règle](https://support.google.com/googleplay/android-developer/answer/17033915?hl=en)). Texte au §4 |
 | Accès pour l'examinateur | Guillaume | Texte au §5. L'espace testeur demande une invitation : en créer une pour Google demande son accord |
@@ -65,7 +65,7 @@ VoltNav is an offline navigation app. When the user taps "Download" for a map re
 When the user taps "Start" on a route, VoltNav gives turn-by-turn navigation with voice instructions, on the phone or on Android Auto. Location is needed continuously to announce turns on time, including when the screen is off or another app is displayed. A persistent notification shows the next turn. The service stops on arrival or when the user ends guidance. If it were deferred or interrupted, the driver would miss turns and instructions.
 ```
 
-Les vidéos sont filmées par `tools/volt-e2e/play_videos.sh` sur un émulateur, avec une position simulée.
+Les vidéos ont été filmées le 01/01/2027 par `tools/volt-e2e/play_videos.sh`, sur un émulateur avec une position simulée. On y voit chaque service continuer quand l'application est quittée, puis s'arrêter avec sa notification.
 
 ## 4. Localisation précise : réponse prête
 

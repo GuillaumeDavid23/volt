@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VoltNav settings category: large coloured pictogram (ic_volt_hub_*), short name, what it is for. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:background="?android:attr/selectableItemBackground"
+  android:baselineAligned="false"
+  android:clipToPadding="false"
+  android:gravity="center_vertical"
+  android:minHeight="@dimen/volt_row_height"
+  android:orientation="horizontal"
+  android:paddingStart="@dimen/volt_space_l"
+  android:paddingTop="@dimen/volt_space_m"
+  android:paddingEnd="@dimen/volt_space_l"
+  android:paddingBottom="@dimen/volt_space_m">
+
+  <FrameLayout
+    android:id="@id/icon_frame"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="@dimen/volt_space_l">
+
+    <ImageView
+      android:id="@android:id/icon"
+      android:layout_width="@dimen/volt_hub_tile"
+      android:layout_height="@dimen/volt_hub_tile"
+      android:importantForAccessibility="no" />
+  </FrameLayout>
+
+  <LinearLayout
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:orientation="vertical">
+
+    <TextView
+      android:id="@android:id/title"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:hyphenationFrequency="normal"
+      android:textAppearance="@style/Volt.TextAppearance.HubTitle"
+      android:textColor="@color/volt_on_surface" />
+
+    <TextView
+      android:id="@android:id/summary"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_xxs"
+      android:hyphenationFrequency="normal"
+      android:textAppearance="@style/Volt.TextAppearance.RowSummary" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@android:id/widget_frame"
+    android:layout_width="wrap_content"
+    android:layout_height="match_parent"
+    android:layout_marginStart="@dimen/volt_space_m"
+    android:gravity="center_vertical|end"
+    android:orientation="vertical" />
+</LinearLayout>

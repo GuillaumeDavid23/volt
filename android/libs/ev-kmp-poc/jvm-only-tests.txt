@@ -48,3 +48,7 @@ fr/hexoria/volt/ev/search/StreetOrTownTest.kt
 fr/hexoria/volt/ev/routing/AvoidAreasFileTest.kt
 fr/hexoria/volt/ev/tables/TableUpdateTest.kt
 fr/hexoria/volt/ev/tables/PublishedTablesTest.kt
+fr/hexoria/volt/ev/smart/SmartCorpusBuilder.kt # a tool: reads the toll grid and the dumps of the routing bench
+fr/hexoria/volt/ev/smart/SmartBenchmarkTest.kt # writes the tables of BENCHMARK_PLANIFICATEUR.md
+fr/hexoria/volt/ev/smart/SmartReportTest.kt # the same
+fr/hexoria/volt/ev/smart/SmartCampaignTest.kt # 440 plans: 30 s on the JVM, more than 7 min in a native debug build

@@ -5,32 +5,33 @@
 
   <SwitchPreferenceCompat
       android:key="@string/pref_tts_enabled"
-      android:title="@string/pref_tts_enable_title" />
-  <SwitchPreferenceCompat
-      android:key="@string/pref_tts_street_names"
-      android:title="@string/pref_tts_street_names_title"
+      android:title="@string/volt_voice_on" />
+  <SeekBarPreference
+      android:key="@string/pref_tts_volume"
       app:isPreferenceVisible="false"
       tools:isPreferenceVisible="true"
-      android:summary="@string/pref_tts_street_names_description"
+      android:title="@string/volt_voice_volume" />
+  <Preference
+      android:key="@string/pref_tts_test_voice"
+      app:isPreferenceVisible="false"
+      tools:isPreferenceVisible="true"
+      android:title="@string/volt_voice_listen" />
+  <SwitchPreferenceCompat
+      android:key="@string/pref_tts_street_names"
+      android:title="@string/volt_voice_streets"
+      app:isPreferenceVisible="false"
+      tools:isPreferenceVisible="true"
+      android:summary="@string/volt_voice_streets_note"
       android:defaultValue="false" />
   <ListPreference
       android:key="@string/pref_tts_language"
       app:isPreferenceVisible="false"
       tools:isPreferenceVisible="true"
-      android:title="@string/pref_tts_language_title" />
-  <SeekBarPreference
-      android:key="@string/pref_tts_volume"
-      app:isPreferenceVisible="false"
-      tools:isPreferenceVisible="true"
-      android:title="@string/volume" />
-  <Preference
-      android:key="@string/pref_tts_test_voice"
-      app:isPreferenceVisible="false"
-      tools:isPreferenceVisible="true"
-      android:title="@string/pref_tts_test_voice_title" />
+      android:title="@string/volt_voice_language" />
   <Preference
       android:key="@string/pref_tts_open_system_settings"
-      android:title="@string/pref_tts_open_system_settings" />
+      android:title="@string/volt_voice_phone"
+      android:summary="@string/volt_voice_phone_note" />
   <Preference
       android:enabled="true"
       android:key="@string/pref_tts_info"

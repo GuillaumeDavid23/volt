@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="volt_garage_title">My vehicles</string>
-  <string name="volt_garage_summary">Choose the vehicle used for range, charging and costs</string>
+  <string name="volt_garage_summary">The car you drive, its battery, the price of energy</string>
   <string name="volt_garage_intro">The active vehicle is used for every estimate. You can add several vehicles, electric or not. VoltNav also works without any vehicle.</string>
   <string name="volt_garage_add">Add a vehicle</string>
   <string name="volt_garage_empty">No vehicle yet. Navigation works normally; battery and range estimates need an electric vehicle.</string>

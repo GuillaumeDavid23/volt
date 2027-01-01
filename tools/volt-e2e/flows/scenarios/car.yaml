@@ -10,7 +10,7 @@ env:
 - tapOn:
     id: menu_button
 - tapOn: Settings
-- tapOn: ^My garage$
+- tapOn: ^My car$
 - tapOn: My vehicles
 - scrollUntilVisible:
     element:
@@ -72,6 +72,9 @@ env:
 - assertNotVisible:
     id: volt_garage_manual_dc
 - takeScreenshot: ${ENERGY}-form
+# The form may be back at its top once the keyboard is closed.
+- scrollUntilVisible:
+    element: ^Save$
 - tapOn: ^Save$
 - extendedWaitUntil:
     visible:

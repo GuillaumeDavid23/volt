@@ -63,6 +63,7 @@ import kotlin.math.roundToInt
  * Start is only allowed on the final result (state [PrepState.Ready]). A level change re-plans on the route already
  * built, without asking the router again unless the stops change.
  */
+@Suppress("LargeClass") // The state of one preparation: its steps already have their own classes.
 object VoltTripPrep {
     private const val TAG = "VoltTrip"
     internal val worker = Executors.newSingleThreadExecutor()
@@ -343,6 +344,9 @@ object VoltTripPrep {
         if (corridor == null) return
         start(corridor, VoltAutoStops.ahead().isNotEmpty())
     }
+
+    /** The driver changed their prices or how they charge: an electric trip is planned again, any other one priced. */
+    internal fun onPricesChanged() = if (applies()) onInputsChanged() else notifyListeners()
 
     /** « Simuler un départ batterie pleine »: for this destination only. */
     @JvmStatic
@@ -834,6 +838,28 @@ object VoltTripPrep {
         lastCheck = null
         notifyListeners()
         apply(ctx, choice.plan.stops)
+        VoltTripResume.onTripChanged()
+        return true
+    }
+
+    /**
+     * The driver picked another way to charge ([plan], the smart planner): its chargers become their choice, those it
+     * does without are not proposed again for this destination, and the route is built through it and checked as
+     * usual. False when the trip changed meanwhile.
+     */
+    internal fun usePlan(plan: ChargePlan): Boolean {
+        val ctx = appContext ?: return false
+        val gen = prep.state.generation
+        val finish = finishKey() ?: return false
+        if (!stillAsked(gen) || !prep.replaced(gen, plan)) return false
+        val used = plan.stops.map { it.stationOnRoute.station.id }
+        val before = lastPlan?.stops.orEmpty().map { it.stationOnRoute.station.id }
+        VoltDriverChoices.restore(ctx, finish, used, ((excluded + before) - used.toSet()).toList())
+        Log.i(TAG, "Another way to charge: $used instead of $before")
+        lastPlan = plan
+        lastCheck = null
+        notifyListeners()
+        apply(ctx, plan.stops)
         VoltTripResume.onTripChanged()
         return true
     }

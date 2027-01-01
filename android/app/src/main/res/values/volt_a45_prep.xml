@@ -64,6 +64,7 @@
   <string name="volt_quick_meal">A meal break on the way?</string>
   <string name="volt_quick_meal_hint">Pick what suits you. VoltNav looks for food along the way, next to a charger if you charge.</string>
   <string name="volt_quick_arrival_hint">VoltNav counts on it for the charge on the way and for the way back.</string>
+  <string name="volt_quick_way_back_hint">The battery would be too low on arrival to drive back without charging. VoltNav can plan more charge on the way.</string>
   <string name="volt_quick_after">What will you do with the car there?</string>
   <string name="volt_quick_after_hint">VoltNav keeps enough battery for what follows. For drives there it counts 40 km by default, which you can change in “Details”.</string>
   <string name="volt_quick_after_drives">Drive around, then go back</string>

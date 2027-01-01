@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Home sheet, half and full levels (UI 2.1, A3 hybrid, VoltHomeSheet): search first, active vehicle, shortcuts,
-     saved trips and recent searches (hidden when there are none), my places. -->
+     appointments, saved trips and recent searches (hidden when there are none), my places. -->
 <androidx.core.widget.NestedScrollView
   xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -83,6 +83,32 @@
       android:layout_height="wrap_content"
       android:layout_marginTop="@dimen/volt_space_l"
       android:orientation="vertical" />
+
+    <LinearLayout
+      android:id="@+id/volt_sheet_agenda_header"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="horizontal"
+      android:visibility="gone">
+      <TextView
+        style="@style/Volt.SectionHeader"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:text="@string/volt_agenda_title" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_sheet_agenda_hide"
+        style="@style/Volt.Button.Text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_agenda_hide" />
+    </LinearLayout>
+    <LinearLayout
+      android:id="@+id/volt_sheet_agenda"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:background="@drawable/bg_volt_home_tile"
+      android:orientation="vertical"
+      android:visibility="gone" />
 
     <LinearLayout
       android:id="@+id/volt_sheet_trips_header"

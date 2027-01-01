@@ -8,6 +8,7 @@ import androidx.car.app.model.CarIcon;
 import androidx.core.graphics.drawable.IconCompat;
 import app.organicmaps.car.junction.VoltJunctionArt;
 import app.organicmaps.car.junction.VoltJunctions;
+import app.organicmaps.car.util.ThemeUtils;
 import app.organicmaps.sdk.routing.JunctionView;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import fr.hexoria.volt.ev.nav.junction.JunctionScene;
@@ -49,7 +50,7 @@ final class VoltCarJunction
       mImage = null;
       return;
     }
-    final boolean night = mCarContext.isDarkMode();
+    final boolean night = ThemeUtils.isCarNight(mCarContext);
     if (night == mNight && Arrays.equals(view.route.points, mShape))
       return;
     final float[] shape = view.route.points;

@@ -9,9 +9,25 @@ tags: [reroute]
 # 50 km at 6.5 l/100 km, give or take the speed and a cold engine.
 - assertTrue: ${output.usual > 2 && output.usual < 6}
 # No price is on this phone, which has no network: said as unknown, never as a figure.
-- assertVisible:
-    id: volt_route_cost_text
-    text: (.|\n)*Energy cost unknown(.|\n)*
+# The costs are above the line just read, where a scroll up folds the sheet: it is folded, then opened from its top.
+- repeat:
+    while:
+      notVisible: ^Details$
+    times: 4
+    commands:
+      - swipe:
+          start: 50%, 45%
+          end: 50%, 90%
+      - waitForAnimationToEnd
+- tapOn: ^Details$
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: volt_smart_row_value
+      text: ^unknown$
+- scrollUntilVisible:
+    element:
+      id: volt_route_cost_hint
 - assertVisible:
     id: volt_route_cost_hint
     text: Tap to enter your prices

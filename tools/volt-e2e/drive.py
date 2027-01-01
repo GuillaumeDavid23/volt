@@ -13,6 +13,7 @@
                       first charging stop, no charge started: no level may be told ahead until the car drives on
   drive.py axis       notes the route, before a stop is added to it
   drive.py added      a charging stop was added since: the levels at it and at the end are said, its way off the route
+  drive.py rerouted [no]  the route is another one than that noted, the guidance going on; no: still the same one
   drive.py alert MIN  within MIN minutes at that speed, the driver is told that the battery may not be enough
   drive.py levels [lower|same]  notes the battery levels said; lower: now and at the next stop went down since;
                       same: none moved by more than 2 points since, the car standing still
@@ -55,6 +56,7 @@ DRAIN_MPS, DRAIN_M, CLIMB_POINTS = 120, 72000, 8
 SHORT_BATTERY = re.compile("batterie risque de ne pas suffire|battery may not", re.I)  # volt_a6_ask_risk
 PACE_M, NEW_ROUTE_S = 2000, 60
 SAME_POINTS = 2
+OTHER_ROUTE_M, KEPT_S = 500, 20
 UNKNOWN_LIMIT_MPS = 19  # 70 km/h
 DRIFT_POINTS = 3  # what the level planned may move by on a way driven as planned
 WALK_MPS = 1.2
@@ -221,6 +223,11 @@ class Drive:
         turn = self.said.get("turn_m", -1)
         if turn >= 0:  # in town, a fast step would jump over a turn, or over a charging stop
             by_m = min(by_m, max(turn / 2, ROAD_MPS))
+        # The turn told next to a stop is already the one after it: the car would leap over a stop it never reached.
+        here = self.route.place(self.m)
+        for stop in self.said.get("stops", []):
+            if not stop["passed"]:
+                by_m = min(by_m, max(metres(here, (stop["lat"], stop["lon"])) / 2, ROAD_MPS))
         now = time.time()
         late, self.last = min(max(now - self.last, 1.0), REAL_LATE_S), now
         if REAL and by_m > 0:
@@ -254,6 +261,8 @@ class Drive:
 
     def go(self, km):
         end = min(self.m + km * 1000, self.route.length - 1500)
+        if not self.step(0, FAST_KT):  # the turn and the stop ahead, before the first fast step
+            return False
         while self.m < end:
             if not self.step(min(FAST_M, end - self.m), FAST_KT):
                 return False
@@ -500,6 +509,22 @@ class Drive:
                 f"{levels[0]} % there, {levels[1]} % at the end, after {time.time() - begun:.0f} s")
         return say("FAIL" if any(map(math.isnan, levels)) else "PASS", text)
 
+    def rerouted(self, wanted="yes"):
+        """The driver took, or not, the other route proposed: the guidance follows the one they chose."""
+        before = Route([tuple(p) for p in json.loads((OUT / AXIS_FILE).read_text())])
+        away, begun = 0.0, time.time()
+        while time.time() - begun < (NEW_ROUTE_S * 2 if wanted == "yes" else KEPT_S):
+            self.fix(self.route.place(self.m), 0)
+            now = app_route()
+            away = max(before.nearest(p)[1] for p in now.points) if now else 0.0
+            if away > OTHER_ROUTE_M:
+                break
+        shot(f"rerouted-{wanted}")
+        text = (f"rerouted: {away:.0f} m at most from the route before, {self.said.get('left_m')} m left, "
+                f"{self.said.get('state')}, after {time.time() - begun:.0f} s")
+        right = self.said.get("state") == "navigating" and (away > OTHER_ROUTE_M) == (wanted == "yes")
+        return say("PASS" if right else "FAIL", text)
+
     def parked(self, seconds):
         """At a charger without a charge: how much was taken is not known, so no level may be told ahead."""
         told, begun = [], time.time()
@@ -634,8 +659,8 @@ def main(args):
         return drive.alert(float(args[1]))
     if what == "walk":
         return drive.walk(float(args[1]))
-    if what in ("exit", "miss", "plan", "via", "levels", "axis", "added", "charging", "leave", "resumed", "arrival",
-                "arrive"):
+    if what in ("exit", "miss", "plan", "via", "levels", "axis", "added", "rerouted", "charging", "leave", "resumed",
+                "arrival", "arrive"):
         return getattr(drive, what)(*args[1:])
     raise SystemExit(__doc__)
 

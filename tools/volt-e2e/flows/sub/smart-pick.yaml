@@ -1,0 +1,35 @@
+# The cards of the smart planner: the second route is chosen, then the first one again unless PICK=B.
+appId: fr.hexoria.volt.debug
+env:
+  PICK: ${PICK || "A"}
+---
+- copyTextFrom:
+    id: volt_trip_total
+- evalScript: ${output.firstTotal = maestro.copiedText.split('km')[0]}
+- tapOn:
+    id: volt_smart_card_role
+    index: 1
+# A longer route may bring the questions of a long trip.
+- extendedWaitUntil:
+    visible:
+      id: (.*:id/)?(start|volt_quick_skip)
+    timeout: 60000
+- waitForAnimationToEnd
+- runFlow: questions.yaml
+- extendedWaitUntil:
+    visible:
+      id: start
+      enabled: true
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: 14-other-route-chosen
+- copyTextFrom:
+    id: volt_trip_total
+- assertTrue: ${maestro.copiedText.split('km')[0] != output.firstTotal}
+- runFlow:
+    when:
+      true: ${PICK != 'B'}
+    commands:
+      - tapOn:
+          id: volt_smart_card_role
+          index: 0

@@ -795,6 +795,47 @@ UNIT_TEST(Volt_MotorwayIsShownByItsNumber)
   TEST_EQUAL(at(4).m_name, "Rue", ());
 }
 
+UNIT_TEST(Volt_RoadNumberIsShownOnce)
+{
+  // The number is the name too, written otherwise.
+  RouteSegment::RoadNameInfo road("N\u00A01012");
+  road.m_ref = "N 1012";
+  // The number twice, a name that only holds it.
+  RouteSegment::RoadNameInfo twice("Rocade N 1012");
+  twice.m_ref = "N 1012;N 12;N1012";
+  // An exit towards its own number, then towards a town.
+  RouteSegment::RoadNameInfo exit;
+  exit.m_isLink = true;
+  exit.m_destination_ref = "N 1012;N 1012";
+  exit.m_destination = "N 1012";
+  auto toTown = exit;
+  toTown.m_destination = "Rennes";
+  RouteSegment::RoadNameInfo unnumbered("N 1012");
+
+  Route route;
+  route.SetGeometry(kTestGeometry.begin(), kTestGeometry.end());
+  vector<RouteSegment> segments;
+  GetTestRouteSegments(kTestGeometry, kTestTurns, {road, twice, exit, toTown, unnumbered}, {}, segments);
+  route.SetRouteSegments(std::move(segments));
+
+  auto const at = [&route](size_t i)
+  {
+    RouteSegment::RoadNameInfo info;
+    route.GetClosestStreetNameAfterIdx(i, info);
+    return info;
+  };
+  TEST_EQUAL(at(0).m_ref, "N 1012", ());
+  TEST_EQUAL(at(0).m_name, "", ());
+  TEST_EQUAL(at(1).m_ref, "N 1012;N 12", ());
+  TEST_EQUAL(at(1).m_name, "Rocade N 1012", ());
+  TEST_EQUAL(at(2).m_destination_ref, "N 1012", ());
+  TEST_EQUAL(at(2).m_destination, "", ());
+  TEST_EQUAL(at(2).m_name, "", ());
+  TEST_EQUAL(at(3).m_destination_ref, "N 1012", ());
+  TEST_EQUAL(at(3).m_destination, "Rennes", ());
+  TEST_EQUAL(at(4).m_name, "N 1012", ());
+}
+
 // Builds a Route whose junctions sit at the given path points along the equator. |path[0]| must
 // equal |path[1]| per FillSegmentInfo's convention (segment 0 carries dist=0). One Segment per
 // (path.size()-1).

@@ -104,25 +104,12 @@ TEXTS = {
     "volt_nav_back_stop": "volt_nav_strings",
     "volt_nav_back_continue": "volt_nav_strings",
     # Settings
-    "volt_cat_navigation_voice": "volt_ui_strings",
-    "volt_section_route": "volt_ui_strings",
-    "volt_section_guidance": "volt_ui_strings",
-    "volt_section_screen": "volt_ui_strings",
     "volt_cat_voice": "volt_ui_strings",
-    "volt_cat_maps_display": "volt_ui_strings",
-    "volt_section_downloads": "volt_ui_strings",
     "volt_manage_maps_title": "volt_ui_strings",
-    "volt_section_appearance": "volt_ui_strings",
     "volt_map_theme_title": "volt_strings",
-    "volt_section_labels": "volt_ui_strings",
-    "volt_section_layers": "volt_ui_strings",
     "volt_cat_data_privacy": "volt_ui_strings",
     "volt_privacy_policy_title": "volt_privacy_strings",
-    "volt_section_data": "volt_ui_strings",
-    "volt_section_diagnostics": "volt_ui_strings",
-    "volt_section_network": "volt_ui_strings",
     "volt_cat_about_support": "volt_ui_strings",
-    "volt_about_row_title": "volt_ui_strings",
     "volt_brand_tagline": "volt_a451_tagline",
     "volt_about_project": "volt_ui_strings",
     "volt_about_source": "volt_ui_strings",
@@ -137,6 +124,25 @@ TEXTS = {
     "volt_about_places": "volt_places_strings",
     # CarPlay, with the words of the phone
     "volt_offline_retry": "volt_maps_strings",
+}
+
+# The iPhone settings keep the categories Android had before its seven entries: English, then French.
+IPHONE_TEXTS = {
+    "volt_cat_navigation_voice": ("Navigation and voice", "Navigation et voix"),
+    "volt_section_route": ("Route", "Itinéraire"),
+    "volt_section_guidance": ("Guidance", "Guidage"),
+    "volt_section_screen": ("Screen", "Écran"),
+    "volt_cat_maps_display": ("Maps and display", "Cartes et affichage"),
+    "volt_section_downloads": ("Downloads", "Téléchargements"),
+    "volt_section_appearance": ("Appearance", "Apparence"),
+    "volt_section_labels": ("Labels and units", "Libellés et unités"),
+    "volt_section_layers": ("Map layers", "Couches de la carte"),
+    "volt_section_data": ("Data", "Données"),
+    "volt_section_diagnostics": ("Diagnostics", "Diagnostic"),
+    "volt_section_network": ("Network", "Réseau"),
+    "volt_cat_notifications": ("Notifications", "Notifications"),
+    "volt_section_test_tools": ("Your profile and the test", "Votre profil et le test"),
+    "volt_about_row_title": ("Version and licenses", "Version et licences"),
 }
 
 # Garage, battery and energy: each name is in a single file of Android, found there. A text with "%" is a format, read
@@ -252,7 +258,6 @@ volt_traffic_intro volt_traffic_enabled volt_traffic_enabled_summary volt_traffi
 volt_traffic_route_avoids_closure volt_traffic_lanes volt_traffic_roadworks volt_traffic_accident
 volt_traffic_obstruction volt_traffic_speed volt_traffic_weather volt_traffic_other volt_traffic_banner_by
 volt_traffic_unconfirmed volt_traffic_planned volt_traffic_queue volt_traffic_winter volt_traffic_diversion
-volt_cat_notifications
 volt_access_ended_profile volt_access_ended_tester volt_delete_data_accept volt_delete_data_done
 volt_delete_data_ended volt_delete_data_mail volt_delete_data_page volt_delete_data_summary
 volt_delete_data_telemetry_only volt_delete_data_tester volt_delete_data_title volt_first_run_back
@@ -261,8 +266,8 @@ volt_first_run_maps_other volt_first_run_maps_proposed volt_first_run_maps_refus
 volt_first_run_maps_text volt_first_run_maps_title volt_first_run_privacy
 volt_first_run_progress volt_first_run_start volt_first_run_text volt_first_run_title volt_first_run_vehicle_chosen
 volt_first_run_vehicle_other volt_first_run_vehicle_text volt_garage_a45_maps_downloaded volt_garage_a45_maps_offered
-volt_garage_a45_maps_queued volt_garage_a45_maps_row volt_nearby_all_present volt_nearby_allow_location
-volt_nearby_coming volt_nearby_download_none volt_nearby_found volt_nearby_here volt_nearby_hint_voltnav
+volt_garage_a45_maps_queued volt_garage_a45_maps_row volt_nearby_allow_location
+volt_nearby_download_none volt_nearby_here volt_nearby_hint_voltnav
 volt_nearby_installed volt_nearby_km volt_nearby_last_position volt_nearby_locating volt_nearby_no_location
 volt_nearby_no_space volt_nearby_none volt_nearby_offline volt_nearby_outside_title volt_nearby_over_limit_confirm
 volt_nearby_over_limit_hint volt_nearby_over_limit_message volt_nearby_over_limit_title volt_nearby_proposed
@@ -278,7 +283,7 @@ volt_profile_recover_back volt_profile_recover_code volt_profile_recover_help vo
 volt_profile_recover_title volt_profile_recover_unknown volt_profile_row_code volt_profile_row_code_text
 volt_profile_row_name volt_profile_row_name_none volt_profile_row_testers_join volt_profile_save
 volt_profile_status_plain volt_profile_status_tester volt_profile_title volt_profile_wait volt_profile_without_code
-volt_section_test_tools volt_suspended_answered volt_suspended_api volt_suspended_appeal volt_suspended_attack
+volt_suspended_answered volt_suspended_api volt_suspended_appeal volt_suspended_attack
 volt_suspended_contest volt_suspended_fraud volt_suspended_help volt_suspended_hint volt_suspended_keeps
 volt_suspended_send volt_suspended_sent volt_suspended_terms volt_suspended_title volt_suspended_waiting
 volt_suspended_why volt_testers_age volt_testers_cat_blocked_road volt_testers_cat_charging
@@ -358,7 +363,8 @@ volt_a6_stop_not_added volt_a6_stop_partly_added volt_nav_next_km
 FOUND_PLURALS = ["volt_trip_stops", "volt_charger_others", "volt_fuel_price_days", "volt_nearest_chargers_n",
                  "volt_nearest_fuel_n", "volt_nearest_stale", "volt_trip_delta_stops_more",
                  "volt_trip_delta_stops_less", "volt_a451_soc_more", "volt_a451_soc_less", "volt_nearby_download",
-                 "volt_nearby_outside", "volt_places_count"]
+                 "volt_nearby_outside", "volt_nearby_all_present", "volt_nearby_coming", "volt_nearby_found",
+                 "volt_places_count"]
 
 # Texts of Android Auto, read by CarPlay: all in volt_strings.xml of libs/car.
 CAR_TEXTS = (
@@ -485,7 +491,7 @@ def strings_file(folder):
         assert not set(text) & set('\\"%'), name
         lines.append(f'"{name}" = "{text}";')
     lines += found_texts(folder)
-    for name, texts in CARPLAY_TEXTS.items():
+    for name, texts in (IPHONE_TEXTS | CARPLAY_TEXTS).items():
         lines.append(f'"{name}" = "{texts[folder != "values"]}";')
     return "\n".join(lines) + "\n"
 

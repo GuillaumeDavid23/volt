@@ -1,0 +1,95 @@
+# Smart planner: what the sheet of a trip says, its details, then the preferences (docs/volt/PLANIFICATEUR_INTELLIGENT.md).
+appId: fr.hexoria.volt.debug
+name: Smart planner, Amiens - Abbeville
+tags: [e2e, maps]
+---
+- launchApp
+- runFlow: sub/home.yaml
+- runFlow: sub/vehicle.yaml
+- runFlow: sub/locate.yaml
+- runFlow:
+    file: sub/search.yaml
+    env:
+      QUERY: Abbeville
+- extendedWaitUntil:
+    visible: Abbeville
+    timeout: 20000
+- tapOn:
+    text: Abbeville
+    index: 1
+- tapOn: ^Route$
+- extendedWaitUntil:
+    visible:
+      id: volt_quick_skip
+    timeout: 30000
+    optional: true
+# The level too, when no flow before gave one.
+- runFlow: sub/level.yaml
+- extendedWaitUntil:
+    visible:
+      id: volt_smart_sentence
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: ^Looking for other routes.*
+    timeout: 60000
+- waitForAnimationToEnd
+# The way to start stays in reach under the routes.
+- assertVisible:
+    id: start
+- takeScreenshot: smart-routes
+# Another route, when there is one: the sheet and the map follow.
+- runFlow:
+    when:
+      visible:
+        id: volt_smart_card_role
+        index: 1
+    commands:
+      - tapOn:
+          id: volt_smart_card_role
+          index: 1
+      - waitForAnimationToEnd
+      - takeScreenshot: smart-other-route
+- tapOn: ^Details$
+- scrollUntilVisible:
+    element: ^Cost of the trip$
+- takeScreenshot: smart-details
+- scrollUntilVisible:
+    element:
+      id: volt_smart_prefs
+    direction: UP
+- tapOn:
+    id: volt_smart_prefs
+- extendedWaitUntil:
+    visible: ^My limits$
+    timeout: 10000
+- takeScreenshot: smart-preferences
+- tapOn: ^Fast$
+- takeScreenshot: smart-fast-chosen
+# The plugs, the kind of charge and the liked shops of the car are kept, then taken off again for the flows after.
+- scrollUntilVisible:
+    element: ^Plugs, kind of charge and brands$
+- tapOn: ^Plugs, kind of charge and brands$
+- scrollUntilVisible:
+    element: ^Fast .22.to.150.kW.$
+    centerElement: true
+- tapOn: ^Fast .22.to.150.kW.$
+- assertVisible:
+    text: ^Fast .22.to.150.kW.$
+    checked: true
+- takeScreenshot: smart-charging
+- tapOn: ^Save$
+- scrollUntilVisible:
+    element: ^Plugs, kind of charge and brands$
+- tapOn: ^Plugs, kind of charge and brands$
+- scrollUntilVisible:
+    element: ^Fast .22.to.150.kW.$
+    centerElement: true
+- assertVisible:
+    text: ^Fast .22.to.150.kW.$
+    checked: true
+- tapOn: ^Fast .22.to.150.kW.$
+- tapOn: ^Save$
+- waitForAnimationToEnd
+- back
+- waitForAnimationToEnd
+- runFlow: sub/home.yaml

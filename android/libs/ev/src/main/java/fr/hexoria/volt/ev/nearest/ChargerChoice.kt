@@ -1,6 +1,7 @@
 package fr.hexoria.volt.ev.nearest
 
 import fr.hexoria.volt.ev.Availability
+import fr.hexoria.volt.ev.ChargerSummary.PowerClass
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.ChargingStationProvider
 import fr.hexoria.volt.ev.Connector
@@ -20,6 +21,7 @@ object ChargerChoice {
     /**
      * @param percent the battery level, null when it is not known: nothing is then said of the reach.
      * @param kwhPerKm expected consumption.
+     * @param powers the kinds of charge wanted, none for all: the others only when none of these can be reached.
      * @param hideSlow the driver wants no slow charger while a faster one can be reached ([SlowChargers]).
      */
     data class Car(
@@ -27,6 +29,7 @@ object ChargerChoice {
         val percent: Double?,
         val kwhPerKm: Double,
         val hideSlow: Boolean = false,
+        val powers: Set<PowerClass> = emptySet(),
     )
 
     /**
@@ -62,11 +65,13 @@ object ChargerChoice {
                 .filter { serves(it, car) && !closedThen(it, lat, lon, now) }
             reached =
                 usable.filter { st -> arrivalPercent(st, lat, lon, car)?.let { it >= MIN_ARRIVAL_PERCENT } ?: true }
-            val shown = wanted(reached, car)
+            // The kind of charge wanted is looked for further away before anything else is proposed.
+            val shown = wanted(ofPower(reached, car), car)
             val enough = if (fastFirst) shown.count { powerKw(it, car?.profile) >= FAST_KW } else shown.size
             if (enough >= ENOUGH) break
         }
         val levelKnown = levelOf(car) != null
+        reached = ofPower(reached, car).ifEmpty { reached }
         if (reached.isEmpty() && usable.isNotEmpty()) {
             return Candidates(onePerSite(usable, car), withinReach = false, wanted(usable, car).size < usable.size)
         }
@@ -91,6 +96,13 @@ object ChargerChoice {
     private fun serves(station: ChargingStation, car: Car?): Boolean =
         station.availability != Availability.OUT_OF_SERVICE && station.maxPowerKw <= MAX_PLAUSIBLE_KW &&
             powerKw(station, car?.profile) >= MIN_KW
+
+    private fun ofPower(stations: List<ChargingStation>, car: Car?): List<ChargingStation> =
+        if (car == null || car.powers.isEmpty()) {
+            stations
+        } else {
+            stations.filter { PowerClass.of(it.powerForKw(car.profile)) in car.powers }
+        }
 
     private fun wanted(stations: List<ChargingStation>, car: Car?): List<ChargingStation> =
         if (car?.hideSlow == true) stations.filterNot(SlowChargers::isSlow) else stations

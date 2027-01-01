@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.text.format.DateFormat
 import androidx.annotation.MainThread
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.R
@@ -227,6 +228,13 @@ object TrafficCenter {
         return route.ahead(stretches, Framework.nativeGetRouteDistanceFromBeginM(), System.currentTimeMillis())
     }
 
+    /** What the stations measured last and where they are, to compare other routes; null without any. */
+    @MainThread
+    internal fun measures(context: Context): Pair<List<StationSpeed>, Map<String, TrafficLocation>>? {
+        val snap = speeds?.takeIf { isEnabled(context) && isMeasuredOn(context) } ?: return null
+        return snap.speeds.map { StationSpeed(it.siteId, it.speedKmh, it.measuredAtMs) } to speedSites
+    }
+
     /** Seconds the arrival time gains from slowdowns measured ahead; 0 when nothing measured says so. */
     @MainThread
     @JvmStatic
@@ -424,7 +432,8 @@ object TrafficCenter {
         keepSpeeds(update.snapshot, update.speedLocations)
     }
 
-    private fun keepSpeeds(snap: TrafficSnapshot?, sites: Map<String, TrafficLocation>) {
+    @VisibleForTesting
+    internal fun keepSpeeds(snap: TrafficSnapshot?, sites: Map<String, TrafficLocation>) {
         if (snap == null || snap.speeds.isEmpty()) return
         if (sites.isNotEmpty()) speedSites = sites
         speeds = snap

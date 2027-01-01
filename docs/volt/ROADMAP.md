@@ -2,6 +2,21 @@
 
 ✅ fait et vérifié · 🟡 fait, non vérifié en conditions réelles · 🧪 expérimental, éteint par défaut, non vérifié · 🛠️ en cours · ⬜ à faire
 
+## 6.3 : planification intelligente (en cours, branche `claude/voltnav-63-intelligence`)
+
+État, preuves et limites : [`CAHIER_DES_CHARGES_6.3.md`](CAHIER_DES_CHARGES_6.3.md). Trajets entiers réussis sur émulateur ; rien n'est vu sur téléphone, voiture ou Android Auto.
+
+| Lot | État |
+|---|---|
+| Comparaison des itinéraires sur durée et coût complet, quatre styles, limites | 🟡 ordinateur |
+| Autres façons de recharger, vitesse 110 et 120 km/h | 🟡 ordinateur |
+| Écran de préparation : cartes, détails, préférences, interrupteur | 🟡 images simulées |
+| « Arriver avant » | 🟡 ordinateur, comparaison de plusieurs heures comprise |
+| Android Auto : trois itinéraires au plus, même choix que le téléphone | 🟡 ordinateur |
+| Recommandations en roulant | 🟡 recharge inutile seulement ; trajet plus rapide ou moins cher : ⬜ |
+| Réglages simplifiés ([`SETTINGS.md`](SETTINGS.md)) | 🟡 ordinateur et émulateur |
+| Reprise de la 6.2 figée (`36d887f2c`) | 🟡 ordinateur |
+
 ## 6.2 : trajet plus fiable (en cours, branche `claude/voltnav-62-candidate`)
 
 État détaillé, preuves et défauts ouverts : [`CAHIER_DES_CHARGES_6.2.md`](CAHIER_DES_CHARGES_6.2.md). Point au 29/12/2026. Rien n'est validé sur téléphone, en voiture ou sur le vrai Android Auto.
@@ -519,6 +534,16 @@ Demandé par Guillaume le 22/12/2026, en parallèle de l'Alpha 5. Description et
 | Inscription, partages, signalements, missions, versions retenues dans l'application | développés, tests JVM et captures Robolectric ; **non essayés sur téléphone, en voiture ni dans Android Auto** |
 | Pages du programme et de l'invitation | développées ; **non publiées**, texte de confidentialité à valider |
 | Bascule K1 et conservation des données entre versions | à faire sur le téléphone de Guillaume ; ne bloque plus les proches (Google Play) |
+
+## Rendez-vous de l'agenda (demandé le 31/12/2026)
+
+- 🟡 Rendez-vous avec un lieu proposés dans le volet d'accueil, trajet direct quand l'adresse est reconnue ([AGENDA.md](AGENDA.md)) : codé, testé sur ordinateur seulement, jamais essayé sur téléphone
+- ⬜ Android Auto, iPhone
+
+## Aires d'autoroute annoncées (demandé le 31/12/2026)
+
+- 🟡 Sur un long trajet, prochaine aire à l'écran et à la voix, avec recharge, restauration, carburant et toilettes ([MOTORWAY_AREAS.md](MOTORWAY_AREAS.md)) : codé, testé sur ordinateur et sur émulateur, jamais essayé sur téléphone ni en voiture
+- ⬜ Écran Android Auto, iPhone
 
 ## Alpha 6 : testeurs Android par Google Play, télémétrie
 

@@ -24,7 +24,7 @@
   <string name="volt_meal_line_stop">Repas : arrêt à %1$s</string>
   <string name="volt_meal_line_wish">Repas : %1$s</string>
   <string name="volt_meal_line_no_brand">(pas de %1$s sans long détour)</string>
-  <string name="volt_meal_brand">Enseigne préférée</string>
+  <string name="volt_meal_brand">Fast-foods et magasins préférés</string>
   <string name="volt_meal_brand_any">Sans préférence</string>
   <string name="volt_meal_lunch">Heure habituelle du déjeuner</string>
   <string name="volt_meal_dinner">Heure habituelle du dîner</string>

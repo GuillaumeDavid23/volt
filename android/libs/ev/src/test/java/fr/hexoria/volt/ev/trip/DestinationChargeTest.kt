@@ -191,4 +191,28 @@ class DestinationChargeTest {
         assertNull(need(no.copy(returnPlanned = false)))
         assertNull(need(no, trip.copy(returnPercent = null)))
     }
+
+    @Test
+    fun `the way back from a town is asked about only with a low battery`() {
+        val unsaid = DestinationStay(returnPlanned = true)
+        assertTrue(DestinationCharge.wayBackDecides(unsaid, trip))
+        assertTrue("whatever home is", DestinationCharge.wayBackDecides(DestinationStay(), trip))
+        val easy = trip.copy(withoutStopPercent = 75.0)
+        assertFalse("enough for both ways", DestinationCharge.wayBackDecides(unsaid, easy))
+        assertFalse("said once", DestinationCharge.wayBackDecides(unsaid.answered(true), trip))
+        assertFalse(DestinationCharge.wayBackDecides(unsaid.answered(false), trip))
+        val nextWeek = unsaid.answered(false).asOf(2 * DestinationStay.VISIT_MS)
+        assertTrue("another visit", DestinationCharge.wayBackDecides(nextWeek, trip))
+        assertFalse("the car charges there", DestinationCharge.wayBackDecides(yes, trip))
+    }
+
+    @Test
+    fun `a yes about a town keeps enough for the way back and a no only the reserve`() {
+        val short = trip.copy(returnPercent = 20.0, withoutStopPercent = 5.0)
+        assertTrue(DestinationCharge.wayBackWorthAsking(DestinationStay(), short))
+        assertEquals(35.0, advise(DestinationStay().answered(true), short).arrivalPercent, 0.0)
+        val none = advise(DestinationStay(returnPlanned = true).answered(false), short)
+        assertEquals(DestinationCharge.Advice(15.0, null, Return.NONE), none)
+        assertFalse("a charger is near: the same plan", DestinationCharge.wayBackWorthAsking(DestinationStay(), trip))
+    }
 }

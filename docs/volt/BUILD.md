@@ -53,6 +53,8 @@ Attention : la ligne `recorded by:` d'une fiche est la version qui l'a écrite a
 
 Symboles : chaque build CI de l'APK publie l'artefact `VoltNav-native-symbols-arm64-<versionCode>-<sha>` (60 jours) avec les `.so` non dépouillées et `BUILD_ID.txt` (commit, versionCode, `build-id` GNU de chaque bibliothèque). Les APK construites avant ce changement (dont `39e88c3f`, run 50144629192) n'ont que l'APK, aux bibliothèques dépouillées.
 
+Version d'essai installée à côté (`-Pvolt.beside`, construite hors CI) : l'APK a aussi sa bibliothèque dépouillée. Gradle range la version avec symboles dans `android/app/build/outputs/native-symbols/googleDebug/VoltNav-<versionCode>-native-symbols.zip`. À garder avec chaque APK remise : sans ce fichier, un plantage natif ne se lit plus.
+
 ```bash
 # 1. Lire le tombstone (outil AOSP pbtombstone, ou tombstone.proto + protoc) :
 pbtombstone exit-…-CRASH_NATIVE.tombstone.pb > tombstone.txt

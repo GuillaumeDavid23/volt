@@ -1,4 +1,4 @@
-# New route calculation (Advanced settings): switch it on, route Amiens - Abbeville with it, switch it off.
+# New route calculation (Advanced settings, Trials and repairs): switch it on, route Amiens - Abbeville with it, switch it off.
 # The switch writes the C++ routing setting; "Routing profile" follows it (dependency).
 appId: fr.hexoria.volt.debug
 name: Experimental routing engine on and off
@@ -9,10 +9,10 @@ tags: [e2e, maps]
 - tapOn:
     id: menu_button
 - tapOn: Settings
-- tapOn: ^Navigation and voice$
 - scrollUntilVisible:
     element: ^Advanced settings$
 - tapOn: ^Advanced settings$
+- tapOn: ^Trials and repairs$
 - assertVisible: Routing profile
 - assertVisible:
     text: Routing profile
@@ -29,10 +29,10 @@ tags: [e2e, maps]
 - tapOn:
     id: menu_button
 - tapOn: Settings
-- tapOn: ^Navigation and voice$
 - scrollUntilVisible:
     element: ^Advanced settings$
 - tapOn: ^Advanced settings$
+- tapOn: ^Trials and repairs$
 - assertVisible: Routing profile
 - tapOn: ^New route calculation$
 - assertVisible:

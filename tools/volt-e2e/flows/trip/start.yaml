@@ -8,6 +8,13 @@ tags: [reroute]
 ---
 - runFlow: routes.yaml
 # Another route is chosen, then the first one again: the drive that follows needs its motorway exits.
+# The smart planner: its cards are in the folded sheet.
+- runFlow:
+    when:
+      visible:
+        id: volt_smart_card_role
+        index: 1
+    file: ../sub/smart-pick.yaml
 - runFlow:
     when:
       visible: ^(Comparer les|Compare the) [0-9]+ .*

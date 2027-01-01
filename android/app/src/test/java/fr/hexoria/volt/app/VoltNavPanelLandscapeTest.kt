@@ -91,4 +91,28 @@ class VoltNavPanelLandscapeTest {
             }
         }
     }
+
+    /** The rest area takes a free line, and never the place of the battery or of the commands. */
+    @Test
+    fun theRestAreaIsTheFirstToGiveWay() {
+        val area = "Aire du Test · 9 km\nRecharge · restauration · toilettes"
+        for (scale in listOf(1f, 2f)) {
+            RuntimeEnvironment.setFontScale(scale)
+            for (open in listOf(true, false)) {
+                val without = panel(open)
+                val with = panel(open) { VoltNavScenes.fillRoyan(it, restArea = area) }
+                assertEquals("$scale $open", energyRows(without), energyRows(with))
+                val header = with.findViewById<View>(R.id.line_frame)
+                val sheet = with.findViewById<View>(R.id.nav_bottom_frame).parent as View
+                val shown = with.shown(R.id.volt_nav_rest_area)
+                if (open && shown) assertTrue("$scale", header.height * 2 <= sheet.height)
+                if (!shown) assertEquals(without.findViewById<View>(R.id.line_frame).height, header.height)
+            }
+        }
+    }
+
+    private fun energyRows(a: AppCompatActivity): List<Boolean> {
+        val rows = listOf(R.id.volt_nav_battery, R.id.volt_nav_energy_trio, R.id.volt_nav_strip, R.id.time_estimate)
+        return rows.map { a.shown(it) }
+    }
 }

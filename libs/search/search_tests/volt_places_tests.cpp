@@ -854,6 +854,57 @@ UNIT_TEST(VoltPlaces_NamedCarParksHaveNoThreshold)
   std::remove(index.c_str());
 }
 
+// A large park of the map takes the pack's points of it, hundreds of metres away: « Parc du Thabor » was offered five
+// times. Another park, a shop named after it and a park of the same name in another town stay.
+UNIT_TEST(VoltPlaces_ALargeParkIsOneRow)
+{
+  classificator::Load();
+  MwmSet::MwmId const mwm(std::make_shared<RegisteredMwmInfo>());
+  auto const park = classif().GetTypeByPath({"leisure", "park"});
+  ms::LatLon const center(48.1140, -1.6700);
+  auto const north = [&](double m) { return ms::LatLon(center.m_lat + m / 111200.0, center.m_lon); };
+  Results results;
+  Result r(mercator::FromLatLon(center), "Parc du Thabor");
+  r.FromFeature(FeatureID(mwm, 0), park, park, {});
+  r.SetAddress("Rennes, Bretagne, France");
+  results.AddResultNoChecks(std::move(r));
+
+  struct Row
+  {
+    std::string m_name;
+    double m_north;
+    std::string m_city;
+  };
+  std::vector<ScoredPlace> places;
+  for (auto const & [name, m, city] : std::vector<Row>{{"Jardin du Thabor", 400, "Rennes"},
+                                                       {"Parc du Thabor", -500, "Rennes"},
+                                                       {"Rennes Jardin du Thabor", 600, "Rennes"},
+                                                       {"Parc du Thabor", 1900, "Rennes"},
+                                                       {"Jardin du Thabor", 2000, "Rennes"},
+                                                       {"Parc du Thabor", 2900, "Betton"},
+                                                       {"Parc Oberthur", 700, "Rennes"},
+                                                       {"Jardin public", 500, "Rennes"},
+                                                       {"Pharmacie du Thabor", 450, "Rennes"}})
+  {
+    ScoredPlace sp;
+    sp.m_place.m_name = name;
+    sp.m_place.m_city = city;
+    sp.m_place.m_latLon = north(m);
+    sp.m_textScore = 1.0;
+    sp.m_score = 0.5;
+    places.push_back(sp);
+  }
+  MergePlaces("parc du thabor", places, mercator::FromLatLon(center), results);
+  std::vector<std::string> rows;
+  for (auto const & row : results)
+    rows.push_back(row.GetString() + ", " + row.GetAddress());
+  TEST_EQUAL(rows,
+             (std::vector<std::string>{"Parc du Thabor, Rennes, Bretagne, France", "Jardin du Thabor, Rennes",
+                                       "Parc du Thabor, Betton", "Parc Oberthur, Rennes", "Jardin public, Rennes",
+                                       "Pharmacie du Thabor, Rennes"}),
+             ());
+}
+
 // The map's own row of a pack place does not hold it below a farther one: « Parking Perret » 1 km away, put first by
 // the engine, came before « Parking Terreaux » 300 m away, which the map also has, and every pack place after it.
 UNIT_TEST(VoltPlaces_ItsOwnMapRowDoesNotHoldAPlaceBack)

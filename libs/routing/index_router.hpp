@@ -32,6 +32,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <tuple>
 #include <unordered_set>
 #include <vector>
 
@@ -42,6 +43,7 @@ class TrafficCache;
 
 namespace routing
 {
+enum class WorldGraphMode;
 class IndexGraph;
 class IndexGraphStarter;
 
@@ -92,6 +94,8 @@ public:
 
   bool FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
                                    EdgeProj & proj) override;
+  bool FindVoltRoadsAround(m2::PointD const & point, m2::PointD const & direction, double radiusM,
+                           volt::RoadsAround & roads) override;
 
   void SwapAltRouteToActive(size_t idx) override;
   void SetDeferAlternatives(bool defer) override { m_deferAlternatives = defer; }
@@ -146,7 +150,7 @@ private:
 
   // VoltNav: road classes, turns and generic energy of a built car route, for volt::KeepSmootherRoute.
   volt::DetourSummary SummarizeRoute(Route const & route);
-  volt::RouteCandidate MakeRouteCandidate(Route const & route);
+  volt::RouteCandidate MakeTollFreeCandidate(Route const & route);
   std::unordered_set<uint64_t> GetVoltSegmentKeys(Route const & route);
 
   RouterResultCode DoCalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
@@ -245,6 +249,8 @@ private:
   class RoutesCalculator
   {
     std::map<std::pair<Segment, Segment>, RoutingResultT> m_cache;
+    // Only for this subroute. A failed single-map search must still allow the cross-map retry.
+    std::set<std::tuple<Segment, Segment, WorldGraphMode>> m_noPath;
     IndexGraphStarter & m_starter;
     RouterDelegate const & m_delegate;
 

@@ -168,7 +168,10 @@ object VoltTripQuestions {
 
             TripQuestion.MEAL -> Shown.Meal(VoltMealBreak.last(ctx))
 
-            TripQuestion.ARRIVAL -> Shown.Arrival(VoltNavTrip.destinationName().orEmpty())
+            TripQuestion.ARRIVAL -> {
+                val place = VoltNavTrip.destinationName().orEmpty()
+                if (VoltDestinationCharge.isTown(ctx)) Shown.WayBack(place) else Shown.Arrival(place)
+            }
 
             TripQuestion.AFTER -> Shown.After
         }
@@ -205,6 +208,9 @@ object VoltTripQuestions {
 
         override fun arrival(charge: OnSiteCharge) =
             answered(TripQuestion.ARRIVAL) { VoltDestinationCharge.answer(it, charge) }
+
+        override fun wayBack(returns: Boolean) =
+            answered(TripQuestion.ARRIVAL) { VoltDestinationCharge.answerWayBack(it, returns) }
 
         override fun after(returns: Boolean, aroundKm: Int) =
             answered(TripQuestion.AFTER) { VoltDestinationCharge.answerAfter(it, returns, aroundKm) }

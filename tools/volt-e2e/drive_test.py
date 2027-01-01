@@ -96,6 +96,11 @@ class DriveTest(unittest.TestCase):
         self.assertEqual([True] * 3, self.drive(Phone(self.out), "go 3", "exit", "arrive"))
         self.assertIn("3D view prepared, 3 lanes", self.said())
 
+    def test_a_fast_car_does_not_leap_over_a_charging_stop(self):
+        phone = ElectricPhone(self.out)
+        self.drive(phone, "go 3.7", "go 2")
+        self.assertTrue(phone.passed)
+
     def test_the_pace_is_the_one_of_the_route(self):
         with mock.patch.multiple(drive, GPS=self.out, app_route=lambda: Phone(self.out).route):
             car = drive.Drive()
@@ -232,6 +237,16 @@ class DriveTest(unittest.TestCase):
         self.assertIn("PASS added: 1 charging stop(s), the first 0 m off the route before, 45 % there", self.said())
         self.assertFalse(self.timed(ElectricPhone(self.out), "added", lambda said: said | {"next": "D 1314"}))
         self.assertFalse(self.timed(ElectricPhone(self.out), "added", lambda said: said | {"stops": []}))
+
+    def test_the_other_route_is_seen_only_when_it_is_followed(self):
+        self.assertTrue(self.timed(ElectricPhone(self.out), "axis", lambda said: said))
+        self.assertTrue(self.timed(ElectricPhone(self.out), "rerouted no", lambda said: said))
+        self.assertFalse(self.timed(ElectricPhone(self.out), "rerouted", lambda said: said))
+        axis = self.out / drive.AXIS_FILE
+        axis.write_text(json.dumps([[lat + 0.01, lon + 0.01] for lat, lon in json.loads(axis.read_text())]))
+        self.assertTrue(self.timed(ElectricPhone(self.out), "rerouted", lambda said: said))
+        self.assertFalse(self.timed(ElectricPhone(self.out), "rerouted", lambda said: said | {"state": "none"}))
+        self.assertFalse(self.timed(ElectricPhone(self.out), "rerouted no", lambda said: said))
 
     def test_a_level_lost_before_the_charger_is_told(self):
         phone = ElectricPhone(self.out)

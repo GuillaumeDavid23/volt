@@ -19,12 +19,14 @@ import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import app.organicmaps.R
 import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.text.NumberFormat
 import kotlin.math.min
@@ -174,6 +176,63 @@ object VoltForm {
         setCheckedIconTintResource(R.color.volt_brand)
         minHeight = resources.getDimensionPixelSize(R.dimen.volt_row_height)
         tag = value
+    }
+
+    /** [chip]s under [label], those of [chosen] ticked; gives what is ticked when asked. */
+    fun <T : Any> chips(
+        form: LinearLayout,
+        @StringRes label: Int,
+        all: List<Pair<T, Int>>,
+        chosen: Set<T>,
+    ): () -> Set<T> {
+        val ctx = form.context
+        val group = ChipGroup(ctx)
+        label(form, ctx.getString(label), group)
+        val chips = all.map { (value, text) ->
+            value to chip(ctx, ctx.getString(text), value).apply { isChecked = value in chosen }
+        }
+        chips.forEach { group.addView(it.second) }
+        form.addView(group, row(form))
+        return { chips.filter { it.second.isChecked }.map { it.first }.toSet() }
+    }
+
+    /** Names picked in a long list, kept in [chosen]; [none] is said while there is none. */
+    fun several(
+        form: LinearLayout,
+        @StringRes title: Int,
+        @StringRes none: Int,
+        chosen: MutableSet<String>,
+        offered: () -> List<String>,
+    ) {
+        val ctx = form.context
+        val button = opener(form, ctx.getString(title))
+        fun refresh() {
+            button.text = chosen.sorted().joinToString(", ").ifEmpty { ctx.getString(none) }
+        }
+        refresh()
+        button.tag = object : VoltTurnedForm.Held {
+            override var value: String
+                get() = chosen.joinToString("\n")
+                set(names) {
+                    chosen.clear()
+                    chosen += names.lines().filter { it.isNotEmpty() }
+                    refresh()
+                }
+        }
+        button.setOnClickListener {
+            val all = (offered() + chosen).distinct()
+            val checked = BooleanArray(all.size) { all[it] in chosen }
+            MaterialAlertDialogBuilder(ctx)
+                .setTitle(title)
+                .setMultiChoiceItems(all.toTypedArray(), checked) { _, i, on -> checked[i] = on }
+                .setPositiveButton(R.string.ok) { _, _ ->
+                    chosen.clear()
+                    all.filterIndexed { i, _ -> checked[i] }.forEach { chosen += it }
+                    refresh()
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
     }
 
     /** [text] with its first line, the name of the place, standing out from the facts below. */

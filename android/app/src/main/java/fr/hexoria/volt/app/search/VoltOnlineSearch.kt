@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.R
@@ -23,6 +24,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.abs
 
 /**
  * Optional online search (docs/volt/ONLINE_SEARCH.md), off by default. Only when the user switched it on, the text
@@ -38,6 +40,10 @@ object VoltOnlineSearch {
     private const val TIMEOUT_MS = 2_000
     private const val MAX_BODY_BYTES = 64 * 1024
     private const val MAX_HEALTH_BYTES = 4 * 1024
+    private const val KEPT_TOWNS = 50
+
+    /** About ten metres: the map keeps a point a little less finely than the service gives it. */
+    private const val SAME_POINT_DEG = 1e-4
 
     /** The app and its version only: never the phone's model nor its Android build. */
     private val USER_AGENT = "VoltNav/${app.organicmaps.BuildConfig.VERSION_NAME}"
@@ -45,6 +51,8 @@ object VoltOnlineSearch {
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "VoltOnlineSearch") }
     private val generation = AtomicInteger()
+
+    @Volatile private var towns: List<Pair<Double, Double>> = emptyList()
 
     fun isEnabled(context: Context): Boolean = prefs(context).getBoolean(KEY_ENABLED, false)
 
@@ -125,12 +133,22 @@ object VoltOnlineSearch {
                 .onFailure { Log.w(TAG, "Online search failed: ${it.javaClass.simpleName}") }
                 .getOrDefault(emptyList())
             if (results.isEmpty()) return@execute
+            towns = (results.filter { it.isTown }.map { it.lat to it.lon } + towns).distinct().take(KEPT_TOWNS)
             val rows = results.map { toSearchResult(app, it) }.toTypedArray()
             main.post {
                 val inTime = OnlineSearchPolicy.remainingMs(startMs, SystemClock.elapsedRealtime()) > 0
                 if (inTime && generation.get() == mine && isActive(app)) onResults(rows)
             }
         }
+    }
+
+    /** A town the service gave lately is there: neither its row nor its pin on the map keeps what it is. */
+    internal fun isTown(lat: Double, lon: Double): Boolean =
+        towns.any { (tLat, tLon) -> abs(tLat - lat) < SAME_POINT_DEG && abs(tLon - lon) < SAME_POINT_DEG }
+
+    @VisibleForTesting
+    internal fun forgetTowns(vararg known: Pair<Double, Double>) {
+        towns = known.toList()
     }
 
     /** Shows an online result on the map as a pin with its place page (the core does not know it). */

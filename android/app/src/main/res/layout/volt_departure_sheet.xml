@@ -29,6 +29,39 @@
         android:textAppearance="@style/Volt.TextAppearance.Title"
         android:textSize="20sp" />
 
+      <!-- Only with the smart planner, which works the departure out of an arrival. -->
+      <com.google.android.material.button.MaterialButtonToggleGroup
+        android:id="@+id/volt_departure_kind"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/volt_space_xl"
+        android:layout_marginTop="@dimen/volt_space_m"
+        android:layout_marginEnd="@dimen/volt_space_xl"
+        android:visibility="gone"
+        app:checkedButton="@id/volt_departure_leave"
+        app:selectionRequired="true"
+        app:singleSelection="true"
+        tools:visibility="visible">
+
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/volt_departure_leave"
+          style="@style/Volt.P2Sweep.Segment"
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          android:minHeight="@dimen/volt_touch_min"
+          android:text="@string/volt_departure_at_tab" />
+
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/volt_departure_by"
+          style="@style/Volt.P2Sweep.Segment"
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          android:minHeight="@dimen/volt_touch_min"
+          android:text="@string/volt_departure_by_tab" />
+      </com.google.android.material.button.MaterialButtonToggleGroup>
+
       <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

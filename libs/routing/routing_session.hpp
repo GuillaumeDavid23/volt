@@ -9,6 +9,7 @@
 #include "routing/speed_camera_manager.hpp"
 #include "routing/turns_notification_manager.hpp"
 #include "routing/volt_arrival.hpp"
+#include "routing/volt_car_park.hpp"
 #include "routing/volt_departure.hpp"
 
 #include "traffic/speed_groups.hpp"
@@ -63,6 +64,10 @@ public:
   /// until the new one is ready, and simply continues when it cannot be built or a point was passed meanwhile
   /// (|readyCallback| then gets an error code). Not called when a later rebuild supersedes this one.
   void RebuildThrough(Checkpoints const & checkpoints, ReadyCallback const & readyCallback);
+  /// VoltNav: the driver takes the |idx|-th variant of the trip while following, from |checkpoints|' start: a
+  /// RebuildThrough() that follows this variant's kind of route. The former one is kept, and stays the picked one,
+  /// when the new one cannot be built. False when there is nothing to change, |readyCallback| is then not called.
+  bool FollowTripVariant(size_t idx, Checkpoints const & checkpoints, ReadyCallback const & readyCallback);
 
   m2::PointD GetEndPoint() const;
 
@@ -125,6 +130,9 @@ public:
   /// VoltNav (FB-029): stopped at (or parked near) the destination, but not confirmed: guidance goes on and the
   /// app may offer to end it.
   bool IsVoltArrivalProbable() const;
+  /// VoltNav: the car looks for its way in a car park, away from its route, which is kept: no instruction until it is
+  /// back on the route or on a street.
+  bool IsVoltInCarPark() const;
 
   /// Volt: the next stop is reached although the car stands short of its point (a charger across a car park).
   /// Without it, the first rebuild after the stop leads back to it. Never the destination.
@@ -219,6 +227,7 @@ private:
   void PassCheckpoints();
   void PassCheckpoint();
   bool IsVoltArrival(location::GpsInfo const & info, bool matched);
+  void UpdateVoltCarPark(location::GpsInfo const & info, bool matched);
   /// VoltNav: the car follows another road, although close to the route.
   bool HasVoltLeftRoute(location::GpsInfo const & info);
   /// VoltNav: without a position (tunnel, covered car park) the car went by a stop: found further on along the route,
@@ -247,6 +256,9 @@ private:
   volt::ArrivalDetector m_voltArrival;
   bool m_voltArrivalProbable = false;
   volt::DepartureDetector m_voltDeparture;
+  volt::CarParkDetector m_voltCarPark;
+  bool m_voltAwayInCarPark = false;    // Too far from the route for its instructions.
+  bool m_voltBesideInCarPark = false;  // Too far from the route to be drawn on it.
   // The last precise fix, 0 for none, and what followed a long time without any.
   struct VoltUnseen
   {

@@ -1,16 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Volt: driving alerts. Keys and defaults match fr.hexoria.volt.app.alerts.DrivingAlertPrefs (all off). -->
+<!-- Volt: driving alerts. Keys and defaults match fr.hexoria.volt.app.alerts.DrivingAlertPrefs (all off). One switch
+     per kind of alert; the details stay hidden until « volt_alerts_more » is tapped (VoltAlertsFragment). -->
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
-  <Preference
-      android:selectable="false"
-      android:summary="@string/volt_alerts_intro" />
   <SwitchPreferenceCompat
       android:defaultValue="false"
       android:key="volt_alerts_enabled"
       android:title="@string/volt_alerts_enabled"
       android:summary="@string/volt_alerts_enabled_summary" />
-  <PreferenceCategory android:title="@string/volt_alerts_kinds">
+  <SwitchPreferenceCompat
+      android:defaultValue="true"
+      android:key="volt_assist_zones"
+      android:title="@string/volt_assist_zones"
+      android:summary="@string/volt_assist_zones_summary" />
+  <SwitchPreferenceCompat
+      android:defaultValue="false"
+      android:key="volt_assist_overspeed_voice"
+      android:title="@string/volt_assist_overspeed_voice"
+      android:summary="@string/volt_assist_overspeed_voice_summary" />
+  <!-- Key and default of VoltMotorwayAreas. -->
+  <SwitchPreferenceCompat
+      android:defaultValue="true"
+      android:key="volt_motorway_areas"
+      android:title="@string/volt_area_setting"
+      android:summary="@string/volt_area_setting_summary" />
+  <!-- Default set at start by TrafficCenter.applyDefault: on in builds with a VoltNav server. -->
+  <SwitchPreferenceCompat
+      android:key="volt_traffic_enabled"
+      android:title="@string/volt_traffic_enabled"
+      android:summary="@string/volt_traffic_enabled_summary" />
+  <Preference
+      android:key="volt_alerts_more"
+      android:persistent="false"
+      android:title="@string/volt_alerts_more"
+      android:summary="@string/volt_alerts_more_note" />
+  <PreferenceCategory
+      android:key="volt_alerts_more_battery"
+      android:title="@string/volt_alerts_enabled"
+      app:isPreferenceVisible="false">
     <SwitchPreferenceCompat
         android:defaultValue="true"
         android:dependency="volt_alerts_enabled"
@@ -45,32 +72,25 @@
         android:dependency="volt_alerts_enabled"
         android:key="volt_alerts_arrival"
         android:title="@string/volt_alerts_arrival" />
-  </PreferenceCategory>
-  <SwitchPreferenceCompat
-      android:defaultValue="false"
-      android:dependency="volt_alerts_enabled"
-      android:key="volt_alerts_voice"
-      android:title="@string/volt_alerts_voice"
-      android:summary="@string/volt_alerts_voice_summary" />
-  <PreferenceCategory android:title="@string/volt_assist_category">
+    <SwitchPreferenceCompat
+        android:defaultValue="false"
+        android:dependency="volt_alerts_enabled"
+        android:key="volt_alerts_voice"
+        android:title="@string/volt_alerts_voice"
+        android:summary="@string/volt_alerts_voice_summary" />
     <Preference
         android:selectable="false"
-        android:summary="@string/volt_assist_intro" />
-    <SwitchPreferenceCompat
-        android:defaultValue="true"
-        android:key="volt_assist_zones"
-        android:title="@string/volt_assist_zones"
-        android:summary="@string/volt_assist_zones_summary" />
+        android:summary="@string/volt_alerts_intro" />
+  </PreferenceCategory>
+  <PreferenceCategory
+      android:key="volt_alerts_more_road"
+      android:title="@string/volt_alerts_more_road"
+      app:isPreferenceVisible="false">
     <SwitchPreferenceCompat
         android:defaultValue="true"
         android:dependency="volt_assist_zones"
         android:key="volt_assist_zone_voice"
         android:title="@string/volt_assist_zone_voice" />
-    <SwitchPreferenceCompat
-        android:defaultValue="false"
-        android:key="volt_assist_overspeed_voice"
-        android:title="@string/volt_assist_overspeed_voice"
-        android:summary="@string/volt_assist_overspeed_voice_summary" />
     <ListPreference
         android:defaultValue="3"
         android:dependency="volt_assist_overspeed_voice"
@@ -79,21 +99,22 @@
         android:key="volt_assist_tolerance"
         android:title="@string/volt_assist_tolerance"
         app:useSimpleSummaryProvider="true" />
-  </PreferenceCategory>
-  <PreferenceCategory android:title="@string/volt_traffic_category">
     <Preference
         android:selectable="false"
-        android:summary="@string/volt_traffic_intro" />
-    <!-- Default set at start by TrafficCenter.applyDefault: on in builds with a VoltNav server. -->
-    <SwitchPreferenceCompat
-        android:key="volt_traffic_enabled"
-        android:title="@string/volt_traffic_enabled"
-        android:summary="@string/volt_traffic_enabled_summary" />
+        android:summary="@string/volt_assist_intro" />
+  </PreferenceCategory>
+  <PreferenceCategory
+      android:key="volt_alerts_more_traffic"
+      android:title="@string/volt_traffic_enabled"
+      app:isPreferenceVisible="false">
     <SwitchPreferenceCompat
         android:key="volt_traffic_measured"
         android:defaultValue="false"
         android:dependency="volt_traffic_enabled"
         android:title="@string/volt_traffic_measured"
         android:summary="@string/volt_traffic_measured_summary" />
+    <Preference
+        android:selectable="false"
+        android:summary="@string/volt_traffic_intro" />
   </PreferenceCategory>
 </PreferenceScreen>

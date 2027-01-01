@@ -482,6 +482,14 @@ public class LocationHelper
       return;
     }
 
+    // VoltNav: the native provider first repeats the last fix it holds: it is not news of a lost position.
+    if (mNativeFallback && !mSimulating && mSavedLocation != null
+        && location.getElapsedRealtimeNanos() == mSavedLocation.getElapsedRealtimeNanos() && !isCoarseOnly())
+    {
+      Logger.d(TAG, "The native provider repeats the saved " + mSavedLocation);
+      return;
+    }
+
     if (!LocationUtils.isAccuracySatisfied(location))
     {
       Logger.w(TAG, "Unsatisfied accuracy for location = " + location);

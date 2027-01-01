@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Proposed route: brand outline and tint on the one shown on the map. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:enterFadeDuration="150"
+  android:exitFadeDuration="150">
+  <item android:state_selected="true">
+    <layer-list>
+      <item>
+        <shape android:shape="rectangle">
+          <solid android:color="@color/volt_surface" />
+          <corners android:radius="@dimen/volt_radius_cta" />
+        </shape>
+      </item>
+      <item>
+        <shape android:shape="rectangle">
+          <solid android:color="@color/volt_brand_transparent" />
+          <corners android:radius="@dimen/volt_radius_cta" />
+          <stroke android:width="2dp" android:color="@color/volt_brand" />
+        </shape>
+      </item>
+    </layer-list>
+  </item>
+  <item>
+    <shape android:shape="rectangle">
+      <solid android:color="@color/volt_surface" />
+      <corners android:radius="@dimen/volt_radius_cta" />
+      <stroke android:width="@dimen/volt_stroke" android:color="@color/volt_stroke_strong" />
+    </shape>
+  </item>
+</selector>

@@ -120,6 +120,9 @@ route() { tap 20 '^Abbeville' result && at 60 "$START" > /dev/null; }
 guided() { ! at 1 "$SEARCH|$START|^(Domicile|Home)$" > /dev/null; }
 start_guidance() { tap 5 "$START" && sleep 5 && guided; }
 light() { adb shell cmd car_service day-night-mode "$1" > /dev/null; sleep 5; guided; }
+# The colours of the map, `dark` or `light`, as the last icons it loaded: the car draws its screen again when the night
+# comes, and the map once went back to its day colours then.
+map_is() { grep -ao 'symbols/[a-z]*/[a-z]*/symbols.xml' "$VOLT_OUT/logcat.txt" | tail -1 | grep -q "/$1/"; }
 # The car leaves the route: it goes south, away from it. A jump would not count, the engine waits for a car that
 # moves away.
 # Where it stays afterwards, until the end.
@@ -216,11 +219,14 @@ route_with_charge() { end_guidance && scenario "--ei level 27" && search && rout
 given_up() { { tap 5 '^Image$' || adb shell input tap 56 132; } && home 20 && sleep 20; }
 # Another route than the proposed one, chosen in the list of the trip, is the one that guides, and it stays.
 # The button of the routes cannot be pressed before the other routes are there: the third button is then the second.
+# The proposed route is only known once the list is there: VoltNav may show another one when it has compared them.
+# When VoltNav shows another route, the button is dead for a few seconds and the press is lost: pressed again then.
 routes_list() {
   local d p
-  for _ in $(seq 40); do
-    d=$(dump); python3 "$DIR/car_ui.py" button 2 <<< "$d" > /dev/null && p=$(python3 "$DIR/car_ui.py" button 1 <<< "$d") &&
-      { adb shell input tap $p; return; }
+  for _ in $(seq 20); do
+    d=$(dump); python3 "$DIR/car_ui.py" find '^Itinéraires$' <<< "$d" > /dev/null && return
+    python3 "$DIR/car_ui.py" button 2 <<< "$d" > /dev/null && p=$(python3 "$DIR/car_ui.py" button 1 <<< "$d") &&
+      { adb shell input tap $p; sleep 4; }
     sleep 1
   done
   return 1
@@ -228,9 +234,8 @@ routes_list() {
 other_route() {
   # From Villers-Bretonneux: a charge is offered to be taken off only 3 km or more before it, Amiens has one at 2 km.
   HERE=(49.8677 2.5170); "$DIR/gps.sh" set "${HERE[@]}"; sleep 5
-  local p; scenario "--ei level 62" && search && route && sleep 5 && keep_route proposed && routes_list || return 1
-  at 15 '^Itinéraires$' > /dev/null || return 1
-  sleep 2; shot 11-routes
+  local p; scenario "--ei level 62" && search && route && sleep 5 && routes_list || return 1
+  sleep 5; keep_route proposed || return 1; shot 11-routes
   p=$(dump | python3 "$DIR/car_ui.py" nth 1 ' km$') || { log "  no second route"; return 1; }
   adb shell input tap $p; at 60 "$START" > /dev/null && sleep 10 && start_guidance && keep_route chosen || return 1
   p=$(share proposed); log "  the chosen route has $p % of the proposed one"; [ "$p" -lt 95 ]
@@ -266,9 +271,10 @@ sleep 10; shot 04-guidance-at-rest
 step 04-guidance-touched touched
 touch_map; sleep 1; adb exec-out screencap -p -d "$DISPLAY_ID" > "$VOLT_OUT/04-guidance-buttons.png"
 step 05-guidance-night light night
-sleep 10; shot 05-guidance-night-at-rest
+sleep 10; step 05-guidance-night-at-rest map_is dark
 step 06-recalculation recalculate
 step 07-day light day
+sleep 10; step 07-day-at-rest map_is light
 step 07-battery-page battery_page
 step 07-battery-corrected corrected
 step 07-battery-lowered lowered

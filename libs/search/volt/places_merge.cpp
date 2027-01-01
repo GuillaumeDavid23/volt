@@ -18,6 +18,7 @@
 #include <limits>
 #include <numeric>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -62,6 +63,44 @@ size_t SharedWords(std::string const & a, std::string const & b)
   auto const tb = Tokens(FoldForSearch(b));
   return static_cast<size_t>(std::count_if(ta.begin(), ta.end(), [&](std::string const & t)
   { return t.size() >= 3 && std::find(tb.begin(), tb.end(), t) != tb.end(); }));
+}
+
+// A park is hundreds of metres wide, and its pack points are anywhere in it or next to it.
+double constexpr kSameParkM = 1000.0;
+// Named exactly the same in the same town: a badly placed point of it.
+double constexpr kSameParkInTownM = 3000.0;
+
+// The words that name a park, without its kind, its town and the articles: « Rennes Jardin du Thabor » is "thabor".
+std::vector<std::string> ParkWords(std::string const & name, std::string const & city)
+{
+  static std::set<std::string> const kKinds = {"parc",    "jardin", "jardins",   "square", "park", "garden",
+                                               "gardens", "public", "botanique", "des",    "les",  "the"};
+  auto const town = Tokens(city);
+  auto words = Tokens(name);
+  std::erase_if(words, [&](std::string const & w)
+  { return w.size() < 3 || kKinds.contains(w) || std::find(town.begin(), town.end(), w) != town.end(); });
+  std::sort(words.begin(), words.end());
+  return words;
+}
+
+// |place| is another point of the map's park |r|.
+bool IsSamePark(Result const & r, Place const & place)
+{
+  if (r.GetResultType() != Result::Type::Feature)
+    return false;
+  static uint32_t const kPark = classif().GetTypeByPath({"leisure", "park"});
+  static uint32_t const kGarden = classif().GetTypeByPath({"leisure", "garden"});
+  if (auto const type = ftype::Trunc(r.GetFeatureType(), 2); type != kPark && type != kGarden)
+    return false;
+  auto const words = ParkWords(r.GetString(), place.m_city);
+  if (words.empty() || words != ParkWords(place.m_name, place.m_city))
+    return false;
+  double const distance = ms::DistanceOnEarth(mercator::ToLatLon(r.GetFeatureCenter()), place.m_latLon);
+  if (distance <= kSameParkM)
+    return true;
+  auto const address = strings::Tokenize(r.GetAddress(), ",");
+  return distance <= kSameParkInTownM && Tokens(r.GetString()) == Tokens(place.m_name) && !place.m_city.empty() &&
+         !address.empty() && Tokens(std::string(address.front())) == Tokens(place.m_city);
 }
 }  // namespace
 
@@ -610,6 +649,8 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
       if (r.GetResultType() == Result::Type::Feature &&
           ftypes::IsLocalityChecker::Instance().GetType(r.GetFeatureType()) != ftypes::LocalityType::None)
         return false;
+      if (IsSamePark(r, sp.m_place))
+        return true;
       if (ms::DistanceOnEarth(mercator::ToLatLon(r.GetFeatureCenter()), sp.m_place.m_latLon) > kDuplicateDistanceM)
         return false;
       return NamesMatch(FoldForSearch(r.GetString()), name);

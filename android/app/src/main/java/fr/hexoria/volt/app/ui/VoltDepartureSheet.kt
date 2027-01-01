@@ -7,12 +7,16 @@ import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import android.widget.TimePicker
+import androidx.core.view.isVisible
 import app.organicmaps.R
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.chip.ChipGroup
 import fr.hexoria.volt.app.VoltDeparture
 import fr.hexoria.volt.app.VoltTripPrep
+import fr.hexoria.volt.app.smart.VoltArriveBy
+import fr.hexoria.volt.app.smart.VoltSmart
 import fr.hexoria.volt.ev.trip.PlannedDeparture
 import java.text.SimpleDateFormat
 import java.time.ZoneId
@@ -31,8 +35,27 @@ object VoltDepartureSheet {
         val ctx = chip.context
         chip.text = plannedMs?.let { ctx.getString(R.string.volt_departure_at, text(ctx, it)) }
             ?: ctx.getString(R.string.volt_departure_now)
-        chip.setOnClickListener { show(ctx) { VoltDeparture.set(it) } }
+        val by = VoltArriveBy.targetMs
+        val late = VoltArriveBy.lateMs
+        if (by != null) {
+            chip.text = if (late == null) {
+                ctx.getString(
+                    R.string.volt_arrive_by_line,
+                    text(ctx, plannedMs ?: VoltDeparture.atMs()),
+                    clockOf(ctx, by),
+                )
+            } else {
+                ctx.getString(R.string.volt_arrive_by_late, clockOf(ctx, late), clockOf(ctx, by))
+            }
+        }
+        val arriveBy: ((Long) -> Unit)? = { at: Long ->
+            VoltArriveBy.set(at)
+            VoltTripPrep.notifyChanged()
+        }.takeIf { VoltSmart.isOn(ctx) }
+        chip.setOnClickListener { show(ctx, onArriveBy = arriveBy) { VoltDeparture.set(it) } }
     }
+
+    private fun clockOf(ctx: Context, ms: Long) = VoltTripSheetView.clock(ctx, ms)
 
     /** « 18:30 » today, « demain à 08:00 », « mer. 30 déc. à 08:00 ». */
     fun text(ctx: Context, ms: Long, nowMs: Long = System.currentTimeMillis()): String {
@@ -53,11 +76,15 @@ object VoltDepartureSheet {
         }
     }
 
-    /** [onChosen] gets the departure, null for now. Returns the form shown. */
+    /**
+     * [onChosen] gets the departure, null for now; [onArriveBy] the arrival wanted, null when it cannot be asked for.
+     * Returns the form shown.
+     */
     fun show(
         context: Context,
         chosenMs: Long? = VoltDeparture.plannedMs,
         nowMs: Long = System.currentTimeMillis(),
+        onArriveBy: ((Long) -> Unit)? = null,
         onChosen: (Long?) -> Unit,
     ): View {
         val dialog = BottomSheetDialog(context)
@@ -100,24 +127,42 @@ object VoltDepartureSheet {
         val text = view.findViewById<TextView>(R.id.volt_departure_text)
         fun update() {
             ok.isEnabled = chosen() > nowMs
-            text.text = if (ok.isEnabled) note(context) else context.getString(R.string.volt_departure_past)
+            text.text = when {
+                !ok.isEnabled -> context.getString(R.string.volt_departure_past)
+                arrival(view) -> context.getString(R.string.volt_arrive_by_note)
+                else -> note(context)
+            }
         }
+        val kind = view.findViewById<MaterialButtonToggleGroup>(R.id.volt_departure_kind)
+        kind.isVisible = onArriveBy != null
+        kind.tag = object : VoltTurnedForm.Held {
+            override var value: String
+                get() = arrival(view).toString()
+                set(was) = kind.check(if (was.toBoolean()) R.id.volt_departure_by else R.id.volt_departure_leave)
+        }
+        kind.addOnButtonCheckedListener { _, _, _ -> update() }
         time.setOnTimeChangedListener { _, _, _ -> update() }
         days.setOnCheckedStateChangeListener { _, _ -> update() }
         update()
         ok.setOnClickListener {
             time.clearFocus() // a time being typed counts
             dialog.dismiss()
-            onChosen(chosen())
+            if (arrival(view)) onArriveBy?.invoke(chosen()) else onChosen(chosen())
         }
         view.findViewById<View>(R.id.volt_departure_leave_now).setOnClickListener {
             dialog.dismiss()
             onChosen(null)
         }
         dialog.show()
-        VoltTurnedForm.keep(dialog, view) { turned -> show(turned, chosenMs, onChosen = onChosen) }
+        VoltTurnedForm.keep(dialog, view) { turned ->
+            show(turned, chosenMs, onArriveBy = onArriveBy, onChosen = onChosen)
+        }
         return view
     }
+
+    /** The time asked is the arrival's. */
+    private fun arrival(form: View) =
+        form.findViewById<MaterialButtonToggleGroup>(R.id.volt_departure_kind).checkedButtonId == R.id.volt_departure_by
 
     /** What follows the time and what does not. */
     private fun note(ctx: Context): String = listOfNotNull(

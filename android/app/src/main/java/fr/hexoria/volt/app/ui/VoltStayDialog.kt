@@ -24,23 +24,32 @@ object VoltStayDialog {
      * public one to charge at before it.
      */
     fun line(ctx: Context, shown: VoltDestinationCharge.Shown): String {
-        val site = when (shown.stay.charge) {
-            OnSiteCharge.YES -> R.string.volt_stay_yes
-            OnSiteCharge.NO -> R.string.volt_stay_no
-            OnSiteCharge.UNKNOWN -> R.string.volt_stay_unknown
-            null -> R.string.volt_stay_unsaid
-        }
+        val site = site(shown)
         val leaving = shown.advice.leavingPercent?.let { ctx.getString(R.string.volt_stay_leaving, it.roundToInt()) }
-        val back = when (shown.advice.back) {
-            Return.COVERED -> R.string.volt_stay_back_covered
-            Return.NEEDS_CHARGE -> R.string.volt_stay_back_charge
-            Return.TO_CHECK -> R.string.volt_stay_back_check
-            Return.NONE -> null
-        }?.let(ctx::getString)
+        val back = back(shown, site == null)?.let(ctx::getString)
         val around = shown.stay.aroundKm?.takeIf { it > 0 }?.let { ctx.getString(R.string.volt_stay_around, it) }
         val drives = shown.stay.returnPlanned || around != null
         val nearest = if (drives) nearest(ctx, shown) else null
-        return listOfNotNull(ctx.getString(site), leaving, around, back, nearest).joinToString(" · ")
+        return listOfNotNull(site?.let(ctx::getString), leaving, around, back, nearest).joinToString(" · ")
+    }
+
+    /** What is said of the site; of a town, only that the way back is still to tell. */
+    private fun site(shown: VoltDestinationCharge.Shown): Int? = when (shown.stay.charge) {
+        OnSiteCharge.YES -> R.string.volt_stay_yes
+        OnSiteCharge.NO -> R.string.volt_stay_no
+        OnSiteCharge.UNKNOWN -> R.string.volt_stay_unknown.takeUnless { shown.town }
+        null -> if (shown.town) unsaidTown(shown) else R.string.volt_stay_unsaid
+    }
+
+    private fun unsaidTown(shown: VoltDestinationCharge.Shown): Int? =
+        R.string.volt_stay_unsaid_town.takeIf { shown.advice.back != Return.COVERED }
+
+    /** @param alone nothing is said of the site: something must remain to touch. */
+    private fun back(shown: VoltDestinationCharge.Shown, alone: Boolean): Int? = when (shown.advice.back) {
+        Return.COVERED -> R.string.volt_stay_back_covered
+        Return.NEEDS_CHARGE -> R.string.volt_stay_back_charge
+        Return.TO_CHECK -> R.string.volt_stay_back_check.takeUnless { shown.town && shown.stay.charge == null }
+        Return.NONE -> R.string.volt_stay_back_none.takeIf { alone }
     }
 
     /** Where to charge before leaving, when the way back is not covered and nothing charges the car on site. */
@@ -51,10 +60,13 @@ object VoltStayDialog {
             ctx.getString(R.string.volt_stay_nearest, name, it.km.roundToInt().coerceAtLeast(1))
         }
 
-    fun show(ctx: Context, stay: DestinationStay) {
+    /** @param town only the way back is spoken of: a town is no place to charge at. */
+    fun show(ctx: Context, stay: DestinationStay, town: Boolean = false) {
         val form = VoltForm.column(ctx)
+        val site = VoltForm.part(form)
+        site.isVisible = !town
         val charge = VoltForm.answers(
-            form,
+            site,
             ctx.getString(R.string.volt_a6_ask_charge_there_unnamed),
             listOf(
                 OnSiteCharge.YES to ctx.getString(R.string.volt_a6_yes),
@@ -78,11 +90,13 @@ object VoltStayDialog {
                 VoltDestinationCharge.set(
                     ctx,
                     DestinationStay(
-                        charge = chosen(),
+                        charge = chosen() ?: OnSiteCharge.UNKNOWN.takeIf { town },
                         kw = kw.positive(),
                         minutes = hours.positive()?.let { (it * MIN_PER_H).roundToInt() },
                         returnPlanned = back.isChecked,
-                        aroundKm = VoltForm.value(around)?.takeIf { it >= 0 }?.roundToInt(),
+                        // Said here, the way back from a town is not asked about again.
+                        aroundKm = VoltForm.value(around)?.takeIf { it >= 0 }?.roundToInt()
+                            ?: 0.takeIf { town },
                     ),
                 )
             }

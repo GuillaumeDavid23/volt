@@ -117,5 +117,9 @@ class VoltGuidanceBannerTest {
         core.`when`<Boolean> { Framework.nativeIsRouteBuilding() }.thenReturn(false)
         banner.update(VoltGuidanceSignalTest.offRoute())
         assertEquals("Hors itinéraire", text(R.id.distance))
+        core.`when`<Boolean> { Framework.nativeIsInCarPark() }.thenReturn(true)
+        banner.update(VoltGuidanceSignalTest.offRoute())
+        assertEquals("Rejoignez la route", text(R.id.distance))
+        assertEquals("Les indications reprennent dès la prochaine rue.", text(R.id.street))
     }
 }

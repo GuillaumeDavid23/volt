@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Séance Android Auto sur DHU, 23 étapes de docs/volt/CAR_TESTS.md (« Séance unique après l'audit du 28/12 »).
+"""Séance Android Auto sur DHU, 24 étapes de docs/volt/CAR_TESTS.md (« Séance unique après l'audit du 28/12 »).
 
   seance.py --apk <arm64.apk> --sha256 <empreinte>    la séance, avec le téléphone branché en USB
   seance.py --telephone emulator-5556 --apk <x86_64.apk>   répétition sans DHU, sur un émulateur : le côté téléphone seul
@@ -574,7 +574,7 @@ class Seance:
     def fiche(self):
         return [t for t, x, y in self.car.lit(f"{self.n}-fiche") if x < PANNEAU["standard"] and y > 95]
 
-    # --- les 23 étapes
+    # --- les 24 étapes
 
     def e1(self):
         self.accueil()
@@ -826,6 +826,28 @@ class Seance:
                 return "FAIL", "« Position perdue » reste après le retour de la position"
         return "PASS", f"« Position perdue » dit, puis guidage à l'écran {self.guidage_en_voiture('21-guidage'):.0f} s après"
 
+    def e24(self):
+        """Les captures du dossier de Google : fiche du trajet et guidage, chacune de jour puis de nuit."""
+        c = self.car
+        self.accueil()
+        self.tel.voiture(E208, 62)
+        self.gps("set", *AMIENS)
+        time.sleep(3)
+        self.lieu("abbeville", "Abbeville", f"{self.n}-prep")
+        try:
+            for ecran in ("trajet", "guidage"):
+                if ecran == "guidage":
+                    c.dit("day")
+                    self.demarre()
+                    self.guidage_en_voiture(f"{self.n}-depart")
+                for lumiere in ("day", "night"):
+                    c.dit(lumiere)
+                    time.sleep(12)  # la carte redessine ses rues dans l'autre palette
+                    c.capture(f"{self.n}-{ecran}-{'jour' if lumiere == 'day' else 'nuit'}")
+        finally:
+            c.dit("day")
+        return "À REGARDER", "quatre captures : carte claire de jour, sombre de nuit, textes lisibles, heure d'arrivée sur la carte de Google"
+
     def autre_itineraire(self):
         """Guidage vers Abbeville par le deuxième itinéraire de la liste ; rend ses points."""
         c = self.car
@@ -835,9 +857,12 @@ class Seance:
         time.sleep(3)
         self.lieu("abbeville", "Abbeville", f"{self.n}-prep")
         time.sleep(12)
-        propose = self.tel.trace()
-        c.tape(*ITINERAIRES)
+        for _ in range(3):  # le bouton disparaît quand VoltNav change d'itinéraire : l'appui est alors perdu
+            c.tape(*ITINERAIRES)
+            if c.montre("Itinéraires", 8, panneau=True):
+                break
         c.cherche("Itinéraires", 8, True)
+        propose = self.tel.trace()  # une fois les itinéraires comparés : VoltNav peut en montrer un autre
         lignes = [(x, y) for t, x, y in c.lit(f"{self.n}-liste") if x < PANNEAU["standard"] and re.search(r"\d+ min", t)]
         if len(lignes) < 2:
             raise Absent("un seul itinéraire dans la liste")
@@ -970,12 +995,14 @@ class Seance:
         e(21, "Position perdue puis revenue", self.e21)
         e(22, "Itinéraire choisi gardé : coupures, arrêt ajouté puis retiré", self.e22)
         e(23, "App fermée de force puis reprise", self.e23)
+        e("24-standard", "Jour et nuit (standard)", self.e24)
         e("2-standard", "Textes (standard)", self.e2)
         e("7-standard", "Alerte et arrêt (standard)", self.e7)
         for ecran in ("wide", "small"):
             e(f"ecran-{ecran}", f"Passer à l'écran {ecran}", lambda ecran=ecran: self.change_ecran(ecran))
             e(f"1-{ecran}", f"Rechercher Abbeville ({ecran})", self.e1)
             e(f"7-{ecran}", f"Alerte et arrêt ({ecran})", self.e7)
+            e(f"24-{ecran}", f"Jour et nuit ({ecran})", self.e24)
             e(f"2-{ecran}", f"Textes ({ecran})", self.e2)
 
     def geste(self, texte, fait):
@@ -1053,8 +1080,9 @@ def main():
     if not a.apk:
         raise SystemExit("--apk manque")
     disque = os.statvfs("/mnt/c")
-    if disque.f_bavail * disque.f_frsize < 40 * 2**30:
-        raise SystemExit("C: a moins de 40 Go libres")
+    libres = 40 if a.telephone else 10  # 40 Go : règle du PC pour un émulateur ; la séance n'écrit que des captures
+    if disque.f_bavail * disque.f_frsize < libres * 2**30:
+        raise SystemExit(f"C: a moins de {libres} Go libres")
     if a.telephone:
         if a.telephone != "emulator-5556":
             raise SystemExit("la répétition ne se joue que sur emulator-5556")

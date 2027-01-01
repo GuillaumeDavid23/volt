@@ -2,6 +2,7 @@ package fr.hexoria.volt.app
 
 import android.content.Context
 import app.organicmaps.R
+import fr.hexoria.volt.app.smart.VoltSmartText
 import fr.hexoria.volt.app.ui.VoltChargerHoursText
 import fr.hexoria.volt.app.ui.VoltFuelText
 import fr.hexoria.volt.app.ui.VoltMealText
@@ -48,10 +49,21 @@ object VoltQuestionText {
 
         is DriverQuestion.MealStop -> context.getString(R.string.volt_meal_ask_stop, question.pause.stop.place.name)
 
-        is DriverQuestion.ChargeThere ->
-            question.place?.let { context.getString(R.string.volt_a6_ask_charge_there, it) }
-                ?: context.getString(R.string.volt_a6_ask_charge_there_unnamed)
+        is DriverQuestion.ChargeThere -> chargeThere(context, question.place)
+
+        is DriverQuestion.WayBack -> wayBack(context, question.place)
+
+        is DriverQuestion.OtherRoute -> VoltSmartText.otherRoute(context, question.route)
     }
+
+    private fun chargeThere(context: Context, place: String?): String = place
+        ?.let { context.getString(R.string.volt_a6_ask_charge_there, it) }
+        ?: context.getString(R.string.volt_a6_ask_charge_there_unnamed)
+
+    /** « Abbeville : faut-il prévoir le retour ? » */
+    internal fun wayBack(context: Context, place: String?): String = place?.takeIf { it.isNotEmpty() }
+        ?.let { context.getString(R.string.volt_ask_way_back, it) }
+        ?: context.getString(R.string.volt_ask_way_back_unnamed)
 
     /** What helps to answer, or null. */
     @JvmStatic
@@ -72,6 +84,8 @@ object VoltQuestionText {
             )
 
         is DriverQuestion.MealStop -> VoltMealText.pause(context, question.pause)
+
+        is DriverQuestion.OtherRoute -> VoltSmartText.otherRouteDetail(context, question.route)
 
         else -> null
     }
@@ -105,7 +119,8 @@ object VoltQuestionText {
     fun button(context: Context, question: DriverQuestion, choice: DriverChoice): String = context.getString(
         when (choice) {
             DriverChoice.ADD_STOP, DriverChoice.REMOVE_STOP, DriverChoice.REPLACE_STOP, DriverChoice.KEEP_STOP,
-            -> stop(choice)
+            DriverChoice.CHANGE_ROUTE, DriverChoice.KEEP_ROUTE,
+            -> stopOrRoute(choice)
 
             DriverChoice.GO_ON -> R.string.volt_a6_go_on
 
@@ -134,10 +149,11 @@ object VoltQuestionText {
         },
     )
 
-    private fun stop(choice: DriverChoice): Int = when (choice) {
+    private fun stopOrRoute(choice: DriverChoice): Int = when (choice) {
         DriverChoice.REMOVE_STOP -> R.string.volt_replan_remove
         DriverChoice.REPLACE_STOP -> R.string.volt_trip_stop_replace
-        DriverChoice.KEEP_STOP -> R.string.volt_spare_keep
+        DriverChoice.CHANGE_ROUTE -> R.string.volt_route_change
+        DriverChoice.KEEP_STOP, DriverChoice.KEEP_ROUTE -> R.string.volt_spare_keep
         else -> R.string.volt_a6_add_stop
     }
 

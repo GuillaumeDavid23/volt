@@ -31,6 +31,7 @@ set(SRC
   turn_test.cpp
   volt_guidance_replay.cpp
   volt_junction_scenarios.cpp
+  volt_car_parks.cpp
   volt_missed_exits.cpp
 )
 

@@ -4,6 +4,7 @@
 #include "routing/road_graph.hpp"
 #include "routing/router_delegate.hpp"
 #include "routing/routing_callbacks.hpp"
+#include "routing/volt_car_park.hpp"
 
 #include "kml/type_utils.hpp"
 
@@ -84,6 +85,14 @@ public:
 
   virtual bool FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
                                            EdgeProj & proj) = 0;
+
+  /// VoltNav: the roads within |radiusM| of |point|, by kind. |direction| is the one of travel, zero when unknown.
+  /// \returns false when it cannot be told.
+  virtual bool FindVoltRoadsAround(m2::PointD const & /* point */, m2::PointD const & /* direction */,
+                                   double /* radiusM */, volt::RoadsAround & /* roads */)
+  {
+    return false;
+  }
 
   /// Make the saved state of variant |idx| (index in the last RoutesResult) the active one. Called when the user
   /// picks an alternative variant so subsequent adjustments and full rebuilds (off-route rebuilds)

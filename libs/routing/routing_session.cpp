@@ -147,6 +147,9 @@ void RoutingSession::RebuildRoute(m2::PointD const & startPoint, ReadyCallback c
   SetState(routeRebuildingState);
 
   ++m_routingRebuildCount;
+  // VoltNav: the way out of a car park changes without a word, the driver did nothing wrong.
+  if (m_isFollowing && m_voltCarPark.IsInside())
+    m_routingRebuildAnnounceCount = m_routingRebuildCount;
   auto const & direction =
       m_routingSettings.m_useDirectionForRouteBuilding ? m_positionAccumulator.GetDirection() : m2::PointD::Zero();
 
@@ -231,6 +234,28 @@ void RoutingSession::RebuildThrough(Checkpoints const & checkpoints, ReadyCallba
   }, [onReady](RouterResultCode code) { onReady(nullptr, code); }, m_progressCallback, RouterDelegate::kNoTimeout);
 }
 
+bool RoutingSession::FollowTripVariant(size_t idx, Checkpoints const & checkpoints, ReadyCallback const & readyCallback)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  if (!m_isFollowing || IsTrackRoute() || !m_tripVariants || idx >= m_tripVariants->m_routes.size())
+    return false;
+  auto const tripId = m_tripVariants->m_routesId;
+  auto const former = m_tripVariants->m_activeIdx;
+  if (idx == former || !m_router->SelectTripVariant(tripId, idx))
+    return false;
+  m_tripVariants->m_activeIdx = idx;
+  RebuildThrough(checkpoints, [this, tripId, former, readyCallback](RoutesResult const & result, RouterResultCode code)
+  {
+    if (code != RouterResultCode::NoError && m_tripVariants && m_tripVariants->m_routesId == tripId &&
+        m_router->SelectTripVariant(tripId, former))
+    {
+      m_tripVariants->m_activeIdx = former;
+    }
+    readyCallback(result, code);
+  });
+  return true;
+}
+
 m2::PointD RoutingSession::GetEndPoint() const
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
@@ -245,6 +270,9 @@ void RoutingSession::RemoveRoute()
   m_moveAwayCounter = 0;
   m_voltDeparture.Reset();
   m_voltUnseen.reset();
+  m_voltCarPark.OnNewRoute();
+  m_voltAwayInCarPark = false;
+  m_voltBesideInCarPark = false;
   m_turnNotificationsMgr.Reset();
 
   m_route.reset();
@@ -358,6 +386,7 @@ void RoutingSession::Reset(bool keepTrip)
     m_tripVariants.reset();
   m_voltArrival.Reset();
   m_voltArrivalProbable = false;
+  m_voltCarPark.Reset();
   SetState(SessionState::NoValidRoute);
   if (keepTrip)
     m_router->RetireRoute(m_isFollowing);
@@ -454,6 +483,7 @@ SessionState RoutingSession::OnLocationPositionChanged(GpsInfo const & info)
     return m_state;
   }
 
+  UpdateVoltCarPark(info, matched);
   if (HasVoltLeftRoute(info))
   {
     // Asked once: a calculation under way will bring the new route.
@@ -517,7 +547,7 @@ SessionState RoutingSession::OnLocationPositionChanged(GpsInfo const & info)
 
     m_lastDistance = dist;
 
-    if (m_moveAwayCounter > kOnRouteMissedCount)
+    if (m_moveAwayCounter > kOnRouteMissedCount && m_voltCarPark.MayRebuild(info.m_timestamp, dist))
     {
       if (m_reachedFollowedTrack)
       {
@@ -620,7 +650,8 @@ void RoutingSession::GetRouteFollowingInfo(FollowingInfo & info) const
     return;
   }
 
-  bool const offTrack = IsOffTrack();
+  // VoltNav: as off a track, the next turn means nothing from the far side of a car park.
+  bool const offTrack = IsOffTrack() || IsVoltInCarPark();
   // Clear guidance from the frozen iterator while retaining off-track metrics.
   if (offTrack)
     info = FollowingInfo();
@@ -809,6 +840,13 @@ bool RoutingSession::HasVoltLeftRoute(location::GpsInfo const & info)
     return false;
   }
 
+  // Aisles run side by side.
+  if (m_voltCarPark.IsInside())
+  {
+    m_voltDeparture.Reset();
+    return false;
+  }
+
   auto const position = mercator::FromLatLon(info.m_latitude, info.m_longitude);
   volt::DepartureFix fix;
   fix.m_accuracyM = info.m_horizontalAccuracy;
@@ -847,6 +885,41 @@ bool RoutingSession::HasVoltLeftRoute(location::GpsInfo const & info)
   if (left && !hadLeft)
     LOG(LINFO, ("VoltNav: on another road,", fix.m_fromRouteM, "m from the route"));
   return left;
+}
+
+void RoutingSession::UpdateVoltCarPark(location::GpsInfo const & info, bool matched)
+{
+  m_voltAwayInCarPark = false;
+  m_voltBesideInCarPark = false;
+  if (IsTrackRoute() || !m_isFollowing)
+    return;
+
+  volt::CarParkFix fix;
+  fix.m_accuracyM = info.m_horizontalAccuracy;
+  fix.m_speedMpS = info.HasSpeed() ? info.m_speed : -1.0;
+  fix.m_timestampSec = info.m_timestamp;
+  auto const position = mercator::FromLatLon(info.m_latitude, info.m_longitude);
+  bool const besideRoute =
+      !matched || mercator::DistanceOnEarth(m_route->GetCurrentIter().m_pt, position) > volt::kCarParkBesideRouteM;
+
+  // On its route, the car needs no other one: nothing to read.
+  volt::RoadsAround roads;
+  bool read = false;
+  if ((besideRoute || m_voltCarPark.IsInside()) && volt::CarParkDetector::IsWorthChecking(fix))
+  {
+    double const bearing = math::DegToRad(info.m_bearing);
+    auto const direction = info.HasBearing() ? m2::PointD(std::sin(bearing), std::cos(bearing)) : m2::PointD::Zero();
+    read = m_router->FindVoltRoadsAround(position, direction, m_routingSettings.m_matchingThresholdM, roads);
+  }
+  m_voltCarPark.OnFix(fix, read ? &roads : nullptr);
+  m_voltAwayInCarPark = !matched && m_voltCarPark.IsInside();
+  m_voltBesideInCarPark = besideRoute && m_voltCarPark.IsInside();
+}
+
+bool RoutingSession::IsVoltInCarPark() const
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  return m_isFollowing && m_voltAwayInCarPark && m_state != SessionState::RouteFinished;
 }
 
 bool RoutingSession::IsVoltArrivalProbable() const
@@ -947,7 +1020,7 @@ void RoutingSession::GenerateNotifications(std::vector<std::string> & notificati
   }
 
   // Off-track metrics remain available, but turn guidance waits for a rejoin.
-  if (!m_routingSettings.m_soundDirection || !IsRouteValid() || !IsNavigable() || IsOffTrack())
+  if (!m_routingSettings.m_soundDirection || !IsRouteValid() || !IsNavigable() || IsOffTrack() || IsVoltInCarPark())
     return;
 
   // Generate turns notifications.
@@ -1141,6 +1214,9 @@ bool RoutingSession::MatchLocationToRoute(location::GpsInfo & location, location
     return true;
 
   ASSERT(m_route, ());
+  // VoltNav: drawn where it is, not on the street beside the car park.
+  if (m_voltBesideInCarPark)
+    return false;
 
   bool const matchedToRoute = m_route->MatchLocationToRoute(location, routeMatchingInfo);
   if (matchedToRoute)

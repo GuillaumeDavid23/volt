@@ -3,11 +3,11 @@
 <resources>
   <string name="volt_assist_category">Speed assistant</string>
   <string name="volt_assist_intro">Follows the law of the country you drive in. In France, only danger zones are announced, never where a speed camera is. In countries whose rules have not been checked yet, nothing is announced. Speed cameras come from the offline map (OpenStreetMap) and may be missing or out of date.</string>
-  <string name="volt_assist_zones">Danger zones (France)</string>
-  <string name="volt_assist_zones_summary">Banner while driving through a zone</string>
-  <string name="volt_assist_zone_voice">Announce danger zones</string>
-  <string name="volt_assist_overspeed_voice">Speak when above the limit</string>
-  <string name="volt_assist_overspeed_voice_summary">The speed sign already turns red; this adds a voice warning</string>
+  <string name="volt_assist_zones">Danger zones</string>
+  <string name="volt_assist_zones_summary">In France only. Some may be missing.</string>
+  <string name="volt_assist_zone_voice">Say danger zones aloud</string>
+  <string name="volt_assist_overspeed_voice">I drive too fast</string>
+  <string name="volt_assist_overspeed_voice_summary">The voice tells you, and the sign turns red</string>
   <string name="volt_assist_tolerance">Margin above the limit</string>
   <string name="volt_assist_banner">Danger zone · %1$s left</string>
   <string name="volt_assist_spoken_zone">Danger zone for %1$s</string>

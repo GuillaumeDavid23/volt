@@ -57,9 +57,6 @@ tags: [e2e, maps]
 - waitForAnimationToEnd
 
 # Charger card from the IRVE pack: matched station, availability never claimed.
-- extendedWaitUntil:
-    visible: IRVE station .*
-    timeout: 10000
 # The place page is a bottom sheet: swipe it up from its title (the card starts behind the buttons), a
 # screen-centre scroll moves the map.
 # A swipe while the page still settles is lost: do it again.

@@ -1,4 +1,4 @@
-# Garage: add a vehicle from the catalogue (Settings > My garage > My vehicles). Emulator in English.
+# Garage: add a vehicle from the catalogue (Settings > My car > My vehicles). Emulator in English.
 # No clearState: e2e.sh copies the maps into the app data.
 appId: fr.hexoria.volt.debug
 name: Garage and vehicle catalogue
@@ -9,7 +9,7 @@ tags: [e2e, alpha3]
 - tapOn:
     id: menu_button
 - tapOn: Settings
-- tapOn: ^My garage$
+- tapOn: ^My car$
 - tapOn: My vehicles
 # Below the fold under the active vehicle.
 - scrollUntilVisible:

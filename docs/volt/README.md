@@ -14,6 +14,11 @@ Premier état du projet, gardé pour l'historique : prototype. Batterie lue en O
 
 ## Documents
 
+- **[FAIT_ET_RESTE_A_FAIRE.md](FAIT_ET_RESTE_A_FAIRE.md) : la liste simple de la 6.3, à lire en premier**
+- [CAHIER_DES_CHARGES_6.3.md](CAHIER_DES_CHARGES_6.3.md) : planification intelligente, demandes et état ; [PLANIFICATEUR_INTELLIGENT.md](PLANIFICATEUR_INTELLIGENT.md) : règles et architecture ; [BENCHMARK_PLANIFICATEUR.md](BENCHMARK_PLANIFICATEUR.md) : mesures ; [VALIDATION_6.3.md](VALIDATION_6.3.md) : preuves et essais à faire
+- [SETTINGS.md](SETTINGS.md) : arbre des réglages et règles pour en ajouter un
+- [AGENDA.md](AGENDA.md) : rendez-vous de l'agenda du téléphone proposés comme destinations
+- [MOTORWAY_AREAS.md](MOTORWAY_AREAS.md) : aires d'autoroute annoncées pendant un long trajet
 - [CAHIER_DES_CHARGES_6.2.md](CAHIER_DES_CHARGES_6.2.md) : demandes, preuves, défauts ouverts et limites de la 6.2, **à lire en premier**
 - [CAHIER_DES_CHARGES_6.1.md](CAHIER_DES_CHARGES_6.1.md) : liste unique des demandes Alpha 6 et 6.1 et des audits, avec l'état et la preuve de chaque point ; [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md) : vue par chantier, défauts restants, reports ; [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md) : essai regroupé sur téléphone et en voiture
 - [METHODE.md](METHODE.md) : modifier VoltNav sans rouvrir les acquis (impacts, tests, interrupteurs, version de référence)

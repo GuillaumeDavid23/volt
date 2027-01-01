@@ -1,6 +1,6 @@
 # Google Play, « Sécurité des données » : réponses et preuves
 
-État au 28/12/2026, pour la version Google Play 30519988 (`89521fcb`). À mettre à jour en même temps que `tools/volt/data_safety/answers.json` (§9).
+État au 01/01/2027. Relu pour la 6.3 (`8037c2950`, 30526461) : l’agenda est lu sur le téléphone et jamais envoyé ; la recherche en ligne reste fermée sur le serveur. État d’ensemble avant examen : [EXAMEN_GOOGLE.md](EXAMEN_GOOGLE.md). À mettre à jour en même temps que `tools/volt/data_safety/answers.json` (§9).
 
 **À retenir**
 
@@ -69,9 +69,10 @@ Une position arrondie à 0,01° reste « précise » pour Google : la surface es
 
 | Sujet | Raison |
 |---|---|
-| Historique de recherche | Reste sur le téléphone. Le complément de recherche en ligne (`VoltOnlineSearch.kt`) est éteint et **n'a aucune adresse** hors version de développement : rien ne peut partir. À l'ouverture : déclarer « Historique des recherches dans l'application », collecté et partagé, pour le fonctionnement de l'application. La position envoyée sera arrondie à 0,05° (environ 20 km²), donc approximative, ligne déjà déclarée |
+| Historique de recherche | Reste sur le téléphone. Le complément de recherche en ligne (`VoltOnlineSearch.kt`) a une adresse depuis la 6.2, mais **le serveur ne l'ouvre pas** (404 constaté le 01/01/2027) et l'application ne propose de l'activer que s'il répond : aucune recherche ne part. À l'ouverture : déclarer « Historique des recherches dans l'application », collecté et partagé, pour le fonctionnement de l'application. La position envoyée sera arrondie à 0,05° (environ 20 km²), donc approximative, ligne déjà déclarée |
 | Voix, audio | La dictée est faite par l'application vocale du téléphone, qui rend un texte. Aucune permission de micro dans les versions Google Play (`RECORD_AUDIO` est réservée à `debug` et refusée ailleurs, PR 79) |
 | Favoris, Domicile, Travail, historiques, garage | Restent sur le téléphone. La sauvegarde Android copie les favoris dans le compte Google de la personne, sans passer par Hexoria. Elle ne copie plus `settings.ini` depuis la 6.1 : le moteur y écrit les dernières recherches, adresses comprises, et la dernière zone affichée |
+| Agenda | Rendez-vous lus sur le téléphone seulement, après autorisation ([AGENDA.md](AGENDA.md)). Ni enregistrés, ni envoyés. Une adresse que le conducteur ouvre dans la recherche suit la ligne « Historique de recherche » |
 | Adaptateur OBD2 | Bluetooth local. Rien ne part sans le niveau « Énergie » ; ni VIN ni adresse Bluetooth |
 | Partage d'un lieu, d'un rapport, d'une trace | Geste de l'utilisateur vers l'application de son choix : cas exclu par Google |
 | Adresse IP | Reçue par tout serveur contacté. Ni exploitée ni reliée à une personne par VoltNav |
@@ -96,7 +97,7 @@ Un utilisateur standard ne crée aucun compte et garde toute l'application.
 | Page `https://volt.hexoria.fr/suppression-donnees` | **En ligne**, relue le 28/12 : télémétrie, programme et compte |
 | Adresse qui reçoit les demandes : **contact@hexoria.fr** | En service |
 
-La réponse est donc **Oui**, avec cette page pour les deux liens (compte et données). **Prouvé sur le serveur en service** : un testeur fictif y a tout effacé le 23/12, sans rien laisser sur le disque (`switch.sh check`, 24 contrôles réussis, version `dab0588d`). **Reste à prouver** : le même contrôle sur la version du 27/12, et la suppression demandée depuis l'application jusqu'à ce serveur. À faire avec un profil d'essai avant d'envoyer cette déclaration à Google. La réponse « supprimées automatiquement sous 90 jours » serait fausse : les signalements sont gardés 12 mois.
+La réponse est donc **Oui**, avec cette page pour les deux liens (compte et données). **Prouvé sur le serveur en service** : un testeur fictif y a tout effacé, sans rien laisser sur le disque (`switch.sh check`, 24 contrôles réussis le 23/12 sur `dab0588d`, puis le 28/12 sur `1e8c7c1d`, la version en service). **Reste à prouver** : la suppression demandée depuis l'application jusqu'à ce serveur. À faire avec un profil d'essai avant d'envoyer cette déclaration à Google. La réponse « supprimées automatiquement sous 90 jours » serait fausse : les signalements sont gardés 12 mois.
 
 ## 6. Conservation : prévu et vérifié
 

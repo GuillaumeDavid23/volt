@@ -6,6 +6,7 @@ import fr.hexoria.volt.ev.charge.ChargeSwap
 import fr.hexoria.volt.ev.charge.SpareCharge
 import fr.hexoria.volt.ev.refuel.FuelNeed
 import fr.hexoria.volt.ev.refuel.FuelProposal
+import fr.hexoria.volt.ev.smart.LiveRoute
 import fr.hexoria.volt.ev.trip.MealPause
 
 /**
@@ -117,6 +118,20 @@ sealed interface DriverQuestion {
         override val rank = 3
         override val choices = listOf(DriverChoice.YES, DriverChoice.NO, DriverChoice.DO_NOT_KNOW)
     }
+
+    /** « Changer | Garder »: another route of the trip became better on the way. The trip goes well either way. */
+    data class OtherRoute(val route: LiveRoute) : DriverQuestion {
+        override val id = "other-route"
+        override val rank = 4
+        override val choices = listOf(DriverChoice.CHANGE_ROUTE, DriverChoice.KEEP_ROUTE)
+    }
+
+    /** « Faut-il prévoir le retour ? », asked for a town, where « sur place » is nowhere in particular. */
+    data class WayBack(val place: String?) : DriverQuestion {
+        override val id = "way-back"
+        override val rank = 3
+        override val choices = listOf(DriverChoice.YES, DriverChoice.NO)
+    }
 }
 
 /**
@@ -130,6 +145,8 @@ enum class DriverChoice(val answer: DriverAnswer?, val whileDriving: Boolean) {
     REMOVE_STOP(DriverAnswer.Yes, true),
     REPLACE_STOP(DriverAnswer.Yes, true),
     KEEP_STOP(DriverAnswer.No, true),
+    CHANGE_ROUTE(DriverAnswer.Yes, true),
+    KEEP_ROUTE(DriverAnswer.No, true),
     YES(DriverAnswer.Yes, true),
     NO(DriverAnswer.No, true),
     ANOTHER(DriverAnswer.Another, true),
@@ -176,6 +193,8 @@ enum class DriverNotice {
     RETURN_TO_CHECK,
     CHARGER_OUT,
     ROUTE_TO_CHECK,
+    CHANGING_ROUTE,
+    ROUTE_NOT_CHANGED,
 }
 
 /**

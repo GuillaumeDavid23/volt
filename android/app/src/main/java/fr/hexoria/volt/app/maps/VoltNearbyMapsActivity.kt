@@ -417,18 +417,25 @@ class VoltNearbyMapsFragment : Fragment() {
         when {
             found.isEmpty() -> getString(R.string.volt_nearby_none, radius.km)
 
-            offered.isEmpty() && found.any { it.state == RegionState.IN_QUEUE } -> getString(
-                R.string.volt_nearby_coming,
+            offered.isEmpty() && found.any { it.state == RegionState.IN_QUEUE } -> resources.getQuantityString(
+                R.plurals.volt_nearby_coming,
+                found.size,
                 found.size,
                 radius.km,
                 found.count { it.state == RegionState.IN_QUEUE },
             )
 
-            offered.isEmpty() -> getString(R.string.volt_nearby_all_present, found.size, radius.km)
+            offered.isEmpty() -> resources.getQuantityString(
+                R.plurals.volt_nearby_all_present,
+                found.size,
+                found.size,
+                radius.km,
+            )
 
             // Maps to update are on the phone too (campaign of 22/12: 37 maps to update showed "0 already").
-            else -> getString(
-                R.string.volt_nearby_found,
+            else -> resources.getQuantityString(
+                R.plurals.volt_nearby_found,
+                found.size,
                 found.size,
                 radius.km,
                 found.count { it.state == RegionState.INSTALLED || it.state == RegionState.OUTDATED },

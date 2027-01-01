@@ -13,6 +13,8 @@
 
 #include "platform/country_file.hpp"
 
+#include "base/scope_guard.hpp"
+
 #include <algorithm>
 #include <optional>
 #include <set>
@@ -483,6 +485,20 @@ UNIT_TEST(VoltFacts_AnAdjustedRouteKeepsThem)
   TEST(adjusted.GetVoltArrival().m_closedNow, ());
   TEST_EQUAL(adjusted.GetVoltArrival().m_shiftM, 180.0, ());
   TEST_EQUAL(adjusted.GetVoltAvoidedClosures(), std::vector<std::string>{"e1"}, ());
+}
+
+UNIT_TEST(VoltRouteChoice_LongTripsLookForTheTollFreeRouteWhenAsked)
+{
+  using enum volt::AlternativesBudget;
+  SCOPE_GUARD(restore, [] { volt::SetLongTripAlternatives(false); });
+  TEST_EQUAL(volt::GetAlternativesBudget(200'000, true), All, ());
+  TEST_EQUAL(volt::GetAlternativesBudget(390'000, true), None, ("as in Organic Maps by default"));
+  volt::SetLongTripAlternatives(true);
+  TEST_EQUAL(volt::GetAlternativesBudget(200'000, false), All, ());
+  TEST_EQUAL(volt::GetAlternativesBudget(390'000, true), TollFreeOnly, ());
+  TEST_EQUAL(volt::GetAlternativesBudget(390'000, false), None, ("no toll to save"));
+  TEST_EQUAL(volt::GetAlternativesBudget(660'000, true), TollFreeOnly, ("Paris to Marseille"));
+  TEST_EQUAL(volt::GetAlternativesBudget(850'000, true), None, ("too long for a phone"));
 }
 
 UNIT_TEST(Volt_Destination_SemicolonsBecomeCommas)

@@ -404,6 +404,9 @@ public class Framework
   // Volt: departure chosen for the next routes, in seconds since the epoch; 0 for now. Conditional closures follow it.
   public static native void nativeSetVoltDeparture(long epochS);
 
+  /** Volt: long trips with tolls also look for their toll-free route, in the background. Off by default. */
+  public static native void nativeSetVoltLongTripAlternatives(boolean enabled);
+
   // Volt: ids of the reported closures the current route was built to avoid, null without a route.
   @Nullable
   public static native String[] nativeGetVoltAvoidedClosures();
@@ -441,6 +444,15 @@ public class Framework
   public static native boolean nativeSelectRouteVariant(int ordinal);
 
   /**
+   * VoltNav: while following, takes the ordinal-th variant of the trip from the car. The present route goes on until
+   * the new one is ready, and stays when there is none.
+   */
+  public static native boolean nativeFollowVoltVariant(int ordinal);
+
+  // Volt: what the balloon of each variant of the route on screen says, "" for the travel time.
+  public static native void nativeSetVoltRouteLabels(@NonNull String[] labels);
+
+  /**
    * VoltNav: which of the routes proposed the current one is: [1 toll-free, 2 shorter roads, added], followed by the
    * latitude and longitude the trip started from when it is the second toll-free one. Null without a car route.
    */
@@ -455,6 +467,14 @@ public class Framework
   public static native String[] nativeGetTollBoothsAlong(@NonNull double[] latLon);
 
   /**
+   * Volt: rest and service areas near a polyline given as flat [lat, lon, ...], in order, one line each as
+   * volt::ToLine writes them (read by fr.hexoria.volt.ev.nav.MotorwayAreas). Those of the other carriageway are among
+   * them. Not on the main thread.
+   */
+  @NonNull
+  public static native String[] nativeVoltMotorwayAreasAlong(@NonNull double[] latLon);
+
+  /**
    * Volt: flat [distM, lat, lon, motorway (0/1), limitKmh (NaN when unknown)] per speed camera on the route, or null
    * without a route. Only for building danger zones that hide camera positions.
    */
@@ -466,6 +486,9 @@ public class Framework
 
   /** Volt (FB-029): stopped at or parked near the destination, arrival not confirmed (guidance goes on). */
   public static native boolean nativeIsArrivalProbable();
+
+  /** Volt: beside the route in a car park: the route is kept, without instructions until the next street. */
+  public static native boolean nativeIsInCarPark();
 
   /**
    * The elevation profile of the current route. A track preview charts the whole followed track instead, so its

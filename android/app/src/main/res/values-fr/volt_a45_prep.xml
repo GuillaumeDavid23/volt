@@ -65,6 +65,7 @@
   <string name="volt_quick_meal">Une pause repas en route ?</string>
   <string name="volt_quick_meal_hint">Choisissez ce qui vous va. VoltNav cherche où manger sur la route, près d\'une borne si vous rechargez.</string>
   <string name="volt_quick_arrival_hint">VoltNav en tient compte pour la recharge en route et pour le retour.</string>
+  <string name="volt_quick_way_back_hint">La batterie serait trop basse à l’arrivée pour rentrer sans recharger. VoltNav peut prévoir plus de charge en route.</string>
   <string name="volt_quick_after">Que ferez-vous de la voiture sur place ?</string>
   <string name="volt_quick_after_hint">VoltNav garde assez de batterie pour la suite. Pour rouler sur place, il compte 40 km par défaut, à changer dans « Détails ».</string>
   <string name="volt_quick_after_drives">Rouler sur place, puis rentrer</string>

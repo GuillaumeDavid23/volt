@@ -7,6 +7,7 @@ import android.util.Log
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.util.Config
+import fr.hexoria.volt.app.smart.VoltSmart
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.cost.RouteVariant
@@ -71,7 +72,7 @@ object VoltEconomyRoute {
         val economic = isOn() && selected?.powertrain?.burnsFuel == true
         val electric = selected?.powertrain?.let { it.hasBattery && !it.burnsFuel } == true
         val waits = !economic && electric
-        if (waits || VoltPreferredRoute.isDrivers()) return
+        if (VoltSmart.isOn(context) || waits || VoltPreferredRoute.isDrivers()) return
         val roads = VoltRouteAvoids.routingKey()
         val key = Framework.nativeGetRoutePoints().joinToString { "${it.mLat} ${it.mLon}" } + selected?.id + roads
         if (key == chosenFor) return

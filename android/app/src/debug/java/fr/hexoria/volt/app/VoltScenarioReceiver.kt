@@ -16,9 +16,16 @@ import app.organicmaps.sdk.routing.RoutingInfo
 import app.organicmaps.sdk.util.Distance
 import fr.hexoria.volt.app.search.VoltOnlineConsent
 import fr.hexoria.volt.app.search.VoltOnlineSearch
+import fr.hexoria.volt.app.traffic.TrafficCenter
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.garage.Garage
 import fr.hexoria.volt.ev.garage.VehicleCatalog
+import fr.hexoria.volt.ev.traffic.EventDirection
+import fr.hexoria.volt.ev.traffic.GeoPoint
+import fr.hexoria.volt.ev.traffic.SpeedObservation
+import fr.hexoria.volt.ev.traffic.TrafficLocation
+import fr.hexoria.volt.ev.traffic.TrafficSnapshot
+import fr.hexoria.volt.ev.traffic.TrafficSource
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
@@ -42,6 +49,9 @@ import org.json.JSONObject
  * `--es online <url>` switches the online search on towards this service (tools/volt-e2e/online_mock.py), as if the
  * question was answered « Activer » and the service had answered its health check; `--es online off` puts it back off.
  *
+ * `--ei jam 2` makes up a station that measures 2 km/h on a kilometre half way of the route followed, with the measured
+ * traffic switched on: the other routes of the trip are then worth proposing (tools/volt-e2e/scenarios/reroute.sh).
+ *
  * `adb shell am broadcast -n <app id>/fr.hexoria.volt.app.VoltScenarioReceiver --ei delay 8000 [--ez all true]`;
  * with [EXTRA_ALL] no charger can be reached, and the repair ends without a plan.
  */
@@ -52,6 +62,7 @@ class VoltScenarioReceiver : BroadcastReceiver() {
             ASK_ROUTE -> return setResultData(writeRoute(context).toString())
         }
         intent.getStringExtra(EXTRA_ONLINE)?.let { return setResultData(online(context, it)) }
+        if (intent.hasExtra(EXTRA_JAM)) return setResultData(jam(context, intent.getIntExtra(EXTRA_JAM, 0)))
         intent.getStringExtra(EXTRA_AT)?.let { at ->
             return setResultData(moveTo(context, at, intent.getFloatExtra(EXTRA_KNOTS, 0f)))
         }
@@ -89,6 +100,19 @@ class VoltScenarioReceiver : BroadcastReceiver() {
         if (place == null || !position.put(place)) return "refused"
         Companion.position = position
         return "simulated"
+    }
+
+    /** Where the made-up jam is, « refused » without a route to put it on. */
+    private fun jam(context: Context, kmh: Int): String {
+        val site = Framework.nativeGetRouteEnergyProfile()?.let(::jamOn) ?: return "refused"
+        PreferenceManager.getDefaultSharedPreferences(context).edit {
+            putBoolean(TrafficCenter.KEY_ENABLED, true)
+            putBoolean(TrafficCenter.KEY_MEASURED, true)
+        }
+        val source = TrafficSource(TAG, TAG, TAG)
+        val measure = SpeedObservation(TAG, kmh.toDouble(), null, System.currentTimeMillis(), site.points[0], source)
+        TrafficCenter.keepSpeeds(TrafficSnapshot(source, null, null, speeds = listOf(measure)), mapOf(TAG to site))
+        return site.points.joinToString(" ") { "${it.lat},${it.lon}" }
     }
 
     /** The powertrain now driven, « none » without a vehicle. */
@@ -180,6 +204,7 @@ class VoltScenarioReceiver : BroadcastReceiver() {
         const val EXTRA_CAR = "car"
         const val EXTRA_LEVEL = "level"
         const val NO_CAR = "none"
+        const val EXTRA_JAM = "jam"
         const val EXTRA_AT = "at"
         const val AT_OFF = "off"
         const val AT_NONE = "none"
@@ -201,6 +226,19 @@ class VoltScenarioReceiver : BroadcastReceiver() {
             val entry = catalog.entries.firstOrNull { it.id == id } ?: return garage.copy(selectedId = null)
             return garage.put(VehicleCatalog.toVehicle(entry, id)).select(id)
         }
+
+        /** About a kilometre from the middle of the way, in time, of an energy profile. */
+        fun jamOn(profile: DoubleArray): TrafficLocation? {
+            val points = profile.toList().chunked(PROFILE_FIELDS)
+            val from = points.firstOrNull { it[TIME] >= points.last()[TIME] / 2 } ?: return null
+            val to = points.firstOrNull { it[DIST] >= from[DIST] + JAM_M } ?: return null
+            return TrafficLocation(listOf(from, to).map { GeoPoint(it[0], it[1]) }, null, EventDirection.ALONG)
+        }
+
+        private const val PROFILE_FIELDS = 5
+        private const val DIST = 2
+        private const val TIME = 3
+        private const val JAM_M = 1000
 
         fun describe(info: RoutingInfo, json: JSONObject): JSONObject = json
             .put("left_m", metres(info.distToTarget))

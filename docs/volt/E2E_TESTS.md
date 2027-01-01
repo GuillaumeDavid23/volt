@@ -157,7 +157,7 @@ Pendant un guidage Amiens → Abbeville : tracé affiché et voiture suivie (`gu
 ### Une partie, ou un scénario
 
 - `campaign.sh` : toute la campagne sur l'émulateur du PC, APK construite et émulateur gardés d'une fois à l'autre. `campaign.sh route.yaml` : un seul scénario sur l'app déjà installée.
-- `e2e.sh APK --part flows-1/2|flows-2/2|routing|interruptions|voice` : une part, comme dans la CI. `--keep` garde l'app et ses données.
+- `e2e.sh APK --part flows-1/2|flows-2/2|routing|scenarios-1/2|scenarios-2/2|interruptions|voice` : une part, comme dans la CI. `--keep` garde l'app et ses données.
 
 ## CI GitHub Actions
 

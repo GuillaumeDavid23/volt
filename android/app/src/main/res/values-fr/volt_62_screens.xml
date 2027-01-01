@@ -9,7 +9,7 @@
   <string name="volt_set_lock_screen">Guidage sur l’écran verrouillé</string>
   <string name="volt_set_lock_screen_note">Suivez le trajet sans déverrouiller le téléphone</string>
   <string name="volt_set_storage_note">Mémoire du téléphone ou carte SD</string>
-  <string name="volt_set_light_dark">Mode clair ou sombre</string>
+  <string name="volt_set_light_dark">Jour ou nuit</string>
   <string name="volt_set_latin">Noms étrangers en alphabet latin</string>
   <string name="volt_set_place_names">Noms de vos lieux sur la carte</string>
   <string name="volt_set_place_names_note">Avec beaucoup de lieux, la carte peut ralentir</string>

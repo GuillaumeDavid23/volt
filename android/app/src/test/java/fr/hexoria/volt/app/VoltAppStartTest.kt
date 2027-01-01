@@ -3,10 +3,12 @@ package fr.hexoria.volt.app
 import android.content.ComponentCallbacks2
 import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.location.LocationHelper
+import fr.hexoria.volt.app.smart.VoltSmart
 import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.ev.testers.TesterClient
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
@@ -34,6 +36,11 @@ class VoltAppStartTest {
         }
 
         override fun getLocationHelper(): LocationHelper = location
+    }
+
+    @Before
+    fun setUp() {
+        VoltSmart.tellEngine = {}
     }
 
     @Test

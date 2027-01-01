@@ -9,7 +9,8 @@ class GuidanceSignalTest {
         instruction: Boolean = true,
         building: Boolean = false,
         track: Boolean = false,
-    ) = GuidanceSignal.of(lost, instruction, building, track)
+        carPark: Boolean = false,
+    ) = GuidanceSignal.of(lost, instruction, building, track, carPark)
 
     @Test
     fun anInstructionIsCurrentOnlyOnTheRouteWithAPosition() {
@@ -22,6 +23,15 @@ class GuidanceSignalTest {
     fun leavingTheRouteIsTold() {
         assertEquals(GuidanceSignal.RECALCULATING, signal(instruction = false, building = true))
         assertEquals(GuidanceSignal.OFF_ROUTE, signal(instruction = false))
+    }
+
+    @Test
+    fun aCarParkIsNotARouteLeft() {
+        assertEquals(GuidanceSignal.CAR_PARK, signal(instruction = false, carPark = true))
+        // The route replaced inside the car park is not worth a word either.
+        assertEquals(GuidanceSignal.CAR_PARK, signal(instruction = false, building = true, carPark = true))
+        assertEquals(GuidanceSignal.LIVE, signal(carPark = true))
+        assertEquals(GuidanceSignal.POSITION_LOST, signal(lost = true, instruction = false, carPark = true))
     }
 
     @Test

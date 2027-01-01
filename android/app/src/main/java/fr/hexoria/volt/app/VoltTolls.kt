@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import app.organicmaps.sdk.Framework
 import fr.hexoria.volt.app.tables.VoltTables
 import fr.hexoria.volt.ev.RoutePoint
@@ -47,6 +48,18 @@ object VoltTolls {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Request, TollEstimate?>) = size > KEPT
     }
     private const val LOAD = 0.75f
+
+    /** A proposed route, by its length and time without any stop, and the chargers on the way. */
+    private data class Through(val meters: Double, val seconds: Double, val stations: List<String>)
+
+    /**
+     * The routes built through their chargers, few and large. The toll can depend on where the car leaves to charge:
+     * once known, a card keeps it when the driver looks at another route.
+     */
+    private val built = object : LinkedHashMap<Through, DoubleArray>(KEPT_BUILT, LOAD, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Through, DoubleArray>) = size > KEPT_BUILT
+    }
+    private const val KEPT_BUILT = 6
     private val waiting = LinkedHashMap<Any, () -> Unit>()
 
     /** Toll of the route on display, tolled in the map; null while it is worked out. */
@@ -56,20 +69,35 @@ object VoltTolls {
     /** Toll of a proposed route, as [TripOption.tollPrice]: null while it is worked out or when nothing is known. */
     fun of(context: Context, option: TripOption): TollEstimate? {
         if (option.toll !is TollInfo.Tolled) return null
+        val direct = VoltRouteAlternatives.profile(option)
+        val through = direct?.takeIf { it.size >= STRIDE && option.stops.isNotEmpty() }?.let { p ->
+            val last = p.size - STRIDE
+            Through(p[last + DIST], p[last + TIME], option.stops.map { it.charge.stationOnRoute.station.id })
+        }
         val profile = when {
             // The route really built, charging stops included: leaving the motorway to charge can change the toll.
-            option.active && option.checked -> Framework.nativeGetRouteEnergyProfile()
+            option.active && option.checked ->
+                Framework.nativeGetRouteEnergyProfile()?.also { if (through != null) built[through] = it }
 
-            else ->
-                VoltRouteAlternatives.profile(option)
-                    ?: Framework.nativeGetRouteVariantEnergyProfile(option.variant)
+            else -> through?.let(built::get) ?: direct ?: Framework.nativeGetRouteVariantEnergyProfile(option.variant)
         }
         return profile?.let { estimate(context, it, VoltGarage.selected(context)?.effectiveTollClass()?.value) }
     }
 
+    /** A toll asked by [of] or [shown] is still being worked out. */
+    fun isWorking(): Boolean = done.containsValue(null)
+
     /** Runs the last [action] of [who] once, when the tolls being worked out are ready; nothing when none is. */
     fun whenReady(who: Any, action: () -> Unit) {
         if (done.containsValue(null)) waiting[who] = action
+    }
+
+    /** A test that ends before its toll is worked out would leave it « being worked out » for the next one. */
+    @VisibleForTesting
+    internal fun forgetForTests() {
+        done.clear()
+        built.clear()
+        waiting.clear()
     }
 
     private fun estimate(context: Context, profile: DoubleArray, tollClass: TollClass?): TollEstimate? {

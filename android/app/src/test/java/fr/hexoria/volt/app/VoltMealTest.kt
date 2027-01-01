@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app
 
 import android.content.Context
+import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import fr.hexoria.volt.ev.ask.DriverChoice
 import fr.hexoria.volt.ev.ask.DriverQuestion
@@ -13,7 +14,6 @@ import fr.hexoria.volt.ev.trip.MealStop
 import fr.hexoria.volt.ev.trip.MealTimes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -45,12 +45,17 @@ class VoltMealTest {
     fun theHoursAndTheBrandAreKept() {
         VoltMealBreak.open(context)
         assertEquals(MealTimes(), VoltMealBreak.times)
-        assertNull(VoltMealBreak.brand)
+        assertEquals(emptySet<String>(), VoltMealBreak.brands)
+        // The only chain an older version kept.
+        context.getSharedPreferences("volt_meal", Context.MODE_PRIVATE).edit(commit = true) {
+            putString("brand", "KFC")
+        }
+        assertEquals(setOf("KFC"), VoltMealBreak.brands)
         VoltMealBreak.times = MealTimes(lunch = 13 * 60, dinner = 21 * 60)
-        VoltMealBreak.brand = "Paul"
+        VoltMealBreak.brands = setOf("Paul", "Lidl")
         assertEquals(MealTimes(13 * 60, 21 * 60), VoltMealBreak.times)
-        assertEquals("Paul", VoltMealBreak.brand)
-        VoltMealBreak.brand = null
-        assertNull(VoltMealBreak.brand)
+        assertEquals(setOf("Paul", "Lidl"), VoltMealBreak.brands)
+        VoltMealBreak.brands = emptySet()
+        assertEquals(emptySet<String>(), VoltMealBreak.brands)
     }
 }

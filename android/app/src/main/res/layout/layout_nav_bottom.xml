@@ -138,6 +138,25 @@
         tools:text="Closure reported in 12 km · N1 · Bison Futé 10:24" />
     </LinearLayout>
 
+    <!-- Volt (6.3): next motorway area on a long trip and what is there (VoltMotorwayAreas). First to go when room is short. -->
+    <TextView
+      android:id="@+id/volt_nav_rest_area"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="@dimen/volt_space_l"
+      android:layout_marginEnd="@dimen/volt_space_l"
+      android:layout_marginBottom="@dimen/volt_space_s"
+      android:drawablePadding="@dimen/volt_space_s"
+      android:ellipsize="end"
+      android:gravity="center_vertical"
+      android:maxLines="2"
+      android:textAppearance="@style/Volt.TextAppearance.Body"
+      android:visibility="gone"
+      app:drawableStartCompat="@drawable/ic_volt_parking"
+      app:drawableTint="@color/volt_brand"
+      tools:text="Aire du Test · 9 km&#10;Recharge · restauration"
+      tools:visibility="visible" />
+
     <!-- Volt (Alpha 4.5): direct trip, one line: battery now (with its source) and at the destination (estimate
          or plan), no strip. Hidden without a fresh reading and without a destination figure. -->
     <LinearLayout

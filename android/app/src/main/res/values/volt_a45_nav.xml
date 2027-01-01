@@ -7,6 +7,8 @@
   <string name="volt_nav_lost_approximate">Allow the precise location to be guided</string>
   <string name="volt_nav_lost_hint">Waiting for the GPS signal</string>
   <string name="volt_nav_lost_last">Last instruction: %1$s</string>
+  <string name="volt_nav_car_park_title">Head for the road</string>
+  <string name="volt_nav_car_park_hint">The instructions start again on the next street.</string>
   <string name="volt_nav_recalc_title">New route…</string>
   <string name="volt_nav_recalc_hint">You left the route, another one is being computed.</string>
   <string name="volt_nav_off_title">Off the route</string>

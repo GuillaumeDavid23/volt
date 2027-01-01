@@ -38,13 +38,15 @@ import fr.hexoria.volt.app.VoltTripPrep
 import fr.hexoria.volt.app.VoltUnknownArea
 import fr.hexoria.volt.app.VoltWeather
 import fr.hexoria.volt.app.maps.VoltNoMap
+import fr.hexoria.volt.app.smart.VoltSmartPanel
 import fr.hexoria.volt.ev.Availability
 import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.TopUpChoice
 import fr.hexoria.volt.ev.VoltVehicle
-import fr.hexoria.volt.ev.ask.DriverQuestion
+import fr.hexoria.volt.ev.ask.DriverQuestion.ChargeThere
+import fr.hexoria.volt.ev.ask.DriverQuestion.WayBack
 import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.charge.ChoiceReason
@@ -84,7 +86,8 @@ object VoltTripPanel {
         if (!show) panel.findViewById<View>(R.id.volt_trip_energy).isVisible = false
         // Kept while a route is built again (a charging stop added): the sheet does not jump.
         compact.isVisible = electric && RoutingController.get().endPoint != null
-        if (!compact.isVisible) return false
+        if (!electric && VoltSmartPanel.hasDriveSheet(panel.context)) VoltSmartPanel.bindDrive(compact, info)
+        if (!electric || !compact.isVisible) return false
         val state = VoltTripPrep.state()
         if (info != null) {
             val input = advised(panel.context, input(panel.context, info, state))
@@ -215,7 +218,7 @@ object VoltTripPanel {
             topUp = topUp(info, state, sheet),
             // Asked above (VoltQuestionCard): not a second time in the list.
             stay = VoltDestinationCharge.shown
-                ?.takeUnless { DriverQuestions.board.current is DriverQuestion.ChargeThere }
+                ?.takeUnless { DriverQuestions.board.current.let { it is ChargeThere || it is WayBack } }
                 ?.let { VoltStayDialog.line(ctx, it) },
             meal = VoltMealText.line(ctx),
             reservePercent = VoltTripPrep.prep.configured.arrivalMinSocPercent,
@@ -270,7 +273,7 @@ object VoltTripPanel {
         }
 
         override fun editStay() {
-            VoltDestinationCharge.shown?.let { VoltStayDialog.show(ctx, it.stay) }
+            VoltDestinationCharge.shown?.let { VoltStayDialog.show(ctx, it.stay, it.town) }
         }
 
         override fun editMeal() = VoltMealText.edit(ctx)
@@ -279,7 +282,7 @@ object VoltTripPanel {
             VoltBatteryPicker.show(ctx) { VoltTripPrep.onInputsChanged() }
         }
 
-        override fun setPrices() = VoltRouteCost.editPrices(ctx) { VoltTripPrep.notifyChanged() }
+        override fun setPrices() = VoltRouteCost.editPrices(ctx) { VoltTripPrep.onPricesChanged() }
 
         override fun replaceCharger(stationId: String) = VoltReplaceDialog.show(ctx, stationId) { removeStop(it) }
 
@@ -521,6 +524,8 @@ object VoltTripPanel {
                 VoltTripSheetView.duration(ctx, it),
             )
         } ?: ctx.getString(R.string.volt_reason_preferred_impossible)
+
+        is ChoiceReason.OtherPower -> ctx.resources.getQuantityString(R.plurals.volt_reason_other_power, r.stops)
 
         is ChoiceReason.OverPriceLimit -> ctx.resources.getQuantityString(R.plurals.volt_reason_over_limit, r.stops)
     }

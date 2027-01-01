@@ -6,11 +6,14 @@ import app.organicmaps.R
 import app.organicmaps.car.screens.VoltCarPreparation
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.smart.VoltSmartText
+import fr.hexoria.volt.app.smart.VoltSmartTrip
 import fr.hexoria.volt.app.ui.VoltRouteCards
 import fr.hexoria.volt.app.ui.VoltTripSheetView
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.cost.RouteVariant
+import fr.hexoria.volt.ev.smart.TripAdvice
 import fr.hexoria.volt.ev.toll.TollEstimate
 import fr.hexoria.volt.ev.trip.PrepState
 import fr.hexoria.volt.ev.trip.TripDistance
@@ -48,17 +51,21 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
     }
 
     override fun trip(): VoltCarPreparation.Trip? {
-        if (!VoltTripPrep.applies()) return VoltCarPreparation.Trip(plainRoutes(), emptyList())
+        if (!VoltTripPrep.applies()) return VoltCarPreparation.Trip(advised(plainRoutes()), emptyList())
         if (!VoltTripPrep.canStart()) return null
         val sheet = TripSheet.of(VoltTripPrep.options, null, emptyList(), VoltRouteAlternatives.ways) {
             VoltTolls.of(context, it)
         }
-        return sheet?.let { trip(context, it) }
+        return sheet?.let { trip(context, it) }?.let { VoltCarPreparation.Trip(advised(it.routes()), it.stops()) }
     }
+
+    /** The smart planner's few routes, in the words of the phone; every route when it is off. */
+    private fun advised(routes: List<VoltCarPreparation.Route>) =
+        VoltSmartTrip.advice(context)?.let { advised(context, routes, it) } ?: routes
 
     override fun choose(route: VoltCarPreparation.Route): Boolean {
         if (!VoltTripPrep.applies()) {
-            if (!plainRoutes().contains(route)) return false
+            if (!advised(plainRoutes()).contains(route)) return false
             VoltPreferredRoute.driverChose()
             return Framework.nativeSelectRouteVariant(route.variant())
         }
@@ -245,6 +252,30 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
                     false,
                 )
             }
+        }
+
+        /** At most three routes, the recommended one first: what each is for and its whole price, then its arrival. */
+        @VisibleForTesting
+        internal fun advised(
+            context: Context,
+            routes: List<VoltCarPreparation.Route>,
+            advice: TripAdvice,
+        ): List<VoltCarPreparation.Route> {
+            val shown = advice.cards.mapNotNull { card ->
+                val route = routes.firstOrNull { it.variant() == card.id.variant } ?: return@mapNotNull null
+                val price = VoltSmartText.price(context, card.route.money.total, working = false)
+                VoltCarPreparation.Route(
+                    route.generation(),
+                    route.variant(),
+                    route.title(),
+                    listOfNotNull(VoltSmartText.role(context, card.roles), price).joinToString(SEPARATOR),
+                    route.energy(),
+                    route.shown(),
+                    route.warning(),
+                )
+            }
+            // The route on the map is always in the list: a car must never show a choice that is not the phone's.
+            return if (shown.size > 1 && shown.any { it.shown() }) shown else routes
         }
 
         private fun title(context: Context, seconds: Double, km: Double): String {

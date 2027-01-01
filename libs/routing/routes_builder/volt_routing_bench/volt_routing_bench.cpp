@@ -77,6 +77,10 @@ DEFINE_bool(stop_check, false,
             "Car: also replay the app adding a stop at mid-route, then picking variant 1 (trip variants check).");
 DEFINE_bool(avoid_motorway, false, "Build every route with motorways avoided, as the app's \"no motorway\" option.");
 DEFINE_string(geojson_dir, "", "If set, write each active route as <dir>/<label>_<id>[_notoll].geojson.");
+DEFINE_bool(long_trips, false, "Look for the toll-free route of long trips too, as the smart planner does.");
+DEFINE_string(
+    variants_dir, "",
+    "If set, write each proposed route as <dir>/<label>_<id>[_notoll]_<n>.tsv, as the app's planner reads it.");
 
 namespace
 {
@@ -504,6 +508,24 @@ void WriteGeoJson(Bench & bench, RouteBase const & route, Scenario const & sc, b
 }
 
 #ifndef VOLT_BASELINE
+// What the app's planner knows of a variant: the energy profile (docs/volt/BENCHMARK_PLANIFICATEUR.md), with the ETA
+// and the toll and motorway lengths on the first line.
+void WriteVariant(Bench & bench, RouteBase const & route, RouteStats const & st, std::string const & name)
+{
+  std::ofstream out(FLAGS_variants_dir + "/" + name + ".tsv");
+  CHECK(out, ("Cannot write to", FLAGS_variants_dir));
+  out << std::fixed << std::setprecision(1) << "#eta_s\t" << st.m_etaS << "\ttoll_m\t" << st.m_tollM << "\tturns\t"
+      << st.m_maneuvers << "\n";
+  for (auto const & p : volt::GetRouteEnergyProfile(Route(route), volt::MakeRoadInfoFn(bench.GetDataSource())))
+  {
+    out << std::setprecision(5) << p.m_latLon.m_lat << "\t" << p.m_latLon.m_lon << std::setprecision(1) << "\t"
+        << p.m_distM << "\t" << p.m_timeS << "\t";
+    if (p.m_altM)
+      out << *p.m_altM;
+    out << "\t" << static_cast<int>(p.m_road.m_kind) << "\t" << (p.m_road.m_inCity ? 1 : 0) << "\n";
+  }
+}
+
 std::string AccessJson(IndexRouter & router, Route const & route)
 {
   std::vector<volt::AccessQuery> queries;
@@ -611,6 +633,19 @@ RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
       for (size_t r = 0; r < routes.m_routes.size(); ++r)
         if (r != routes.m_activeIdx)
           res.m_routes.push_back(Analyze(bench, routes.m_routes[r], sc));
+#ifndef VOLT_BASELINE
+      if (!FLAGS_variants_dir.empty())
+      {
+        auto const name = FLAGS_label + "_" + sc.m_id + (avoidToll ? "_notoll_" : "_");
+        WriteVariant(bench, routes.GetActive(), res.m_routes[0], name + "0");
+        for (size_t r = 0, n = 1; r < routes.m_routes.size(); ++r)
+          if (r != routes.m_activeIdx)
+          {
+            WriteVariant(bench, routes.m_routes[r], res.m_routes[n], name + std::to_string(n));
+            ++n;
+          }
+      }
+#endif
     }
     if (res.m_code != RouterResultCode::NoError && res.m_code != RouterResultCode::HasWarnings)
       break;
@@ -770,6 +805,7 @@ int main(int argc, char ** argv)
     GetPlatform().SetResourceDir(FLAGS_resources_path);
 
 #ifndef VOLT_BASELINE
+  volt::SetLongTripAlternatives(FLAGS_long_trips);
   auto const profile = volt::NavigationProfileFromString(FLAGS_profile);
   CHECK(profile, ("Unknown profile", FLAGS_profile));
   volt::SaveNavigationProfileToSettings(*profile);

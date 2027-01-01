@@ -98,6 +98,24 @@ std::vector<ChosenRoute> ChooseRoutes(std::vector<RouteCandidate> const & tollFr
                                       std::vector<RouteCandidate> const & tollAllowed,
                                       ChoiceParams const & params = {});
 
+/// How many routes are looked for beside the active one of a car. Each search costs as much as the active route.
+enum class AlternativesBudget : uint8_t
+{
+  None,
+  /// The first toll-free route only: on a long trip it is the one that changes the price.
+  TollFreeOnly,
+  All,
+};
+std::string DebugPrint(AlternativesBudget budget);
+
+/// |crowM|: distance from start to finish as the crow flies. |tollsLeftToCompare|: the active route has tolls the
+/// driver did not exclude.
+AlternativesBudget GetAlternativesBudget(double crowM, bool tollsLeftToCompare);
+
+/// Off by default: a long trip gets one route, as in Organic Maps. Set by the smart planner. Any thread.
+void SetLongTripAlternatives(bool enabled);
+bool AreLongTripAlternativesEnabled();
+
 /// Reroute hysteresis: during navigation a new route replaces the followed one only for a real gain.
 struct SwitchParams
 {

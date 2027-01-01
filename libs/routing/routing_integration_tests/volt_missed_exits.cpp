@@ -54,6 +54,12 @@ public:
     static bool const without = std::getenv("VOLT_WITHOUT_ROADS") != nullptr;
     return !without && m_router.FindClosestProjectionToRoad(point, direction, radius, proj);
   }
+  bool FindVoltRoadsAround(m2::PointD const & point, m2::PointD const & direction, double radiusM,
+                           routing::volt::RoadsAround & roads) override
+  {
+    static bool const without = std::getenv("VOLT_WITHOUT_CAR_PARKS") != nullptr;
+    return !without && m_router.FindVoltRoadsAround(point, direction, radiusM, roads);
+  }
 
 private:
   IRouter & m_router;

@@ -9,6 +9,7 @@
 #   the APK installed over it.
 #   VOLT_STORY=update: VOLT_OLD_APK guides, and the APK is installed over it during the trip.
 #   VOLT_STORY=charge: the charging stop, played whole (charge-stop.sh). meal: leaves at 11:20, eats on the way.
+#   areas: VOLT_KM (90) of a trip of more than two hours by motorway, whose areas are told once each.
 #   restart: stopped after a charge with the destination kept, then started again (restart.sh).
 #   thirsty: a car that uses more than planned, whose stops change after the charge; stopped, started, killed, resumed.
 #   energy: to the charger and ten minutes after it, at real speed (charge-energy.sh). VOLT_START=100: 100 % at the start.
@@ -79,9 +80,14 @@ finish() {
   if ! grep -q "$VOLT_PKG" "$VOLT_OUT/logcat.txt" || ! grep -q "VoltTrip: end-of-trip" "$VOLT_OUT/logcat.txt"; then
     say "FAIL no whole log: whether the app always answered is not known"; fail=1
   elif [ "$anr" != 0 ]; then say "FAIL the app stopped answering $anr times"; fail=1; else say "PASS always answering"; fi
-  # More than a second without a frame. The CI emulator has no graphics card: a figure to compare, not a verdict.
-  late=$(grep -oE 'Choreographer: Skipped [0-9]+ frames' "$VOLT_OUT/logcat.txt" | awk '$3 >= 60 { n++; if ($3 > top) top = $3 } END { printf "%d, the longest %.1f s", n, top / 60 }')
+  # More than a second without a frame, in the app only: the system's own screens freeze too on the CI emulator, which
+  # has no graphics card. A figure to compare, not a verdict.
+  late=$(awk -v pkg="$VOLT_PKG" '
+    /ActivityManager: Start proc/ && index($0, ":" pkg "/") { split($0, a, "Start proc "); split(a[2], b, ":"); ours[b[1]] = 1 }
+    /Choreographer: Skipped/ && ($3 in ours) { split($0, a, "Skipped "); f = a[2] + 0; if (f >= 60) { n++; if (f > top) top = f } }
+    END { printf "%d, the longest %.1f s", n, top / 60 }' "$VOLT_OUT/logcat.txt")
   say "INFO freezes over 1 s: $late"
+  say "INFO motorway areas told: $(grep -ao "VoltAreas: Said: .*" "$VOLT_OUT/logcat.txt" | cut -d: -f3- | tr '\r\n' ' ;')"
   say "INFO memory: $(awk 'NR > 1 { printf "%s %s MB, ", $1, $2 }' "$VOLT_OUT/memory.tsv" | sed 's/, $//')"
   ! grep -q "^FAIL" "$VOLT_OUT/summary.txt" || fail=1
   say "TRIP $CAR RESULT $([ "$fail" = 0 ] && echo PASS || echo FAIL)"
@@ -95,6 +101,13 @@ adb logcat -b all -c
 adb logcat -b main,system,crash -v threadtime > "$VOLT_OUT/logcat.txt" 2> /dev/null &
 LOGCAT=$!
 trap finish EXIT
+# A picture of the guidance each time a motorway area is told (long trips only).
+( told=0
+  while kill -0 "$LOGCAT" 2> /dev/null; do
+    now=$(grep -ac "VoltAreas: Said" "$VOLT_OUT/logcat.txt")
+    if [ "$now" -gt "$told" ]; then told=$now; adb exec-out screencap -p > "$VOLT_OUT/area-$told.png"; fi
+    sleep 1
+  done ) &
 # Without -g: Android asks for the permissions as it does on a phone.
 timeout 300 adb install "${VOLT_OLD_APK:-$APK}" > /dev/null || { say "FAIL install"; fail=1; exit; }
 adb shell cmd locale set-app-locales "$VOLT_PKG" --locales "${VOLT_LANG:-fr-FR}" > /dev/null
@@ -196,6 +209,15 @@ if [ "${VOLT_STORY:-}" = added ]; then
 fi
 if [ "${VOLT_STORY:-}" = restart ] || [ "${VOLT_STORY:-}" = thirsty ]; then . "$DIR/restart.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = charge ]; then . "$DIR/charge-stop.sh"; exit; fi
+if [ "${VOLT_STORY:-}" = areas ]; then
+  # A trip of more than two hours by motorway: its areas are told once each, with what is there.
+  drive go "${VOLT_KM:-90}"
+  told=$(grep -ao "VoltAreas: Said: .*" "$VOLT_OUT/logcat.txt" | tr -d '\r' | sort | uniq -c)
+  if [ -z "$told" ]; then say "FAIL no motorway area told"; fail=1
+  elif [ -n "$(awk '$1 > 1' <<< "$told")" ]; then say "FAIL an area told twice"; fail=1
+  else say "PASS motorway areas told, once each: $(wc -l <<< "$told")"; fi
+  exit
+fi
 if [ "${VOLT_STORY:-}" = meal ]; then drive via 1 && drive go 25; exit; fi
 if [ "${VOLT_PICK:-A}" = B ]; then
   drive go 10 && flow "guidance on the route chosen" interruptions/position-back.yaml

@@ -5,7 +5,7 @@
 ## Ce que fait VoltNav
 
 - La question ne se pose que si le trajet comporte une recharge, ou dure au moins 2 h, et chevauche un repas : avec les heures habituelles, déjeuner (départ avant 12 h 45, arrivée après 13 h 15) ou dîner (départ avant 20 h, arrivée après 20 h 15), recharges comprises. Le conducteur peut régler ses deux heures de repas ; les fenêtres suivent.
-- Une enseigne préférée peut être choisie, et reste d'un trajet à l'autre. Elle passe avant les autres lieux ; s'il n'y en a pas sans long détour, un autre lieu est pris et l'écran le dit.
+- Plusieurs enseignes préférées (fast-foods, magasins) peuvent être choisies, et restent d'un trajet à l'autre. Même sans repas, elles départagent des bornes de durée proche. Pour un repas, elles passent avant les autres lieux ; s'il n'y en a pas sans long détour, un autre lieu est pris et l'écran le dit.
 - Quatre réponses, à cumuler : restauration rapide, restaurant, boulangerie, courses. « Non merci » vaut pour ce trajet. La dernière réponse est proposée d'avance.
 - Une recharge déjà prévue à la bonne heure, avec de quoi manger à côté, devient le repas. Sinon, jusqu'à six bornes sont essayées et la moins coûteuse est gardée, si le trajet ne s'allonge pas de plus de 15 minutes hors temps du repas. Sinon rien ne change, et l'écran le dit.
 - La durée de l'arrêt est la plus longue des deux, jamais leur somme : 30 min (restauration rapide), 60 (restaurant), 20 (boulangerie) ou 15 (courses), plus 5 min pour se garer et marcher. Ce sont des ordres de grandeur choisis par VoltNav.

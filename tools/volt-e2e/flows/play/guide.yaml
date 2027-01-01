@@ -1,0 +1,24 @@
+# play_videos.sh: starts the guidance on the route prepared, as the driver does.
+appId: fr.hexoria.volt.debug
+name: Start the guidance
+---
+- repeat:
+    while:
+      notVisible:
+        id: nav_bottom_frame
+    times: 4
+    commands:
+      - tapOn:
+          id: start
+          optional: true
+      - waitForAnimationToEnd
+      # First navigation only: the road safety notice, then the notifications of the guidance.
+      - tapOn:
+          text: ^(Accepter|Accept)$
+          optional: true
+      - tapOn:
+          id: .*permission_allow_button
+          optional: true
+      - waitForAnimationToEnd
+- assertVisible:
+    id: nav_bottom_frame

@@ -81,6 +81,15 @@ class TollTariffFileTest {
         assertEquals(11.3, eur("Clermont-Montpellier"), EPS)
     }
 
+    /** The car charges in the town, off the motorway: it pays up to that station, then from it. */
+    @Test
+    fun leavingAndComingBackByTheSameStationPaysBothStretches() {
+        // Sanef grid: Chamant to Roye 8,80, Roye to Fresnes 8,50; 18,90 without leaving.
+        assertEquals(17.3, eur("Paris-Roye-Lille"), EPS)
+        // Abbeville Nord to Berck 4,10, Berck to Herquelingue 4,70.
+        assertEquals(8.8, eur("Abbeville-Berck-Boulogne"), EPS)
+    }
+
     @Test
     fun theHourAndTheSeasonAreFollowed() {
         val monday11 = MONDAY_8AM.copy(minute = 11 * 60)

@@ -16,6 +16,7 @@ import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.Template;
 import androidx.car.app.navigation.NavigationManager;
 import androidx.car.app.navigation.NavigationManagerCallback;
+import androidx.car.app.navigation.model.MessageInfo;
 import androidx.car.app.navigation.model.NavigationTemplate;
 import androidx.car.app.navigation.model.Step;
 import androidx.car.app.navigation.model.TravelEstimate;
@@ -350,6 +351,13 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
 
     if (mTrip.isLoading())
     {
+      // Volt: looking for the way out of a car park, nothing is being computed.
+      if (mLastRoutingInfo != null && !mPositionLost && Framework.nativeIsInCarPark())
+      {
+        return new MessageInfo.Builder(getCarContext().getString(R.string.volt_car_in_car_park))
+            .setText(getCarContext().getString(R.string.volt_car_in_car_park_hint))
+            .build();
+      }
       builder.setLoading(true);
       return builder.build();
     }

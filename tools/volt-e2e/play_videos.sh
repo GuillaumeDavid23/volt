@@ -61,8 +61,8 @@ unrecord
 back
 # Slower from here on: the CI downloads a map in a second.
 dev=$(ip route show default | awk '{ print $5; exit }')
-sudo tc qdisc add dev "$dev" handle ffff: ingress
-sudo tc filter add dev "$dev" parent ffff: matchall action police rate "${VOLT_RATE:-8mbit}" burst 256k drop || mark "WARN network not slowed down"
+sudo tc qdisc add dev "$dev" clsact 2> /dev/null # already there on GitHub
+sudo tc filter add dev "$dev" ingress prio 10 protocol all matchall action police rate "${VOLT_RATE:-8mbit}" burst 256k drop || mark "WARN network not slowed down"
 record download; sleep 2
 if flow play/map.yaml DEST="${VOLT_DEST:-Le Havre}"; then
   sleep 6
@@ -74,6 +74,6 @@ if flow play/map.yaml DEST="${VOLT_DEST:-Le Havre}"; then
   adb shell input keyevent KEYCODE_HOME; shade download-ended
 else fail=1; fi
 unrecord
-sudo tc qdisc del dev "$dev" ingress
+sudo tc -s filter show dev "$dev" ingress > "$VOLT_OUT/network.txt"; sudo tc filter del dev "$dev" ingress prio 10
 "$DIR/gps.sh" stop; kill "$LOGCAT"
 exit "$fail"

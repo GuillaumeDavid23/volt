@@ -10,9 +10,7 @@ name: Stop the guidance
     timeout: 10000
 - tapOn:
     id: stop
-- tapOn:
-    id: android:id/button1
-    optional: true
+- tapOn: ^(Terminer le trajet|End)$
 - extendedWaitUntil:
     notVisible:
       id: nav_bottom_frame

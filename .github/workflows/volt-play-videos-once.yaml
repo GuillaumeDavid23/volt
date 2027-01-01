@@ -9,46 +9,12 @@ concurrency:
   cancel-in-progress: true
 permissions:
   contents: read
+  actions: read
 env:
   JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
   VOLT_PKG: fr.hexoria.volt.debug
 jobs:
-  new:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - name: Free disk space
-        run: sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
-      - run: sudo apt-get update -y && sudo apt-get install -y ninja-build
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 200
-      - uses: ./.github/actions/setup-gradle
-        with:
-          cache-build-outputs: true
-      - run: git submodule update --depth 1 --init --recursive --jobs=20
-      - uses: hendrikmuhs/ccache-action@v1.2.24
-        with:
-          key: volt-google-debug-x86_64-maps
-          save: false
-      - name: Build
-        working-directory: android
-        env:
-          CMAKE_C_COMPILER_LAUNCHER: ccache
-          CMAKE_CXX_COMPILER_LAUNCHER: ccache
-        run: |
-          ./gradlew -Px86_64 -Pvolt.fastEngine -Pvolt.mapsBaseUrl=https://volt.hexoria.fr/ assembleGoogleDebug
-          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump badging app/build/outputs/apk/google/debug/*.apk | grep -m2 -E "^package|^application-label:"
-          mkdir ../out && cp app/build/outputs/apk/google/debug/*.apk ../out/new.apk
-      - uses: actions/upload-artifact@v7
-        with:
-          name: delivered-new-${{ github.run_id }}
-          path: out/new.apk
-          retention-days: 3
-          compression-level: 1
-
   videos:
-    needs: new
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -59,7 +25,9 @@ jobs:
             tools/volt
       - uses: actions/download-artifact@v8
         with:
-          name: delivered-new-${{ github.run_id }}
+          name: delivered-new-53133088778 # the app of 15ac4b06
+          run-id: 53133088778
+          github-token: ${{ github.token }}
           path: apk
       - name: Enable KVM
         run: |

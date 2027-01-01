@@ -24,17 +24,33 @@ name: The trip prepared
     start: 50%, 75%
     end: 50%, 45%
 - waitForAnimationToEnd
+# The stop touched opens under its line: its power and the state of its points.
 - scrollUntilVisible:
-    element: (?s).* à l.arrivée$
+    element:
+      id: volt_trip_stop_line2
+    speed: 15
+    visibilityPercentage: 100
+- tapOn:
+    id: volt_trip_stop_line2
+- scrollUntilVisible:
+    element:
+      id: volt_trip_stop_details
+    speed: 15
     visibilityPercentage: 100
 - waitForAnimationToEnd
-- takeScreenshot: 2-details-d
-# The stop itself: its power and its price.
-- tapOn: (?s).*Arrêt [0-9]+ min.*
-- waitForAnimationToEnd
 - takeScreenshot: 2-stop
-- back
+- swipe:
+    start: 50%, 75%
+    end: 50%, 68%
+    duration: 1500
 - waitForAnimationToEnd
+- takeScreenshot: 2-stop-b
+- swipe:
+    start: 50%, 75%
+    end: 50%, 68%
+    duration: 1500
+- waitForAnimationToEnd
+- takeScreenshot: 2-stop-c
 - repeat:
     while:
       notVisible: ^Détails$

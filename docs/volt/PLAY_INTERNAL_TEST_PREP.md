@@ -182,7 +182,7 @@ Dans cet ordre. Personne d'autre ne peut le faire à sa place : ce sont son iden
 2. **Cartes** : rien à faire ni à envoyer à Organic Maps. Attendre que le contrôle accepte le bundle (§2).
 3. **Créer l'application** dans la Console : nom « VoltNav », français, application, gratuite. Accepter la signature
    d'application par Google (choix par défaut).
-4. **Clé d'envoi K2 et signature** : lancer `Signer-Google-Play.ps1` sur son PC avec le bundle contrôlé. La clé
+4. **Clé d'envoi K2 et signature** : double-cliquer sur `Signer.cmd` sur son PC, à côté du bundle contrôlé, de son `.sha256` et de `Signer-Google-Play.ps1` (lancé seul, un `.ps1` téléchargé est bloqué par Windows). `Signer.cmd -Enregistrer` garde le mot de passe, chiffré par Windows pour son compte. La clé
    existe depuis le 24/12 ; le script signe et vérifie. La clé et le mot de passe restent sur le PC ; en faire une copie hors ligne.
 5. **Importer le premier bundle** dans Test > Test interne, et enregistrer sans aller plus loin que le test interne.
 6. **Liste des testeurs** : d'abord lui seul ; ensuite l'adresse Google de chaque proche.

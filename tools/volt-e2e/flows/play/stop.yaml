@@ -1,0 +1,19 @@
+# play_videos.sh: the driver stops the guidance; its service and its notification end with it.
+appId: fr.hexoria.volt.debug
+name: Stop the guidance
+---
+- tapOn:
+    id: volt_nav_more
+- extendedWaitUntil:
+    visible:
+      id: stop
+    timeout: 10000
+- tapOn:
+    id: stop
+- tapOn:
+    id: android:id/button1
+    optional: true
+- extendedWaitUntil:
+    notVisible:
+      id: nav_bottom_frame
+    timeout: 20000

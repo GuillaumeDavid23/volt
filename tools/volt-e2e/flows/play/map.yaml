@@ -1,0 +1,31 @@
+# play_videos.sh: a trip towards DEST, whose map is not on the phone: the driver asks for it.
+appId: fr.hexoria.volt.debug
+name: Ask for the map of the trip
+---
+- runFlow: ../sub/home.yaml
+- tapOn:
+    id: volt_home_search
+- inputText: ${DEST}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: fr\.hexoria\.volt.*:id/title
+      text: ${DEST}( \(.*)?
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn:
+    id: fr\.hexoria\.volt.*:id/title
+    text: ${DEST}( \(.*)?
+    index: 0
+- extendedWaitUntil:
+    visible: ^(Itinéraire|Route)$
+    timeout: 20000
+- tapOn: ^(Itinéraire|Route)$
+- extendedWaitUntil:
+    visible:
+      id: volt_maps_dl_main
+      text: ^(Télécharger|Download) .*
+    timeout: 45000
+- takeScreenshot: map-asked
+- tapOn:
+    id: volt_maps_dl_main

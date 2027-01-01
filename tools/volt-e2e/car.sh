@@ -220,11 +220,13 @@ given_up() { { tap 5 '^Image$' || adb shell input tap 56 132; } && home 20 && sl
 # Another route than the proposed one, chosen in the list of the trip, is the one that guides, and it stays.
 # The button of the routes cannot be pressed before the other routes are there: the third button is then the second.
 # The proposed route is only known once the list is there: VoltNav may show another one when it has compared them.
+# When VoltNav shows another route, the button is dead for a few seconds and the press is lost: pressed again then.
 routes_list() {
   local d p
-  for _ in $(seq 40); do
-    d=$(dump); python3 "$DIR/car_ui.py" button 2 <<< "$d" > /dev/null && p=$(python3 "$DIR/car_ui.py" button 1 <<< "$d") &&
-      { adb shell input tap $p; return; }
+  for _ in $(seq 20); do
+    d=$(dump); python3 "$DIR/car_ui.py" find '^Itinéraires$' <<< "$d" > /dev/null && return
+    python3 "$DIR/car_ui.py" button 2 <<< "$d" > /dev/null && p=$(python3 "$DIR/car_ui.py" button 1 <<< "$d") &&
+      { adb shell input tap $p; sleep 4; }
     sleep 1
   done
   return 1
@@ -233,7 +235,6 @@ other_route() {
   # From Villers-Bretonneux: a charge is offered to be taken off only 3 km or more before it, Amiens has one at 2 km.
   HERE=(49.8677 2.5170); "$DIR/gps.sh" set "${HERE[@]}"; sleep 5
   local p; scenario "--ei level 62" && search && route && sleep 5 && routes_list || return 1
-  at 15 '^Itinéraires$' > /dev/null || return 1
   sleep 5; keep_route proposed || return 1; shot 11-routes
   p=$(dump | python3 "$DIR/car_ui.py" nth 1 ' km$') || { log "  no second route"; return 1; }
   adb shell input tap $p; at 60 "$START" > /dev/null && sleep 10 && start_guidance && keep_route chosen || return 1

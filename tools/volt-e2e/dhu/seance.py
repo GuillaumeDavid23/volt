@@ -857,7 +857,10 @@ class Seance:
         time.sleep(3)
         self.lieu("abbeville", "Abbeville", f"{self.n}-prep")
         time.sleep(12)
-        c.tape(*ITINERAIRES)
+        for _ in range(3):  # le bouton disparaît quand VoltNav change d'itinéraire : l'appui est alors perdu
+            c.tape(*ITINERAIRES)
+            if c.montre("Itinéraires", 8, panneau=True):
+                break
         c.cherche("Itinéraires", 8, True)
         propose = self.tel.trace()  # une fois les itinéraires comparés : VoltNav peut en montrer un autre
         lignes = [(x, y) for t, x, y in c.lit(f"{self.n}-liste") if x < PANNEAU["standard"] and re.search(r"\d+ min", t)]

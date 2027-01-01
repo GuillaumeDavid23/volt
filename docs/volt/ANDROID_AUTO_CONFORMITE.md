@@ -20,7 +20,7 @@ Trois niveaux de preuve, à ne pas confondre :
 | NF-6 | Répondre aux demandes de navigation des autres apps | Codé, tests `IntentUtilsTest`, `CarAppSessionReadinessTest` | `IntentUtils`, `CarAppSessionBase`, manifeste | « navigue vers… » à l'assistant, VoltNav fermé puis ouvert |
 | NF-7 | Mode de simulation | Codé (`AUTO_DRIVE`) | `NavigationScreen.onAutoDriveEnabled` | commande `dumpsys` du guide |
 | NF-9 | Carte sur le combiné (facultatif) | Non fait, facultatif | | |
-| MR-1, TH-1 | Carte claire ou sombre selon la voiture | **Corrigé le 01/01** : la carte pouvait redevenir claire la nuit quand l'écran était redessiné. Tests `ThemeUtilsTest`, `CarAppSessionReadinessTest` | `ThemeUtils`, `CarAppSessionBase` (voiture) | étape 24 de la séance DHU |
+| MR-1, TH-1 | Carte claire ou sombre selon la voiture | **Corrigé le 01/01** : la carte pouvait redevenir claire la nuit quand l'écran était redessiné. Voiture simulée : sombre puis claire sur les trois écrans, contrôlé à chaque essai. Tests `ThemeUtilsTest`, `CarAppSessionReadinessTest` | `ThemeUtils`, `CarAppSessionBase` (voiture) | étape 24 de la séance DHU |
 | VD-1 | Icônes et couleurs lisibles | Codé, test `everyIconStaysReadableOnALightHost` | `VoltCarIcons` | jour et nuit |
 | AC-1 | Cinq écrans au plus, sans plantage | **Corrigé le 25/12**, voir plus bas | `VoltCarSteps`, `PlaceScreen` | parcours le plus long |
 | VC-1 | Commandes de Gemini et de l'Assistant | Codé pour « navigue vers » et la recherche. Ajouter une étape à la voix : refus expliqué | `IntentUtils`, `SpokenDestination` | mêmes phrases à la voix |

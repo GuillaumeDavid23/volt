@@ -1,5 +1,5 @@
 name: VoltNav videos for Google Play (once)
-# Throwaway, removed once the videos are made: tools/volt-e2e/play_videos.sh on the app as Google Play receives it.
+# Throwaway, removed once the videos are made: tools/volt-e2e/play_videos.sh on the test build of this branch.
 on:
   push:
     branches: [claude/project-thread-6xsel4]
@@ -11,120 +11,39 @@ permissions:
   contents: read
 env:
   JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
-  VOLT_PKG: fr.hexoria.volt
-  FIX: 78a0b2c3a9bae8f483d00c77f735c8314b7fba83
-  RECEIVER: 55971ab1013efdde02611aff3cbf459abb90f8d9
+  VOLT_PKG: fr.hexoria.volt.debug
 jobs:
   new:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    env:
-      WANTED: ''
-      APK: new
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v6
-        with:
-          sparse-checkout: |
-            tools/volt-e2e
-
-      # One receiver for all of them: drive.py asks it what an older commit did not say yet, and it calls nothing newer.
-      - name: What to build
-        id: what
-        run: |
-          mkdir -p "$RUNNER_TEMP/receiver" && git fetch -q --depth=1 origin "$RECEIVER"
-          git show FETCH_HEAD:android/app/src/debug/java/fr/hexoria/volt/app/VoltScenarioReceiver.kt > "$RUNNER_TEMP/receiver/VoltScenarioReceiver.kt"
-          read -r commit more <<< "${WANTED:-$FIX}"
-          { echo "commit=$commit"; echo "more=$more"; } >> "$GITHUB_OUTPUT"
-          echo "key=delivered-$commit${more:+-$(sha256sum <<< "$more" | cut -c1-16)}-$(sha256sum "$RUNNER_TEMP/receiver/VoltScenarioReceiver.kt" | cut -c1-16)" >> "$GITHUB_OUTPUT"
-
-      - name: App already built
-        id: built
-        uses: actions/cache@v6
-        with:
-          path: signed
-          key: ${{ steps.what.outputs.key }}
-
       - name: Free disk space
-        if: steps.built.outputs.cache-hit != 'true'
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
-
-      - if: steps.built.outputs.cache-hit != 'true'
-        run: sudo apt-get update -y && sudo apt-get install -y ninja-build
-
+      - run: sudo apt-get update -y && sudo apt-get install -y ninja-build
       - uses: actions/checkout@v6
-        if: steps.built.outputs.cache-hit != 'true'
         with:
           fetch-depth: 200
-          ref: ${{ steps.what.outputs.commit }}
-
-      - name: Merge what comes with it
-        if: steps.built.outputs.cache-hit != 'true' && steps.what.outputs.more != ''
-        env:
-          MORE: ${{ steps.what.outputs.more }}
-        run: |
-          git config user.name "VoltNav CI" && git config user.email ci@localhost
-          for commit in $MORE; do git fetch -q --depth=200 origin "$commit" && git merge -q --no-edit "$commit"; done
-          git log --oneline -4
-
-      - name: Set up Gradle
-        if: steps.built.outputs.cache-hit != 'true'
-        uses: ./.github/actions/setup-gradle
+      - uses: ./.github/actions/setup-gradle
         with:
           cache-build-outputs: true
-
-      - name: Submodules
-        if: steps.built.outputs.cache-hit != 'true'
-        run: git submodule update --depth 1 --init --recursive --jobs=20
-
-      - name: Configure ccache
-        if: steps.built.outputs.cache-hit != 'true'
-        uses: hendrikmuhs/ccache-action@v1.2.24
+      - run: git submodule update --depth 1 --init --recursive --jobs=20
+      - uses: hendrikmuhs/ccache-action@v1.2.24
         with:
-          key: volt-google-playtest-x86_64
-          restore-keys: volt-google-debug-x86_64-maps
-          save: true
-
-      - name: Scenario receiver of the debug build
-        if: steps.built.outputs.cache-hit != 'true'
-        run: |
-          file=java/fr/hexoria/volt/app/VoltScenarioReceiver.kt
-          mkdir -p "android/app/src/playtest/$(dirname $file)"
-          cp "$RUNNER_TEMP/receiver/VoltScenarioReceiver.kt" android/app/src/playtest/$file
-          python3 - <<'PY'
-          from pathlib import Path
-          manifest = Path("android/app/src/playtest/AndroidManifest.xml")
-          text = manifest.read_text()
-          receiver = """<receiver android:name="fr.hexoria.volt.app.VoltScenarioReceiver" android:exported="true"
-                android:permission="android.permission.DUMP" />
-          </application>"""
-          assert text.count("</application>") == 1
-          manifest.write_text(text.replace("</application>", receiver))
-          PY
-
+          key: volt-google-debug-x86_64-maps
+          save: false
       - name: Build
-        if: steps.built.outputs.cache-hit != 'true'
         working-directory: android
         env:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
-        run: ./gradlew -Px86_64 -Pvolt.mapsBaseUrl=https://volt.hexoria.fr/ :app:assembleGooglePlaytest
-
-      - name: Sign with the public debug key
-        if: steps.built.outputs.cache-hit != 'true'
         run: |
-          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          mkdir -p signed
-          "$tools/zipalign" -P 16 4 android/app/build/outputs/apk/google/playtest/*.apk signed/app.apk
-          "$tools/apksigner" sign --ks android/app/debug.keystore --ks-key-alias debug --ks-pass pass:12345678 signed/app.apk
-          "$tools/aapt2" dump badging signed/app.apk | head -1 | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Named for this run
-        run: mkdir out && cp signed/app.apk "out/$APK.apk"
-
+          ./gradlew -Px86_64 -Pvolt.fastEngine -Pvolt.mapsBaseUrl=https://volt.hexoria.fr/ assembleGoogleDebug
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump badging app/build/outputs/apk/google/debug/*.apk | grep -m2 -E "^package|^application-label:"
+          mkdir ../out && cp app/build/outputs/apk/google/debug/*.apk ../out/new.apk
       - uses: actions/upload-artifact@v7
         with:
-          name: delivered-${{ env.APK }}-${{ github.run_id }}
-          path: out/*.apk
+          name: delivered-new-${{ github.run_id }}
+          path: out/new.apk
           retention-days: 3
           compression-level: 1
 
@@ -153,9 +72,7 @@ jobs:
       - run: tools/volt-e2e/emulator.sh start --cold
       - env:
           VOLT_OUT: ${{ github.workspace }}/videos
-        run: |
-          grep -rl '^appId: fr.hexoria.volt.debug$' tools/volt-e2e/flows | xargs sed -i 's/^appId: fr.hexoria.volt.debug$/appId: fr.hexoria.volt/'
-          tools/volt-e2e/play_videos.sh apk/new.apk
+        run: tools/volt-e2e/play_videos.sh apk/new.apk
       - if: always()
         uses: actions/upload-artifact@v7
         with:

@@ -68,6 +68,10 @@ tags: [reroute]
     timeout: 20000
 - tapOn:
     id: volt_nearby_download
+# The notification of the download.
+- tapOn:
+    id: .*permission_allow_button
+    optional: true
 - extendedWaitUntil:
     visible:
       id: volt_home_search

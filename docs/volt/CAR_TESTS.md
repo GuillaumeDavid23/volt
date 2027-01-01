@@ -127,6 +127,7 @@ Un seul branchement : les étapes se suivent, sur l'app debug, avec Amiens vers 
 | 21 | standard `[V]` | Plus aucune position (`--es at none`), puis retour | « Position perdue », puis guidage, sans rien toucher |
 | 22 | standard `[V]` | Choisir le deuxième itinéraire, couper, ajouter une recharge, couper, la retirer | L'itinéraire choisi reste (80 % de ses points au moins) |
 | 23 | standard `[V]` | Fermer l'app d'essai de force en guidage, revenir | Même trajet, même itinéraire, prêt à repartir |
+| 24 | les trois `[V]` | Fiche du trajet puis guidage, `day` puis `night` au DHU | Carte claire puis sombre, textes lisibles, heure d'arrivée sur la carte de Google |
 
 À la fin, `aa.area` est relevé pour les trois écrans, l'app debug est retirée et la position simulée coupée. Une réussite s'écrit « vu sur le DHU », jamais « validé en voiture ».
 

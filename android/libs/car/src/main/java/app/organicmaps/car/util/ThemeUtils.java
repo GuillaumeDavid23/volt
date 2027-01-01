@@ -3,7 +3,9 @@ package app.organicmaps.car.util;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.annotation.UiThread;
 import androidx.car.app.CarContext;
@@ -47,6 +49,26 @@ public final class ThemeUtils
   private static final String ANDROID_AUTO_PREFERENCES_FILE_KEY = "ANDROID_AUTO_PREFERENCES_FILE_KEY";
   private static final String THEME_KEY = "ANDROID_AUTO_THEME_MODE";
 
+  /// Volt: day or night as last said by the car, null before its first word in this session.
+  @Nullable
+  private static Boolean sCarNight;
+
+  /// Volt: Android gives the CarContext the configuration of its creation again when the one of the phone changes:
+  /// a car by night then reads as day. What the car said last is kept here instead, null for a new session.
+  @UiThread
+  public static void setCarConfiguration(@Nullable Configuration configuration)
+  {
+    sCarNight = configuration == null
+                  ? null
+                  : (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+  }
+
+  @UiThread
+  public static boolean isCarNight(@NonNull CarContext context)
+  {
+    return sCarNight == null ? context.isDarkMode() : sCarNight;
+  }
+
   @UiThread
   public static void update(@NonNull CarContext context, boolean isRenderingActive)
   {
@@ -58,7 +80,7 @@ public final class ThemeUtils
   public static void update(@NonNull CarContext context, @NonNull ThemeMode oldThemeMode, boolean isRenderingActive)
   {
     final ThemeMode newThemeMode =
-        oldThemeMode == ThemeMode.AUTO ? (context.isDarkMode() ? ThemeMode.NIGHT : ThemeMode.LIGHT) : oldThemeMode;
+        oldThemeMode == ThemeMode.AUTO ? (isCarNight(context) ? ThemeMode.NIGHT : ThemeMode.LIGHT) : oldThemeMode;
 
     MapStyle newMapStyle;
     if (newThemeMode == ThemeMode.NIGHT)

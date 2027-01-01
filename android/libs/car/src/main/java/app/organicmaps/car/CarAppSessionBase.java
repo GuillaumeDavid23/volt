@@ -118,6 +118,7 @@ public abstract class CarAppSessionBase
   public void onCreate(@NonNull LifecycleOwner owner)
   {
     Logger.d(TAG);
+    ThemeUtils.setCarConfiguration(null);
     mSurfaceRenderer =
         RendererFactory.create(getCarContext(), mDisplayManager, mOrganicMapsContext.getLocationHelper(), owner);
     mSensorsManager = new CarSensorsManager(getCarContext(), mOrganicMapsContext.getSensorHelper(),
@@ -129,6 +130,7 @@ public abstract class CarAppSessionBase
   public void onCarConfigurationChanged(@NonNull Configuration newConfiguration)
   {
     Logger.d(TAG, "New configuration: " + newConfiguration);
+    ThemeUtils.setCarConfiguration(newConfiguration);
     if (mDisplayManager.isCarDisplayUsed())
       ThemeUtils.update(getCarContext(), mSurfaceRenderer.isRenderingActive());
   }

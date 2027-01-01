@@ -15,6 +15,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.location.Location;
 import android.net.Uri;
 import androidx.car.app.CarContext;
@@ -127,6 +128,18 @@ public class CarAppSessionReadinessTest
     mTheme.close();
     mLogger.close();
     mController.close();
+  }
+
+  @Test
+  public void nightSaidByTheCarIsKeptForTheWholeSession()
+  {
+    mTheme.verify(() -> ThemeUtils.setCarConfiguration(null));
+    final Configuration night = new Configuration();
+    night.uiMode = Configuration.UI_MODE_TYPE_CAR | Configuration.UI_MODE_NIGHT_YES;
+    mSession.onCarConfigurationChanged(night);
+    mTheme.verify(() -> ThemeUtils.setCarConfiguration(night));
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mTheme.verify(() -> ThemeUtils.setCarConfiguration(null), times(1));
   }
 
   @Test

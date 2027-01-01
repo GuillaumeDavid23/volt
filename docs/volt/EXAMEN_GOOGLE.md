@@ -7,7 +7,7 @@
 | Étape chez Google | VoltNav est prête ? | Ce qui manque |
 |---|---|---|
 | Test interne | Oui, déjà utilisé | Rien. Google n'y examine pas la partie voiture |
-| **Test fermé** | **Presque** | Les liens des 2 vidéos, la fiche avec ses captures, l'accès pour l'examinateur, un essai sur téléphone |
+| **Test fermé** | **Presque** | Les liens des 2 vidéos, la fiche relue et déposée, l'accès pour l'examinateur, un essai sur téléphone |
 | Test ouvert, production | Non | En plus : Android Auto validé en voiture, accord écrit pour les prix de péage, et selon le compte 12 testeurs pendant 14 jours |
 
 L'examen de la partie voiture ne bloque pas un test fermé ; il bloque un test ouvert et la production ([règle](https://developer.android.com/training/cars/distribute)). Le test fermé est donc la bonne première étape.
@@ -29,7 +29,7 @@ Statuts : **Prêt** (preuve citée), **En cours** (travail possible sans Guillau
 | Accès pour l'examinateur | Guillaume | Texte au §5. L'espace testeur demande une invitation : en créer une pour Google demande son accord |
 | Publicité, public visé, classification | Guillaume | Aucune publicité. La politique vise les conducteurs, le programme de testeurs les 15 ans et plus : choisir un public adulte. Questionnaire à remplir dans la Console |
 | Fiche : textes, icône, image | Guillaume | [Textes proposés](PLAY_STORE_LISTING.md) à relire ; icône et image prêtes |
-| Fiche : captures d'écran | Pas prêt | 8 captures à faire depuis l'application réelle, sans donnée personnelle |
+| Fiche : captures d'écran | Guillaume | 7 captures de la vraie 6.3 sur émulateur, trajet inventé, prêtes à déposer (4 conseillées par Google, 8 au plus). Hors du dépôt, à relire |
 | Essai de la version déposée sur un vrai téléphone | Guillaume | La 6.3 n'a été vue que sur émulateur |
 
 ## 2. En plus, pour un test ouvert ou la production
@@ -91,7 +91,7 @@ La dernière phrase dit à Google qu'une zone est réservée. Il peut demander �
 1. Joindre les vidéos et enregistrer la page des services de premier plan.
 2. Essayer la 6.3 sur téléphone, puis livrer un bundle qui contient la demande de notification.
 3. Envoyer « Sécurité des données » avec l'examen.
-4. Relire la fiche et ajouter les captures.
+4. Relire la fiche et déposer les captures.
 5. Ouvrir un **test fermé**.
 6. Pendant ce test : Android Auto en voiture, prix de péage, puis test ouvert.
 

@@ -1,6 +1,6 @@
 # Google Play, « Sécurité des données » : réponses et preuves
 
-État au 28/12/2026, pour la version Google Play 30520596 (`562bed20`). Rien de plus n'est envoyé que par 30519988 : mêmes adresses et mêmes permissions, comparées dans les bundles. À mettre à jour en même temps que `tools/volt/data_safety/answers.json` (§9).
+État au 01/01/2027. Relu pour la 6.3 (`78a0b2c3`, 30524922) : l’agenda est lu sur le téléphone et jamais envoyé ; la recherche en ligne reste fermée sur le serveur. État d’ensemble avant examen : [EXAMEN_GOOGLE.md](EXAMEN_GOOGLE.md). À mettre à jour en même temps que `tools/volt/data_safety/answers.json` (§9).
 
 **À retenir**
 
@@ -69,7 +69,7 @@ Une position arrondie à 0,01° reste « précise » pour Google : la surface es
 
 | Sujet | Raison |
 |---|---|
-| Historique de recherche | Reste sur le téléphone. Le complément de recherche en ligne (`VoltOnlineSearch.kt`) est éteint et **n'a aucune adresse** hors version de développement : rien ne peut partir. À l'ouverture : déclarer « Historique des recherches dans l'application », collecté et partagé, pour le fonctionnement de l'application. La position envoyée sera arrondie à 0,05° (environ 20 km²), donc approximative, ligne déjà déclarée |
+| Historique de recherche | Reste sur le téléphone. Le complément de recherche en ligne (`VoltOnlineSearch.kt`) a une adresse depuis la 6.2, mais **le serveur ne l'ouvre pas** (404 constaté le 01/01/2027) et l'application ne propose de l'activer que s'il répond : aucune recherche ne part. À l'ouverture : déclarer « Historique des recherches dans l'application », collecté et partagé, pour le fonctionnement de l'application. La position envoyée sera arrondie à 0,05° (environ 20 km²), donc approximative, ligne déjà déclarée |
 | Voix, audio | La dictée est faite par l'application vocale du téléphone, qui rend un texte. Aucune permission de micro dans les versions Google Play (`RECORD_AUDIO` est réservée à `debug` et refusée ailleurs, PR 79) |
 | Favoris, Domicile, Travail, historiques, garage | Restent sur le téléphone. La sauvegarde Android copie les favoris dans le compte Google de la personne, sans passer par Hexoria. Elle ne copie plus `settings.ini` depuis la 6.1 : le moteur y écrit les dernières recherches, adresses comprises, et la dernière zone affichée |
 | Agenda | Rendez-vous lus sur le téléphone seulement, après autorisation ([AGENDA.md](AGENDA.md)). Ni enregistrés, ni envoyés. Une adresse que le conducteur ouvre dans la recherche suit la ligne « Historique de recherche » |

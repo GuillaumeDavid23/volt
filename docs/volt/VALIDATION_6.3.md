@@ -1,6 +1,6 @@
 # Validation de la 6.3
 
-Mise à jour : 31/12/2026. Branche d'intégration `claude/voltnav-63-intelligence`, posée sur la 6.2 figée (`36d887f2c`). Travail sur `claude/voltnav-63-planificateur`, qui contient cette même 6.2.
+Mise à jour : 01/01/2027. Branche d'intégration `claude/voltnav-63-intelligence`, posée sur la 6.2 figée (`36d887f2c`). Travail sur `claude/voltnav-63-planificateur`, qui contient cette même 6.2.
 
 Niveaux : **ordinateur** (tests automatiques), **image** (écran dessiné sur ordinateur, sans téléphone), **émulateur**, **téléphone**, **voiture**. Rien n'a dépassé « émulateur » ; rien n'a été vu sur un téléphone, dans Android Auto ou en voiture.
 
@@ -143,6 +143,13 @@ Les deux écarts vus pendant la validation de la PR 416 venaient du péage, pas 
 - L'essai de l'écran des préférences a réussi ses contrôles, puis a échoué en quittant l'écran, une feuille restant ouverte. Corrigé dans l'essai, pas rejoué.
 - Pas essayé sur émulateur : le choix des enseignes et celui des prises. Rien sur téléphone, Android Auto ou en voiture.
 - Absent de l'AAB 30524922. Présent dans l'APK d'essai 9 (30525232).
+
+## Lot du 01/01/2027
+
+- Réunis : PR 422 (réglages simplifiés), 415 (« Position perdue » à temps), 332 (notification au premier téléchargement d'une carte), 423 (carte de la voiture sombre la nuit, vue dans la voiture simulée, exécution 53144010590 de cette PR).
+- Trois défauts vus sur les captures de la fiche Google Play, corrigés : numéro de route deux fois dans l'instruction (`Volt_RoadNumberIsShownOnce`), un grand parc proposé cinq fois (`VoltPlaces_ALargeParkIsOneRow`), « 1 régions » (`VoltNearbyMapsTest`).
+- Ordinateur seulement pour ces trois corrections. Le lot réuni n'a pas été joué sur émulateur.
+- Absent de l'AAB 30524922 et de l'essai 9.
 
 ## Protocole d'essai sur téléphone
 

@@ -14,6 +14,7 @@ Premier état du projet, gardé pour l'historique : prototype. Batterie lue en O
 
 ## Documents
 
+- **[FAIT_ET_RESTE_A_FAIRE.md](FAIT_ET_RESTE_A_FAIRE.md) : la liste simple de la 6.3, à lire en premier**
 - [CAHIER_DES_CHARGES_6.3.md](CAHIER_DES_CHARGES_6.3.md) : planification intelligente, demandes et état ; [PLANIFICATEUR_INTELLIGENT.md](PLANIFICATEUR_INTELLIGENT.md) : règles et architecture ; [BENCHMARK_PLANIFICATEUR.md](BENCHMARK_PLANIFICATEUR.md) : mesures ; [VALIDATION_6.3.md](VALIDATION_6.3.md) : preuves et essais à faire
 - [SETTINGS.md](SETTINGS.md) : arbre des réglages et règles pour en ajouter un
 - [AGENDA.md](AGENDA.md) : rendez-vous de l'agenda du téléphone proposés comme destinations

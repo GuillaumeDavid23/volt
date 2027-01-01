@@ -857,9 +857,9 @@ class Seance:
         time.sleep(3)
         self.lieu("abbeville", "Abbeville", f"{self.n}-prep")
         time.sleep(12)
-        propose = self.tel.trace()
         c.tape(*ITINERAIRES)
         c.cherche("Itinéraires", 8, True)
+        propose = self.tel.trace()  # une fois les itinéraires comparés : VoltNav peut en montrer un autre
         lignes = [(x, y) for t, x, y in c.lit(f"{self.n}-liste") if x < PANNEAU["standard"] and re.search(r"\d+ min", t)]
         if len(lignes) < 2:
             raise Absent("un seul itinéraire dans la liste")

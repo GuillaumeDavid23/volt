@@ -278,6 +278,8 @@ VoltNav 6.1, continuité téléphone et voiture ([ANDROID_AUTO.md](ANDROID_AUTO.
 
 VoltNav 6.1, recharge en cours : `VoltChargeNotification` (app) suit la recharge enregistrée par `VoltChargeStore`, sans service en arrière-plan (compte à rebours d'Android, une alarme non exacte à la fin). Point d'accroche : `AndroidManifest.xml` (son récepteur et `RECEIVE_BOOT_COMPLETED`, déjà demandée par WorkManager).
 
+VoltNav 6.3, nuit en voiture : `ThemeUtils.java` et `CarAppSessionBase.java` (`libs/car`, amont) gardent le jour ou la nuit dits en dernier par la voiture, car Android rend parfois au `CarContext` sa configuration de départ.
+
 VoltNav 6.2, trajet entier en voiture : `VoltCarPlanningCamera` (`libs/car`) applique `PlanningCamera` et `RouteOverview` (`libs/ev`, les mêmes que sur le téléphone) à la zone que l'hôte laisse libre ; le moteur seul ne cadre pas un trajet avec des étapes. `MapViewListener` (`sdk/car`) est nouveau. Fichiers amont touchés : `Renderer.java`, `RendererImpl.java`, `SurfaceRenderer.java`, `SurfaceCallback.java`, `SurfaceCallbackBase.java` (zone libre et gestes), `UiHelpers.java` (bouton de position), `PlaceScreen.java`.
 
 ## Alpha 6 : questions au conducteur et recharge en route
